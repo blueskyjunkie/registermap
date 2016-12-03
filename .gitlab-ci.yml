@@ -1,0 +1,9 @@
+image: registry.gitlab.com/blueskyjunkie/gitlabci-python-build:2
+
+runTests:
+  script:
+    - "/venv/bin/nosetests --with-cov --logging-level=INFO --cov-report term-missing --cov registerMap"
+    - /venv/bin/prospector -o yaml > prospector-results.yml
+
+after_script:
+  - /venv/bin/coveralls
