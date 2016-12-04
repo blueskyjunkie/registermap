@@ -51,8 +51,12 @@ class TestBaseAddress( unittest.TestCase ) :
     def testNonIntRaises( self ) :
         expectedBaseAddress = '25'
 
-        with self.assertRaisesRegex( rmm.ConfigurationError, '^Base address must be specified as integer' ) :
+        with self.assertRaisesRegex( rmm.ConfigurationError, '^Base address must be specified as non-negative integer' ) :
             self.thisSpace.baseAddress = expectedBaseAddress
+
+    def testNegativeRaises(self):
+        with self.assertRaisesRegex( rmm.ConfigurationError, '^Base address must be specified as non-negative integer' ) :
+            self.thisSpace.baseAddress = -1
 
 
     def testBaseAddressGreaterThanMemoryAddressBitsRaises( self ) :

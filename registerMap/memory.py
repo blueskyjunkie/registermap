@@ -45,8 +45,9 @@ class MemorySpace :
 
     @baseAddress.setter
     def baseAddress( self, value ) :
-        if not isinstance( value, int ) :
-            raise ConfigurationError( 'Base address must be specified as integer' )
+        if (not isinstance( value, int )) \
+                or (value < 0) :
+            raise ConfigurationError( 'Base address must be specified as non-negative integer' )
 
         if value > self.__maximumMemoryAddress :
             raise ConfigurationError( 'Base address must be less than maximum addressable memory, '
