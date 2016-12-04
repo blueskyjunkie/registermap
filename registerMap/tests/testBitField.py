@@ -63,13 +63,6 @@ class TestFieldBitRange( unittest.TestCase ) :
             self.testField.data[ 'bitRange' ] = [ 4 ]
 
 
-    def testResetValueLessThanNewBitRangeRaises( self ) :
-        self.testField.bitRange = [ 0, 8 ]
-        self.testField.resetValue = 10
-        with self.assertRaisesRegex( rmf.ConfigurationError, '^Reset value cannot exceed number of bits of field' ) :
-            self.testField.data[ 'bitRange' ] = [ 5, 6 ]
-
-
 class TestFieldDescription( unittest.TestCase ) :
     def setUp( self ) :
         self.testField = rmf.BitField( )
@@ -158,63 +151,6 @@ class TestFieldPublic( unittest.TestCase ) :
     def testNonBoolRaises( self ) :
         with self.assertRaisesRegex( rmf.ConfigurationError, '^Public must be specified as boolean' ) :
             self.testField.public = 'true'
-
-
-class TestFieldResetValue( unittest.TestCase ) :
-    def setUp( self ) :
-        self.testField = rmf.BitField( )
-
-
-    def testDefaultValue( self ) :
-        self.assertEqual( self.testField.resetValue, 0 )
-        self.assertEqual( self.testField.data[ 'resetValue' ], 0 )
-
-
-    def testDirectAssignment( self ) :
-        expectedValue = 0xd
-        self.testField.bitRange = [ 0, 8 ]
-        self.assertNotEqual( expectedValue, self.testField.data[ 'resetValue' ] )
-
-        self.testField.resetValue = expectedValue
-        actualValue = self.testField.data[ 'resetValue' ]
-
-        self.assertEqual( actualValue, expectedValue )
-
-
-    def testDataAssignment( self ) :
-        expectedValue = 0xd
-        self.testField.bitRange = [ 0, 8 ]
-        self.assertNotEqual( expectedValue, self.testField.data[ 'resetValue' ] )
-
-        self.testField.data[ 'resetValue' ] = expectedValue
-        actualValue = self.testField.data[ 'resetValue' ]
-
-        self.assertEqual( actualValue, expectedValue )
-
-
-    def testNonIntRaises( self ) :
-        with self.assertRaisesRegex( rmf.ConfigurationError,
-                                     '^Reset value must be specified as non-negative integer' ) :
-            self.testField.resetValue = '5'
-
-
-    def testNegativeIntRaises( self ) :
-        with self.assertRaisesRegex( rmf.ConfigurationError,
-                                     '^Reset value must be specified as non-negative integer' ) :
-            self.testField.resetValue = -5
-
-
-    def testResetValueGreaterThanBitRangeRaises( self ) :
-        self.testField.bitRange = [ 5, 6 ]
-        with self.assertRaisesRegex( rmf.ConfigurationError,
-                                     '^Reset value cannot exceed number of bits of field' ) :
-            self.testField.resetValue = 8
-
-
-    def testResetValueAssignBitRangeUndefinedRaises( self ) :
-        self.assertIsNone( self.testField.bitRange )
-        with self.assertRaisesRegex( rmf.ConfigurationError, '^Bit range not defined' ) :
-            self.testField.resetValue = 8
 
 
 class TestFieldSummary( unittest.TestCase ) :
