@@ -30,7 +30,7 @@ class TestBaseAddress( unittest.TestCase ) :
 
     def testDefaultBaseAddress( self ) :
         expectedBaseAddress = 0
-        actualBaseAddress = self.thisMap.baseAddress
+        actualBaseAddress = self.thisMap.memory.baseAddress
 
         self.assertTrue( isinstance( actualBaseAddress, int ) )
         self.assertEqual( actualBaseAddress, expectedBaseAddress )
@@ -40,40 +40,12 @@ class TestBaseAddress( unittest.TestCase ) :
         expectedBaseAddress = 25
 
         # Don't test with the default value
-        self.assertNotEqual( expectedBaseAddress, self.thisMap.baseAddress )
+        self.assertNotEqual( expectedBaseAddress, self.thisMap.memory.baseAddress )
 
-        self.thisMap.baseAddress = expectedBaseAddress
-        actualBaseAddress = self.thisMap.baseAddress
+        self.thisMap.memory.baseAddress = expectedBaseAddress
+        actualBaseAddress = self.thisMap.memory.baseAddress
 
         self.assertEqual( actualBaseAddress, expectedBaseAddress )
-
-
-    def testNonIntRaises( self ) :
-        expectedBaseAddress = '25'
-
-        with self.assertRaisesRegex( rmp.ConfigurationError, '^Base address must be specified as integer' ) :
-            self.thisMap.baseAddress = expectedBaseAddress
-
-
-    def testBaseAddressGreaterThanMemoryAddressBitsRaises( self ) :
-        self.thisMap.memoryAddressBits = 4
-
-        expectedBaseAddress = 20
-
-        with self.assertRaisesRegex( rmp.ConfigurationError,
-                                     '^Base address must be less than maximum addressable memory' ) :
-            self.thisMap.baseAddress = expectedBaseAddress
-
-
-class TestMaximumAddressableMemory( unittest.TestCase ) :
-    def setUp( self ) :
-        self.thisMap = rmp.RegisterMap( )
-
-
-    def testDefaultMaximumAddressableMemory( self ) :
-        expectedMaximumAddressableMemory = pow( 2, self.thisMap.memoryAddressBits )
-        actualMaximumAddressableMemory = self.thisMap.maximumMemoryAddress
-        self.assertEqual( actualMaximumAddressableMemory, expectedMaximumAddressableMemory )
 
 
 class TestMemoryAddress( unittest.TestCase ) :
@@ -83,7 +55,7 @@ class TestMemoryAddress( unittest.TestCase ) :
 
     def testDefaultMemoryAddressBits( self ) :
         expectedMemoryAddressBits = 32
-        actualMemoryAddressBits = self.thisMap.memoryAddressBits
+        actualMemoryAddressBits = self.thisMap.memory.addressBits
 
         self.assertTrue( isinstance( actualMemoryAddressBits, int ) )
         self.assertEqual( actualMemoryAddressBits, expectedMemoryAddressBits )
@@ -92,28 +64,12 @@ class TestMemoryAddress( unittest.TestCase ) :
     def testSetGoodValue( self ) :
         expectedMemoryAddressBits = 20
 
-        self.assertNotEqual( expectedMemoryAddressBits, self.thisMap.memoryAddressBits )
+        self.assertNotEqual( expectedMemoryAddressBits, self.thisMap.memory.addressBits )
 
-        self.thisMap.memoryAddressBits = expectedMemoryAddressBits
-        actualMemoryAddressBits = self.thisMap.memoryAddressBits
+        self.thisMap.memory.addressBits = expectedMemoryAddressBits
+        actualMemoryAddressBits = self.thisMap.memory.addressBits
 
         self.assertEqual( actualMemoryAddressBits, expectedMemoryAddressBits )
-
-
-    def testNonIntRaises( self ) :
-        expectedMemoryAddressBits = '20'
-
-        with self.assertRaisesRegex( rmp.ConfigurationError, '^Memory address bits must be specified as integer' ) :
-            self.thisMap.memoryAddressBits = expectedMemoryAddressBits
-
-
-    def testSetMemoryAddressBitsLessThanBaseAddressRaises( self ) :
-        self.thisMap.baseAddress = 20
-        expectedMemoryAddressBits = 4
-
-        with self.assertRaisesRegex( rmp.ConfigurationError,
-                                     '^Addressable memory must be greater than the base address' ) :
-            self.thisMap.memoryAddressBits = expectedMemoryAddressBits
 
 
 class TestMemoryUnit( unittest.TestCase ) :
@@ -123,7 +79,7 @@ class TestMemoryUnit( unittest.TestCase ) :
 
     def testDefaultMemoryUnitBits( self ) :
         expectedMemoryUnitBits = 8
-        actualMemoryUnitBits = self.thisMap.memoryUnitBits
+        actualMemoryUnitBits = self.thisMap.memory.memoryUnitBits
 
         self.assertTrue( isinstance( actualMemoryUnitBits, int ) )
         self.assertEqual( actualMemoryUnitBits, expectedMemoryUnitBits )
@@ -135,7 +91,7 @@ class TestPageSize( unittest.TestCase ) :
 
 
     def testDefaultPageSize( self ) :
-        actualPageSize = self.thisMap.pageSize
+        actualPageSize = self.thisMap.memory.pageSize
 
         self.assertIsNone( actualPageSize )
 
@@ -143,33 +99,12 @@ class TestPageSize( unittest.TestCase ) :
     def testPageSizeAssignment( self ) :
         expectedPageSize = 128
 
-        self.assertNotEqual( expectedPageSize, self.thisMap.pageSize )
+        self.assertNotEqual( expectedPageSize, self.thisMap.memory.pageSize )
 
-        self.thisMap.pageSize = expectedPageSize
-        actualPageSize = self.thisMap.pageSize
+        self.thisMap.memory.pageSize = expectedPageSize
+        actualPageSize = self.thisMap.memory.pageSize
 
         self.assertEqual( actualPageSize, expectedPageSize )
-
-
-    def testNonIntRaises( self ) :
-        with self.assertRaisesRegex( rmp.ConfigurationError, '^Page size must be specified as integer' ) :
-            self.thisMap.pageSize = '5'
-
-
-    def testNoneOkay( self ) :
-        self.thisMap.pageSize = None
-
-        self.assertIsNone( self.thisMap.pageSize )
-
-
-    def testPageSizeLessThanMemoryAddressRaises( self ) :
-        expectedPageSize = 3
-
-        self.assertEqual( self.thisMap.memoryUnitBits, 8 )
-        self.assertEqual( self.thisMap.memoryAddressBits, 32 )
-
-        with self.assertRaisesRegex( rmp.ConfigurationError, '^Bad page size' ) :
-            self.thisMap.pageSize = expectedPageSize
 
 
 class TestRegisterMapModules( unittest.TestCase ) :
