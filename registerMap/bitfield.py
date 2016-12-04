@@ -29,8 +29,11 @@ class BitFieldData :
     def __init__( self ) :
         self.__data = {
             'bitRange' : None,
+            'description' : '',
+            'name' : 'unassigned',
             'public' : True,
-            'resetValue' : 0
+            'resetValue' : 0,
+            'summary' : ''
         }
         self.__validationMethods = {
             'bitRange' : self.__validateBitRange,
@@ -123,6 +126,34 @@ class BitField :
 
 
     @property
+    def description( self ) :
+        """
+        :return: More comprehensive description of field functionality (compared to summary).
+        :default: Empty string
+        """
+        return self.__data[ 'description' ]
+
+
+    @description.setter
+    def description( self, value ) :
+        self.__data[ 'description' ] = value
+
+
+    @property
+    def name( self ) :
+        """
+        :return: Bit field name.
+        :default: 'unassigned'
+        """
+        return self.__data[ 'name' ]
+
+
+    @name.setter
+    def name( self, value ) :
+        self.__data[ 'name' ] = value
+
+
+    @property
     def public( self ) :
         """
         :return: If public is False, mark bit field as Reserved when published.
@@ -148,3 +179,18 @@ class BitField :
     @resetValue.setter
     def resetValue( self, value ) :
         self.__data[ 'resetValue' ] = value
+
+
+    @property
+    def summary( self ) :
+        """
+
+        :return: Summary of field functionality.
+        :default: Empty string
+        """
+        return self.__data[ 'summary' ]
+
+
+    @summary.setter
+    def summary( self, value ) :
+        self.__data[ 'summary' ] = value

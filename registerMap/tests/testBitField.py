@@ -70,6 +70,64 @@ class TestFieldBitRange( unittest.TestCase ) :
             self.testField.data[ 'bitRange' ] = [ 5, 6 ]
 
 
+class TestFieldDescription( unittest.TestCase ) :
+    def setUp( self ) :
+        self.testField = rmf.BitField( )
+
+
+    def testDefaultValue( self ) :
+        expectedValue = ''
+        self.assertEqual( self.testField.description, expectedValue )
+        self.assertEqual( self.testField.data[ 'description' ], expectedValue )
+
+
+    def testDirectAssignment( self ) :
+        expectedValue = 'some description'
+        self.assertNotEqual( expectedValue, self.testField.description )
+
+        self.testField.description = expectedValue
+
+        self.assertEqual( self.testField.description, expectedValue )
+
+
+    def testDataAssignment( self ) :
+        expectedValue = 'some description'
+        self.assertNotEqual( expectedValue, self.testField.description )
+
+        self.testField.data[ 'description' ] = expectedValue
+
+        self.assertEqual( self.testField.description, expectedValue )
+
+
+class TestFieldName( unittest.TestCase ) :
+    def setUp( self ) :
+        self.testField = rmf.BitField( )
+
+
+    def testDefaultValue( self ) :
+        expectedValue = 'unassigned'
+        self.assertEqual( self.testField.name, expectedValue )
+        self.assertEqual( self.testField.data[ 'name' ], expectedValue )
+
+
+    def testDirectAssignment( self ) :
+        expectedValue = 'new name'
+        self.assertNotEqual( expectedValue, self.testField.name )
+
+        self.testField.name = expectedValue
+
+        self.assertEqual( self.testField.name, expectedValue )
+
+
+    def testDataAssignment( self ) :
+        expectedValue = 'new name'
+        self.assertNotEqual( expectedValue, self.testField.name )
+
+        self.testField.data[ 'name' ] = expectedValue
+
+        self.assertEqual( self.testField.name, expectedValue )
+
+
 class TestFieldPublic( unittest.TestCase ) :
     def setUp( self ) :
         self.testField = rmf.BitField( )
@@ -157,6 +215,35 @@ class TestFieldResetValue( unittest.TestCase ) :
         self.assertIsNone( self.testField.bitRange )
         with self.assertRaisesRegex( rmf.ConfigurationError, '^Bit range not defined' ) :
             self.testField.resetValue = 8
+
+
+class TestFieldSummary( unittest.TestCase ) :
+    def setUp( self ) :
+        self.testField = rmf.BitField( )
+
+
+    def testDefaultValue( self ) :
+        expectedValue = ''
+        self.assertEqual( self.testField.summary, expectedValue )
+        self.assertEqual( self.testField.data[ 'summary' ], expectedValue )
+
+
+    def testDirectAssignment( self ) :
+        expectedValue = 'does something'
+        self.assertNotEqual( expectedValue, self.testField.summary )
+
+        self.testField.summary = expectedValue
+
+        self.assertEqual( self.testField.summary, expectedValue )
+
+
+    def testDataAssignment( self ) :
+        expectedValue = 'does something'
+        self.assertNotEqual( expectedValue, self.testField.summary )
+
+        self.testField.data[ 'summary' ] = expectedValue
+
+        self.assertEqual( self.testField.summary, expectedValue )
 
 
 if __name__ == '__main__' :
