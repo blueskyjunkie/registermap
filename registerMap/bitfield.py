@@ -23,9 +23,6 @@ from registerMap.exceptions import ConfigurationError
 
 
 class BitFieldData :
-    validModes = [ 'ro', 'rw', 'wo', 'w1c', 'w0c' ]
-
-
     def __init__( self ) :
         self.__data = {
             'bitRange' : None,
