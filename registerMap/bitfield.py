@@ -156,7 +156,9 @@ class BitField :
     @property
     def public( self ) :
         """
-        :return: If public is False, mark bit field as Reserved when published.
+        If public is False, rename bit field as 'Reserved' and suppress descriptive data when published.
+
+        :return: Current setting of public parameter.
         :default: True
         """
         return self.__data[ 'public' ]
