@@ -94,6 +94,14 @@ class MemorySpace :
         return self.__memoryUnitBits
 
 
+    @memoryUnitBits.setter
+    def memoryUnitBits( self, value ) :
+        if (not isinstance( value, int )) or (value < 1) :
+            raise ConfigurationError( 'Memory unit bits must be specified as positive non-zero integer' )
+
+        self.__memoryUnitBits = value
+
+
     @property
     def pageSize( self ) :
         """

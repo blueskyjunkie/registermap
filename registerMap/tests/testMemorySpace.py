@@ -51,11 +51,14 @@ class TestBaseAddress( unittest.TestCase ) :
     def testNonIntRaises( self ) :
         expectedBaseAddress = '25'
 
-        with self.assertRaisesRegex( rmm.ConfigurationError, '^Base address must be specified as non-negative integer' ) :
+        with self.assertRaisesRegex( rmm.ConfigurationError,
+                                     '^Base address must be specified as non-negative integer' ) :
             self.thisSpace.baseAddress = expectedBaseAddress
 
-    def testNegativeRaises(self):
-        with self.assertRaisesRegex( rmm.ConfigurationError, '^Base address must be specified as non-negative integer' ) :
+
+    def testNegativeRaises( self ) :
+        with self.assertRaisesRegex( rmm.ConfigurationError,
+                                     '^Base address must be specified as non-negative integer' ) :
             self.thisSpace.baseAddress = -1
 
 
@@ -105,11 +108,14 @@ class TestMemoryAddress( unittest.TestCase ) :
 
 
     def testNonIntRaises( self ) :
-        with self.assertRaisesRegex( rmm.ConfigurationError, '^Memory address bits must be specified as positive non-zero integer' ) :
+        with self.assertRaisesRegex( rmm.ConfigurationError,
+                                     '^Memory address bits must be specified as positive non-zero integer' ) :
             self.thisSpace.addressBits = '20'
 
-    def testZeroNegativeRaises(self):
-        with self.assertRaisesRegex( rmm.ConfigurationError, '^Memory address bits must be specified as positive non-zero integer' ) :
+
+    def testZeroNegativeRaises( self ) :
+        with self.assertRaisesRegex( rmm.ConfigurationError,
+                                     '^Memory address bits must be specified as positive non-zero integer' ) :
             self.thisSpace.addressBits = 0
 
 
@@ -133,6 +139,33 @@ class TestMemoryUnit( unittest.TestCase ) :
 
         self.assertTrue( isinstance( actualMemoryUnitBits, int ) )
         self.assertEqual( actualMemoryUnitBits, expectedMemoryUnitBits )
+
+
+    def testDirectAssignment( self ) :
+        expectedValue = 16
+        self.assertNotEqual( expectedValue, self.thisSpace.memoryUnitBits )
+
+        self.thisSpace.memoryUnitBits = expectedValue
+
+        self.assertEqual( self.thisSpace.memoryUnitBits, expectedValue )
+
+
+    def testNonIntRaises( self ) :
+        with self.assertRaisesRegex( rmm.ConfigurationError,
+                                     '^Memory unit bits must be specified as positive non-zero integer' ) :
+            self.thisSpace.memoryUnitBits = '5'
+
+
+    def testZeroRaises( self ) :
+        with self.assertRaisesRegex( rmm.ConfigurationError,
+                                     '^Memory unit bits must be specified as positive non-zero integer' ) :
+            self.thisSpace.memoryUnitBits = 0
+
+
+    def testNegativeRaises( self ) :
+        with self.assertRaisesRegex( rmm.ConfigurationError,
+                                     '^Memory unit bits must be specified as positive non-zero integer' ) :
+            self.thisSpace.memoryUnitBits = -1
 
 
 class TestPageSize( unittest.TestCase ) :
