@@ -20,9 +20,7 @@ Definition of RegisterMap
 
 import math
 
-
-class ConfigurationError( Exception ) :
-    pass
+from registerMap.exceptions import ConfigurationError
 
 
 class RegisterMap :
