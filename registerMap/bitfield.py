@@ -29,11 +29,13 @@ class BitFieldData :
             'description' : '',
             'name' : 'unassigned',
             'public' : True,
+            'resetValue' : 0,
             'summary' : ''
         }
         self.__validationMethods = {
             'bitRange' : self.__validateBitRange,
             'public' : self.__validatePublic,
+            'resetValue' : self.__validateResetValue
         }
 
 
@@ -51,15 +53,46 @@ class BitFieldData :
         self.__data[ key ] = value
 
 
+    def __calculateMaxValue( self, value ) :
+        numberBits = self.__calculateNumberBits( value )
+        maxValue = pow( 2, numberBits ) - 1
+
+        return maxValue
+
+
+    def __calculateNumberBits( self, value ) :
+        return max( value ) - min( value ) + 1
+
+
     def __validateBitRange( self, value ) :
         if (not isinstance( value, list )) \
                 or (len( value ) != 2) :
             raise ConfigurationError( 'Bit range must be a list of integers of length two' )
 
+        maxValue = self.__calculateMaxValue( value )
+        if self.__data[ 'resetValue' ] > maxValue :
+            raise ConfigurationError( 'Reset value cannot exceed number of bits of field, '
+                                      + repr( maxValue ) + ' specified maximum, '
+                                      + repr( self.__data[ 'resetValue' ] ) + ' current reset value' )
+
 
     def __validatePublic( self, value ) :
         if not isinstance( value, bool ) :
             raise ConfigurationError( 'Public must be specified as boolean' )
+
+
+    def __validateResetValue( self, value ) :
+        if not isinstance( value, int ) or (value < 0) :
+            raise ConfigurationError( 'Reset value must be specified as non-negative integer' )
+
+        if self.__data[ 'bitRange' ] is None :
+            raise ConfigurationError( 'Bit range not defined' )
+
+        maxValue = self.__calculateMaxValue( self.__data[ 'bitRange' ] )
+        if value > maxValue :
+            raise ConfigurationError( 'Reset value cannot exceed number of bits of field, '
+                                      + repr( maxValue ) + ' maximum, '
+                                      + repr( value ) + ' specified' )
 
 
 class BitField :
@@ -131,6 +164,20 @@ class BitField :
     @public.setter
     def public( self, value ) :
         self.__data[ 'public' ] = value
+
+
+    @property
+    def resetValue( self ) :
+        """
+        :return: Reset value of field as unsigned integer.
+        :default: 0x0
+        """
+        return self.__data[ 'resetValue' ]
+
+
+    @resetValue.setter
+    def resetValue( self, value ) :
+        self.__data[ 'resetValue' ] = value
 
 
     @property
