@@ -24,10 +24,11 @@ from registerMap.exceptions import ConfigurationError
 
 class BitFieldData :
     def __init__( self ) :
+        name = 'unassigned'
         self.__data = {
             'bitRange' : None,
             'description' : '',
-            'name' : 'unassigned',
+            'name' : name,
             'public' : True,
             'resetValue' : 0,
             'summary' : ''
@@ -52,15 +53,15 @@ class BitFieldData :
 
         self.__data[ key ] = value
 
-
-    def __calculateMaxValue( self, value ) :
-        numberBits = self.__calculateNumberBits( value )
+    @classmethod
+    def __calculateMaxValue( cls, value ) :
+        numberBits = cls.__calculateNumberBits( value )
         maxValue = pow( 2, numberBits ) - 1
 
         return maxValue
 
-
-    def __calculateNumberBits( self, value ) :
+    @classmethod
+    def __calculateNumberBits( cls, value ) :
         return max( value ) - min( value ) + 1
 
 
