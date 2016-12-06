@@ -70,6 +70,11 @@ class TestFieldBitRange( unittest.TestCase ) :
             self.testField.data[ 'bitRange' ] = [ 5, 6 ]
 
 
+    def testListNonIntRaises( self ) :
+        with self.assertRaisesRegex( rmf.ConfigurationError, '^Bit range must be a list of integers of length two' ) :
+            self.testField.data[ 'bitRange' ] = [ '5', 6 ]
+
+
 class TestFieldDescription( unittest.TestCase ) :
     def setUp( self ) :
         self.testField = rmf.BitField( )

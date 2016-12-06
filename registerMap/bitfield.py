@@ -66,7 +66,8 @@ class BitFieldData :
 
     def __validateBitRange( self, value ) :
         if (not isinstance( value, list )) \
-                or (len( value ) != 2) :
+                or (len( value ) != 2) \
+                        or not all( [ isinstance( v, int ) for v in value ] ) :
             raise ConfigurationError( 'Bit range must be a list of integers of length two' )
 
         maxValue = self.__calculateMaxValue( value )
