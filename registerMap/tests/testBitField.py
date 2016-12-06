@@ -54,12 +54,14 @@ class TestFieldBitRange( unittest.TestCase ) :
 
 
     def testNonListRaises( self ) :
-        with self.assertRaisesRegex( rmf.ConfigurationError, '^Bit range must be a list of integers of length two' ) :
+        with self.assertRaisesRegex( rmf.ConfigurationError,
+                                     '^Bit range must be a list of positive integers of length two' ) :
             self.testField.data[ 'bitRange' ] = '[2,3]'
 
 
     def testWrongLengthRaises( self ) :
-        with self.assertRaisesRegex( rmf.ConfigurationError, '^Bit range must be a list of integers of length two' ) :
+        with self.assertRaisesRegex( rmf.ConfigurationError,
+                                     '^Bit range must be a list of positive integers of length two' ) :
             self.testField.data[ 'bitRange' ] = [ 4 ]
 
 
@@ -71,8 +73,15 @@ class TestFieldBitRange( unittest.TestCase ) :
 
 
     def testListNonIntRaises( self ) :
-        with self.assertRaisesRegex( rmf.ConfigurationError, '^Bit range must be a list of integers of length two' ) :
+        with self.assertRaisesRegex( rmf.ConfigurationError,
+                                     '^Bit range must be a list of positive integers of length two' ) :
             self.testField.data[ 'bitRange' ] = [ '5', 6 ]
+
+
+    def testNegativeRaises( self ) :
+        with self.assertRaisesRegex( rmf.ConfigurationError,
+                                     '^Bit range must be a list of positive integers of length two' ) :
+            self.testField.data[ 'bitRange' ] = [ 5, -6 ]
 
 
 class TestFieldDescription( unittest.TestCase ) :
