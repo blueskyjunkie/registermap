@@ -1,7 +1,6 @@
 """
 Definition of register field.
 """
-
 #
 # Copyright 2016 Russell Smiley
 #
@@ -19,6 +18,8 @@ Definition of register field.
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+import registerMap.bitRange as rmbr
+
 from registerMap.exceptions import ConfigurationError
 
 
@@ -26,7 +27,7 @@ class BitFieldData :
     def __init__( self ) :
         name = 'unassigned'
         self.__data = {
-            'bitRange' : None,
+            'bitRange' : rmbr.BitRange( ),
             'description' : '',
             'name' : name,
             'public' : True,
@@ -53,26 +54,9 @@ class BitFieldData :
 
         self.__data[ key ] = value
 
-    @classmethod
-    def __calculateMaxValue( cls, value ) :
-        numberBits = cls.__calculateNumberBits( value )
-        maxValue = pow( 2, numberBits ) - 1
-
-        return maxValue
-
-    @classmethod
-    def __calculateNumberBits( cls, value ) :
-        return max( value ) - min( value ) + 1
-
 
     def __validateBitRange( self, value ) :
-        if (not isinstance( value, list )) \
-                or (len( value ) != 2) \
-                or not all( [ isinstance( v, int ) for v in value ] ) \
-                or any( [ True for v in value if v < 0 ] ) :
-            raise ConfigurationError( 'Bit range must be a list of positive integers of length two' )
-
-        maxValue = self.__calculateMaxValue( value )
+        maxValue = value.maxValue
         if self.__data[ 'resetValue' ] > maxValue :
             raise ConfigurationError( 'Reset value cannot exceed number of bits of field, '
                                       + repr( maxValue ) + ' specified maximum, '
@@ -88,10 +72,10 @@ class BitFieldData :
         if not isinstance( value, int ) or (value < 0) :
             raise ConfigurationError( 'Reset value must be specified as non-negative integer' )
 
-        if self.__data[ 'bitRange' ] is None :
+        if self.__data[ 'bitRange' ] == None :
             raise ConfigurationError( 'Bit range not defined' )
 
-        maxValue = self.__calculateMaxValue( self.__data[ 'bitRange' ] )
+        maxValue = self.__data[ 'bitRange' ].maxValue
         if value > maxValue :
             raise ConfigurationError( 'Reset value cannot exceed number of bits of field, '
                                       + repr( maxValue ) + ' maximum, '

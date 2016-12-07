@@ -21,6 +21,7 @@ Test BitField.
 import unittest
 
 import registerMap.bitfield as rmf
+import registerMap.bitRange as rmbr
 
 
 class TestFieldBitRange( unittest.TestCase ) :
@@ -29,12 +30,12 @@ class TestFieldBitRange( unittest.TestCase ) :
 
 
     def testDefaultValue( self ) :
-        self.assertIsNone( self.testField.bitRange )
-        self.assertIsNone( self.testField.data[ 'bitRange' ] )
+        self.assertIsNone( self.testField.bitRange.value )
+        self.assertIsNone( self.testField.data[ 'bitRange' ].value )
 
 
     def testDirectAssignment( self ) :
-        expectedValue = [ 4, 7 ]
+        expectedValue = rmbr.BitRange( [ 4, 7 ] )
         self.assertNotEqual( expectedValue, self.testField.bitRange )
 
         self.testField.bitRange = expectedValue
@@ -44,44 +45,13 @@ class TestFieldBitRange( unittest.TestCase ) :
 
 
     def testDataAssignment( self ) :
-        expectedValue = [ 4, 7 ]
+        expectedValue = rmbr.BitRange( [ 4, 7 ] )
         self.assertNotEqual( expectedValue, self.testField.bitRange )
 
         self.testField.data[ 'bitRange' ] = expectedValue
         actualValue = self.testField.bitRange
 
         self.assertEqual( actualValue, expectedValue )
-
-
-    def testNonListRaises( self ) :
-        with self.assertRaisesRegex( rmf.ConfigurationError,
-                                     '^Bit range must be a list of positive integers of length two' ) :
-            self.testField.data[ 'bitRange' ] = '[2,3]'
-
-
-    def testWrongLengthRaises( self ) :
-        with self.assertRaisesRegex( rmf.ConfigurationError,
-                                     '^Bit range must be a list of positive integers of length two' ) :
-            self.testField.data[ 'bitRange' ] = [ 4 ]
-
-
-    def testResetValueLessThanNewBitRangeRaises( self ) :
-        self.testField.bitRange = [ 0, 8 ]
-        self.testField.resetValue = 10
-        with self.assertRaisesRegex( rmf.ConfigurationError, '^Reset value cannot exceed number of bits of field' ) :
-            self.testField.data[ 'bitRange' ] = [ 5, 6 ]
-
-
-    def testListNonIntRaises( self ) :
-        with self.assertRaisesRegex( rmf.ConfigurationError,
-                                     '^Bit range must be a list of positive integers of length two' ) :
-            self.testField.data[ 'bitRange' ] = [ '5', 6 ]
-
-
-    def testNegativeRaises( self ) :
-        with self.assertRaisesRegex( rmf.ConfigurationError,
-                                     '^Bit range must be a list of positive integers of length two' ) :
-            self.testField.data[ 'bitRange' ] = [ 5, -6 ]
 
 
 class TestFieldDescription( unittest.TestCase ) :
@@ -186,7 +156,7 @@ class TestFieldResetValue( unittest.TestCase ) :
 
     def testDirectAssignment( self ) :
         expectedValue = 0xd
-        self.testField.bitRange = [ 0, 8 ]
+        self.testField.bitRange = rmbr.BitRange( [ 0, 8 ] )
         self.assertNotEqual( expectedValue, self.testField.data[ 'resetValue' ] )
 
         self.testField.resetValue = expectedValue
@@ -197,7 +167,7 @@ class TestFieldResetValue( unittest.TestCase ) :
 
     def testDataAssignment( self ) :
         expectedValue = 0xd
-        self.testField.bitRange = [ 0, 8 ]
+        self.testField.bitRange = rmbr.BitRange( [ 0, 8 ] )
         self.assertNotEqual( expectedValue, self.testField.data[ 'resetValue' ] )
 
         self.testField.data[ 'resetValue' ] = expectedValue
@@ -219,14 +189,14 @@ class TestFieldResetValue( unittest.TestCase ) :
 
 
     def testResetValueGreaterThanBitRangeRaises( self ) :
-        self.testField.bitRange = [ 5, 6 ]
+        self.testField.bitRange = rmbr.BitRange( [ 5, 6 ] )
         with self.assertRaisesRegex( rmf.ConfigurationError,
                                      '^Reset value cannot exceed number of bits of field' ) :
             self.testField.resetValue = 8
 
 
     def testResetValueAssignBitRangeUndefinedRaises( self ) :
-        self.assertIsNone( self.testField.bitRange )
+        self.assertEqual( self.testField.bitRange, None )
         with self.assertRaisesRegex( rmf.ConfigurationError, '^Bit range not defined' ) :
             self.testField.resetValue = 8
 
