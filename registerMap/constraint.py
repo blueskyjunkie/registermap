@@ -67,6 +67,10 @@ class ConstraintTable :
         return self.__data[ item ]
 
 
+    def __len__( self ) :
+        return len( self.__data )
+
+
     def __setitem__( self, key, value ) :
         self.__validateSetName( key )
         self.__data[ key ] = value
@@ -104,4 +108,5 @@ def applyFixedAddress( item, fixedAddress ) :
 def applySizeLimit( item, sizeLimit ) :
     currentSize = item.data[ '_size' ]
     if currentSize > sizeLimit :
-        raise ConstraintError( 'Size constraint exceeded, ' + repr( currentSize ) + ' exceeds limit, ' + repr( sizeLimit ) )
+        raise ConstraintError(
+            'Size constraint exceeded, ' + repr( currentSize ) + ' exceeds limit, ' + repr( sizeLimit ) )

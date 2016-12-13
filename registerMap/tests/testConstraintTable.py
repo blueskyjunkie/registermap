@@ -179,6 +179,23 @@ class TestApplySize( unittest.TestCase ) :
         rmc.applySizeLimit( self.mockItem, sizeLimit )
 
 
+class TestConstraintTableLen( unittest.TestCase ) :
+    def setUp( self ) :
+        self.constraints = rmc.ConstraintTable( )
+        self.mockItem = MockItem( 0x0, 5 )
+
+
+    def testEmptyEqualsZero( self ) :
+        self.assertEqual( len( self.constraints ), 0 )
+
+
+    def testAddOneConstraintLenEqualsOne( self ) :
+        self.assertEqual( len( self.constraints ), 0 )
+
+        self.constraints[ 'fixedAddress' ] = 0x10
+        self.assertEqual( len( self.constraints ), 1 )
+
+
 class TestConstraintTableConstraints( unittest.TestCase ) :
     def setUp( self ) :
         self.constraints = rmc.ConstraintTable( )
