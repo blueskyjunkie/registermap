@@ -94,11 +94,15 @@ class ConstraintTable :
 
 
 def applyAddressAlignment( item, alignmentValue ) :
+    validatePositiveNonZero( alignmentValue, 'Alignment' )
+
     newAddress = math.ceil( float( item.data[ '_address' ] ) / alignmentValue ) * alignmentValue
     item.data[ '_address' ] = newAddress
 
 
 def applyFixedAddress( item, fixedAddress ) :
+    validatePositive( fixedAddress, 'Fixed address' )
+
     if '_address' not in item.data.keys( ) :
         raise ConstraintError( 'Missing address parameter' )
 
@@ -106,7 +110,33 @@ def applyFixedAddress( item, fixedAddress ) :
 
 
 def applySizeLimit( item, sizeLimit ) :
+    validatePositiveNonZero( sizeLimit, 'Size limit' )
+
     currentSize = item.data[ '_size' ]
     if currentSize > sizeLimit :
         raise ConstraintError(
             'Size constraint exceeded, ' + repr( currentSize ) + ' exceeds limit, ' + repr( sizeLimit ) )
+
+
+def validatePositive( value, idText ) :
+    """
+    Test a value for positive integer, raising an exception if false.
+
+    :param value: The value to be tested
+    :param idText: Short text identifying the class of value for the exception
+    """
+    if (not isinstance( value, int )) \
+            or (value < 0) :
+        raise ConstraintError( idText + ' must be a positive integer' )
+
+
+def validatePositiveNonZero( value, idText ) :
+    """
+    Test a value for positive, non-zero integer, raising an exception if false.
+
+    :param value: The value to be tested
+    :param idText: Short text identifying the class of value for the exception
+    """
+    if (not isinstance( value, int )) \
+            or (value < 1) :
+        raise ConstraintError( idText + ' must be a positive non-zero integer' )

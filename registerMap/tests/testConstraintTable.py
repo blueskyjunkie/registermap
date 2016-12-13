@@ -137,6 +137,11 @@ class TestApplyFixedAddress( unittest.TestCase ) :
             rmc.applyFixedAddress( MockMissingAddress( ), 0x10 )
 
 
+    def testNegativeRaises( self ) :
+        with self.assertRaisesRegex( rmc.ConstraintError, '^Fixed address must be a positive integer' ) :
+            rmc.applyFixedAddress( self.mockItem, -1 )
+
+
 class TestApplyAddressAlignment( unittest.TestCase ) :
     def setUp( self ) :
         self.mockItem = MockItem( 0x6, 5 )
@@ -163,6 +168,16 @@ class TestApplyAddressAlignment( unittest.TestCase ) :
         self.assertEqual( self.mockItem.address, expectedAddress )
 
 
+    def testZeroRaises( self ) :
+        with self.assertRaisesRegex( rmc.ConstraintError, '^Alignment must be a positive non-zero integer' ) :
+            rmc.applyAddressAlignment( self.mockItem, 0 )
+
+
+    def testNegativeRaises( self ) :
+        with self.assertRaisesRegex( rmc.ConstraintError, '^Alignment must be a positive non-zero integer' ) :
+            rmc.applyAddressAlignment( self.mockItem, -1 )
+
+
 class TestApplySize( unittest.TestCase ) :
     def setUp( self ) :
         self.mockItem = MockItem( 0x6, 6 )
@@ -177,6 +192,16 @@ class TestApplySize( unittest.TestCase ) :
     def testUnderSizeOk( self ) :
         sizeLimit = 6
         rmc.applySizeLimit( self.mockItem, sizeLimit )
+
+
+    def testZeroRaises( self ) :
+        with self.assertRaisesRegex( rmc.ConstraintError, '^Size limit must be a positive non-zero integer' ) :
+            rmc.applySizeLimit( self.mockItem, 0 )
+
+
+    def testNegativeRaises( self ) :
+        with self.assertRaisesRegex( rmc.ConstraintError, '^Size limit must be a positive non-zero integer' ) :
+            rmc.applySizeLimit( self.mockItem, -1 )
 
 
 class TestConstraintTableLen( unittest.TestCase ) :
