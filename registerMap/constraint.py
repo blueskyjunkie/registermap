@@ -117,6 +117,7 @@ class ConstraintTable :
 
     @_size.setter
     def _size( self, value ) :
+        validatePositive( value, 'Size ' )
         self.__size = value
         self.__applyConstraints( )
 
