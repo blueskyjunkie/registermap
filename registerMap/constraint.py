@@ -20,16 +20,14 @@ Definition of constraints on register map artifacts.
 
 import math
 
+from registerMap.exceptions import ConstraintError
+
 
 constraintNames = [
     'fixedAddress',
     'fixedSizeMemoryUnits',
     'alignmentMemoryUnits'
 ]
-
-
-class ConstraintError( Exception ) :
-    pass
 
 
 class ConstraintTable :
