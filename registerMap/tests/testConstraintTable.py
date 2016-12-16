@@ -131,18 +131,18 @@ class TestApplyFixedAddress( unittest.TestCase ) :
         self.constraints = rmc.ConstraintTable( self.memory )
 
 
-    def testDirectFixedAddressChanges( self ) :
+    def testFixedAddressChanges( self ) :
         expectedAddress = 0x10
         self.assertNotEqual( expectedAddress, self.constraints._address )
 
-        rmc.applyFixedAddress( self.constraints, expectedAddress )
+        self.constraints[ 'fixedAddress' ] = expectedAddress
 
         self.assertEqual( self.constraints._address, expectedAddress )
 
 
     def testNegativeRaises( self ) :
         with self.assertRaisesRegex( rmc.ConstraintError, '^Fixed address must be a positive integer' ) :
-            rmc.applyFixedAddress( self.constraints, -1 )
+            self.constraints[ 'fixedAddress' ] = -1
 
 
 class TestApplyAddressAlignment( unittest.TestCase ) :
@@ -158,7 +158,7 @@ class TestApplyAddressAlignment( unittest.TestCase ) :
         self.assertTrue( (self.constraints._address < expectedAddress) )
         self.assertTrue( (self.constraints._address % alignmentValue) != 0 )
 
-        rmc.applyAddressAlignment( self.constraints, alignmentValue )
+        self.constraints[ 'alignmentMemoryUnits' ] = alignmentValue
 
         self.assertEqual( self.constraints._address, expectedAddress )
 
@@ -168,19 +168,26 @@ class TestApplyAddressAlignment( unittest.TestCase ) :
         expectedAddress = self.constraints._address
         self.assertTrue( (self.constraints._address % alignmentValue) == 0 )
 
-        rmc.applyAddressAlignment( self.constraints, alignmentValue )
+        self.constraints[ 'alignmentMemoryUnits' ] = alignmentValue
 
         self.assertEqual( self.constraints._address, expectedAddress )
 
 
     def testZeroRaises( self ) :
         with self.assertRaisesRegex( rmc.ConstraintError, '^Alignment must be a positive non-zero integer' ) :
-            rmc.applyAddressAlignment( self.constraints, 0 )
+            self.constraints[ 'alignmentMemoryUnits' ] = 0
 
 
     def testNegativeRaises( self ) :
         with self.assertRaisesRegex( rmc.ConstraintError, '^Alignment must be a positive non-zero integer' ) :
-            rmc.applyAddressAlignment( self.constraints, -1 )
+            self.constraints[ 'alignmentMemoryUnits' ] = -1
+
+
+    def testSetMisalignedAddressGetsAligned( self ) :
+        self.constraints[ 'alignmentMemoryUnits' ] = 2
+        self.constraints._address = 0x7
+
+        self.assertEqual( self.constraints._address, 0x8 )
 
 
 class TestApplySize( unittest.TestCase ) :
@@ -193,22 +200,22 @@ class TestApplySize( unittest.TestCase ) :
     def testOverSizeRaises( self ) :
         sizeLimit = 5
         with self.assertRaisesRegex( rmc.ConstraintError, '^Size constraint exceeded' ) :
-            rmc.applySizeLimit( self.constraints, sizeLimit )
+            self.constraints[ 'fixedSizeMemoryUnits' ] = sizeLimit
 
 
     def testUnderSizeOk( self ) :
         sizeLimit = 6
-        rmc.applySizeLimit( self.constraints, sizeLimit )
+        self.constraints[ 'fixedSizeMemoryUnits' ] = sizeLimit
 
 
     def testZeroRaises( self ) :
         with self.assertRaisesRegex( rmc.ConstraintError, '^Size limit must be a positive non-zero integer' ) :
-            rmc.applySizeLimit( self.constraints, 0 )
+            self.constraints[ 'fixedSizeMemoryUnits' ] = 0
 
 
     def testNegativeRaises( self ) :
         with self.assertRaisesRegex( rmc.ConstraintError, '^Size limit must be a positive non-zero integer' ) :
-            rmc.applySizeLimit( self.constraints, -1 )
+            self.constraints[ 'fixedSizeMemoryUnits' ] = -1
 
 
 class TestConstraintTableLen( unittest.TestCase ) :

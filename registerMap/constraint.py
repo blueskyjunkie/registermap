@@ -44,9 +44,9 @@ class ConstraintTable :
         self.__memory = memory
         self.__size = 0
         self.__applicators = {
-            'alignmentMemoryUnits' : applyAddressAlignment,
-            'fixedAddress' : applyFixedAddress,
-            'fixedSizeMemoryUnits' : applySizeLimit
+            'alignmentMemoryUnits' : self.__applyAddressAlignment,
+            'fixedAddress' : self.__applyFixedAddress,
+            'fixedSizeMemoryUnits' : self.__applySizeLimit
         }
         self.__constraints = dict( )
         self.__validaters = {
@@ -73,27 +73,7 @@ class ConstraintTable :
     def __setitem__( self, key, value ) :
         self.__validateSetName( key, value )
         self.__constraints[ key ] = value
-        self.__applicators[ key ]( self, self.__constraints[ key ] )
-
-
-    @property
-    def _address( self ) :
-        return self.__address
-
-
-    @_address.setter
-    def _address( self, value ) :
-        self.__address = value
-
-
-    @property
-    def _size( self ) :
-        return self.__size
-
-
-    @_size.setter
-    def _size( self, value ) :
-        self.__size = value
+        self.__applicators[ key ]( self.__constraints[ key ] )
 
 
     def __validateGetName( self, name ) :
@@ -112,6 +92,33 @@ class ConstraintTable :
     def __validateName( name ) :
         if name not in constraintNames :
             raise ConstraintError( 'Not a valid constraint, ' + repr( name ) )
+
+
+    @property
+    def _address( self ) :
+        return self.__address
+
+
+    @_address.setter
+    def _address( self, value ) :
+        self.__address = value
+        self.__applyConstraints( )
+
+
+    def __applyConstraints( self ) :
+        for name, value in self.__constraints.items( ) :
+            self.__applicators[ name ]( value )
+
+
+    @property
+    def _size( self ) :
+        return self.__size
+
+
+    @_size.setter
+    def _size( self, value ) :
+        self.__size = value
+        self.__applyConstraints( )
 
 
     def __validateFixedAddress( self, address ) :
@@ -154,34 +161,34 @@ class ConstraintTable :
                                        + repr( alignedValue ) )
 
 
-def applyAddressAlignment( item, alignmentValue ) :
-    validatePositiveNonZero( alignmentValue, 'Alignment' )
+    def __applyAddressAlignment( self, alignmentValue ) :
+        validatePositiveNonZero( alignmentValue, 'Alignment' )
 
-    currentAddress = item._address
-    newAddress = calculateAddressAlignment( currentAddress, alignmentValue )
+        currentAddress = self.__address
+        newAddress = calculateAddressAlignment( currentAddress, alignmentValue )
 
-    item._address = newAddress
+        self.__address = newAddress
+
+
+    def __applyFixedAddress( self, fixedAddress ) :
+        validatePositive( fixedAddress, 'Fixed address' )
+
+        self.__address = fixedAddress
+
+
+    def __applySizeLimit( self, sizeLimit ) :
+        validatePositiveNonZero( sizeLimit, 'Size limit' )
+
+        currentSize = self.__size
+        if currentSize > sizeLimit :
+            raise ConstraintError(
+                'Size constraint exceeded, ' + repr( currentSize ) + ' exceeds limit, ' + repr( sizeLimit ) )
 
 
 def calculateAddressAlignment( currentAddress, alignmentValue ) :
     newAddress = math.ceil( float( currentAddress ) / alignmentValue ) * alignmentValue
 
     return newAddress
-
-
-def applyFixedAddress( item, fixedAddress ) :
-    validatePositive( fixedAddress, 'Fixed address' )
-
-    item._address = fixedAddress
-
-
-def applySizeLimit( item, sizeLimit ) :
-    validatePositiveNonZero( sizeLimit, 'Size limit' )
-
-    currentSize = item._size
-    if currentSize > sizeLimit :
-        raise ConstraintError(
-            'Size constraint exceeded, ' + repr( currentSize ) + ' exceeds limit, ' + repr( sizeLimit ) )
 
 
 def validatePositive( value, idText ) :
