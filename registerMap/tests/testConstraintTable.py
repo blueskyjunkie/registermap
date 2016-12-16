@@ -15,63 +15,11 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+import math
 import unittest
 
 import registerMap.constraint as rmc
 import registerMap.memory as rmm
-
-
-class TestConstraintTable( unittest.TestCase ) :
-    def setUp( self ) :
-        self.testConstraintTable = rmc.ConstraintTable( )
-
-
-    def testQueryEmptyConstraintTableRaises( self ) :
-        for thisName in rmc.constraintNames :
-            with self.assertRaisesRegex( rmc.ConstraintError, '^Constraint not applied' ) :
-                self.testConstraintTable[ thisName ]
-
-
-    def testInvalidConstraintNameRaises( self ) :
-        with self.assertRaisesRegex( rmc.ConstraintError, '^Not a valid constraint' ) :
-            self.testConstraintTable[ 'badName' ]
-
-
-    def testAddValidConstraint( self ) :
-        expectedValue = 0x10
-        self.testConstraintTable[ 'fixedAddress' ] = expectedValue
-
-        self.assertEqual( self.testConstraintTable[ 'fixedAddress' ], expectedValue )
-
-
-    def testAddInvalidConstraintRaises( self ) :
-        with self.assertRaisesRegex( rmc.ConstraintError, '^Not a valid constraint' ) :
-            self.testConstraintTable[ 'badName' ] = 0x10
-
-
-    def testDeleteConstraint( self ) :
-        constraintName = 'fixedAddress'
-        expectedValue = 0x10
-        self.testConstraintTable[ constraintName ] = expectedValue
-
-        self.assertEqual( self.testConstraintTable[ constraintName ], expectedValue )
-
-        del self.testConstraintTable[ constraintName ]
-
-        with self.assertRaisesRegex( rmc.ConstraintError, '^Constraint not applied' ) :
-            self.testConstraintTable[ constraintName ]
-
-
-    def testDeleteInvalidConstraintRaises( self ) :
-        constraintName = 'badName'
-        with self.assertRaisesRegex( rmc.ConstraintError, '^Not a valid constraint' ) :
-            del self.testConstraintTable[ constraintName ]
-
-
-    def testDeleteValidConstraintNoAppliedRaises( self ) :
-        constraintName = 'fixedAddress'
-        with self.assertRaisesRegex( rmc.ConstraintError, '^Constraint not applied' ) :
-            del self.testConstraintTable[ constraintName ]
 
 
 class MockItem :
@@ -80,27 +28,8 @@ class MockItem :
     """
 
 
-    def __init__( self, initialValue, sizeValue, memory = rmm.MemorySpace( ) ) :
+    def __init__( self, initialAddress, sizeValue, memory = rmm.MemorySpace( ) ) :
         self.__memory = memory
-        self.__data = {
-            '_address' : initialValue,
-            '_size' : sizeValue
-        }
-
-
-    @property
-    def address( self ) :
-        return self.__data[ '_address' ]
-
-
-    @address.setter
-    def address( self, value ) :
-        self.__data[ '_address' ] = value
-
-
-    @property
-    def data( self ) :
-        return self.__data
 
 
     @property
@@ -108,106 +37,184 @@ class MockItem :
         return self.__memory
 
 
+class TestConstraintTable( unittest.TestCase ) :
+    def setUp( self ) :
+        self.memory = rmm.MemorySpace( )
+        self.constraints = rmc.ConstraintTable( self.memory )
+        self.constraints.address = 0x0
+        self.constraints.size = 0
+
+
+    def testQueryEmptyConstraintTableRaises( self ) :
+        for thisName in rmc.constraintNames :
+            with self.assertRaisesRegex( rmc.ConstraintError, '^Constraint not applied' ) :
+                self.constraints[ thisName ]
+
+
+    def testInvalidConstraintNameRaises( self ) :
+        with self.assertRaisesRegex( rmc.ConstraintError, '^Not a valid constraint' ) :
+            self.constraints[ 'badName' ]
+
+
+    def testAddValidConstraint( self ) :
+        expectedValue = 0x10
+        self.constraints[ 'fixedAddress' ] = expectedValue
+
+        self.assertEqual( self.constraints[ 'fixedAddress' ], expectedValue )
+
+
+    def testAddInvalidConstraintRaises( self ) :
+        with self.assertRaisesRegex( rmc.ConstraintError, '^Not a valid constraint' ) :
+            self.constraints[ 'badName' ] = 0x10
+
+
+    def testDeleteConstraint( self ) :
+        constraintName = 'fixedAddress'
+        expectedValue = 0x10
+        self.constraints[ constraintName ] = expectedValue
+
+        self.assertEqual( self.constraints[ constraintName ], expectedValue )
+
+        del self.constraints[ constraintName ]
+
+        with self.assertRaisesRegex( rmc.ConstraintError, '^Constraint not applied' ) :
+            self.constraints[ constraintName ]
+
+
+    def testTwoConstraints( self ) :
+        expectedAddress = 0x10
+        self.constraints[ 'alignmentMemoryUnits' ] = 4
+        self.constraints[ 'fixedAddress' ] = expectedAddress
+
+        self.assertEqual( self.constraints.address, expectedAddress )
+
+
+    def testAddBadFixedAddressAgainstAlignmentRaises( self ) :
+        expectedAddress = 0x1
+        self.constraints[ 'alignmentMemoryUnits' ] = 4
+        with self.assertRaisesRegex( rmc.ConstraintError, '^Fixed address conflicts with existing' ) :
+            self.constraints[ 'fixedAddress' ] = expectedAddress
+
+
+    def testAddAlignmentAgainstBadFixedAddressRaises( self ) :
+        expectedAddress = 0x1
+        self.constraints[ 'fixedAddress' ] = expectedAddress
+        with self.assertRaisesRegex( rmc.ConstraintError, '^Alignment conflicts with existing fixed address' ) :
+            self.constraints[ 'alignmentMemoryUnits' ] = 4
+
+
+    def testFixedAddressOnPageRegisterRaises( self ) :
+        self.memory.pageSize = 128
+        numberMemoryUnits = math.ceil( float( self.memory.addressBits ) / self.memory.memoryUnitBits )
+        pageAddresses = [ (self.memory.pageSize - x + 0x800) for x in range( 1, (numberMemoryUnits + 1) ) ]
+
+        for address in pageAddresses :
+            with self.assertRaisesRegex( rmc.ConstraintError, '^Cannot fix address to page register' ) :
+                self.constraints[ 'fixedAddress' ] = address
+
+
+    def testDeleteInvalidConstraintRaises( self ) :
+        constraintName = 'badName'
+        with self.assertRaisesRegex( rmc.ConstraintError, '^Not a valid constraint' ) :
+            del self.constraints[ constraintName ]
+
+
+    def testDeleteValidConstraintNoAppliedRaises( self ) :
+        constraintName = 'fixedAddress'
+        with self.assertRaisesRegex( rmc.ConstraintError, '^Constraint not applied' ) :
+            del self.constraints[ constraintName ]
+
+
 class TestApplyFixedAddress( unittest.TestCase ) :
     def setUp( self ) :
-        self.mockItem = MockItem( 0x0, 5 )
+        self.memory = rmm.MemorySpace( )
+        self.constraints = rmc.ConstraintTable( self.memory )
 
 
     def testDirectFixedAddressChanges( self ) :
         expectedAddress = 0x10
-        self.assertNotEqual( expectedAddress, self.mockItem.address )
+        self.assertNotEqual( expectedAddress, self.constraints.address )
 
-        rmc.applyFixedAddress( self.mockItem, expectedAddress )
+        rmc.applyFixedAddress( self.constraints, expectedAddress )
 
-        self.assertEqual( self.mockItem.address, expectedAddress )
-
-
-    def testMissingAddressParameterRaises( self ) :
-        class MockMissingAddress :
-            def __init__( self ) :
-                self.__data = dict( )
-
-
-            @property
-            def data( self ) :
-                return self.__data
-
-
-        with self.assertRaisesRegex( rmc.ConstraintError, '^Missing address parameter' ) :
-            rmc.applyFixedAddress( MockMissingAddress( ), 0x10 )
+        self.assertEqual( self.constraints.address, expectedAddress )
 
 
     def testNegativeRaises( self ) :
         with self.assertRaisesRegex( rmc.ConstraintError, '^Fixed address must be a positive integer' ) :
-            rmc.applyFixedAddress( self.mockItem, -1 )
+            rmc.applyFixedAddress( self.constraints, -1 )
 
 
 class TestApplyAddressAlignment( unittest.TestCase ) :
     def setUp( self ) :
-        self.mockItem = MockItem( 0x6, 5 )
+        self.memory = rmm.MemorySpace( )
+        self.constraints = rmc.ConstraintTable( self.memory )
+        self.constraints.address = 0x6
 
 
     def testAddressAlignmentChange( self ) :
         alignmentValue = 4
         expectedAddress = 0x8
-        self.assertTrue( (self.mockItem.address < expectedAddress) )
-        self.assertTrue( (self.mockItem.address % alignmentValue) != 0 )
+        self.assertTrue( (self.constraints.address < expectedAddress) )
+        self.assertTrue( (self.constraints.address % alignmentValue) != 0 )
 
-        rmc.applyAddressAlignment( self.mockItem, alignmentValue )
+        rmc.applyAddressAlignment( self.constraints, alignmentValue )
 
-        self.assertEqual( self.mockItem.address, expectedAddress )
+        self.assertEqual( self.constraints.address, expectedAddress )
 
 
     def testAddressAlignmentNoChange( self ) :
         alignmentValue = 3
-        expectedAddress = self.mockItem.address
-        self.assertTrue( (self.mockItem.address % alignmentValue) == 0 )
+        expectedAddress = self.constraints.address
+        self.assertTrue( (self.constraints.address % alignmentValue) == 0 )
 
-        rmc.applyAddressAlignment( self.mockItem, alignmentValue )
+        rmc.applyAddressAlignment( self.constraints, alignmentValue )
 
-        self.assertEqual( self.mockItem.address, expectedAddress )
+        self.assertEqual( self.constraints.address, expectedAddress )
 
 
     def testZeroRaises( self ) :
         with self.assertRaisesRegex( rmc.ConstraintError, '^Alignment must be a positive non-zero integer' ) :
-            rmc.applyAddressAlignment( self.mockItem, 0 )
+            rmc.applyAddressAlignment( self.constraints, 0 )
 
 
     def testNegativeRaises( self ) :
         with self.assertRaisesRegex( rmc.ConstraintError, '^Alignment must be a positive non-zero integer' ) :
-            rmc.applyAddressAlignment( self.mockItem, -1 )
+            rmc.applyAddressAlignment( self.constraints, -1 )
 
 
 class TestApplySize( unittest.TestCase ) :
     def setUp( self ) :
-        self.mockItem = MockItem( 0x6, 6 )
+        self.memory = rmm.MemorySpace( )
+        self.constraints = rmc.ConstraintTable( self.memory )
+        self.constraints.size = 6
 
 
     def testOverSizeRaises( self ) :
         sizeLimit = 5
         with self.assertRaisesRegex( rmc.ConstraintError, '^Size constraint exceeded' ) :
-            rmc.applySizeLimit( self.mockItem, sizeLimit )
+            rmc.applySizeLimit( self.constraints, sizeLimit )
 
 
     def testUnderSizeOk( self ) :
         sizeLimit = 6
-        rmc.applySizeLimit( self.mockItem, sizeLimit )
+        rmc.applySizeLimit( self.constraints, sizeLimit )
 
 
     def testZeroRaises( self ) :
         with self.assertRaisesRegex( rmc.ConstraintError, '^Size limit must be a positive non-zero integer' ) :
-            rmc.applySizeLimit( self.mockItem, 0 )
+            rmc.applySizeLimit( self.constraints, 0 )
 
 
     def testNegativeRaises( self ) :
         with self.assertRaisesRegex( rmc.ConstraintError, '^Size limit must be a positive non-zero integer' ) :
-            rmc.applySizeLimit( self.mockItem, -1 )
+            rmc.applySizeLimit( self.constraints, -1 )
 
 
 class TestConstraintTableLen( unittest.TestCase ) :
     def setUp( self ) :
-        self.constraints = rmc.ConstraintTable( )
-        self.mockItem = MockItem( 0x0, 5 )
+        self.memory = rmm.MemorySpace( )
+        self.constraints = rmc.ConstraintTable( self.memory )
 
 
     def testEmptyEqualsZero( self ) :
@@ -223,36 +230,34 @@ class TestConstraintTableLen( unittest.TestCase ) :
 
 class TestConstraintTableConstraints( unittest.TestCase ) :
     def setUp( self ) :
-        self.constraints = rmc.ConstraintTable( )
-        self.mockItem = MockItem( 0x0, 5 )
+        self.memory = rmm.MemorySpace( )
+        self.constraints = rmc.ConstraintTable( self.memory )
+        self.constraints.size = 5
 
 
     def testFixedAddress( self ) :
         expectedAddress = 0x10
-        self.assertNotEqual( expectedAddress, self.mockItem.address )
+        self.assertNotEqual( expectedAddress, self.constraints.address )
 
         self.constraints[ 'fixedAddress' ] = expectedAddress
 
-        self.constraints.apply( self.mockItem )
-        self.assertEqual( self.mockItem.address, expectedAddress )
+        self.assertEqual( self.constraints.address, expectedAddress )
 
 
     def testAlignedAddress( self ) :
         alignmentValue = 4
         expectedAddress = 0x8
-        self.mockItem.address = 0x7
+        self.constraints.address = 0x7
 
         self.constraints[ 'alignmentMemoryUnits' ] = alignmentValue
 
-        self.constraints.apply( self.mockItem )
-        self.assertEqual( self.mockItem.address, expectedAddress )
+        self.assertEqual( self.constraints.address, expectedAddress )
 
 
     def testSizeLimit( self ) :
         sizeLimit = 4
-        self.constraints[ 'fixedSizeMemoryUnits' ] = sizeLimit
         with self.assertRaisesRegex( rmc.ConstraintError, '^Size constraint exceeded' ) :
-            self.constraints.apply( self.mockItem )
+            self.constraints[ 'fixedSizeMemoryUnits' ] = sizeLimit
 
 
 if __name__ == '__main__' :

@@ -36,55 +36,78 @@ class ConstraintTable :
     """
     Express constraints to be applied to RegisterMap, Module, Register or BitField.
     """
+    __executionOrder = [ 'fixedAddress',
+                         'alignmentMemoryUnits',
+                         'fixedSizeMemoryUnits' ]
 
 
-    def __init__( self ) :
-        self.__data = dict( )
+    def __init__( self, memory ) :
+        self.__address = None
+        self.__memory = memory
+        self.__size = 0
         self.__applicators = {
             'alignmentMemoryUnits' : applyAddressAlignment,
             'fixedAddress' : applyFixedAddress,
             'fixedSizeMemoryUnits' : applySizeLimit
         }
-
-
-    def apply( self, item ) :
-        """
-        Apply constraints to an item.
-
-        :param item: The item must be one of RegisterMap, Module, Register or BitField.
-        """
-        for key, value in self.__data.items( ) :
-            self.__applicators[ key ]( item, value )
+        self.__constraints = dict( )
+        self.__validaters = {
+            'alignmentMemoryUnits' : self.__validateAlignment,
+            'fixedAddress' : self.__validateFixedAddress,
+            'fixedSizeMemoryUnits' : self.__validateFixedSize
+        }
 
 
     def __delitem__( self, key ) :
         self.__validateGetName( key )
-        del self.__data[ key ]
+        del self.__constraints[ key ]
 
 
     def __getitem__( self, item ) :
         self.__validateGetName( item )
-        return self.__data[ item ]
+        return self.__constraints[ item ]
 
 
     def __len__( self ) :
-        return len( self.__data )
+        return len( self.__constraints )
 
 
     def __setitem__( self, key, value ) :
-        self.__validateSetName( key )
-        self.__data[ key ] = value
+        self.__validateSetName( key, value )
+        self.__constraints[ key ] = value
+        self.__applicators[ key ]( self, self.__constraints[ key ] )
+
+
+    @property
+    def address( self ) :
+        return self.__address
+
+
+    @address.setter
+    def address( self, value ) :
+        self.__address = value
+
+
+    @property
+    def size( self ) :
+        return self.__size
+
+
+    @size.setter
+    def size( self, value ) :
+        self.__size = value
 
 
     def __validateGetName( self, name ) :
         self.__validateName( name )
 
-        if name not in self.__data.keys( ) :
+        if name not in self.__constraints.keys( ) :
             raise ConstraintError( 'Constraint not applied, ' + repr( name ) )
 
 
-    def __validateSetName( self, name ) :
+    def __validateSetName( self, name, value ) :
         self.__validateName( name )
+        self.__validaters[ name ]( value )
 
 
     @staticmethod
@@ -93,26 +116,71 @@ class ConstraintTable :
             raise ConstraintError( 'Not a valid constraint, ' + repr( name ) )
 
 
+    def __validateFixedAddress( self, address ) :
+        if 'alignmentMemoryUnits' in self.__constraints.keys( ) :
+            alignedValue = calculateAddressAlignment( address, self.__constraints[ 'alignmentMemoryUnits' ] )
+            if address != alignedValue :
+                raise ConstraintError( 'Fixed address conflicts with existing, fixedValue '
+                                       + repr( address )
+                                       + ' aligns to '
+                                       + repr( alignedValue ) )
+
+        if self.__memory.pageSize is not None :
+            pageRegisterNumberMemoryUnits = math.ceil(
+                float( self.__memory.addressBits ) / self.__memory.memoryUnitBits )
+            addressPageBase = math.floor(
+                float( address ) / self.__memory.pageSize ) * self.__memory.pageSize
+            normalizedAddress = address % self.__memory.pageSize
+            normalizedPageRegisterAddresses = [ (self.__memory.pageSize - x) for x in
+                                                range( 1, (pageRegisterNumberMemoryUnits + 1) ) ]
+            pageRegisterAddresses = [ (addressPageBase + x) for x in normalizedPageRegisterAddresses ]
+            if normalizedAddress in normalizedPageRegisterAddresses :
+                raise ConstraintError( 'Cannot fix address to page register, '
+                                       + repr( address )
+                                       + ' is in '
+                                       + repr( pageRegisterAddresses ) )
+
+
+    def __validateFixedSize( self, value ) :
+        pass
+
+
+    def __validateAlignment( self, alignmentValue ) :
+        if 'fixedAddress' in self.__constraints.keys( ) :
+            address = self.__constraints[ 'fixedAddress' ]
+            alignedValue = calculateAddressAlignment( address, alignmentValue )
+            if address != alignedValue :
+                raise ConstraintError( 'Alignment conflicts with existing fixed address, fixedValue '
+                                       + repr( address )
+                                       + ' aligns to '
+                                       + repr( alignedValue ) )
+
+
 def applyAddressAlignment( item, alignmentValue ) :
     validatePositiveNonZero( alignmentValue, 'Alignment' )
 
-    newAddress = math.ceil( float( item.data[ '_address' ] ) / alignmentValue ) * alignmentValue
-    item.data[ '_address' ] = newAddress
+    currentAddress = item.address
+    newAddress = calculateAddressAlignment( currentAddress, alignmentValue )
+
+    item.address = newAddress
+
+
+def calculateAddressAlignment( currentAddress, alignmentValue ) :
+    newAddress = math.ceil( float( currentAddress ) / alignmentValue ) * alignmentValue
+
+    return newAddress
 
 
 def applyFixedAddress( item, fixedAddress ) :
     validatePositive( fixedAddress, 'Fixed address' )
 
-    if '_address' not in item.data.keys( ) :
-        raise ConstraintError( 'Missing address parameter' )
-
-    item.data[ '_address' ] = fixedAddress
+    item.address = fixedAddress
 
 
 def applySizeLimit( item, sizeLimit ) :
     validatePositiveNonZero( sizeLimit, 'Size limit' )
 
-    currentSize = item.data[ '_size' ]
+    currentSize = item.size
     if currentSize > sizeLimit :
         raise ConstraintError(
             'Size constraint exceeded, ' + repr( currentSize ) + ' exceeds limit, ' + repr( sizeLimit ) )
