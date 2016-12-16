@@ -20,49 +20,8 @@ Unit tests for Register
 
 import unittest
 
-import registerMap.bitfield as rmb
 import registerMap.memory as rmm
 import registerMap.register as rmr
-
-
-class TestRegisterAlignment( unittest.TestCase ) :
-    def setUp( self ) :
-        self.testSpace = rmm.MemorySpace( )
-        self.testRegister = rmr.Register( self.testSpace )
-
-
-    def testDefaultValue( self ) :
-        expectedValue = 1
-        self.assertEqual( self.testRegister.alignment, expectedValue )
-        self.assertEqual( self.testRegister.data[ 'alignment' ], expectedValue )
-
-
-    def testDirectAssignment( self ) :
-        expectedValue = 4
-        self.assertNotEqual( expectedValue, self.testRegister.alignment )
-
-        self.testRegister.alignment = expectedValue
-
-        self.assertEqual( self.testRegister.alignment, expectedValue )
-
-
-    def testDataAssignment( self ) :
-        expectedValue = 4
-        self.assertNotEqual( expectedValue, self.testRegister.alignment )
-
-        self.testRegister.data[ 'alignment' ] = expectedValue
-
-        self.assertEqual( self.testRegister.alignment, expectedValue )
-
-
-    def testNonIntRaises( self ) :
-        with self.assertRaisesRegex( rmr.ConfigurationError, '^Alignment must be a positive non-zero integer' ) :
-            self.testRegister.data[ 'alignment' ] = '5'
-
-
-    def testNegativeIntegerRaises( self ) :
-        with self.assertRaisesRegex( rmr.ConfigurationError, '^Alignment must be a positive non-zero integer' ) :
-            self.testRegister.data[ 'alignment' ] = -5
 
 
 class TestRegisterBitFields( unittest.TestCase ) :
@@ -118,20 +77,15 @@ class TestRegisterBitFields( unittest.TestCase ) :
             self.testRegister.addBitField( expectedName, [ 5, 7 ] )
 
 
-    def testOneBitRangeExceedsMemoryUnitRaises( self ) :
-        self.assertEqual( self.testRegister.memory.memoryUnitBits, 8 )
-
-        with self.assertRaisesRegex( rmr.ConfigurationError, '^Requested field size exceeds memory unit' ) :
-            self.testRegister.addBitField( 'testField', [ 0, 10 ] )
-
-
-    def testMultipleBitFieldExceedsMemoryUnitRaises( self ) :
+    def testMultipleBitFieldsAddedToArbitrarySizeWithoutConstraint( self ) :
         self.assertEqual( self.testRegister.memory.memoryUnitBits, 8 )
         self.assertEqual( len( self.testRegister.bitFields ), 0 )
 
         self.testRegister.addBitField( 'testField1', [ 0, 3 ] )
-        with self.assertRaisesRegex( rmr.ConfigurationError, '^Total field size exceeds memory unit' ) :
-            self.testRegister.addBitField( 'testField2', [ 4, 10 ] )
+        self.testRegister.addBitField( 'testField2', [ 4, 10 ] )
+        self.testRegister.addBitField( 'testField3', [ 11, 25 ] )
+
+        self.assertEqual(self.testRegister.size, 4)
 
 
     def testOverlappingBitRangeRaises( self ) :
@@ -140,6 +94,57 @@ class TestRegisterBitFields( unittest.TestCase ) :
 
         with self.assertRaisesRegex( rmr.ConfigurationError, '^Cannot have overlapping bit fields' ) :
             self.testRegister.addBitField( 'field2', [ 5, 6 ] )
+
+
+class TestRegisterConstraints( unittest.TestCase ) :
+    def setUp( self ) :
+        self.testSpace = rmm.MemorySpace( )
+        self.testRegister = rmr.Register( self.testSpace )
+
+
+    def testFixedAddress( self ) :
+        expectedValue = 0x10
+
+        self.assertNotEqual( self.testRegister.address, expectedValue )
+
+        self.testRegister.data[ 'constraints' ][ 'fixedAddress' ] = expectedValue
+
+        self.assertEqual( self.testRegister.address, expectedValue )
+
+
+    def testAlignedAddress( self ) :
+        self.testRegister.data[ 'constraints' ]._address = 0x1
+        expectedValue = 0x2
+
+        self.assertNotEqual( self.testRegister.address, expectedValue )
+
+        self.testRegister.data[ 'constraints' ][ 'alignmentMemoryUnits' ] = 2
+
+        self.assertEqual( self.testRegister.address, expectedValue )
+
+
+    def testFixedSizeExceededAddBitfieldRaises( self ) :
+        self.assertEqual( self.testSpace.memoryUnitBits, 8 )
+
+        self.testRegister.data[ 'constraints' ][ 'fixedSizeMemoryUnits' ] = 1
+        self.testRegister.addBitField( 'f1', [ 0, 6 ] )
+        with self.assertRaisesRegex( rmr.ConstraintError, '^Size constraint exceeded' ) :
+            self.testRegister.addBitField( 'f2', [ 8, 10 ] )
+
+
+class TestRegisterSize( unittest.TestCase ) :
+    def setUp( self ) :
+        self.testSpace = rmm.MemorySpace( )
+        self.testRegister = rmr.Register( self.testSpace )
+
+
+    def testCorrectSizeForBitFieldsAdded( self ) :
+        self.assertEqual( self.testSpace.memoryUnitBits, 8 )
+
+        self.testRegister.addBitField( 'f1', [ 0, 7 ] )
+        self.testRegister.addBitField( 'f2', [ 8, 10 ] )
+
+        self.assertEqual( self.testRegister.size, 2 )
 
 
 class TestRegisterDescription( unittest.TestCase ) :

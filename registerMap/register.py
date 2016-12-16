@@ -18,12 +18,15 @@ Definition of Register
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+import math
+
 import registerMap.bitfield as rmb
+import registerMap.constraint as rmc
 
 # This is not used in this file, but should be retained to make BitRange accessible in this namespace
 # to reduce imports for the user.
 from registerMap.bitRange import BitRange
-from registerMap.exceptions import ConfigurationError
+from registerMap.exceptions import ConfigurationError, ConstraintError
 
 
 class Register :
@@ -33,22 +36,8 @@ class Register :
 
 
     @property
-    def alignment( self ) :
-        """
-        Align a register to a multiple of the memory unit of the register map.
-
-        eg. If memory is addressable in bytes, then alignment could be 1, 2, 4 or more bytes, meaning 8 bit, 16 bit or
-        32 bit alignment for the register.
-
-        :return: Multiple of the memory unit.
-        :default: 1
-        """
-        return self.__data[ 'alignment' ]
-
-
-    @alignment.setter
-    def alignment( self, value ) :
-        self.__data[ 'alignment' ] = value
+    def address( self ) :
+        return self.__data[ 'constraints' ]._address
 
 
     @property
@@ -132,6 +121,11 @@ class Register :
 
 
     @property
+    def size( self ) :
+        return self.__data[ 'constraints' ]._size
+
+
+    @property
     def summary( self ) :
         """
         :return: Currently assigned register summary.
@@ -162,22 +156,24 @@ class Register :
 
         self.bitFields.append( field )
 
+        newSize = self.__calculateSize( )
+        self.__data[ 'constraints' ]._size = newSize
+
+
+    def __calculateSize( self ) :
+        totalBits = 0
+        for thisField in self.bitFields :
+            totalBits += thisField.bitRange.numberBits
+
+        return math.ceil( totalBits / self.__memory.memoryUnitBits )
+
 
     def __validateBitField( self, name, bitRange ) :
         if self.bitFieldExists( name ) :
             raise ConfigurationError( 'Created bit field names must be unique, ' + name )
 
-        if bitRange.numberBits > self.__memory.memoryUnitBits :
-            raise ConfigurationError( 'Requested field size exceeds memory unit, '
-                                      + str( bitRange.numberBits )
-                                      + ' > '
-                                      + str( self.__memory.memoryUnitBits ) )
-
         if self.__anyOverlap( bitRange ) :
             raise ConfigurationError( 'Cannot have overlapping bit fields' )
-
-        if self.__sizeExceeded( bitRange ) :
-            raise ConfigurationError( 'Total field size exceeds memory unit' )
 
 
     def __anyOverlap( self, bitRange ) :
@@ -195,14 +191,6 @@ class Register :
         return overlap
 
 
-    def __sizeExceeded( self, bitRange ) :
-        totalSize = bitRange.numberBits
-        for field in self.__data[ 'bitFields' ] :
-            totalSize += field.bitRange.numberBits
-
-        return totalSize > self.memory.memoryUnitBits
-
-
     def bitFieldExists( self, name ) :
         foundBitFields = [ f for f in self.bitFields if f.name == name ]
 
@@ -214,18 +202,18 @@ class RegisterData :
 
 
     def __init__( self, memorySpace ) :
+        self.__memory = memorySpace
+
         self.__data = {
-            'alignment' : 1,
             'bitFields' : list( ),
+            'constraints' : rmc.ConstraintTable( self.__memory ),
             'description' : '',
             'mode' : 'rw',
             'name' : None,
             'public' : True,
             'summary' : ''
         }
-        self.__memorySpace = memorySpace
         self.__validationMethods = {
-            'alignment' : self.__validateAlignment,
             'bitFields' : self.__validateBitFields,
             'mode' : self.__validateMode,
             'public' : self.__validatePublic,
@@ -244,12 +232,6 @@ class RegisterData :
             pass
 
         self.__data[ key ] = value
-
-
-    def __validateAlignment( self, value ) :
-        if (not isinstance( value, int )) \
-                or (value < 1) :
-            raise ConfigurationError( 'Alignment must be a positive non-zero integer' )
 
 
     def __validateBitFields( self, value ) :
