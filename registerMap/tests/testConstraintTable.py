@@ -41,8 +41,8 @@ class TestConstraintTable( unittest.TestCase ) :
     def setUp( self ) :
         self.memory = rmm.MemorySpace( )
         self.constraints = rmc.ConstraintTable( self.memory )
-        self.constraints.address = 0x0
-        self.constraints.size = 0
+        self.constraints._address = 0x0
+        self.constraints._size = 0
 
 
     def testQueryEmptyConstraintTableRaises( self ) :
@@ -86,7 +86,7 @@ class TestConstraintTable( unittest.TestCase ) :
         self.constraints[ 'alignmentMemoryUnits' ] = 4
         self.constraints[ 'fixedAddress' ] = expectedAddress
 
-        self.assertEqual( self.constraints.address, expectedAddress )
+        self.assertEqual( self.constraints._address, expectedAddress )
 
 
     def testAddBadFixedAddressAgainstAlignmentRaises( self ) :
@@ -133,11 +133,11 @@ class TestApplyFixedAddress( unittest.TestCase ) :
 
     def testDirectFixedAddressChanges( self ) :
         expectedAddress = 0x10
-        self.assertNotEqual( expectedAddress, self.constraints.address )
+        self.assertNotEqual( expectedAddress, self.constraints._address )
 
         rmc.applyFixedAddress( self.constraints, expectedAddress )
 
-        self.assertEqual( self.constraints.address, expectedAddress )
+        self.assertEqual( self.constraints._address, expectedAddress )
 
 
     def testNegativeRaises( self ) :
@@ -149,28 +149,28 @@ class TestApplyAddressAlignment( unittest.TestCase ) :
     def setUp( self ) :
         self.memory = rmm.MemorySpace( )
         self.constraints = rmc.ConstraintTable( self.memory )
-        self.constraints.address = 0x6
+        self.constraints._address = 0x6
 
 
     def testAddressAlignmentChange( self ) :
         alignmentValue = 4
         expectedAddress = 0x8
-        self.assertTrue( (self.constraints.address < expectedAddress) )
-        self.assertTrue( (self.constraints.address % alignmentValue) != 0 )
+        self.assertTrue( (self.constraints._address < expectedAddress) )
+        self.assertTrue( (self.constraints._address % alignmentValue) != 0 )
 
         rmc.applyAddressAlignment( self.constraints, alignmentValue )
 
-        self.assertEqual( self.constraints.address, expectedAddress )
+        self.assertEqual( self.constraints._address, expectedAddress )
 
 
     def testAddressAlignmentNoChange( self ) :
         alignmentValue = 3
-        expectedAddress = self.constraints.address
-        self.assertTrue( (self.constraints.address % alignmentValue) == 0 )
+        expectedAddress = self.constraints._address
+        self.assertTrue( (self.constraints._address % alignmentValue) == 0 )
 
         rmc.applyAddressAlignment( self.constraints, alignmentValue )
 
-        self.assertEqual( self.constraints.address, expectedAddress )
+        self.assertEqual( self.constraints._address, expectedAddress )
 
 
     def testZeroRaises( self ) :
@@ -187,7 +187,7 @@ class TestApplySize( unittest.TestCase ) :
     def setUp( self ) :
         self.memory = rmm.MemorySpace( )
         self.constraints = rmc.ConstraintTable( self.memory )
-        self.constraints.size = 6
+        self.constraints._size = 6
 
 
     def testOverSizeRaises( self ) :
@@ -232,26 +232,26 @@ class TestConstraintTableConstraints( unittest.TestCase ) :
     def setUp( self ) :
         self.memory = rmm.MemorySpace( )
         self.constraints = rmc.ConstraintTable( self.memory )
-        self.constraints.size = 5
+        self.constraints._size = 5
 
 
     def testFixedAddress( self ) :
         expectedAddress = 0x10
-        self.assertNotEqual( expectedAddress, self.constraints.address )
+        self.assertNotEqual( expectedAddress, self.constraints._address )
 
         self.constraints[ 'fixedAddress' ] = expectedAddress
 
-        self.assertEqual( self.constraints.address, expectedAddress )
+        self.assertEqual( self.constraints._address, expectedAddress )
 
 
     def testAlignedAddress( self ) :
         alignmentValue = 4
         expectedAddress = 0x8
-        self.constraints.address = 0x7
+        self.constraints._address = 0x7
 
         self.constraints[ 'alignmentMemoryUnits' ] = alignmentValue
 
-        self.assertEqual( self.constraints.address, expectedAddress )
+        self.assertEqual( self.constraints._address, expectedAddress )
 
 
     def testSizeLimit( self ) :

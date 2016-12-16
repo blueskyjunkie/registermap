@@ -79,22 +79,22 @@ class ConstraintTable :
 
 
     @property
-    def address( self ) :
+    def _address( self ) :
         return self.__address
 
 
-    @address.setter
-    def address( self, value ) :
+    @_address.setter
+    def _address( self, value ) :
         self.__address = value
 
 
     @property
-    def size( self ) :
+    def _size( self ) :
         return self.__size
 
 
-    @size.setter
-    def size( self, value ) :
+    @_size.setter
+    def _size( self, value ) :
         self.__size = value
 
 
@@ -159,10 +159,10 @@ class ConstraintTable :
 def applyAddressAlignment( item, alignmentValue ) :
     validatePositiveNonZero( alignmentValue, 'Alignment' )
 
-    currentAddress = item.address
+    currentAddress = item._address
     newAddress = calculateAddressAlignment( currentAddress, alignmentValue )
 
-    item.address = newAddress
+    item._address = newAddress
 
 
 def calculateAddressAlignment( currentAddress, alignmentValue ) :
@@ -174,13 +174,13 @@ def calculateAddressAlignment( currentAddress, alignmentValue ) :
 def applyFixedAddress( item, fixedAddress ) :
     validatePositive( fixedAddress, 'Fixed address' )
 
-    item.address = fixedAddress
+    item._address = fixedAddress
 
 
 def applySizeLimit( item, sizeLimit ) :
     validatePositiveNonZero( sizeLimit, 'Size limit' )
 
-    currentSize = item.size
+    currentSize = item._size
     if currentSize > sizeLimit :
         raise ConstraintError(
             'Size constraint exceeded, ' + repr( currentSize ) + ' exceeds limit, ' + repr( sizeLimit ) )
