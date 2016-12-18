@@ -31,20 +31,20 @@ class TestRegisterBitFields( unittest.TestCase ) :
 
 
     def testDefaultValue( self ) :
-        self.assertEqual( self.testRegister.bitFields, [ ] )
+        self.assertEqual( self.testRegister.data['bitFields'], [ ] )
         self.assertEqual( self.testRegister.data[ 'bitFields' ], [ ] )
 
 
     def testAddBitField( self ) :
         expectedName = 'bitFieldName'
         expectedBitRange = [ 0, 4 ]
-        self.assertEqual( len( self.testRegister.bitFields ), 0 )
+        self.assertEqual( len( self.testRegister.data['bitFields'] ), 0 )
 
         self.testRegister.addBitField( expectedName, expectedBitRange )
 
-        self.assertEqual( len( self.testRegister.bitFields ), 1 )
-        self.assertEqual( self.testRegister.bitFields[ 0 ].name, expectedName )
-        self.assertEqual( self.testRegister.bitFields[ 0 ].bitRange, expectedBitRange )
+        self.assertEqual( len( self.testRegister.data['bitFields'] ), 1 )
+        self.assertEqual( self.testRegister.data['bitFields'][ 0 ].name, expectedName )
+        self.assertEqual( self.testRegister.data['bitFields'][ 0 ].bitRange, expectedBitRange )
 
 
     def testMultipleBitFields( self ) :
@@ -57,11 +57,11 @@ class TestRegisterBitFields( unittest.TestCase ) :
         for parameter in expectedFieldParameters :
             self.testRegister.addBitField( parameter[ 0 ], parameter[ 1 ] )
 
-        self.assertEqual( len( self.testRegister.bitFields ), len( expectedFieldParameters ) )
+        self.assertEqual( len( self.testRegister.data['bitFields'] ), len( expectedFieldParameters ) )
 
         for index in range( 0, len( expectedFieldParameters ) ) :
-            self.assertEqual( self.testRegister.bitFields[ index ].name, expectedFieldParameters[ index ][ 0 ] )
-            self.assertEqual( self.testRegister.bitFields[ index ].bitRange, expectedFieldParameters[ index ][ 1 ] )
+            self.assertEqual( self.testRegister.data['bitFields'][ index ].name, expectedFieldParameters[ index ][ 0 ] )
+            self.assertEqual( self.testRegister.data['bitFields'][ index ].bitRange, expectedFieldParameters[ index ][ 1 ] )
 
 
     def testAddDuplicateNameRaises( self ) :
@@ -69,9 +69,9 @@ class TestRegisterBitFields( unittest.TestCase ) :
         expectedBitRange = [ 0, 4 ]
         self.testRegister.addBitField( expectedName, expectedBitRange )
 
-        self.assertEqual( len( self.testRegister.bitFields ), 1 )
-        self.assertEqual( self.testRegister.bitFields[ 0 ].name, expectedName )
-        self.assertEqual( self.testRegister.bitFields[ 0 ].bitRange, expectedBitRange )
+        self.assertEqual( len( self.testRegister.data['bitFields'] ), 1 )
+        self.assertEqual( self.testRegister.data['bitFields'][ 0 ].name, expectedName )
+        self.assertEqual( self.testRegister.data['bitFields'][ 0 ].bitRange, expectedBitRange )
 
         with self.assertRaisesRegex( rmr.ConfigurationError, '^Created bit field names must be unique' ) :
             self.testRegister.addBitField( expectedName, [ 5, 7 ] )
@@ -79,7 +79,7 @@ class TestRegisterBitFields( unittest.TestCase ) :
 
     def testMultipleBitFieldsAddedToArbitrarySizeWithoutConstraint( self ) :
         self.assertEqual( self.testRegister.memory.memoryUnitBits, 8 )
-        self.assertEqual( len( self.testRegister.bitFields ), 0 )
+        self.assertEqual( len( self.testRegister.data['bitFields'] ), 0 )
 
         self.testRegister.addBitField( 'testField1', [ 0, 3 ] )
         self.testRegister.addBitField( 'testField2', [ 4, 10 ] )
@@ -90,7 +90,7 @@ class TestRegisterBitFields( unittest.TestCase ) :
 
     def testOverlappingBitRangeRaises( self ) :
         self.testRegister.addBitField( 'field1', [ 0, 5 ] )
-        self.assertEqual( len( self.testRegister.bitFields ), 1 )
+        self.assertEqual( len( self.testRegister.data['bitFields'] ), 1 )
 
         with self.assertRaisesRegex( rmr.ConfigurationError, '^Cannot have overlapping bit fields' ) :
             self.testRegister.addBitField( 'field2', [ 5, 6 ] )
@@ -155,28 +155,17 @@ class TestRegisterDescription( unittest.TestCase ) :
 
     def testDefaultValue( self ) :
         expectedValue = ''
-        self.assertEqual( self.testRegister.description, expectedValue )
         self.assertEqual( self.testRegister.data[ 'description' ], expectedValue )
-
-
-    def testDirectAssignment( self ) :
-        expectedValue = 'register description'
-
-        self.assertNotEqual( expectedValue, self.testRegister.description )
-
-        self.testRegister.description = expectedValue
-
-        self.assertEqual( self.testRegister.description, expectedValue )
 
 
     def testDataAssignmet( self ) :
         expectedValue = 'register description'
 
-        self.assertNotEqual( expectedValue, self.testRegister.description )
+        self.assertNotEqual( expectedValue, self.testRegister.data[ 'description' ] )
 
         self.testRegister.data[ 'description' ] = expectedValue
 
-        self.assertEqual( self.testRegister.description, expectedValue )
+        self.assertEqual( self.testRegister.data[ 'description' ], expectedValue )
 
 
 class TestRegisterMode( unittest.TestCase ) :
@@ -187,31 +176,21 @@ class TestRegisterMode( unittest.TestCase ) :
 
     def testDefaultValue( self ) :
         expectedValue = 'rw'
-        self.assertEqual( self.testRegister.mode, expectedValue )
         self.assertEqual( self.testRegister.data[ 'mode' ], expectedValue )
-
-
-    def testDirectAssignment( self ) :
-        expectedValue = 'ro'
-        self.assertNotEqual( expectedValue, self.testRegister.mode )
-
-        self.testRegister.mode = expectedValue
-
-        self.assertEqual( self.testRegister.mode, expectedValue )
 
 
     def testDataAssignment( self ) :
         expectedValue = 'ro'
-        self.assertNotEqual( expectedValue, self.testRegister.mode )
+        self.assertNotEqual( expectedValue, self.testRegister.data[ 'mode' ] )
 
         self.testRegister.data[ 'mode' ] = expectedValue
 
-        self.assertEqual( self.testRegister.mode, expectedValue )
+        self.assertEqual( self.testRegister.data[ 'mode' ], expectedValue )
 
 
     def testInvalidValueRaises( self ) :
         with self.assertRaisesRegex( rmr.ConfigurationError, '^Invalid value' ) :
-            self.testRegister.mode = 'r'
+            self.testRegister.data[ 'mode' ] = 'r'
 
 
 class TestRegisterName( unittest.TestCase ) :
@@ -221,26 +200,16 @@ class TestRegisterName( unittest.TestCase ) :
 
 
     def testDefaultValue( self ) :
-        self.assertIsNone( self.testRegister.name )
         self.assertIsNone( self.testRegister.data[ 'name' ] )
-
-
-    def testDirectAssignment( self ) :
-        expectedValue = 'register name'
-        self.assertNotEqual( expectedValue, self.testRegister.name )
-
-        self.testRegister.name = expectedValue
-
-        self.assertEqual( self.testRegister.name, expectedValue )
 
 
     def testDataAssignment( self ) :
         expectedValue = 'register name'
-        self.assertNotEqual( expectedValue, self.testRegister.name )
+        self.assertNotEqual( expectedValue, self.testRegister.data[ 'name' ] )
 
         self.testRegister.data[ 'name' ] = expectedValue
 
-        self.assertEqual( self.testRegister.name, expectedValue )
+        self.assertEqual( self.testRegister.data[ 'name' ], expectedValue )
 
 
 class TestRegisterPublic( unittest.TestCase ) :
@@ -251,29 +220,20 @@ class TestRegisterPublic( unittest.TestCase ) :
 
     def testDefaultValue( self ) :
         expectedValue = True
-        self.assertEqual( self.testRegister.public, expectedValue )
         self.assertEqual( self.testRegister.data[ 'public' ], expectedValue )
 
 
-    def testDirectAssignment( self ) :
-        self.assertTrue( self.testRegister.public )
-
-        self.testRegister.public = False
-
-        self.assertFalse( self.testRegister.public )
-
-
     def testDataAssignment( self ) :
-        self.assertTrue( self.testRegister.public )
+        self.assertTrue( self.testRegister.data[ 'public' ] )
 
         self.testRegister.data[ 'public' ] = False
 
-        self.assertFalse( self.testRegister.public )
+        self.assertFalse( self.testRegister.data[ 'public' ] )
 
 
     def testNonBoolRaises( self ) :
         with self.assertRaisesRegex( rmr.ConfigurationError, '^Public must be specified as boolean' ) :
-            self.testRegister.public = 'true'
+            self.testRegister.data[ 'public' ] = 'true'
 
 
 class TestRegisterSummary( unittest.TestCase ) :
@@ -284,26 +244,16 @@ class TestRegisterSummary( unittest.TestCase ) :
 
     def testDefaultValue( self ) :
         expectedValue = ''
-        self.assertEqual( self.testRegister.summary, expectedValue )
         self.assertEqual( self.testRegister.data[ 'summary' ], expectedValue )
-
-
-    def testDirectAssignment( self ) :
-        expectedValue = 'register summary'
-        self.assertNotEqual( expectedValue, self.testRegister.summary )
-
-        self.testRegister.summary = expectedValue
-
-        self.assertEqual( self.testRegister.summary, expectedValue )
 
 
     def testDataAssignment( self ) :
         expectedValue = 'register summary'
-        self.assertNotEqual( expectedValue, self.testRegister.summary )
+        self.assertNotEqual( expectedValue, self.testRegister.data[ 'summary' ] )
 
         self.testRegister.data[ 'summary' ] = expectedValue
 
-        self.assertEqual( self.testRegister.summary, expectedValue )
+        self.assertEqual( self.testRegister.data[ 'summary' ], expectedValue )
 
 
 if __name__ == '__main__' :

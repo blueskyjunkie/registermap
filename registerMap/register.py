@@ -41,15 +41,6 @@ class Register :
 
 
     @property
-    def bitFields( self ) :
-        """
-        :return: Bitfields in this register.
-        :default: Empty list
-        """
-        return self.__data[ 'bitFields' ]
-
-
-    @property
     def data( self ) :
         """
         Access to register data. User may customize with additional parameters.
@@ -58,85 +49,13 @@ class Register :
 
 
     @property
-    def description( self ) :
-        """
-        :return: Register description.
-        :default: ''
-        """
-        return self.__data[ 'description' ]
-
-
-    @description.setter
-    def description( self, value ) :
-        self.__data[ 'description' ] = value
-
-
-    @property
-    def mode( self ) :
-        """
-        :return: Currently assigned register mode.
-        :default: 'rw'
-        """
-        return self.__data[ 'mode' ]
-
-
-    @property
     def memory( self ) :
         return self.__memory
-
-
-    @mode.setter
-    def mode( self, value ) :
-        self.__data[ 'mode' ] = value
-
-
-    @property
-    def name( self ) :
-        """
-        :return: Currently assigned register name.
-        :default: None
-        """
-        return self.__data[ 'name' ]
-
-
-    @name.setter
-    def name( self, value ) :
-        self.__data[ 'name' ] = value
-
-
-    @property
-    def public( self ) :
-        """
-        If public is False, rename register as 'Reserved' and suppress descriptive data when published.
-
-        :return: Current setting of public parameter.
-        :default: True
-        """
-        return self.__data[ 'public' ]
-
-
-    @public.setter
-    def public( self, value ) :
-        self.__data[ 'public' ] = value
 
 
     @property
     def size( self ) :
         return self.__data[ 'constraints' ]._size
-
-
-    @property
-    def summary( self ) :
-        """
-        :return: Currently assigned register summary.
-        :default: ''
-        """
-        return self.__data[ 'summary' ]
-
-
-    @summary.setter
-    def summary( self, value ) :
-        self.__data[ 'summary' ] = value
 
 
     def addBitField( self, name, bitRangeList ) :
@@ -154,7 +73,7 @@ class Register :
         field.name = name
         field.bitRange = bitRange
 
-        self.bitFields.append( field )
+        self.__data[ 'bitFields' ].append( field )
 
         newSize = self.__calculateSize( )
         self.__data[ 'constraints' ]._size = newSize
@@ -162,7 +81,7 @@ class Register :
 
     def __calculateSize( self ) :
         totalBits = 0
-        for thisField in self.bitFields :
+        for thisField in self.__data[ 'bitFields' ] :
             totalBits += thisField.bitRange.numberBits
 
         return math.ceil( totalBits / self.__memory.memoryUnitBits )
@@ -192,7 +111,7 @@ class Register :
 
 
     def bitFieldExists( self, name ) :
-        foundBitFields = [ f for f in self.bitFields if f.name == name ]
+        foundBitFields = [ f for f in self.__data[ 'bitFields' ] if f.name == name ]
 
         return any( foundBitFields )
 
