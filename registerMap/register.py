@@ -21,12 +21,12 @@ Definition of Register
 import collections
 import math
 
-import registerMap.bitfield as rmb
+import registerMap.bitfield as rmf
 import registerMap.constraint as rmc
 
 # This is not used in this file, but should be retained to make BitRange accessible in this namespace
 # to reduce imports for the user.
-from registerMap.bitRange import BitRange
+from registerMap.bitfield import BitRange, BitField
 from registerMap.exceptions import ConfigurationError, ConstraintError
 
 
@@ -93,7 +93,7 @@ class Register :
         bitRange = BitRange( bitRangeList )
         self.__validateBitField( name, bitRange )
 
-        field = rmb.BitField( )
+        field = rmf.BitField( )
 
         field[ 'name' ] = name
         field[ 'bitRange' ] = bitRange
