@@ -31,22 +31,46 @@ from registerMap.exceptions import ConfigurationError, ConstraintError
 
 
 class Register :
+    validModes = [ 'ro', 'rw', 'wo', 'w1c', 'w0c' ]
+
+
     def __init__( self, memorySpace ) :
-        self.__data = RegisterData( memorySpace )
         self.__memory = memorySpace
+
+        self.__data = {
+            'bitFields' : collections.OrderedDict( ),
+            'constraints' : rmc.ConstraintTable( self.__memory ),
+            'description' : '',
+            'mode' : 'rw',
+            'name' : None,
+            'public' : True,
+            'summary' : ''
+        }
+        self.__validationMethods = {
+            'bitFields' : self.__validateBitFields,
+            'mode' : self.__validateMode,
+            'public' : self.__validatePublic,
+        }
+
+
+    def __validateBitFields( self, value ) :
+        pass
+
+
+    def __validateMode( self, value ) :
+        if value not in self.validModes :
+            raise ConfigurationError(
+                'Invalid value, ' + repr( value ) + ' valid value are, ' + repr( self.validModes ) )
+
+
+    def __validatePublic( self, value ) :
+        if not isinstance( value, bool ) :
+            raise ConfigurationError( 'Public must be specified as boolean' )
 
 
     @property
     def address( self ) :
         return self.__data[ 'constraints' ]._address
-
-
-    @property
-    def data( self ) :
-        """
-        Access to register data. User may customize with additional parameters.
-        """
-        return self.__data
 
 
     @property
@@ -117,29 +141,6 @@ class Register :
         return bitFieldInData
 
 
-class RegisterData :
-    validModes = [ 'ro', 'rw', 'wo', 'w1c', 'w0c' ]
-
-
-    def __init__( self, memorySpace ) :
-        self.__memory = memorySpace
-
-        self.__data = {
-            'bitFields' : collections.OrderedDict( ),
-            'constraints' : rmc.ConstraintTable( self.__memory ),
-            'description' : '',
-            'mode' : 'rw',
-            'name' : None,
-            'public' : True,
-            'summary' : ''
-        }
-        self.__validationMethods = {
-            'bitFields' : self.__validateBitFields,
-            'mode' : self.__validateMode,
-            'public' : self.__validatePublic,
-        }
-
-
     def __getitem__( self, item ) :
         return self.__data[ item ]
 
@@ -152,18 +153,3 @@ class RegisterData :
             pass
 
         self.__data[ key ] = value
-
-
-    def __validateBitFields( self, value ) :
-        pass
-
-
-    def __validateMode( self, value ) :
-        if value not in self.validModes :
-            raise ConfigurationError(
-                'Invalid value, ' + repr( value ) + ' valid value are, ' + repr( self.validModes ) )
-
-
-    def __validatePublic( self, value ) :
-        if not isinstance( value, bool ) :
-            raise ConfigurationError( 'Public must be specified as boolean' )
