@@ -18,6 +18,7 @@ Definition of Register
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+import collections
 import math
 
 import registerMap.bitfield as rmb
@@ -70,10 +71,10 @@ class Register :
 
         field = rmb.BitField( )
 
-        field.name = name
-        field.bitRange = bitRange
+        field.data[ 'name' ] = name
+        field.data[ 'bitRange' ] = bitRange
 
-        self.__data[ 'bitFields' ].append( field )
+        self.__data[ 'bitFields' ][ field.data[ 'name' ] ] = field
 
         newSize = self.__calculateSize( )
         self.__data[ 'constraints' ]._size = newSize
@@ -81,8 +82,8 @@ class Register :
 
     def __calculateSize( self ) :
         totalBits = 0
-        for thisField in self.__data[ 'bitFields' ] :
-            totalBits += thisField.bitRange.numberBits
+        for thisField in self.__data[ 'bitFields' ].values( ) :
+            totalBits += thisField.data[ 'bitRange' ].numberBits
 
         return math.ceil( totalBits / self.__memory.memoryUnitBits )
 
@@ -102,18 +103,18 @@ class Register :
 
         overlap = False
         rangeValue = bitRange.value
-        for field in self.__data[ 'bitFields' ] :
-            if (inClosedInterval( min( rangeValue ), field.bitRange.value )) \
-                    or (inClosedInterval( max( rangeValue ), field.bitRange.value )) :
+        for field in self.__data[ 'bitFields' ].values( ) :
+            if (inClosedInterval( min( rangeValue ), field.data[ 'bitRange' ].value )) \
+                    or (inClosedInterval( max( rangeValue ), field.data[ 'bitRange' ].value )) :
                 overlap = True
 
         return overlap
 
 
     def bitFieldExists( self, name ) :
-        foundBitFields = [ f for f in self.__data[ 'bitFields' ] if f.name == name ]
+        bitFieldInData = name in self.__data[ 'bitFields' ]
 
-        return any( foundBitFields )
+        return bitFieldInData
 
 
 class RegisterData :
@@ -124,7 +125,7 @@ class RegisterData :
         self.__memory = memorySpace
 
         self.__data = {
-            'bitFields' : list( ),
+            'bitFields' : collections.OrderedDict( ),
             'constraints' : rmc.ConstraintTable( self.__memory ),
             'description' : '',
             'mode' : 'rw',

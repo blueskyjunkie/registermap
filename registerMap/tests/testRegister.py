@@ -18,6 +18,7 @@ Unit tests for Register
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+import collections
 import unittest
 
 import registerMap.memory as rmm
@@ -31,37 +32,38 @@ class TestRegisterBitFields( unittest.TestCase ) :
 
 
     def testDefaultValue( self ) :
-        self.assertEqual( self.testRegister.data['bitFields'], [ ] )
-        self.assertEqual( self.testRegister.data[ 'bitFields' ], [ ] )
+        self.assertEqual( self.testRegister.data[ 'bitFields' ], collections.OrderedDict( ) )
 
 
     def testAddBitField( self ) :
         expectedName = 'bitFieldName'
         expectedBitRange = [ 0, 4 ]
-        self.assertEqual( len( self.testRegister.data['bitFields'] ), 0 )
+        self.assertEqual( len( self.testRegister.data[ 'bitFields' ] ), 0 )
 
         self.testRegister.addBitField( expectedName, expectedBitRange )
 
-        self.assertEqual( len( self.testRegister.data['bitFields'] ), 1 )
-        self.assertEqual( self.testRegister.data['bitFields'][ 0 ].name, expectedName )
-        self.assertEqual( self.testRegister.data['bitFields'][ 0 ].bitRange, expectedBitRange )
+        self.assertEqual( len( self.testRegister.data[ 'bitFields' ] ), 1 )
+        self.assertEqual( self.testRegister.data[ 'bitFields' ][ expectedName ].data[ 'name' ], expectedName )
+        self.assertEqual( self.testRegister.data[ 'bitFields' ][ expectedName ].data[ 'bitRange' ], expectedBitRange )
 
 
     def testMultipleBitFields( self ) :
         self.assertEqual( self.testRegister.memory.memoryUnitBits, 8 )
 
-        expectedFieldParameters = [ ('field1', [ 0, 2 ]),
-                                    ('field2', [ 3, 6 ]),
-                                    ('field3', [ 7, 7 ]) ]
+        expectedFieldParameters = { 'field1' : [ 0, 2 ],
+                                    'field2' : [ 3, 6 ],
+                                    'field3' : [ 7, 7 ] }
 
-        for parameter in expectedFieldParameters :
-            self.testRegister.addBitField( parameter[ 0 ], parameter[ 1 ] )
+        for name, bitRange in expectedFieldParameters.items( ) :
+            self.testRegister.addBitField( name, bitRange )
 
-        self.assertEqual( len( self.testRegister.data['bitFields'] ), len( expectedFieldParameters ) )
+        self.assertEqual( len( self.testRegister.data[ 'bitFields' ] ), len( expectedFieldParameters ) )
 
-        for index in range( 0, len( expectedFieldParameters ) ) :
-            self.assertEqual( self.testRegister.data['bitFields'][ index ].name, expectedFieldParameters[ index ][ 0 ] )
-            self.assertEqual( self.testRegister.data['bitFields'][ index ].bitRange, expectedFieldParameters[ index ][ 1 ] )
+        for name, bitRange in expectedFieldParameters.items( ) :
+            self.assertEqual( self.testRegister.data[ 'bitFields' ][ name ].data[ 'name' ],
+                              name )
+            self.assertEqual( self.testRegister.data[ 'bitFields' ][ name ].data[ 'bitRange' ],
+                              bitRange )
 
 
     def testAddDuplicateNameRaises( self ) :
@@ -69,9 +71,9 @@ class TestRegisterBitFields( unittest.TestCase ) :
         expectedBitRange = [ 0, 4 ]
         self.testRegister.addBitField( expectedName, expectedBitRange )
 
-        self.assertEqual( len( self.testRegister.data['bitFields'] ), 1 )
-        self.assertEqual( self.testRegister.data['bitFields'][ 0 ].name, expectedName )
-        self.assertEqual( self.testRegister.data['bitFields'][ 0 ].bitRange, expectedBitRange )
+        self.assertEqual( len( self.testRegister.data[ 'bitFields' ] ), 1 )
+        self.assertEqual( self.testRegister.data[ 'bitFields' ][ expectedName ].data[ 'name' ], expectedName )
+        self.assertEqual( self.testRegister.data[ 'bitFields' ][ expectedName ].data[ 'bitRange' ], expectedBitRange )
 
         with self.assertRaisesRegex( rmr.ConfigurationError, '^Created bit field names must be unique' ) :
             self.testRegister.addBitField( expectedName, [ 5, 7 ] )
@@ -79,18 +81,18 @@ class TestRegisterBitFields( unittest.TestCase ) :
 
     def testMultipleBitFieldsAddedToArbitrarySizeWithoutConstraint( self ) :
         self.assertEqual( self.testRegister.memory.memoryUnitBits, 8 )
-        self.assertEqual( len( self.testRegister.data['bitFields'] ), 0 )
+        self.assertEqual( len( self.testRegister.data[ 'bitFields' ] ), 0 )
 
         self.testRegister.addBitField( 'testField1', [ 0, 3 ] )
         self.testRegister.addBitField( 'testField2', [ 4, 10 ] )
         self.testRegister.addBitField( 'testField3', [ 11, 25 ] )
 
-        self.assertEqual(self.testRegister.size, 4)
+        self.assertEqual( self.testRegister.size, 4 )
 
 
     def testOverlappingBitRangeRaises( self ) :
         self.testRegister.addBitField( 'field1', [ 0, 5 ] )
-        self.assertEqual( len( self.testRegister.data['bitFields'] ), 1 )
+        self.assertEqual( len( self.testRegister.data[ 'bitFields' ] ), 1 )
 
         with self.assertRaisesRegex( rmr.ConfigurationError, '^Cannot have overlapping bit fields' ) :
             self.testRegister.addBitField( 'field2', [ 5, 6 ] )
