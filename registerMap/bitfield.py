@@ -23,7 +23,7 @@ import registerMap.bitRange as rmbr
 from registerMap.exceptions import ConfigurationError
 
 
-class BitFieldData :
+class BitField :
     def __init__( self ) :
         name = 'unassigned'
         self.__data = {
@@ -80,16 +80,3 @@ class BitFieldData :
             raise ConfigurationError( 'Reset value cannot exceed number of bits of field, '
                                       + repr( maxValue ) + ' maximum, '
                                       + repr( value ) + ' specified' )
-
-
-class BitField :
-    def __init__( self ) :
-        self.__data = BitFieldData( )
-
-
-    @property
-    def data( self ) :
-        """
-        Access to field data. User may customize with additional data.
-        """
-        return self.__data

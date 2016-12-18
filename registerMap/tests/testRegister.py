@@ -43,8 +43,8 @@ class TestRegisterBitFields( unittest.TestCase ) :
         self.testRegister.addBitField( expectedName, expectedBitRange )
 
         self.assertEqual( len( self.testRegister.data[ 'bitFields' ] ), 1 )
-        self.assertEqual( self.testRegister.data[ 'bitFields' ][ expectedName ].data[ 'name' ], expectedName )
-        self.assertEqual( self.testRegister.data[ 'bitFields' ][ expectedName ].data[ 'bitRange' ], expectedBitRange )
+        self.assertEqual( self.testRegister.data[ 'bitFields' ][ expectedName ][ 'name' ], expectedName )
+        self.assertEqual( self.testRegister.data[ 'bitFields' ][ expectedName ][ 'bitRange' ], expectedBitRange )
 
 
     def testMultipleBitFields( self ) :
@@ -60,9 +60,9 @@ class TestRegisterBitFields( unittest.TestCase ) :
         self.assertEqual( len( self.testRegister.data[ 'bitFields' ] ), len( expectedFieldParameters ) )
 
         for name, bitRange in expectedFieldParameters.items( ) :
-            self.assertEqual( self.testRegister.data[ 'bitFields' ][ name ].data[ 'name' ],
+            self.assertEqual( self.testRegister.data[ 'bitFields' ][ name ][ 'name' ],
                               name )
-            self.assertEqual( self.testRegister.data[ 'bitFields' ][ name ].data[ 'bitRange' ],
+            self.assertEqual( self.testRegister.data[ 'bitFields' ][ name ][ 'bitRange' ],
                               bitRange )
 
 
@@ -72,8 +72,8 @@ class TestRegisterBitFields( unittest.TestCase ) :
         self.testRegister.addBitField( expectedName, expectedBitRange )
 
         self.assertEqual( len( self.testRegister.data[ 'bitFields' ] ), 1 )
-        self.assertEqual( self.testRegister.data[ 'bitFields' ][ expectedName ].data[ 'name' ], expectedName )
-        self.assertEqual( self.testRegister.data[ 'bitFields' ][ expectedName ].data[ 'bitRange' ], expectedBitRange )
+        self.assertEqual( self.testRegister.data[ 'bitFields' ][ expectedName ][ 'name' ], expectedName )
+        self.assertEqual( self.testRegister.data[ 'bitFields' ][ expectedName ][ 'bitRange' ], expectedBitRange )
 
         with self.assertRaisesRegex( rmr.ConfigurationError, '^Created bit field names must be unique' ) :
             self.testRegister.addBitField( expectedName, [ 5, 7 ] )

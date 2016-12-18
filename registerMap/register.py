@@ -71,10 +71,10 @@ class Register :
 
         field = rmb.BitField( )
 
-        field.data[ 'name' ] = name
-        field.data[ 'bitRange' ] = bitRange
+        field[ 'name' ] = name
+        field[ 'bitRange' ] = bitRange
 
-        self.__data[ 'bitFields' ][ field.data[ 'name' ] ] = field
+        self.__data[ 'bitFields' ][ field[ 'name' ] ] = field
 
         newSize = self.__calculateSize( )
         self.__data[ 'constraints' ]._size = newSize
@@ -83,7 +83,7 @@ class Register :
     def __calculateSize( self ) :
         totalBits = 0
         for thisField in self.__data[ 'bitFields' ].values( ) :
-            totalBits += thisField.data[ 'bitRange' ].numberBits
+            totalBits += thisField[ 'bitRange' ].numberBits
 
         return math.ceil( totalBits / self.__memory.memoryUnitBits )
 
@@ -104,8 +104,8 @@ class Register :
         overlap = False
         rangeValue = bitRange.value
         for field in self.__data[ 'bitFields' ].values( ) :
-            if (inClosedInterval( min( rangeValue ), field.data[ 'bitRange' ].value )) \
-                    or (inClosedInterval( max( rangeValue ), field.data[ 'bitRange' ].value )) :
+            if (inClosedInterval( min( rangeValue ), field[ 'bitRange' ].value )) \
+                    or (inClosedInterval( max( rangeValue ), field[ 'bitRange' ].value )) :
                 overlap = True
 
         return overlap
