@@ -20,6 +20,8 @@ Definition of register field.
 
 import registerMap.bitRange as rmbr
 
+# Enable users of bitField module to easily acquire access to BitRange
+from registerMap.bitRange import BitRange
 from registerMap.exceptions import ConfigurationError
 
 
