@@ -91,6 +91,15 @@ class TestEventService( unittest.TestCase ) :
         self.assertTrue( subscriber1.notified )
         self.assertTrue( subscriber2.notified )
 
+    def testNotifyNotAddedNotifierDoesNothing(self):
+        notifier = TestEventService.MockNotifier( )
+        subscriber = TestEventService.MockSubscriber( )
+        self.assertFalse( subscriber.notified )
+
+        self.testService.notify( rme.ValueChange( notifier ) )
+
+        self.assertFalse( subscriber.notified )
+
 
 if __name__ == '__main__' :
     unittest.main( )

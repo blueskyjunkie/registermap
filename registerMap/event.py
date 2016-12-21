@@ -27,8 +27,9 @@ class EventService :
 
 
     def notify( self, event ) :
-        for subscriber in self.__subscriptions[ event.notifier ] :
-            subscriber( event )
+        if event.notifier in self.__subscriptions:
+            for subscriber in self.__subscriptions[ event.notifier ] :
+                subscriber( event )
 
 
     def subscribe( self, subscriber, notifier ) :
