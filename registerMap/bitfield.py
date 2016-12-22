@@ -19,6 +19,7 @@ Definition of register field.
 #
 
 import registerMap.bitRange as rmbr
+import registerMap.event as rme
 
 # Enable users of bitField module to easily acquire access to BitRange
 from registerMap.bitRange import BitRange
@@ -26,7 +27,14 @@ from registerMap.exceptions import ConfigurationError
 
 
 class BitField :
-    def __init__( self ) :
+    """
+    Representation of a bit field in a register.
+    """
+    def __init__( self, eventService ) :
+        """
+
+        :param eventService: The event service used to notify subscribers of a change.
+        """
         name = 'unassigned'
         self.__data = {
             'bitRange' : rmbr.BitRange( ),
@@ -36,6 +44,7 @@ class BitField :
             'resetValue' : 0,
             'summary' : ''
         }
+        self.__eventService = eventService
         self.__validationMethods = {
             'bitRange' : self.__validateBitRange,
             'public' : self.__validatePublic,
@@ -55,6 +64,7 @@ class BitField :
             pass
 
         self.__data[ key ] = value
+        self.__eventService.notify( rme.ValueChange( self ) )
 
 
     def __validateBitRange( self, value ) :

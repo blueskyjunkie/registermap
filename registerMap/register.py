@@ -23,6 +23,7 @@ import math
 
 import registerMap.bitfield as rmf
 import registerMap.constraint as rmc
+import registerMap.event as rme
 
 # This is not used in this file, but should be retained to make BitRange accessible in this namespace
 # to reduce imports for the user.
@@ -34,12 +35,13 @@ class Register :
     validModes = [ 'ro', 'rw', 'wo', 'w1c', 'w0c' ]
 
 
-    def __init__( self, memorySpace ) :
+    def __init__( self, memorySpace, eventService ) :
+        self.__eventService = eventService
         self.__memory = memorySpace
 
         self.__data = {
             'bitFields' : collections.OrderedDict( ),
-            'constraints' : rmc.ConstraintTable( self.__memory ),
+            'constraints' : rmc.ConstraintTable( self.__memory, self.__eventService, self ),
             'description' : '',
             'mode' : 'rw',
             'name' : None,
@@ -79,7 +81,7 @@ class Register :
 
 
     @property
-    def size( self ) :
+    def sizeMemoryUnits( self ) :
         return self.__data[ 'constraints' ]._size
 
 
@@ -93,7 +95,7 @@ class Register :
         bitRange = BitRange( bitRangeList )
         self.__validateBitField( name, bitRange )
 
-        field = rmf.BitField( )
+        field = rmf.BitField( self.__eventService )
 
         field[ 'name' ] = name
         field[ 'bitRange' ] = bitRange
@@ -102,6 +104,7 @@ class Register :
 
         newSize = self.__calculateSize( )
         self.__data[ 'constraints' ]._size = newSize
+        self.__eventService.notify( rme.ValueChange( self ) )
 
 
     def __calculateSize( self ) :
@@ -153,3 +156,4 @@ class Register :
             pass
 
         self.__data[ key ] = value
+        self.__eventService.notify( rme.ValueChange( self ) )

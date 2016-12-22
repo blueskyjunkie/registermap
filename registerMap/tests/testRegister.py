@@ -21,14 +21,21 @@ Unit tests for Register
 import collections
 import unittest
 
+import registerMap.event as rme
 import registerMap.memory as rmm
 import registerMap.register as rmr
+
+from registerMap.tests.mockSubscriber import MockSubscriber
 
 
 class TestRegisterBitFields( unittest.TestCase ) :
     def setUp( self ) :
+        self.eventService = rme.EventService( )
+        self.subscriber = MockSubscriber( )
         self.testSpace = rmm.MemorySpace( )
-        self.testRegister = rmr.Register( self.testSpace )
+        self.testRegister = rmr.Register( self.testSpace, self.eventService )
+
+        self.eventService.subscribe( self.subscriber.notify, self.testRegister )
 
 
     def testDefaultValue( self ) :
@@ -45,6 +52,8 @@ class TestRegisterBitFields( unittest.TestCase ) :
         self.assertEqual( len( self.testRegister[ 'bitFields' ] ), 1 )
         self.assertEqual( self.testRegister[ 'bitFields' ][ expectedName ][ 'name' ], expectedName )
         self.assertEqual( self.testRegister[ 'bitFields' ][ expectedName ][ 'bitRange' ], expectedBitRange )
+
+        self.assertEqual( self.subscriber.eventValue, self.testRegister )
 
 
     def testMultipleBitFields( self ) :
@@ -87,7 +96,7 @@ class TestRegisterBitFields( unittest.TestCase ) :
         self.testRegister.addBitField( 'testField2', [ 4, 10 ] )
         self.testRegister.addBitField( 'testField3', [ 11, 25 ] )
 
-        self.assertEqual( self.testRegister.size, 4 )
+        self.assertEqual( self.testRegister.sizeMemoryUnits, 4 )
 
 
     def testOverlappingBitRangeRaises( self ) :
@@ -100,8 +109,12 @@ class TestRegisterBitFields( unittest.TestCase ) :
 
 class TestRegisterConstraints( unittest.TestCase ) :
     def setUp( self ) :
+        self.eventService = rme.EventService( )
+        self.subscriber = MockSubscriber( )
         self.testSpace = rmm.MemorySpace( )
-        self.testRegister = rmr.Register( self.testSpace )
+        self.testRegister = rmr.Register( self.testSpace, self.eventService )
+
+        self.eventService.subscribe( self.subscriber.notify, self.testRegister )
 
 
     def testFixedAddress( self ) :
@@ -113,6 +126,8 @@ class TestRegisterConstraints( unittest.TestCase ) :
 
         self.assertEqual( self.testRegister.address, expectedValue )
 
+        self.assertEqual( self.subscriber.eventValue, self.testRegister )
+
 
     def testAlignedAddress( self ) :
         self.testRegister[ 'constraints' ]._address = 0x1
@@ -123,6 +138,8 @@ class TestRegisterConstraints( unittest.TestCase ) :
         self.testRegister[ 'constraints' ][ 'alignmentMemoryUnits' ] = 2
 
         self.assertEqual( self.testRegister.address, expectedValue )
+
+        self.assertEqual( self.subscriber.eventValue, self.testRegister )
 
 
     def testFixedSizeExceededAddBitfieldRaises( self ) :
@@ -136,8 +153,12 @@ class TestRegisterConstraints( unittest.TestCase ) :
 
 class TestRegisterSize( unittest.TestCase ) :
     def setUp( self ) :
+        self.eventService = rme.EventService( )
+        self.subscriber = MockSubscriber( )
         self.testSpace = rmm.MemorySpace( )
-        self.testRegister = rmr.Register( self.testSpace )
+        self.testRegister = rmr.Register( self.testSpace, self.eventService )
+
+        self.eventService.subscribe( self.subscriber.notify, self.testRegister )
 
 
     def testCorrectSizeForBitFieldsAdded( self ) :
@@ -146,13 +167,19 @@ class TestRegisterSize( unittest.TestCase ) :
         self.testRegister.addBitField( 'f1', [ 0, 7 ] )
         self.testRegister.addBitField( 'f2', [ 8, 10 ] )
 
-        self.assertEqual( self.testRegister.size, 2 )
+        self.assertEqual( self.testRegister.sizeMemoryUnits, 2 )
+
+        self.assertEqual( self.subscriber.eventValue, self.testRegister )
 
 
 class TestRegisterDescription( unittest.TestCase ) :
     def setUp( self ) :
+        self.eventService = rme.EventService( )
+        self.subscriber = MockSubscriber( )
         self.testSpace = rmm.MemorySpace( )
-        self.testRegister = rmr.Register( self.testSpace )
+        self.testRegister = rmr.Register( self.testSpace, self.eventService )
+
+        self.eventService.subscribe( self.subscriber.notify, self.testRegister )
 
 
     def testDefaultValue( self ) :
@@ -169,11 +196,17 @@ class TestRegisterDescription( unittest.TestCase ) :
 
         self.assertEqual( self.testRegister[ 'description' ], expectedValue )
 
+        self.assertEqual( self.subscriber.eventValue, self.testRegister )
+
 
 class TestRegisterMode( unittest.TestCase ) :
     def setUp( self ) :
+        self.eventService = rme.EventService( )
+        self.subscriber = MockSubscriber( )
         self.testSpace = rmm.MemorySpace( )
-        self.testRegister = rmr.Register( self.testSpace )
+        self.testRegister = rmr.Register( self.testSpace, self.eventService )
+
+        self.eventService.subscribe( self.subscriber.notify, self.testRegister )
 
 
     def testDefaultValue( self ) :
@@ -189,6 +222,8 @@ class TestRegisterMode( unittest.TestCase ) :
 
         self.assertEqual( self.testRegister[ 'mode' ], expectedValue )
 
+        self.assertEqual( self.subscriber.eventValue, self.testRegister )
+
 
     def testInvalidValueRaises( self ) :
         with self.assertRaisesRegex( rmr.ConfigurationError, '^Invalid value' ) :
@@ -197,8 +232,12 @@ class TestRegisterMode( unittest.TestCase ) :
 
 class TestRegisterName( unittest.TestCase ) :
     def setUp( self ) :
+        self.eventService = rme.EventService( )
+        self.subscriber = MockSubscriber( )
         self.testSpace = rmm.MemorySpace( )
-        self.testRegister = rmr.Register( self.testSpace )
+        self.testRegister = rmr.Register( self.testSpace, self.eventService )
+
+        self.eventService.subscribe( self.subscriber.notify, self.testRegister )
 
 
     def testDefaultValue( self ) :
@@ -213,16 +252,24 @@ class TestRegisterName( unittest.TestCase ) :
 
         self.assertEqual( self.testRegister[ 'name' ], expectedValue )
 
+        self.assertEqual( self.subscriber.eventValue, self.testRegister )
+
 
 class TestRegisterPublic( unittest.TestCase ) :
     def setUp( self ) :
+        self.eventService = rme.EventService( )
+        self.subscriber = MockSubscriber( )
         self.testSpace = rmm.MemorySpace( )
-        self.testRegister = rmr.Register( self.testSpace )
+        self.testRegister = rmr.Register( self.testSpace, self.eventService )
+
+        self.eventService.subscribe( self.subscriber.notify, self.testRegister )
 
 
     def testDefaultValue( self ) :
         expectedValue = True
         self.assertEqual( self.testRegister[ 'public' ], expectedValue )
+
+        self.eventService.subscribe( self.subscriber.notify, self.testRegister )
 
 
     def testDataAssignment( self ) :
@@ -231,6 +278,7 @@ class TestRegisterPublic( unittest.TestCase ) :
         self.testRegister[ 'public' ] = False
 
         self.assertFalse( self.testRegister[ 'public' ] )
+        self.assertEqual( self.subscriber.eventValue, self.testRegister )
 
 
     def testNonBoolRaises( self ) :
@@ -240,8 +288,12 @@ class TestRegisterPublic( unittest.TestCase ) :
 
 class TestRegisterSummary( unittest.TestCase ) :
     def setUp( self ) :
+        self.eventService = rme.EventService( )
+        self.subscriber = MockSubscriber( )
         self.testSpace = rmm.MemorySpace( )
-        self.testRegister = rmr.Register( self.testSpace )
+        self.testRegister = rmr.Register( self.testSpace, self.eventService )
+
+        self.eventService.subscribe( self.subscriber.notify, self.testRegister )
 
 
     def testDefaultValue( self ) :
@@ -256,6 +308,8 @@ class TestRegisterSummary( unittest.TestCase ) :
         self.testRegister[ 'summary' ] = expectedValue
 
         self.assertEqual( self.testRegister[ 'summary' ], expectedValue )
+
+        self.assertEqual( self.subscriber.eventValue, self.testRegister )
 
 
 if __name__ == '__main__' :

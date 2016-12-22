@@ -20,6 +20,8 @@ Definition of constraints on register map artifacts.
 
 import math
 
+import registerMap.event as rme
+
 from registerMap.exceptions import ConstraintError
 
 
@@ -39,9 +41,11 @@ class ConstraintTable :
                          'fixedSizeMemoryUnits' ]
 
 
-    def __init__( self, memory ) :
+    def __init__( self, memory, eventService, owner ) :
         self.__address = None
+        self.__eventService = eventService
         self.__memory = memory
+        self.__owner = owner
         self.__size = 0
         self.__applicators = {
             'alignmentMemoryUnits' : self.__applyAddressAlignment,
@@ -59,6 +63,7 @@ class ConstraintTable :
     def __delitem__( self, key ) :
         self.__validateGetName( key )
         del self.__constraints[ key ]
+        self.__notifyValueChangeEvent( )
 
 
     def __getitem__( self, item ) :
@@ -74,6 +79,12 @@ class ConstraintTable :
         self.__validateSetName( key, value )
         self.__constraints[ key ] = value
         self.__applicators[ key ]( self.__constraints[ key ] )
+        self.__notifyValueChangeEvent( )
+
+
+    def __notifyValueChangeEvent( self ) :
+        # Masquerade as owner for the purpose of even notification wrt constraints
+        self.__eventService.notify( rme.ValueChange( self.__owner ) )
 
 
     def __validateGetName( self, name ) :

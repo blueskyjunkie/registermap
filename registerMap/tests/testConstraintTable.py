@@ -19,7 +19,10 @@ import math
 import unittest
 
 import registerMap.constraint as rmc
+import registerMap.event as rme
 import registerMap.memory as rmm
+
+from registerMap.tests.mockSubscriber import MockSubscriber
 
 
 class MockItem :
@@ -39,10 +42,14 @@ class MockItem :
 
 class TestConstraintTable( unittest.TestCase ) :
     def setUp( self ) :
+        self.eventService = rme.EventService( )
+        self.subscriber = MockSubscriber( )
         self.memory = rmm.MemorySpace( )
-        self.constraints = rmc.ConstraintTable( self.memory )
+        self.constraints = rmc.ConstraintTable( self.memory, self.eventService, self.subscriber )
         self.constraints._address = 0x0
         self.constraints._size = 0
+
+        self.eventService.subscribe( self.subscriber.notify, self.subscriber )
 
 
     def testQueryEmptyConstraintTableRaises( self ) :
@@ -61,6 +68,7 @@ class TestConstraintTable( unittest.TestCase ) :
         self.constraints[ 'fixedAddress' ] = expectedValue
 
         self.assertEqual( self.constraints[ 'fixedAddress' ], expectedValue )
+        self.assertEqual( self.subscriber.eventValue, self.subscriber )
 
 
     def testAddInvalidConstraintRaises( self ) :
@@ -74,8 +82,10 @@ class TestConstraintTable( unittest.TestCase ) :
         self.constraints[ constraintName ] = expectedValue
 
         self.assertEqual( self.constraints[ constraintName ], expectedValue )
+        self.assertEqual( self.subscriber.notificationCount, 1 )
 
         del self.constraints[ constraintName ]
+        self.assertEqual( self.subscriber.notificationCount, 2 )
 
         with self.assertRaisesRegex( rmc.ConstraintError, '^Constraint not applied' ) :
             self.constraints[ constraintName ]
@@ -85,6 +95,7 @@ class TestConstraintTable( unittest.TestCase ) :
         expectedAddress = 0x10
         self.constraints[ 'alignmentMemoryUnits' ] = 4
         self.constraints[ 'fixedAddress' ] = expectedAddress
+        self.assertEqual( self.subscriber.notificationCount, 2 )
 
         self.assertEqual( self.constraints._address, expectedAddress )
 
@@ -127,8 +138,12 @@ class TestConstraintTable( unittest.TestCase ) :
 
 class TestApplyFixedAddress( unittest.TestCase ) :
     def setUp( self ) :
+        self.eventService = rme.EventService( )
+        self.subscriber = MockSubscriber( )
         self.memory = rmm.MemorySpace( )
-        self.constraints = rmc.ConstraintTable( self.memory )
+        self.constraints = rmc.ConstraintTable( self.memory, self.eventService, self.subscriber )
+
+        self.eventService.subscribe( self.subscriber.notify, self.constraints )
 
 
     def testFixedAddressChanges( self ) :
@@ -147,9 +162,13 @@ class TestApplyFixedAddress( unittest.TestCase ) :
 
 class TestApplyAddressAlignment( unittest.TestCase ) :
     def setUp( self ) :
+        self.eventService = rme.EventService( )
+        self.subscriber = MockSubscriber( )
         self.memory = rmm.MemorySpace( )
-        self.constraints = rmc.ConstraintTable( self.memory )
+        self.constraints = rmc.ConstraintTable( self.memory, self.eventService, self.subscriber )
         self.constraints._address = 0x6
+
+        self.eventService.subscribe( self.subscriber.notify, self.constraints )
 
 
     def testAddressAlignmentChange( self ) :
@@ -192,9 +211,13 @@ class TestApplyAddressAlignment( unittest.TestCase ) :
 
 class TestApplySize( unittest.TestCase ) :
     def setUp( self ) :
+        self.eventService = rme.EventService( )
+        self.subscriber = MockSubscriber( )
         self.memory = rmm.MemorySpace( )
-        self.constraints = rmc.ConstraintTable( self.memory )
+        self.constraints = rmc.ConstraintTable( self.memory, self.eventService, self.subscriber )
         self.constraints._size = 6
+
+        self.eventService.subscribe( self.subscriber.notify, self.constraints )
 
 
     def testOverSizeRaises( self ) :
@@ -220,8 +243,12 @@ class TestApplySize( unittest.TestCase ) :
 
 class TestConstraintTableLen( unittest.TestCase ) :
     def setUp( self ) :
+        self.eventService = rme.EventService( )
+        self.subscriber = MockSubscriber( )
         self.memory = rmm.MemorySpace( )
-        self.constraints = rmc.ConstraintTable( self.memory )
+        self.constraints = rmc.ConstraintTable( self.memory, self.eventService, self.subscriber )
+
+        self.eventService.subscribe( self.subscriber.notify, self.constraints )
 
 
     def testEmptyEqualsZero( self ) :
@@ -237,9 +264,13 @@ class TestConstraintTableLen( unittest.TestCase ) :
 
 class TestConstraintTableConstraints( unittest.TestCase ) :
     def setUp( self ) :
+        self.eventService = rme.EventService( )
+        self.subscriber = MockSubscriber( )
         self.memory = rmm.MemorySpace( )
-        self.constraints = rmc.ConstraintTable( self.memory )
+        self.constraints = rmc.ConstraintTable( self.memory, self.eventService, self.subscriber )
         self.constraints._size = 5
+
+        self.eventService.subscribe( self.subscriber.notify, self.constraints )
 
 
     def testFixedAddress( self ) :

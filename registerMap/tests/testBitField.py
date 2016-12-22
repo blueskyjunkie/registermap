@@ -20,13 +20,20 @@ Test BitField.
 
 import unittest
 
-import registerMap.bitfield as rmf
 import registerMap.bitRange as rmbr
+import registerMap.bitfield as rmf
+import registerMap.event as rme
+
+from registerMap.tests.mockSubscriber import MockSubscriber
 
 
 class TestFieldBitRange( unittest.TestCase ) :
     def setUp( self ) :
-        self.testField = rmf.BitField( )
+        self.eventService = rme.EventService( )
+        self.subscriber = MockSubscriber( )
+        self.testField = rmf.BitField( self.eventService )
+
+        self.eventService.subscribe( self.subscriber.notify, self.testField )
 
 
     def testDefaultValue( self ) :
@@ -41,11 +48,16 @@ class TestFieldBitRange( unittest.TestCase ) :
         actualValue = self.testField[ 'bitRange' ]
 
         self.assertEqual( actualValue, expectedValue )
+        self.assertEqual( self.subscriber.eventValue, self.testField )
 
 
 class TestFieldDescription( unittest.TestCase ) :
     def setUp( self ) :
-        self.testField = rmf.BitField( )
+        self.eventService = rme.EventService( )
+        self.subscriber = MockSubscriber( )
+        self.testField = rmf.BitField( self.eventService )
+
+        self.eventService.subscribe( self.subscriber.notify, self.testField )
 
 
     def testDefaultValue( self ) :
@@ -60,11 +72,16 @@ class TestFieldDescription( unittest.TestCase ) :
         self.testField[ 'description' ] = expectedValue
 
         self.assertEqual( self.testField[ 'description' ], expectedValue )
+        self.assertEqual( self.subscriber.eventValue, self.testField )
 
 
 class TestFieldName( unittest.TestCase ) :
     def setUp( self ) :
-        self.testField = rmf.BitField( )
+        self.eventService = rme.EventService( )
+        self.subscriber = MockSubscriber( )
+        self.testField = rmf.BitField( self.eventService )
+
+        self.eventService.subscribe( self.subscriber.notify, self.testField )
 
 
     def testDefaultValue( self ) :
@@ -79,11 +96,16 @@ class TestFieldName( unittest.TestCase ) :
         self.testField[ 'name' ] = expectedValue
 
         self.assertEqual( self.testField[ 'name' ], expectedValue )
+        self.assertEqual( self.subscriber.eventValue, self.testField )
 
 
 class TestFieldPublic( unittest.TestCase ) :
     def setUp( self ) :
-        self.testField = rmf.BitField( )
+        self.eventService = rme.EventService( )
+        self.subscriber = MockSubscriber( )
+        self.testField = rmf.BitField( self.eventService )
+
+        self.eventService.subscribe( self.subscriber.notify, self.testField )
 
 
     def testDefaultValue( self ) :
@@ -97,6 +119,7 @@ class TestFieldPublic( unittest.TestCase ) :
         self.testField[ 'public' ] = False
 
         self.assertFalse( self.testField[ 'public' ] )
+        self.assertEqual( self.subscriber.eventValue, self.testField )
 
 
     def testNonBoolRaises( self ) :
@@ -106,7 +129,11 @@ class TestFieldPublic( unittest.TestCase ) :
 
 class TestFieldResetValue( unittest.TestCase ) :
     def setUp( self ) :
-        self.testField = rmf.BitField( )
+        self.eventService = rme.EventService( )
+        self.subscriber = MockSubscriber( )
+        self.testField = rmf.BitField( self.eventService )
+
+        self.eventService.subscribe( self.subscriber.notify, self.testField )
 
 
     def testDefaultValue( self ) :
@@ -122,6 +149,7 @@ class TestFieldResetValue( unittest.TestCase ) :
         actualValue = self.testField[ 'resetValue' ]
 
         self.assertEqual( actualValue, expectedValue )
+        self.assertEqual( self.subscriber.eventValue, self.testField )
 
 
     def testNonIntRaises( self ) :
@@ -151,7 +179,11 @@ class TestFieldResetValue( unittest.TestCase ) :
 
 class TestFieldSummary( unittest.TestCase ) :
     def setUp( self ) :
-        self.testField = rmf.BitField( )
+        self.eventService = rme.EventService( )
+        self.subscriber = MockSubscriber( )
+        self.testField = rmf.BitField( self.eventService )
+
+        self.eventService.subscribe( self.subscriber.notify, self.testField )
 
 
     def testDefaultValue( self ) :
@@ -166,6 +198,7 @@ class TestFieldSummary( unittest.TestCase ) :
         self.testField[ 'summary' ] = expectedValue
 
         self.assertEqual( self.testField[ 'summary' ], expectedValue )
+        self.assertEqual( self.subscriber.eventValue, self.testField )
 
 
 if __name__ == '__main__' :
