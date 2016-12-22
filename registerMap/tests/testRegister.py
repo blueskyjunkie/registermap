@@ -172,6 +172,17 @@ class TestRegisterSize( unittest.TestCase ) :
         self.assertEqual( self.subscriber.eventValue, self.testRegister )
 
 
+    def testCorrectSizeForNonContiguousBitFieldsAdded( self ) :
+        self.assertEqual( self.testSpace.memoryUnitBits, 8 )
+
+        self.testRegister.addBitField( 'f1', [ 0, 3 ] )
+        self.testRegister.addBitField( 'f2', [ 9, 10 ] )
+
+        self.assertEqual( self.testRegister.sizeMemoryUnits, 2 )
+
+        self.assertEqual( self.subscriber.eventValue, self.testRegister )
+
+
 class TestRegisterDescription( unittest.TestCase ) :
     def setUp( self ) :
         self.eventService = rme.EventService( )

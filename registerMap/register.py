@@ -108,11 +108,11 @@ class Register :
 
 
     def __calculateSize( self ) :
-        totalBits = 0
+        allBits = [ ]
         for thisField in self.__data[ 'bitFields' ].values( ) :
-            totalBits += thisField[ 'bitRange' ].numberBits
+            allBits += thisField[ 'bitRange' ].value
 
-        return math.ceil( totalBits / self.__memory.memoryUnitBits )
+        return math.ceil( max( allBits ) / self.__memory.memoryUnitBits )
 
 
     def __validateBitField( self, name, bitRange ) :
