@@ -57,7 +57,7 @@ class BitField :
 
 
     def __reviewBitRangeChange( self, event ) :
-        pass
+        self.__eventService.notify( rme.ValueChange( self ) )
 
 
     def __getitem__( self, item ) :

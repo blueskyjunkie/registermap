@@ -52,6 +52,15 @@ class TestFieldBitRange( unittest.TestCase ) :
         self.assertEqual( self.subscriber.eventValue, self.testField )
 
 
+    def testChangedValueNotifies( self ) :
+        expectedValue = [ 4, 7 ]
+        self.assertNotEqual( self.testField[ 'bitRange' ], expectedValue )
+
+        self.testField[ 'bitRange' ].value = expectedValue
+
+        self.assertEqual( self.subscriber.eventValue, self.testField )
+
+
 class TestFieldDescription( unittest.TestCase ) :
     def setUp( self ) :
         self.eventService = rme.EventService( )
