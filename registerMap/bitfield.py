@@ -18,12 +18,17 @@ Definition of register field.
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+import logging
+
 import registerMap.bitRange as rmbr
 import registerMap.event as rme
 
 # Enable users of bitField module to easily acquire access to BitRange
 from registerMap.bitRange import BitRange
 from registerMap.exceptions import ConfigurationError
+
+
+log = logging.getLogger( __name__ )
 
 
 class BitField :
@@ -57,6 +62,7 @@ class BitField :
 
 
     def __reviewBitRangeChange( self, event ) :
+        log.debug( 'Notifying of a bit range change' )
         self.__eventService.notify( rme.ValueChange( self ) )
 
 

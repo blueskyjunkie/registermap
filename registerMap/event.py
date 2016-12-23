@@ -19,6 +19,10 @@ Definition of events for register map and its elements.
 #
 
 import abc
+import logging
+
+
+log = logging.getLogger( __name__ )
 
 
 class EventService :
@@ -27,9 +31,11 @@ class EventService :
 
 
     def notify( self, event ) :
-        if event.notifier in self.__subscriptions:
+        if event.notifier in self.__subscriptions :
             for subscriber in self.__subscriptions[ event.notifier ] :
                 subscriber( event )
+        else :
+            log.debug( 'Notifier not found in subscriptions. No notifications sent. ' + repr( event.notifier ) )
 
 
     def subscribe( self, subscriber, notifier ) :

@@ -18,9 +18,14 @@ Definition of BitRange
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+import logging
+
 import registerMap.event as rme
 
 from registerMap.exceptions import ConfigurationError
+
+
+log = logging.getLogger( __name__ )
 
 
 class BitRange :
@@ -43,8 +48,8 @@ class BitRange :
         return maxValue
 
 
-    @classmethod
-    def __calculateNumberBits( cls, value ) :
+    @staticmethod
+    def __calculateNumberBits( value ) :
         return max( value ) - min( value ) + 1
 
 
@@ -66,6 +71,7 @@ class BitRange :
     def value( self, value ) :
         self.__validateValue( value )
         self.__value = value
+        log.debug( 'Notifying of a bit range value change' )
         self.__eventService.notify( rme.ValueChange( self ) )
 
 
