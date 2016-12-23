@@ -41,11 +41,10 @@ class ConstraintTable :
                          'fixedSizeMemoryUnits' ]
 
 
-    def __init__( self, memory, eventService, owner ) :
+    def __init__( self, memory, eventService ) :
         self.__address = None
         self.__eventService = eventService
         self.__memory = memory
-        self.__owner = owner
         self.__size = 0
         self.__applicators = {
             'alignmentMemoryUnits' : self.__applyAddressAlignment,
@@ -84,7 +83,7 @@ class ConstraintTable :
 
     def __notifyValueChangeEvent( self ) :
         # Masquerade as owner for the purpose of even notification wrt constraints
-        self.__eventService.notify( rme.ValueChange( self.__owner ) )
+        self.__eventService.notify( rme.ValueChange( self ) )
 
 
     def __validateGetName( self, name ) :

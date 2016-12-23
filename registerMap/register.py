@@ -41,7 +41,7 @@ class Register :
 
         self.__data = {
             'bitFields' : collections.OrderedDict( ),
-            'constraints' : rmc.ConstraintTable( self.__memory, self.__eventService, self ),
+            'constraints' : rmc.ConstraintTable( self.__memory, self.__eventService ),
             'description' : '',
             'mode' : 'rw',
             'name' : None,
@@ -53,6 +53,8 @@ class Register :
             'mode' : self.__validateMode,
             'public' : self.__validatePublic,
         }
+
+        self.__eventService.subscribe( self.__reviewConstraintChange, self.__data[ 'constraints' ] )
 
 
     def __validateBitFields( self, value ) :
@@ -68,6 +70,21 @@ class Register :
     def __validatePublic( self, value ) :
         if not isinstance( value, bool ) :
             raise ConfigurationError( 'Public must be specified as boolean' )
+
+
+    def __reviewConstraintChange( self, event ) :
+        newSize = self.__calculateSize( )
+        sizeLimitExceeded = False
+        try :
+            sizeLimit = self.__data[ 'constraints' ][ 'fixedSizeMemoryUnits' ]
+            if newSize > sizeLimit :
+                sizeLimitExceeded = True
+        except ConstraintError as e :
+            pass
+        if sizeLimitExceeded :
+            raise ConstraintError( 'Size constraint exceeded' )
+        self.__data[ 'constraints' ]._size = newSize
+        self.__eventService.notify( rme.ValueChange( self ) )
 
 
     @property
@@ -92,7 +109,8 @@ class Register :
         :param bitRange: Range of bits allocated to the new bit field.
         :return:
         """
-        bitRange = BitRange( bitRangeList )
+        bitRange = BitRange( self.__eventService,
+                             value = bitRangeList )
         self.__validateBitField( name, bitRange )
 
         field = rmf.BitField( self.__eventService )
@@ -104,15 +122,21 @@ class Register :
 
         newSize = self.__calculateSize( )
         self.__data[ 'constraints' ]._size = newSize
+        self.__eventService.subscribe( self.__reviewConstraintChange, field )
         self.__eventService.notify( rme.ValueChange( self ) )
 
 
     def __calculateSize( self ) :
         allBits = [ ]
         for thisField in self.__data[ 'bitFields' ].values( ) :
-            allBits += thisField[ 'bitRange' ].value
+            if thisField[ 'bitRange' ].value is not None :
+                allBits += thisField[ 'bitRange' ].value
+        if len( allBits ) == 0 :
+            size = 0
+        else :
+            size = math.ceil( max( allBits ) / self.__memory.memoryUnitBits )
 
-        return math.ceil( max( allBits ) / self.__memory.memoryUnitBits )
+        return size
 
 
     def __validateBitField( self, name, bitRange ) :
@@ -131,8 +155,9 @@ class Register :
         overlap = False
         rangeValue = bitRange.value
         for field in self.__data[ 'bitFields' ].values( ) :
-            if (inClosedInterval( min( rangeValue ), field[ 'bitRange' ].value )) \
-                    or (inClosedInterval( max( rangeValue ), field[ 'bitRange' ].value )) :
+            if (rangeValue is not None) \
+                    and ((inClosedInterval( min( rangeValue ), field[ 'bitRange' ].value ))
+                         or (inClosedInterval( max( rangeValue ), field[ 'bitRange' ].value ))) :
                 overlap = True
 
         return overlap

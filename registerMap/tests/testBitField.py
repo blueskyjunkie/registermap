@@ -41,7 +41,8 @@ class TestFieldBitRange( unittest.TestCase ) :
 
 
     def testDataAssignment( self ) :
-        expectedValue = rmbr.BitRange( [ 4, 7 ] )
+        expectedValue = rmbr.BitRange( self.eventService,
+                                       value = [ 4, 7 ] )
         self.assertNotEqual( expectedValue, self.testField[ 'bitRange' ] )
 
         self.testField[ 'bitRange' ] = expectedValue
@@ -142,7 +143,8 @@ class TestFieldResetValue( unittest.TestCase ) :
 
     def testDataAssignment( self ) :
         expectedValue = 0xd
-        self.testField[ 'bitRange' ] = rmbr.BitRange( [ 0, 8 ] )
+        self.testField[ 'bitRange' ] = rmbr.BitRange( self.eventService,
+                                                      value = [ 0, 8 ] )
         self.assertNotEqual( expectedValue, self.testField[ 'resetValue' ] )
 
         self.testField[ 'resetValue' ] = expectedValue
@@ -165,7 +167,8 @@ class TestFieldResetValue( unittest.TestCase ) :
 
 
     def testResetValueGreaterThanBitRangeRaises( self ) :
-        self.testField[ 'bitRange' ] = rmbr.BitRange( [ 5, 6 ] )
+        self.testField[ 'bitRange' ] = rmbr.BitRange( self.eventService,
+                                                      value = [ 5, 6 ] )
         with self.assertRaisesRegex( rmf.ConfigurationError,
                                      '^Reset value cannot exceed number of bits of field' ) :
             self.testField[ 'resetValue' ] = 8

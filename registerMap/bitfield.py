@@ -30,26 +30,34 @@ class BitField :
     """
     Representation of a bit field in a register.
     """
+
+
     def __init__( self, eventService ) :
         """
 
         :param eventService: The event service used to notify subscribers of a change.
         """
         name = 'unassigned'
+        self.__eventService = eventService
         self.__data = {
-            'bitRange' : rmbr.BitRange( ),
+            'bitRange' : rmbr.BitRange( self.__eventService ),
             'description' : '',
             'name' : name,
             'public' : True,
             'resetValue' : 0,
             'summary' : ''
         }
-        self.__eventService = eventService
         self.__validationMethods = {
             'bitRange' : self.__validateBitRange,
             'public' : self.__validatePublic,
             'resetValue' : self.__validateResetValue
         }
+
+        self.__eventService.subscribe( self.__reviewBitRangeChange, self.__data[ 'bitRange' ] )
+
+
+    def __reviewBitRangeChange( self, event ) :
+        pass
 
 
     def __getitem__( self, item ) :

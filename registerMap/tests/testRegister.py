@@ -114,7 +114,7 @@ class TestRegisterConstraints( unittest.TestCase ) :
         self.testSpace = rmm.MemorySpace( )
         self.testRegister = rmr.Register( self.testSpace, self.eventService )
 
-        self.eventService.subscribe( self.subscriber.notify, self.testRegister )
+        self.eventService.subscribe( self.subscriber.notify, self.testRegister[ 'constraints' ] )
 
 
     def testFixedAddress( self ) :
@@ -125,8 +125,7 @@ class TestRegisterConstraints( unittest.TestCase ) :
         self.testRegister[ 'constraints' ][ 'fixedAddress' ] = expectedValue
 
         self.assertEqual( self.testRegister.address, expectedValue )
-
-        self.assertEqual( self.subscriber.eventValue, self.testRegister )
+        self.assertEqual( self.subscriber.eventValue, self.testRegister[ 'constraints' ] )
 
 
     def testAlignedAddress( self ) :
@@ -138,8 +137,7 @@ class TestRegisterConstraints( unittest.TestCase ) :
         self.testRegister[ 'constraints' ][ 'alignmentMemoryUnits' ] = 2
 
         self.assertEqual( self.testRegister.address, expectedValue )
-
-        self.assertEqual( self.subscriber.eventValue, self.testRegister )
+        self.assertEqual( self.subscriber.eventValue, self.testRegister[ 'constraints' ] )
 
 
     def testFixedSizeExceededAddBitfieldRaises( self ) :

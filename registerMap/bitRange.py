@@ -18,6 +18,8 @@ Definition of BitRange
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+import registerMap.event as rme
+
 from registerMap.exceptions import ConfigurationError
 
 
@@ -27,8 +29,9 @@ class BitRange :
     """
 
 
-    def __init__( self, value = None ) :
-        if value is not None:
+    def __init__( self, eventService, value = None ) :
+        self.__eventService = eventService
+        if value is not None :
             self.__validateValue( value )
         self.__value = value
 
@@ -47,7 +50,11 @@ class BitRange :
 
     @property
     def numberBits( self ) :
-        return max( self.__value ) - min( self.__value ) + 1
+        if self.__value is None :
+            returnValue = 0
+        else :
+            returnValue = max( self.__value ) - min( self.__value ) + 1
+        return returnValue
 
 
     @property
@@ -59,15 +66,24 @@ class BitRange :
     def value( self, value ) :
         self.__validateValue( value )
         self.__value = value
+        self.__eventService.notify( rme.ValueChange( self ) )
 
 
     def __eq__( self, other ) :
         if other is None :
             isEqual = self.__value is other
-        else :
+        elif isinstance( other, list ) :
             isEqual = self.__value == other
+        elif other.__value is None :
+            isEqual = self.__value is other.__value
+        else :
+            isEqual = self.__value == other.__value
 
         return isEqual
+
+
+    def __ne__( self, other ) :
+        return not (self == other)
 
 
     def __validateValue( self, value ) :
@@ -83,3 +99,9 @@ class BitRange :
 
         if len( value ) != 2 :
             raise ConfigurationError( errorMessage )
+
+
+    def __hash__( self ) :
+        # Python seems to think the BitRange class is not hashable, so explicitly defining __hash__ method and returning
+        # the object id fixes that.
+        return id( self )

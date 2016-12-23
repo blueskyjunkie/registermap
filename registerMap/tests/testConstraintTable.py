@@ -45,11 +45,11 @@ class TestConstraintTable( unittest.TestCase ) :
         self.eventService = rme.EventService( )
         self.subscriber = MockSubscriber( )
         self.memory = rmm.MemorySpace( )
-        self.constraints = rmc.ConstraintTable( self.memory, self.eventService, self.subscriber )
+        self.constraints = rmc.ConstraintTable( self.memory, self.eventService )
         self.constraints._address = 0x0
         self.constraints._size = 0
 
-        self.eventService.subscribe( self.subscriber.notify, self.subscriber )
+        self.eventService.subscribe( self.subscriber.notify, self.constraints )
 
 
     def testQueryEmptyConstraintTableRaises( self ) :
@@ -68,7 +68,7 @@ class TestConstraintTable( unittest.TestCase ) :
         self.constraints[ 'fixedAddress' ] = expectedValue
 
         self.assertEqual( self.constraints[ 'fixedAddress' ], expectedValue )
-        self.assertEqual( self.subscriber.eventValue, self.subscriber )
+        self.assertEqual( self.subscriber.eventValue, self.constraints )
 
 
     def testAddInvalidConstraintRaises( self ) :
@@ -141,7 +141,7 @@ class TestApplyFixedAddress( unittest.TestCase ) :
         self.eventService = rme.EventService( )
         self.subscriber = MockSubscriber( )
         self.memory = rmm.MemorySpace( )
-        self.constraints = rmc.ConstraintTable( self.memory, self.eventService, self.subscriber )
+        self.constraints = rmc.ConstraintTable( self.memory, self.eventService )
 
         self.eventService.subscribe( self.subscriber.notify, self.constraints )
 
@@ -165,7 +165,7 @@ class TestApplyAddressAlignment( unittest.TestCase ) :
         self.eventService = rme.EventService( )
         self.subscriber = MockSubscriber( )
         self.memory = rmm.MemorySpace( )
-        self.constraints = rmc.ConstraintTable( self.memory, self.eventService, self.subscriber )
+        self.constraints = rmc.ConstraintTable( self.memory, self.eventService )
         self.constraints._address = 0x6
 
         self.eventService.subscribe( self.subscriber.notify, self.constraints )
@@ -214,7 +214,7 @@ class TestApplySize( unittest.TestCase ) :
         self.eventService = rme.EventService( )
         self.subscriber = MockSubscriber( )
         self.memory = rmm.MemorySpace( )
-        self.constraints = rmc.ConstraintTable( self.memory, self.eventService, self.subscriber )
+        self.constraints = rmc.ConstraintTable( self.memory, self.eventService )
         self.constraints._size = 6
 
         self.eventService.subscribe( self.subscriber.notify, self.constraints )
@@ -246,7 +246,7 @@ class TestConstraintTableLen( unittest.TestCase ) :
         self.eventService = rme.EventService( )
         self.subscriber = MockSubscriber( )
         self.memory = rmm.MemorySpace( )
-        self.constraints = rmc.ConstraintTable( self.memory, self.eventService, self.subscriber )
+        self.constraints = rmc.ConstraintTable( self.memory, self.eventService )
 
         self.eventService.subscribe( self.subscriber.notify, self.constraints )
 
@@ -267,7 +267,7 @@ class TestConstraintTableConstraints( unittest.TestCase ) :
         self.eventService = rme.EventService( )
         self.subscriber = MockSubscriber( )
         self.memory = rmm.MemorySpace( )
-        self.constraints = rmc.ConstraintTable( self.memory, self.eventService, self.subscriber )
+        self.constraints = rmc.ConstraintTable( self.memory, self.eventService )
         self.constraints._size = 5
 
         self.eventService.subscribe( self.subscriber.notify, self.constraints )
