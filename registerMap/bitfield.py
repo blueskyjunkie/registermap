@@ -44,8 +44,9 @@ class BitField :
         """
         name = 'unassigned'
         self.__eventService = eventService
+        bitRange = rmbr.BitRange( self.__eventService )
         self.__data = {
-            'bitRange' : rmbr.BitRange( self.__eventService ),
+            'bitRange' : bitRange,
             'description' : '',
             'name' : name,
             'public' : True,
@@ -58,11 +59,12 @@ class BitField :
             'resetValue' : self.__validateResetValue
         }
 
-        self.__eventService.subscribe( self.__reviewBitRangeChange, self.__data[ 'bitRange' ] )
+        log.debug( 'Subscribing to bit range changes, ' + repr( bitRange ) + ', for ' + repr( self ) )
+        self.__eventService.subscribe( self.__reviewBitRangeChange, bitRange )
 
 
     def __reviewBitRangeChange( self, event ) :
-        log.debug( 'Notifying of a bit range change' )
+        log.debug( 'Notifying of a bit range change for field, ' + repr( self.__data[ 'name' ] ) )
         self.__eventService.notify( rme.ValueChange( self ) )
 
 
@@ -78,6 +80,7 @@ class BitField :
             pass
 
         self.__data[ key ] = value
+        log.debug( 'Notifying on bit field value change' )
         self.__eventService.notify( rme.ValueChange( self ) )
 
 
