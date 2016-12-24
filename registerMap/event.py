@@ -31,6 +31,7 @@ class EventService :
 
 
     def notify( self, event ) :
+        log.debug( 'Notifying of event, ' + repr( self ) + ', for ' + repr( event.notifier ) )
         if event.notifier in self.__subscriptions :
             for subscriber in self.__subscriptions[ event.notifier ] :
                 subscriber( event )
@@ -39,11 +40,14 @@ class EventService :
 
 
     def subscribe( self, subscriber, notifier ) :
+        log.debug( 'Subscribing to events, ' + repr( self ) + ', from ' + repr( notifier ) )
         if notifier in self.__subscriptions.keys( ) :
             self.__subscriptions[ notifier ].append( subscriber )
+            log.debug( 'Changed subscription, ' + repr( self.__subscriptions ) )
         else :
             self.__subscriptions[ notifier ] = list( )
             self.__subscriptions[ notifier ].append( subscriber )
+            log.debug( 'New subscription, ' + repr( self.__subscriptions ) )
 
 
 class Event :
