@@ -1,7 +1,6 @@
 """
 Definition of register field.
 """
-
 #
 # Copyright 2016 Russell Smiley
 #
@@ -19,18 +18,37 @@ Definition of register field.
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+import logging
+
+import registerMap.bitRange as rmbr
+import registerMap.event as rme
+
+# Enable users of bitField module to easily acquire access to BitRange
+from registerMap.bitRange import BitRange
 from registerMap.exceptions import ConfigurationError
 
 
-class BitFieldData :
-    validModes = [ 'ro', 'rw', 'wo', 'w1c', 'w0c' ]
+log = logging.getLogger( __name__ )
 
 
-    def __init__( self ) :
+class BitField :
+    """
+    Representation of a bit field in a register.
+    """
+
+
+    def __init__( self, eventService ) :
+        """
+
+        :param eventService: The event service used to notify subscribers of a change.
+        """
+        name = 'unassigned'
+        self.__eventService = eventService
+        bitRange = rmbr.BitRange( self.__eventService )
         self.__data = {
-            'bitRange' : None,
+            'bitRange' : bitRange,
             'description' : '',
-            'name' : 'unassigned',
+            'name' : name,
             'public' : True,
             'resetValue' : 0,
             'summary' : ''
@@ -40,6 +58,14 @@ class BitFieldData :
             'public' : self.__validatePublic,
             'resetValue' : self.__validateResetValue
         }
+
+        log.debug( 'Subscribing to bit range changes, ' + repr( bitRange ) + ', for ' + repr( self ) )
+        self.__eventService.subscribe( self.__reviewBitRangeChange, bitRange )
+
+
+    def __reviewBitRangeChange( self, event ) :
+        log.debug( 'Notifying of a bit range change for field, ' + repr( self.__data[ 'name' ] ) )
+        self.__eventService.notify( rme.ValueChange( self ) )
 
 
     def __getitem__( self, item ) :
@@ -54,14 +80,12 @@ class BitFieldData :
             pass
 
         self.__data[ key ] = value
+        log.debug( 'Notifying on bit field value change' )
+        self.__eventService.notify( rme.ValueChange( self ) )
 
 
     def __validateBitRange( self, value ) :
-        if (not isinstance( value, list )) \
-                or (len( value ) != 2) :
-            raise ConfigurationError( 'Bit range must be a list of integers of length two' )
-
-        maxValue = self.__calculateMaxValue( value )
+        maxValue = value.maxValue
         if self.__data[ 'resetValue' ] > maxValue :
             raise ConfigurationError( 'Reset value cannot exceed number of bits of field, '
                                       + repr( maxValue ) + ' specified maximum, '
@@ -77,122 +101,11 @@ class BitFieldData :
         if not isinstance( value, int ) or (value < 0) :
             raise ConfigurationError( 'Reset value must be specified as non-negative integer' )
 
-        if self.__data[ 'bitRange' ] is None :
+        if self.__data[ 'bitRange' ] == None :
             raise ConfigurationError( 'Bit range not defined' )
 
-        maxValue = self.__calculateMaxValue( self.__data[ 'bitRange' ] )
+        maxValue = self.__data[ 'bitRange' ].maxValue
         if value > maxValue :
             raise ConfigurationError( 'Reset value cannot exceed number of bits of field, '
                                       + repr( maxValue ) + ' maximum, '
                                       + repr( value ) + ' specified' )
-
-
-    def __calculateMaxValue( self, value ) :
-        numberBits = self.__calculateNumberBits( value )
-        maxValue = pow( 2, numberBits ) - 1
-
-        return maxValue
-
-
-    def __calculateNumberBits( self, value ) :
-        return max( value ) - min( value ) + 1
-
-
-class BitField :
-    def __init__( self ) :
-        self.__data = BitFieldData( )
-
-
-    @property
-    def bitRange( self ) :
-        """
-        :return: Range of bit indices over which field applies (a closed interval).
-        :default: None
-        """
-        return self.__data[ 'bitRange' ]
-
-
-    @bitRange.setter
-    def bitRange( self, value ) :
-        self.__data[ 'bitRange' ] = value
-
-
-    @property
-    def data( self ) :
-        """
-        Access to field data. User may customize with additional data.
-        """
-        return self.__data
-
-
-    @property
-    def description( self ) :
-        """
-        :return: More comprehensive description of field functionality (compared to summary).
-        :default: Empty string
-        """
-        return self.__data[ 'description' ]
-
-
-    @description.setter
-    def description( self, value ) :
-        self.__data[ 'description' ] = value
-
-
-    @property
-    def name( self ) :
-        """
-        :return: Bit field name.
-        :default: 'unassigned'
-        """
-        return self.__data[ 'name' ]
-
-
-    @name.setter
-    def name( self, value ) :
-        self.__data[ 'name' ] = value
-
-
-    @property
-    def public( self ) :
-        """
-        If public is False, rename bit field as 'Reserved' and suppress descriptive data when published.
-
-        :return: Current setting of public parameter.
-        :default: True
-        """
-        return self.__data[ 'public' ]
-
-
-    @public.setter
-    def public( self, value ) :
-        self.__data[ 'public' ] = value
-
-
-    @property
-    def resetValue( self ) :
-        """
-        :return: Reset value of field as unsigned integer.
-        :default: 0x0
-        """
-        return self.__data[ 'resetValue' ]
-
-
-    @resetValue.setter
-    def resetValue( self, value ) :
-        self.__data[ 'resetValue' ] = value
-
-
-    @property
-    def summary( self ) :
-        """
-
-        :return: Summary of field functionality.
-        :default: Empty string
-        """
-        return self.__data[ 'summary' ]
-
-
-    @summary.setter
-    def summary( self, value ) :
-        self.__data[ 'summary' ] = value

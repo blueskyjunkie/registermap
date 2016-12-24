@@ -17,3 +17,7 @@
 
 class ConfigurationError( Exception ) :
     pass
+
+
+class ConstraintError( Exception ) :
+    pass
