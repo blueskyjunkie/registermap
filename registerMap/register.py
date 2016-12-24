@@ -38,6 +38,8 @@ log = logging.getLogger( __name__ )
 class Register :
     validModes = [ 'ro', 'rw', 'wo', 'w1c', 'w0c' ]
 
+    __defaultSize = 1
+
 
     def __init__( self, memorySpace, eventService ) :
         self.__eventService = eventService
@@ -57,6 +59,8 @@ class Register :
             'mode' : self.__validateMode,
             'public' : self.__validatePublic,
         }
+
+        self.__data[ 'constraints' ]._size = self.__defaultSize
 
         self.__eventService.subscribe( self.__reviewConstraintChange, self.__data[ 'constraints' ] )
 
@@ -139,7 +143,7 @@ class Register :
             if thisField[ 'bitRange' ].value is not None :
                 allBits += thisField[ 'bitRange' ].value
         if len( allBits ) == 0 :
-            size = 0
+            size = self.__defaultSize
         else :
             size = math.ceil( max( allBits ) / self.__memory.memoryUnitBits )
 

@@ -173,6 +173,11 @@ class TestRegisterSize( unittest.TestCase ) :
         self.eventService.subscribe( self.subscriber.notify, self.testRegister )
 
 
+    def testDefaultValue( self ) :
+        # A register with no bit fields must allocate one memory unit for itself.
+        self.assertEqual( self.testRegister.sizeMemoryUnits, 1 )
+
+
     def testCorrectSizeForBitFieldsAdded( self ) :
         self.assertEqual( self.testSpace.memoryUnitBits, 8 )
 
