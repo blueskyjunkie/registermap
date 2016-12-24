@@ -18,12 +18,15 @@ Definition of constraints on register map artifacts.
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+import logging
 import math
 
 import registerMap.event as rme
 
 from registerMap.exceptions import ConstraintError
 
+
+log = logging.getLogger( __name__ )
 
 constraintNames = [
     'fixedAddress',
@@ -60,6 +63,7 @@ class ConstraintTable :
 
 
     def __delitem__( self, key ) :
+        log.debug( 'Deleting constraint, ' + repr( key ) )
         self.__validateGetName( key )
         del self.__constraints[ key ]
         self.__notifyValueChangeEvent( )
@@ -75,6 +79,7 @@ class ConstraintTable :
 
 
     def __setitem__( self, key, value ) :
+        log.debug( 'Setting constraint value, ' + repr( key ) + ', ' + repr( value ) )
         self.__validateSetName( key, value )
         self.__constraints[ key ] = value
         self.__applicators[ key ]( self.__constraints[ key ] )
@@ -83,6 +88,7 @@ class ConstraintTable :
 
     def __notifyValueChangeEvent( self ) :
         # Masquerade as owner for the purpose of even notification wrt constraints
+        log.debug( 'Notifying on constraint value change' )
         self.__eventService.notify( rme.ValueChange( self ) )
 
 
