@@ -19,6 +19,7 @@ Definition of Register
 #
 
 import collections
+import logging
 import math
 
 import registerMap.bitfield as rmf
@@ -29,6 +30,9 @@ import registerMap.event as rme
 # to reduce imports for the user.
 from registerMap.bitfield import BitRange, BitField
 from registerMap.exceptions import ConfigurationError, ConstraintError
+
+
+log = logging.getLogger( __name__ )
 
 
 class Register :
@@ -109,20 +113,23 @@ class Register :
         :param bitRange: Range of bits allocated to the new bit field.
         :return:
         """
-        bitRange = BitRange( self.__eventService,
-                             value = bitRangeList )
-        self.__validateBitField( name, bitRange )
-
+        log.debug( "Add bit field, " + repr( name ) + ', ' + repr( bitRangeList ) )
         field = rmf.BitField( self.__eventService )
 
         field[ 'name' ] = name
-        field[ 'bitRange' ] = bitRange
+        field[ 'bitRange' ].value = bitRangeList
+        self.__validateBitField( name, field[ 'bitRange' ] )
 
         self.__data[ 'bitFields' ][ field[ 'name' ] ] = field
 
         newSize = self.__calculateSize( )
         self.__data[ 'constraints' ]._size = newSize
-        self.__eventService.subscribe( self.__reviewConstraintChange, field )
+        log.debug( 'Subscribing to bit field changes, '
+                   + repr( self.__data[ 'bitFields' ][ field[ 'name' ] ] )
+                   + ', for '
+                   + repr( self ) )
+        self.__eventService.subscribe( self.__reviewConstraintChange, self.__data[ 'bitFields' ][ field[ 'name' ] ] )
+        log.debug( 'Notifying on field chanage in register' )
         self.__eventService.notify( rme.ValueChange( self ) )
 
 

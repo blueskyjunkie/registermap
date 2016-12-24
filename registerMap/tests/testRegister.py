@@ -19,6 +19,7 @@ Unit tests for Register
 #
 
 import collections
+import logging
 import unittest
 
 import registerMap.event as rme
@@ -26,6 +27,9 @@ import registerMap.memory as rmm
 import registerMap.register as rmr
 
 from registerMap.tests.mockSubscriber import MockSubscriber
+
+
+log = logging.getLogger( __name__ )
 
 
 class TestRegisterBitFields( unittest.TestCase ) :
@@ -114,6 +118,7 @@ class TestRegisterConstraints( unittest.TestCase ) :
         self.testSpace = rmm.MemorySpace( )
         self.testRegister = rmr.Register( self.testSpace, self.eventService )
 
+        # Subscribe to register constraints directly for event related testing
         self.eventService.subscribe( self.subscriber.notify, self.testRegister[ 'constraints' ] )
 
 
@@ -147,6 +152,15 @@ class TestRegisterConstraints( unittest.TestCase ) :
         self.testRegister.addBitField( 'f1', [ 0, 6 ] )
         with self.assertRaisesRegex( rmr.ConstraintError, '^Size constraint exceeded' ) :
             self.testRegister.addBitField( 'f2', [ 8, 10 ] )
+
+
+    def testChangedBitFieldRangeOverSizeRaises( self ) :
+        self.assertEqual( self.testSpace.memoryUnitBits, 8 )
+        self.testRegister[ 'constraints' ][ 'fixedSizeMemoryUnits' ] = 1
+        self.testRegister.addBitField( 'f1', [ 0, 6 ] )
+
+        with self.assertRaisesRegex( rmr.ConstraintError, '^Size constraint exceeded' ) :
+            self.testRegister[ 'bitFields' ][ 'f1' ][ 'bitRange' ].value = [ 0, 10 ]
 
 
 class TestRegisterSize( unittest.TestCase ) :
