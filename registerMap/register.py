@@ -136,6 +136,8 @@ class Register :
         log.debug( 'Notifying on field chanage in register' )
         self.__eventService.notify( rme.ValueChange( self ) )
 
+        return self.__data[ 'bitFields' ][ field[ 'name' ] ]
+
 
     def __calculateSize( self ) :
         allBits = [ ]

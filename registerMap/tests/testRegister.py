@@ -51,13 +51,16 @@ class TestRegisterBitFields( unittest.TestCase ) :
         expectedBitRange = [ 0, 4 ]
         self.assertEqual( len( self.testRegister[ 'bitFields' ] ), 0 )
 
-        self.testRegister.addBitField( expectedName, expectedBitRange )
+        returnValue = self.testRegister.addBitField( expectedName, expectedBitRange )
 
         self.assertEqual( len( self.testRegister[ 'bitFields' ] ), 1 )
         self.assertEqual( self.testRegister[ 'bitFields' ][ expectedName ][ 'name' ], expectedName )
         self.assertEqual( self.testRegister[ 'bitFields' ][ expectedName ][ 'bitRange' ], expectedBitRange )
 
         self.assertEqual( self.subscriber.eventValue, self.testRegister )
+
+        # addBitField returns the created BitField object
+        self.assertEqual( returnValue, self.testRegister[ 'bitFields' ][ expectedName ] )
 
 
     def testMultipleBitFields( self ) :
