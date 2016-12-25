@@ -46,7 +46,7 @@ class TestEventService( unittest.TestCase ) :
 
         self.testService.subscribe( subscriber.update, notifier )
 
-        self.testService.notify( rme.ValueChange( notifier ) )
+        self.testService.notify( rme.SizeChange( notifier ) )
 
         self.assertTrue( subscriber.notified )
 
@@ -62,7 +62,7 @@ class TestEventService( unittest.TestCase ) :
         self.testService.subscribe( subscriber1.update, notifier )
         self.testService.subscribe( subscriber2.update, notifier )
 
-        self.testService.notify( rme.ValueChange( notifier ) )
+        self.testService.notify( rme.SizeChange( notifier ) )
 
         self.assertTrue( subscriber1.notified )
         self.assertTrue( subscriber2.notified )
@@ -81,12 +81,12 @@ class TestEventService( unittest.TestCase ) :
         self.testService.subscribe( subscriber1.update, notifier1 )
         self.testService.subscribe( subscriber2.update, notifier2 )
 
-        self.testService.notify( rme.ValueChange( notifier1 ) )
+        self.testService.notify( rme.SizeChange( notifier1 ) )
 
         self.assertTrue( subscriber1.notified )
         self.assertFalse( subscriber2.notified )
 
-        self.testService.notify( rme.ValueChange( notifier2 ) )
+        self.testService.notify( rme.SizeChange( notifier2 ) )
 
         self.assertTrue( subscriber1.notified )
         self.assertTrue( subscriber2.notified )
@@ -96,7 +96,7 @@ class TestEventService( unittest.TestCase ) :
         subscriber = TestEventService.MockSubscriber( )
         self.assertFalse( subscriber.notified )
 
-        self.testService.notify( rme.ValueChange( notifier ) )
+        self.testService.notify( rme.SizeChange( notifier ) )
 
         self.assertFalse( subscriber.notified )
 

@@ -72,7 +72,7 @@ class BitRange :
         self.__validateValue( value )
         self.__value = value
         log.debug( 'Notifying of a bit range value change' )
-        self.__eventService.notify( rme.ValueChange( self ) )
+        self.__eventService.notify( rme.SizeChange( self ) )
 
 
     def __eq__( self, other ) :

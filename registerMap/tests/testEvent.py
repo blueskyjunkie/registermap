@@ -31,9 +31,9 @@ class TestValueChangeEvent( unittest.TestCase ) :
 
     def testConstruct( self ) :
         notifier = TestValueChangeEvent.MockNotifier( )
-        e = rme.ValueChange( notifier )
+        e = rme.SizeChange( notifier )
 
-        self.assertEqual( rme.ValueChange.name, 'valueChange' )
+        self.assertEqual( rme.SizeChange.name, 'valueChange' )
         self.assertEqual( e.notifier, notifier )
 
 

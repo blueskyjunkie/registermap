@@ -66,7 +66,7 @@ class Event :
         pass
 
 
-class ValueChange( Event ) :
+class SizeChange( Event ) :
     """
     A value change event.
 

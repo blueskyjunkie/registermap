@@ -65,7 +65,7 @@ class BitField :
 
     def __reviewBitRangeChange( self, event ) :
         log.debug( 'Notifying of a bit range change for field, ' + repr( self.__data[ 'name' ] ) )
-        self.__eventService.notify( rme.ValueChange( self ) )
+        self.__eventService.notify( rme.SizeChange( self ) )
 
 
     def __getitem__( self, item ) :
@@ -81,7 +81,7 @@ class BitField :
 
         self.__data[ key ] = value
         log.debug( 'Notifying on bit field value change' )
-        self.__eventService.notify( rme.ValueChange( self ) )
+        self.__eventService.notify( rme.SizeChange( self ) )
 
 
     def __validateBitRange( self, value ) :

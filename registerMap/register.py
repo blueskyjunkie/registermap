@@ -92,7 +92,7 @@ class Register :
         if sizeLimitExceeded :
             raise ConstraintError( 'Size constraint exceeded' )
         self.__data[ 'constraints' ]._size = newSize
-        self.__eventService.notify( rme.ValueChange( self ) )
+        self.__eventService.notify( rme.SizeChange( self ) )
 
 
     @property
@@ -134,7 +134,7 @@ class Register :
                    + repr( self ) )
         self.__eventService.subscribe( self.__reviewConstraintChange, self.__data[ 'bitFields' ][ field[ 'name' ] ] )
         log.debug( 'Notifying on field chanage in register' )
-        self.__eventService.notify( rme.ValueChange( self ) )
+        self.__eventService.notify( rme.SizeChange( self ) )
 
         return self.__data[ 'bitFields' ][ field[ 'name' ] ]
 
@@ -194,4 +194,4 @@ class Register :
             pass
 
         self.__data[ key ] = value
-        self.__eventService.notify( rme.ValueChange( self ) )
+        self.__eventService.notify( rme.SizeChange( self ) )
