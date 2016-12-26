@@ -229,6 +229,7 @@ class TestApplySize( unittest.TestCase ) :
     def testUnderSizeOk( self ) :
         sizeLimit = 6
         self.constraints[ 'fixedSizeMemoryUnits' ] = sizeLimit
+        self.assertTrue( isinstance( self.subscriber.event, rme.SizeChange ) )
 
 
     def testZeroRaises( self ) :

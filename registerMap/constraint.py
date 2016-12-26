@@ -87,7 +87,6 @@ class ConstraintTable :
 
 
     def __notifyValueChangeEvent( self ) :
-        # Masquerade as owner for the purpose of even notification wrt constraints
         log.debug( 'Notifying on constraint value change' )
         self.__eventService.notify( rme.SizeChange( self ) )
 
