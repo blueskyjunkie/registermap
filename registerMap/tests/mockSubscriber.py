@@ -21,5 +21,6 @@ class MockSubscriber :
 
 
     def notify( self, event ) :
+        self.event = event
         self.eventValue = event.notifier
         self.notificationCount += 1

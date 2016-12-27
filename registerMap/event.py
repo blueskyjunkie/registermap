@@ -68,12 +68,29 @@ class Event :
 
 class SizeChange( Event ) :
     """
-    A value change event.
+    A size change event.
 
-    Typically used by BitField, Register and Module to notify their respective owners that review of addresses and
-    sizes may be necessary.
+    Typically used by BitField, Register and Module to notify their respective owners that their size has changed and
+    review of respective sizes may be necessary.
     """
-    name = 'valueChange'
+
+
+    def __init__( self, notifier ) :
+        self.__notifier = notifier
+
+
+    @property
+    def notifier( self ) :
+        return self.__notifier
+
+
+class AddressChange( Event ) :
+    """
+    An address change event.
+
+    Typically used by BitField, Register and Module to notify their respective owners that their address has changed and
+    review of respective addresses and sizes may be necessary.
+    """
 
 
     def __init__( self, notifier ) :

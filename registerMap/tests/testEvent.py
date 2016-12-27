@@ -33,7 +33,6 @@ class TestValueChangeEvent( unittest.TestCase ) :
         notifier = TestValueChangeEvent.MockNotifier( )
         e = rme.SizeChange( notifier )
 
-        self.assertEqual( rme.SizeChange.name, 'valueChange' )
         self.assertEqual( e.notifier, notifier )
 
 

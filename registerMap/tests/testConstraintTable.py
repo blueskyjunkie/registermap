@@ -153,6 +153,7 @@ class TestApplyFixedAddress( unittest.TestCase ) :
         self.constraints[ 'fixedAddress' ] = expectedAddress
 
         self.assertEqual( self.constraints._address, expectedAddress )
+        self.assertTrue( isinstance( self.subscriber.event, rme.AddressChange ) )
 
 
     def testNegativeRaises( self ) :
@@ -180,6 +181,7 @@ class TestApplyAddressAlignment( unittest.TestCase ) :
         self.constraints[ 'alignmentMemoryUnits' ] = alignmentValue
 
         self.assertEqual( self.constraints._address, expectedAddress )
+        self.assertTrue( isinstance( self.subscriber.event, rme.AddressChange ) )
 
 
     def testAddressAlignmentNoChange( self ) :

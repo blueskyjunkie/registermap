@@ -60,13 +60,18 @@ class ConstraintTable :
             'fixedAddress' : self.__validateFixedAddress,
             'fixedSizeMemoryUnits' : self.__validateFixedSize
         }
+        self.__notifiers = {
+            'alignmentMemoryUnits' : self.__notifyAddressChange,
+            'fixedAddress' : self.__notifyAddressChange,
+            'fixedSizeMemoryUnits' : self.__notifySizeChange
+        }
 
 
     def __delitem__( self, key ) :
         log.debug( 'Deleting constraint, ' + repr( key ) )
         self.__validateGetName( key )
         del self.__constraints[ key ]
-        self.__notifyValueChangeEvent( )
+        self.__notifiers[ key ]( )
 
 
     def __getitem__( self, item ) :
@@ -83,12 +88,7 @@ class ConstraintTable :
         self.__validateSetName( key, value )
         self.__constraints[ key ] = value
         self.__applicators[ key ]( self.__constraints[ key ] )
-        self.__notifyValueChangeEvent( )
-
-
-    def __notifyValueChangeEvent( self ) :
-        log.debug( 'Notifying on constraint value change' )
-        self.__eventService.notify( rme.SizeChange( self ) )
+        self.__notifiers[ key ]( )
 
 
     def __validateGetName( self, name ) :
@@ -101,6 +101,16 @@ class ConstraintTable :
     def __validateSetName( self, name, value ) :
         self.__validateName( name )
         self.__validaters[ name ]( value )
+
+
+    def __notifyAddressChange( self ) :
+        log.debug( 'Notifying on constraint address change' )
+        self.__eventService.notify( rme.AddressChange( self ) )
+
+
+    def __notifySizeChange( self ) :
+        log.debug( 'Notifying on constraint size change' )
+        self.__eventService.notify( rme.SizeChange( self ) )
 
 
     @staticmethod
