@@ -32,6 +32,20 @@ from registerMap.tests.mockSubscriber import MockSubscriber
 log = logging.getLogger( __name__ )
 
 
+class TestRegisterAddress( unittest.TestCase ) :
+    def setUp( self ) :
+        self.eventService = rme.EventService( )
+        self.subscriber = MockSubscriber( )
+        self.testSpace = rmm.MemorySpace( )
+        self.testRegister = rmr.Register( self.testSpace, self.eventService )
+
+        self.eventService.subscribe( self.subscriber.notify, self.testRegister )
+
+
+    def testDefaultValue( self ) :
+        self.assertIsNone( self.testRegister.address )
+
+
 class TestRegisterBitFields( unittest.TestCase ) :
     def setUp( self ) :
         self.eventService = rme.EventService( )
