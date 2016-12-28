@@ -242,6 +242,15 @@ class TestRegisterSize( unittest.TestCase ) :
         self.assertEqual( self.testRegister.sizeMemoryUnits, expectedSize )
 
 
+    def testFixedSizeConstraintReportsAsSize( self ) :
+        self.assertEqual( self.testSpace.memoryUnitBits, 8 )
+
+        self.testRegister[ 'constraints' ][ 'fixedSizeMemoryUnits' ] = 2
+        self.testRegister.addBitField( 'f1', [ 0, 6 ] )
+
+        self.assertEqual( self.testRegister.sizeMemoryUnits, 2 )
+
+
 class TestRegisterDescription( unittest.TestCase ) :
     def setUp( self ) :
         self.eventService = rme.EventService( )
