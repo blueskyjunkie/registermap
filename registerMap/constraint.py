@@ -38,6 +38,12 @@ constraintNames = [
 class ConstraintTable :
     """
     Express constraints to be applied to RegisterMap, Module, Register or BitField.
+
+    fixedAddress: means that the address will never change from the specified value.
+    alignmentMemoryUnits: means that the address will be aligned to the next highest multiple of the specified number
+    of memory units.
+
+    fixedSize: means that the size will never change from the specified value.
     """
     __executionOrder = [ 'fixedAddress',
                          'alignmentMemoryUnits',
@@ -45,14 +51,12 @@ class ConstraintTable :
 
 
     def __init__( self, memory, eventService ) :
-        self.__address = None
         self.__eventService = eventService
         self.__memory = memory
-        self.__size = 0
         self.__applicators = {
             'alignmentMemoryUnits' : self.__applyAddressAlignment,
             'fixedAddress' : self.__applyFixedAddress,
-            'fixedSizeMemoryUnits' : self.__applySizeLimit
+            'fixedSizeMemoryUnits' : self.__applyFixedSize
         }
         self.__constraints = dict( )
         self.__validaters = {
@@ -87,7 +91,6 @@ class ConstraintTable :
         log.debug( 'Setting constraint value, ' + repr( key ) + ', ' + repr( value ) )
         self.__validateSetName( key, value )
         self.__constraints[ key ] = value
-        self.__applicators[ key ]( self.__constraints[ key ] )
         self.__notifiers[ key ]( )
 
 
@@ -119,32 +122,32 @@ class ConstraintTable :
             raise ConstraintError( 'Not a valid constraint, ' + repr( name ) )
 
 
-    @property
-    def _address( self ) :
-        return self.__address
+    def applyAddressConstraints( self, addressValue ) :
+        addressConstraints = [ 'fixedAddress', 'alignmentMemoryUnits' ]
+        newAddress = addressValue
+        for constraint in addressConstraints :
+            try :
+                newAddress = self.__applicators[ constraint ]( addressValue )
+                addressValue = newAddress
+            except KeyError as e :
+                # If the constraint doesn't exist, then it simply doesn't get applied.
+                pass
+
+        return newAddress
 
 
-    @_address.setter
-    def _address( self, value ) :
-        self.__address = value
-        self.__applyConstraints( )
+    def applySizeConstraints( self, sizeValue ) :
+        sizeConstraints = [ 'fixedSizeMemoryUnits' ]
+        newSize = sizeValue
+        for constraint in sizeConstraints :
+            try :
+                newSize = self.__applicators[ constraint ]( sizeValue )
+                sizeValue = newSize
+            except KeyError as e :
+                # If the constraint doesn't exist, then it simply doesn't get applied.
+                pass
 
-
-    def __applyConstraints( self ) :
-        for name, value in self.__constraints.items( ) :
-            self.__applicators[ name ]( value )
-
-
-    @property
-    def _size( self ) :
-        return self.__size
-
-
-    @_size.setter
-    def _size( self, value ) :
-        validatePositive( value, 'Size ' )
-        self.__size = value
-        self.__applyConstraints( )
+        return newSize
 
 
     def __validateFixedAddress( self, address ) :
@@ -171,9 +174,11 @@ class ConstraintTable :
                                        + ' is in '
                                        + repr( pageRegisterAddresses ) )
 
+        validatePositive( address, 'Fixed address' )
+
 
     def __validateFixedSize( self, value ) :
-        pass
+        validatePositiveNonZero( value, 'Fixed size' )
 
 
     def __validateAlignment( self, alignmentValue ) :
@@ -186,29 +191,40 @@ class ConstraintTable :
                                        + ' aligns to '
                                        + repr( alignedValue ) )
 
-
-    def __applyAddressAlignment( self, alignmentValue ) :
         validatePositiveNonZero( alignmentValue, 'Alignment' )
 
-        currentAddress = self.__address
+
+    def __applyAddressAlignment( self, currentAddress ) :
+        alignmentValue = self.__constraints[ 'alignmentMemoryUnits' ]
+        validatePositiveNonZero( alignmentValue, 'Alignment' )
+
         newAddress = calculateAddressAlignment( currentAddress, alignmentValue )
 
-        self.__address = newAddress
+        return newAddress
 
 
-    def __applyFixedAddress( self, fixedAddress ) :
+    def __applyFixedAddress( self, currentAddress ) :
+        fixedAddress = self.__constraints[ 'fixedAddress' ]
         validatePositive( fixedAddress, 'Fixed address' )
 
-        self.__address = fixedAddress
+        if currentAddress > fixedAddress :
+            raise ConstraintError( 'Fixed address exceeded, '
+                                   + hex( currentAddress ) + ' (current), '
+                                   + hex( fixedAddress ) + ' (constraint)' )
+
+        return fixedAddress
 
 
-    def __applySizeLimit( self, sizeLimit ) :
-        validatePositiveNonZero( sizeLimit, 'Size limit' )
+    def __applyFixedSize( self, currentSize ) :
+        fixedSize = self.__constraints[ 'fixedSizeMemoryUnits' ]
+        validatePositiveNonZero( fixedSize, 'Fixed size' )
 
-        currentSize = self.__size
-        if currentSize > sizeLimit :
-            raise ConstraintError(
-                'Size constraint exceeded, ' + repr( currentSize ) + ' exceeds limit, ' + repr( sizeLimit ) )
+        if currentSize > fixedSize :
+            raise ConstraintError( 'Fixed size exceeded, '
+                                   + repr( currentSize ) + ' (current), '
+                                   + repr( fixedSize ) + ' (constraint)' )
+
+        return fixedSize
 
 
 def calculateAddressAlignment( currentAddress, alignmentValue ) :

@@ -46,8 +46,6 @@ class TestConstraintTable( unittest.TestCase ) :
         self.subscriber = MockSubscriber( )
         self.memory = rmm.MemorySpace( )
         self.constraints = rmc.ConstraintTable( self.memory, self.eventService )
-        self.constraints._address = 0x0
-        self.constraints._size = 0
 
         self.eventService.subscribe( self.subscriber.notify, self.constraints )
 
@@ -92,12 +90,14 @@ class TestConstraintTable( unittest.TestCase ) :
 
 
     def testTwoConstraints( self ) :
-        expectedAddress = 0x10
+        initialAddress = 0x10
         self.constraints[ 'alignmentMemoryUnits' ] = 4
-        self.constraints[ 'fixedAddress' ] = expectedAddress
+        self.constraints[ 'fixedAddress' ] = initialAddress
         self.assertEqual( self.subscriber.notificationCount, 2 )
 
-        self.assertEqual( self.constraints._address, expectedAddress )
+        # The fixed address constraint takes precedence
+        actualAddress = self.constraints.applyAddressConstraints( initialAddress )
+        self.assertEqual( actualAddress, initialAddress )
 
 
     def testAddBadFixedAddressAgainstAlignmentRaises( self ) :
@@ -136,6 +136,34 @@ class TestConstraintTable( unittest.TestCase ) :
             del self.constraints[ constraintName ]
 
 
+class TestApplyConstraints( unittest.TestCase ) :
+    def setUp( self ) :
+        self.eventService = rme.EventService( )
+        self.subscriber = MockSubscriber( )
+        self.memory = rmm.MemorySpace( )
+        self.constraints = rmc.ConstraintTable( self.memory, self.eventService )
+
+        self.eventService.subscribe( self.subscriber.notify, self.constraints )
+
+
+    def testApplyAddressConstraintsNoConstraints( self ) :
+        # with no constraints, the initial address is unchanged.
+        expectedAddress = 0x10
+
+        actualAddress = self.constraints.applyAddressConstraints( expectedAddress )
+
+        self.assertEqual( actualAddress, expectedAddress )
+
+
+    def testApplySizeConstraintNoConstraints( self ) :
+        # with no constraints, the initial address is unchanged.
+        expectedSize = 0x10
+
+        actualSize = self.constraints.applySizeConstraints( expectedSize )
+
+        self.assertEqual( actualSize, expectedSize )
+
+
 class TestApplyFixedAddress( unittest.TestCase ) :
     def setUp( self ) :
         self.eventService = rme.EventService( )
@@ -148,17 +176,36 @@ class TestApplyFixedAddress( unittest.TestCase ) :
 
     def testFixedAddressChanges( self ) :
         expectedAddress = 0x10
-        self.assertNotEqual( expectedAddress, self.constraints._address )
 
         self.constraints[ 'fixedAddress' ] = expectedAddress
 
-        self.assertEqual( self.constraints._address, expectedAddress )
+        self.assertEqual( self.constraints[ 'fixedAddress' ], expectedAddress )
         self.assertTrue( isinstance( self.subscriber.event, rme.AddressChange ) )
 
 
     def testNegativeRaises( self ) :
         with self.assertRaisesRegex( rmc.ConstraintError, '^Fixed address must be a positive integer' ) :
             self.constraints[ 'fixedAddress' ] = -1
+
+
+    def testCurrentAddressExceedsFixedAddressRaises( self ) :
+        currentAddress = 0x11
+        fixedAddress = 0x10
+
+        self.constraints[ 'fixedAddress' ] = fixedAddress
+
+        with self.assertRaisesRegex( rmc.ConstraintError, '^Fixed address exceeded' ) :
+            self.constraints.applyAddressConstraints( currentAddress )
+
+
+    def testCurrentAddressEqualsFixedAddress( self ) :
+        expectedAddress = 0x11
+
+        self.constraints[ 'fixedAddress' ] = expectedAddress
+
+        actualAddress = self.constraints.applyAddressConstraints( expectedAddress )
+
+        self.assertEqual( actualAddress, expectedAddress )
 
 
 class TestApplyAddressAlignment( unittest.TestCase ) :
@@ -174,24 +221,31 @@ class TestApplyAddressAlignment( unittest.TestCase ) :
 
     def testAddressAlignmentChange( self ) :
         alignmentValue = 4
+        initialAddress = 0x6
         expectedAddress = 0x8
-        self.assertTrue( (self.constraints._address < expectedAddress) )
-        self.assertTrue( (self.constraints._address % alignmentValue) != 0 )
+        self.assertTrue( (initialAddress < expectedAddress) )
+        self.assertTrue( (initialAddress % alignmentValue) != 0 )
 
         self.constraints[ 'alignmentMemoryUnits' ] = alignmentValue
 
-        self.assertEqual( self.constraints._address, expectedAddress )
         self.assertTrue( isinstance( self.subscriber.event, rme.AddressChange ) )
+
+        actualAddress = self.constraints.applyAddressConstraints( initialAddress )
+
+        self.assertEqual( actualAddress, expectedAddress )
 
 
     def testAddressAlignmentNoChange( self ) :
         alignmentValue = 3
-        expectedAddress = self.constraints._address
-        self.assertTrue( (self.constraints._address % alignmentValue) == 0 )
+        initialAddress = 0x6
+        expectedAddress = initialAddress
+        self.assertTrue( (initialAddress % alignmentValue) == 0 )
 
         self.constraints[ 'alignmentMemoryUnits' ] = alignmentValue
 
-        self.assertEqual( self.constraints._address, expectedAddress )
+        actualAddress = self.constraints.applyAddressConstraints( initialAddress )
+
+        self.assertEqual( actualAddress, expectedAddress )
 
 
     def testZeroRaises( self ) :
@@ -202,13 +256,6 @@ class TestApplyAddressAlignment( unittest.TestCase ) :
     def testNegativeRaises( self ) :
         with self.assertRaisesRegex( rmc.ConstraintError, '^Alignment must be a positive non-zero integer' ) :
             self.constraints[ 'alignmentMemoryUnits' ] = -1
-
-
-    def testSetMisalignedAddressGetsAligned( self ) :
-        self.constraints[ 'alignmentMemoryUnits' ] = 2
-        self.constraints._address = 0x7
-
-        self.assertEqual( self.constraints._address, 0x8 )
 
 
 class TestApplySize( unittest.TestCase ) :
@@ -222,26 +269,32 @@ class TestApplySize( unittest.TestCase ) :
         self.eventService.subscribe( self.subscriber.notify, self.constraints )
 
 
-    def testOverSizeRaises( self ) :
-        sizeLimit = 5
-        with self.assertRaisesRegex( rmc.ConstraintError, '^Size constraint exceeded' ) :
-            self.constraints[ 'fixedSizeMemoryUnits' ] = sizeLimit
-
-
     def testUnderSizeOk( self ) :
-        sizeLimit = 6
-        self.constraints[ 'fixedSizeMemoryUnits' ] = sizeLimit
+        fixedSize = 6
+        self.constraints[ 'fixedSizeMemoryUnits' ] = fixedSize
         self.assertTrue( isinstance( self.subscriber.event, rme.SizeChange ) )
 
 
     def testZeroRaises( self ) :
-        with self.assertRaisesRegex( rmc.ConstraintError, '^Size limit must be a positive non-zero integer' ) :
+        with self.assertRaisesRegex( rmc.ConstraintError, '^Fixed size must be a positive non-zero integer' ) :
             self.constraints[ 'fixedSizeMemoryUnits' ] = 0
 
 
     def testNegativeRaises( self ) :
-        with self.assertRaisesRegex( rmc.ConstraintError, '^Size limit must be a positive non-zero integer' ) :
+        with self.assertRaisesRegex( rmc.ConstraintError, '^Fixed size must be a positive non-zero integer' ) :
             self.constraints[ 'fixedSizeMemoryUnits' ] = -1
+
+
+    def testOverSizeRaises( self ) :
+        fixedSize = 6
+        currentSize = 8
+
+        self.assertGreater( currentSize, fixedSize )
+
+        self.constraints[ 'fixedSizeMemoryUnits' ] = fixedSize
+
+        with self.assertRaisesRegex( rmc.ConstraintError, '^Fixed size exceeded' ) :
+            self.constraints.applySizeConstraints( currentSize )
 
 
 class TestConstraintTableLen( unittest.TestCase ) :
@@ -263,42 +316,6 @@ class TestConstraintTableLen( unittest.TestCase ) :
 
         self.constraints[ 'fixedAddress' ] = 0x10
         self.assertEqual( len( self.constraints ), 1 )
-
-
-class TestConstraintTableConstraints( unittest.TestCase ) :
-    def setUp( self ) :
-        self.eventService = rme.EventService( )
-        self.subscriber = MockSubscriber( )
-        self.memory = rmm.MemorySpace( )
-        self.constraints = rmc.ConstraintTable( self.memory, self.eventService )
-        self.constraints._size = 5
-
-        self.eventService.subscribe( self.subscriber.notify, self.constraints )
-
-
-    def testFixedAddress( self ) :
-        expectedAddress = 0x10
-        self.assertNotEqual( expectedAddress, self.constraints._address )
-
-        self.constraints[ 'fixedAddress' ] = expectedAddress
-
-        self.assertEqual( self.constraints._address, expectedAddress )
-
-
-    def testAlignedAddress( self ) :
-        alignmentValue = 4
-        expectedAddress = 0x8
-        self.constraints._address = 0x7
-
-        self.constraints[ 'alignmentMemoryUnits' ] = alignmentValue
-
-        self.assertEqual( self.constraints._address, expectedAddress )
-
-
-    def testSizeLimit( self ) :
-        sizeLimit = 4
-        with self.assertRaisesRegex( rmc.ConstraintError, '^Size constraint exceeded' ) :
-            self.constraints[ 'fixedSizeMemoryUnits' ] = sizeLimit
 
 
 if __name__ == '__main__' :

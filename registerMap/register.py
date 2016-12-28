@@ -24,6 +24,7 @@ import math
 
 import registerMap.bitfield as rmf
 import registerMap.constraint as rmc
+import registerMap.element as rml
 import registerMap.event as rme
 
 # This is not used in this file, but should be retained to make BitRange accessible in this namespace
@@ -42,8 +43,10 @@ class Register :
 
 
     def __init__( self, memorySpace, eventService ) :
+        self.__element = rml.MemoryElement( )
         self.__eventService = eventService
         self.__memory = memorySpace
+        self.__previousRegister = None
 
         self.__data = {
             'bitFields' : collections.OrderedDict( ),
@@ -60,7 +63,7 @@ class Register :
             'public' : self.__validatePublic,
         }
 
-        self.__data[ 'constraints' ]._size = self.__defaultSize
+        self.__element.sizeMemoryUnits = 1
 
         self.__eventService.subscribe( self.__reviewConstraintChange, self.__data[ 'constraints' ] )
 
@@ -81,23 +84,37 @@ class Register :
 
 
     def __reviewConstraintChange( self, event ) :
+        self.__reviewAddressChange( )
+        self.__reviewSizeChange( )
+
+
+    def __reviewSizeChange( self ) :
         newSize = self.__calculateSize( )
-        sizeLimitExceeded = False
-        try :
-            sizeLimit = self.__data[ 'constraints' ][ 'fixedSizeMemoryUnits' ]
-            if newSize > sizeLimit :
-                sizeLimitExceeded = True
-        except ConstraintError as e :
-            pass
-        if sizeLimitExceeded :
-            raise ConstraintError( 'Size constraint exceeded' )
-        self.__data[ 'constraints' ]._size = newSize
+        self.__element.sizeMemoryUnits = newSize
         self.__eventService.notify( rme.SizeChange( self ) )
+
+
+    def __reviewAddressChange( self ) :
+        if self.__previousRegister is not None:
+            newStartAddress = self.__calculateStartAddress( )
+            self.__element.startAddress = newStartAddress
+            self.__eventService.notify( rme.AddressChange( self ) )
 
 
     @property
     def address( self ) :
-        return self.__data[ 'constraints' ]._address
+        """
+        The first memory unit (the smallest numerical address value) used by the register.
+        """
+        return self.__element.startAddress
+
+
+    @property
+    def endAddress( self ) :
+        """
+        The last memory unit (the largest numerical address value) used by the register.
+        """
+        return self.__element.endAddress
 
 
     @property
@@ -106,8 +123,27 @@ class Register :
 
 
     @property
+    def previousRegister( self ) :
+        """
+        The previous register from which to derive the address of the current register.
+        """
+        return self.__previousRegister
+
+
+    @previousRegister.setter
+    def previousRegister( self, previousRegister ) :
+        self.__previousRegister = previousRegister
+        self.__eventService.subscribe( self.__reviewAddressChange, self.__previousRegister )
+
+        self.__reviewAddressChange( )
+
+
+    @property
     def sizeMemoryUnits( self ) :
-        return self.__data[ 'constraints' ]._size
+        """
+        The integer number of memory units used by the register.
+        """
+        return self.__element.sizeMemoryUnits
 
 
     def addBitField( self, name, bitRangeList ) :
@@ -127,7 +163,7 @@ class Register :
         self.__data[ 'bitFields' ][ field[ 'name' ] ] = field
 
         newSize = self.__calculateSize( )
-        self.__data[ 'constraints' ]._size = newSize
+        self.__element.sizeMemoryUnits = newSize
         log.debug( 'Subscribing to bit field changes, '
                    + repr( self.__data[ 'bitFields' ][ field[ 'name' ] ] )
                    + ', for '
@@ -137,6 +173,12 @@ class Register :
         self.__eventService.notify( rme.SizeChange( self ) )
 
         return self.__data[ 'bitFields' ][ field[ 'name' ] ]
+
+
+    def __calculateStartAddress( self ) :
+        initialAddress = self.__previousRegister.endAddress + 1
+        newAddress = self.__data[ 'constraints' ].applyAddressConstraints( initialAddress )
+        return newAddress
 
 
     def __calculateSize( self ) :
@@ -149,7 +191,9 @@ class Register :
         else :
             size = math.ceil( max( allBits ) / self.__memory.memoryUnitBits )
 
-        return size
+        finalSize = self.__data[ 'constraints' ].applySizeConstraints( size )
+
+        return finalSize
 
 
     def __validateBitField( self, name, bitRange ) :
