@@ -78,7 +78,9 @@ class MemoryElement( ElementInterface ) :
 
     @startAddress.setter
     def startAddress( self, value ) :
-        if (self.__startAddress is None) and (self.__sizeMemoryUnits == 0) :
+        if value is None:
+            self.__endAddress = value
+        elif (self.__startAddress is None) and (self.__sizeMemoryUnits == 0) :
             # endAddress is implicitly None
             self.__endAddress = value
             self.__sizeMemoryUnits = 1

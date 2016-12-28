@@ -126,6 +126,17 @@ class TestMemoryElementStartAddress( unittest.TestCase ) :
             testElement.endAddress = 0x5
 
 
+    def testAssignNone( self ) :
+        expectedValue = 0x10
+        self.testElement.startAddress = expectedValue
+        self.assertEqual( self.testElement.startAddress, expectedValue )
+
+        self.testElement.startAddress = None
+
+        self.assertIsNone( self.testElement.startAddress )
+        self.assertIsNone( self.testElement.endAddress )
+
+
 class TestMemoryElementEndAddress( unittest.TestCase ) :
     def setUp( self ) :
         self.testElement = rml.MemoryElement( )
