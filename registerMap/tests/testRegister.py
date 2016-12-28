@@ -33,9 +33,10 @@ log = logging.getLogger( __name__ )
 
 
 class MockPreviousRegister :
-    def __init__( self,
+    def __init__( self, eventService,
                   endAddress = None ) :
         self.__endAddress = endAddress
+        self.__eventService = eventService
 
 
     @property
@@ -43,10 +44,17 @@ class MockPreviousRegister :
         return self.__endAddress
 
 
+    @endAddress.setter
+    def endAddress( self, value ) :
+        self.__endAddress = value
+        self.__eventService.notify( rme.SizeChange( self ) )
+
+
 class TestRegisterAddress( unittest.TestCase ) :
     def setUp( self ) :
         self.eventService = rme.EventService( )
-        self.previousRegister = MockPreviousRegister( 0x10 )
+        self.previousRegister = MockPreviousRegister( self.eventService,
+                                                      endAddress = 0x10 )
         self.subscriber = MockSubscriber( )
         self.testSpace = rmm.MemorySpace( )
         self.testRegister = rmr.Register( self.testSpace, self.eventService )
@@ -333,21 +341,36 @@ class TestRegisterPreviousRegister( unittest.TestCase ) :
 
     def testPreviousRegisterAssign( self ) :
         expectedValue = 0x10
-        self.testRegister.previousRegister = MockPreviousRegister( expectedValue - 1 )
+        self.testRegister.previousRegister = MockPreviousRegister( self.eventService,
+                                                                   endAddress = (expectedValue - 1) )
 
         self.assertEqual( self.testRegister.address, expectedValue )
 
 
     def testUnassignedPreviousRegisterNoneAddress( self ) :
-        self.testRegister[ 'constraints' ][ 'fixedAddress' ] = 0x10
+        fixedAddress = 0x10
+        self.testRegister[ 'constraints' ][ 'fixedAddress' ] = fixedAddress
 
-        self.assertIsNone( self.testRegister.address )
+        self.assertEqual( self.testRegister.address, fixedAddress )
 
 
     def testUnassignedEndAddress( self ) :
-        self.testRegister.previousRegister = MockPreviousRegister( )
+        self.testRegister.previousRegister = MockPreviousRegister( self.eventService )
+
+        actualAddress = self.testRegister.address
+        self.assertIsNone( actualAddress )
+
+
+    def testAssignPreviousRegisterEndAddress( self ) :
+        self.testRegister.previousRegister = MockPreviousRegister( self.eventService )
 
         self.assertIsNone( self.testRegister.address )
+
+        expectedAddress = 0x10
+        self.testRegister.previousRegister.endAddress = expectedAddress - 1
+
+        actualAddress = self.testRegister.address
+        self.assertEqual( actualAddress, expectedAddress )
 
 
 class TestRegisterPublic( unittest.TestCase ) :

@@ -95,10 +95,9 @@ class Register :
 
 
     def __reviewAddressChange( self ) :
-        if (self.__previousRegister is not None) and (self.__previousRegister.endAddress is not None) :
-            newStartAddress = self.__calculateStartAddress( )
-            self.__element.startAddress = newStartAddress
-            self.__eventService.notify( rme.AddressChange( self ) )
+        newStartAddress = self.__calculateStartAddress( )
+        self.__element.startAddress = newStartAddress
+        self.__eventService.notify( rme.AddressChange( self ) )
 
 
     @property
@@ -133,7 +132,7 @@ class Register :
     @previousRegister.setter
     def previousRegister( self, previousRegister ) :
         self.__previousRegister = previousRegister
-        self.__eventService.subscribe( self.__reviewAddressChange, self.__previousRegister )
+        self.__eventService.subscribe( self.__reviewConstraintChange, self.__previousRegister )
 
         self.__reviewAddressChange( )
 
@@ -176,7 +175,11 @@ class Register :
 
 
     def __calculateStartAddress( self ) :
-        initialAddress = self.__previousRegister.endAddress + 1
+        if (self.__previousRegister is not None) and (self.__previousRegister.endAddress is not None) :
+            initialAddress = self.__previousRegister.endAddress + 1
+        else :
+            initialAddress = None
+
         newAddress = self.__data[ 'constraints' ].applyAddressConstraints( initialAddress )
         return newAddress
 
