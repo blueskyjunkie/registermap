@@ -208,6 +208,16 @@ class TestApplyFixedAddress( unittest.TestCase ) :
         self.assertEqual( actualAddress, expectedAddress )
 
 
+    def testCurrentAddressIsNone( self ) :
+        expectedAddress = 0x11
+
+        self.constraints[ 'fixedAddress' ] = expectedAddress
+
+        actualAddress = self.constraints.applyAddressConstraints( None )
+
+        self.assertEqual( actualAddress, expectedAddress )
+
+
 class TestApplyAddressAlignment( unittest.TestCase ) :
     def setUp( self ) :
         self.eventService = rme.EventService( )

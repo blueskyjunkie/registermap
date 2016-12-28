@@ -207,7 +207,7 @@ class ConstraintTable :
         fixedAddress = self.__constraints[ 'fixedAddress' ]
         validatePositive( fixedAddress, 'Fixed address' )
 
-        if currentAddress > fixedAddress :
+        if (currentAddress is not None) and (currentAddress > fixedAddress) :
             raise ConstraintError( 'Fixed address exceeded, '
                                    + hex( currentAddress ) + ' (current), '
                                    + hex( fixedAddress ) + ' (constraint)' )
