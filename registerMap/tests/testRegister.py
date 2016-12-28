@@ -33,7 +33,8 @@ log = logging.getLogger( __name__ )
 
 
 class MockPreviousRegister :
-    def __init__( self, endAddress ) :
+    def __init__( self,
+                  endAddress = None ) :
         self.__endAddress = endAddress
 
 
@@ -339,6 +340,12 @@ class TestRegisterPreviousRegister( unittest.TestCase ) :
 
     def testUnassignedPreviousRegisterNoneAddress( self ) :
         self.testRegister[ 'constraints' ][ 'fixedAddress' ] = 0x10
+
+        self.assertIsNone( self.testRegister.address )
+
+
+    def testUnassignedEndAddress( self ) :
+        self.testRegister.previousRegister = MockPreviousRegister( )
 
         self.assertIsNone( self.testRegister.address )
 

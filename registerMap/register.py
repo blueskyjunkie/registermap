@@ -95,7 +95,7 @@ class Register :
 
 
     def __reviewAddressChange( self ) :
-        if self.__previousRegister is not None:
+        if (self.__previousRegister is not None) and (self.__previousRegister.endAddress is not None) :
             newStartAddress = self.__calculateStartAddress( )
             self.__element.startAddress = newStartAddress
             self.__eventService.notify( rme.AddressChange( self ) )
