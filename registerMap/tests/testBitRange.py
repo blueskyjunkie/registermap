@@ -18,18 +18,16 @@
 import unittest
 
 import registerMap.bitRange as rmbr
-import registerMap.event as rme
 
-from registerMap.tests.mockSubscriber import MockSubscriber
+from registerMap.tests.mockObserver import MockObserver
 
 
 class TestBitRange( unittest.TestCase ) :
     def setUp( self ) :
-        self.eventService = rme.EventService( )
-        self.subscriber = MockSubscriber( )
-        self.testBitRange = rmbr.BitRange( self.eventService )
+        self.testBitRange = rmbr.BitRange( )
+        self.observer = MockObserver( )
 
-        self.eventService.subscribe( self.subscriber.notify, self.testBitRange )
+        self.testBitRange.sizeChangeNotifier.addObserver( self.observer )
 
 
     def testDefaultValue( self ) :
@@ -38,16 +36,14 @@ class TestBitRange( unittest.TestCase ) :
 
     def testConstructedValue( self ) :
         expectedValue = [ 3, 6 ]
-        r = rmbr.BitRange( self.eventService,
-                           value = expectedValue )
+        r = rmbr.BitRange( value = expectedValue )
         self.assertEqual( r.value, expectedValue )
 
 
     def testBadConstructedValueRaises( self ) :
         expectedValue = '[3, 6]'
         with self.assertRaisesRegex( rmbr.ConfigurationError, '^Bit range must be a list of two positive integers' ) :
-            rmbr.BitRange( self.eventService,
-                           value = expectedValue )
+            rmbr.BitRange( value = expectedValue )
 
 
     def testValueAssignment( self ) :
@@ -57,7 +53,7 @@ class TestBitRange( unittest.TestCase ) :
 
         self.assertTrue( isinstance( self.testBitRange, rmbr.BitRange ) )
         self.assertEqual( self.testBitRange, expectedValue )
-        self.assertEqual( self.subscriber.eventValue, self.testBitRange )
+        self.assertTrue( self.observer.updated )
 
 
     def testMaxValue( self ) :
@@ -88,8 +84,7 @@ class TestBitRange( unittest.TestCase ) :
 
 class TestNumberBits( unittest.TestCase ) :
     def setUp( self ) :
-        self.eventService = rme.EventService( )
-        self.testBitRange = rmbr.BitRange( self.eventService )
+        self.testBitRange = rmbr.BitRange( )
 
 
     def testCalculateNumberBits( self ) :
@@ -105,9 +100,7 @@ class TestNumberBits( unittest.TestCase ) :
 class TestEqualOperator( unittest.TestCase ) :
     def setUp( self ) :
         self.expectedValue = [ 3, 7 ]
-        self.eventService = rme.EventService( )
-        self.testBitRange = rmbr.BitRange( self.eventService,
-                                           value = self.expectedValue )
+        self.testBitRange = rmbr.BitRange( value = self.expectedValue )
 
 
     def testList( self ) :
@@ -119,18 +112,14 @@ class TestEqualOperator( unittest.TestCase ) :
 
 
     def testBitRange( self ) :
-        self.assertTrue( self.testBitRange == rmbr.BitRange( self.eventService,
-                                                             value = self.expectedValue ) )
-        self.assertFalse( self.testBitRange == rmbr.BitRange( self.eventService,
-                                                              value = [ 0, 4 ] ) )
+        self.assertTrue( self.testBitRange == rmbr.BitRange( value = self.expectedValue ) )
+        self.assertFalse( self.testBitRange == rmbr.BitRange( value = [ 0, 4 ] ) )
 
 
 class TestNotEqualOperator( unittest.TestCase ) :
     def setUp( self ) :
         self.expectedValue = [ 3, 7 ]
-        self.eventService = rme.EventService( )
-        self.testBitRange = rmbr.BitRange( self.eventService,
-                                           value = self.expectedValue )
+        self.testBitRange = rmbr.BitRange( value = self.expectedValue )
 
 
     def testList( self ) :
@@ -142,10 +131,8 @@ class TestNotEqualOperator( unittest.TestCase ) :
 
 
     def testBitRange( self ) :
-        self.assertFalse( self.testBitRange != rmbr.BitRange( self.eventService,
-                                                              value = self.expectedValue ) )
-        self.assertTrue( self.testBitRange != rmbr.BitRange( self.eventService,
-                                                             value = [ 0, 4 ] ) )
+        self.assertFalse( self.testBitRange != rmbr.BitRange( value = self.expectedValue ) )
+        self.assertTrue( self.testBitRange != rmbr.BitRange( value = [ 0, 4 ] ) )
 
 
 if __name__ == '__main__' :

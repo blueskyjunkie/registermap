@@ -25,7 +25,7 @@ import math
 import registerMap.bitfield as rmf
 import registerMap.constraint as rmc
 import registerMap.element as rml
-import registerMap.event as rme
+import registerMap.utility.observer as rmo
 
 # This is not used in this file, but should be retained to make BitRange accessible in this namespace
 # to reduce imports for the user.
@@ -42,15 +42,37 @@ class Register :
     __defaultSize = 1
 
 
-    def __init__( self, memorySpace, eventService ) :
+    class SizeChangeObserver( rmo.Observer ) :
+        def __init__( self, owner ) :
+            self.__owner = owner
+
+
+        def update( self, observable, arguments ) :
+            self.__owner.reviewSizeChange( )
+
+
+    class AddressChangeObserver( rmo.Observer ) :
+        def __init__( self, owner ) :
+            self.__owner = owner
+
+
+        def update( self, observable, arguments ) :
+            self.__owner.reviewAddressChange( )
+
+
+    def __init__( self, memorySpace ) :
+        self.addressChangeNotifier = rmo.Observable( )
+        self.sizeChangeNotifier = rmo.Observable( )
+
+        self.__addressObserver = Register.AddressChangeObserver( self )
         self.__element = rml.MemoryElement( )
-        self.__eventService = eventService
         self.__memory = memorySpace
         self.__previousRegister = None
+        self.__sizeObserver = Register.SizeChangeObserver( self )
 
         self.__data = {
             'bitFields' : collections.OrderedDict( ),
-            'constraints' : rmc.ConstraintTable( self.__memory, self.__eventService ),
+            'constraints' : rmc.ConstraintTable( self.__memory ),
             'description' : '',
             'mode' : 'rw',
             'name' : None,
@@ -65,7 +87,8 @@ class Register :
 
         self.__element.sizeMemoryUnits = 1
 
-        self.__eventService.subscribe( self.__reviewConstraintChange, self.__data[ 'constraints' ] )
+        self.__data[ 'constraints' ].addressChangeNotifier.addObserver( self.__addressObserver )
+        self.__data[ 'constraints' ].sizeChangeNotifier.addObserver( self.__sizeObserver )
 
 
     def __validateBitFields( self, value ) :
@@ -83,21 +106,18 @@ class Register :
             raise ConfigurationError( 'Public must be specified as boolean' )
 
 
-    def __reviewConstraintChange( self, event ) :
-        self.__reviewAddressChange( )
-        self.__reviewSizeChange( )
-
-
-    def __reviewSizeChange( self ) :
+    def reviewSizeChange( self ) :
         newSize = self.__calculateSize( )
-        self.__element.sizeMemoryUnits = newSize
-        self.__eventService.notify( rme.SizeChange( self ) )
+        if newSize != self.__element.sizeMemoryUnits :
+            self.__element.sizeMemoryUnits = newSize
+            self.sizeChangeNotifier.notifyObservers( )
 
 
-    def __reviewAddressChange( self ) :
+    def reviewAddressChange( self ) :
         newStartAddress = self.__calculateStartAddress( )
-        self.__element.startAddress = newStartAddress
-        self.__eventService.notify( rme.AddressChange( self ) )
+        if newStartAddress != self.__element.startAddress :
+            self.__element.startAddress = newStartAddress
+            self.addressChangeNotifier.notifyObservers( )
 
 
     @property
@@ -132,9 +152,13 @@ class Register :
     @previousRegister.setter
     def previousRegister( self, previousRegister ) :
         self.__previousRegister = previousRegister
-        self.__eventService.subscribe( self.__reviewConstraintChange, self.__previousRegister )
+        self.__previousRegister.sizeChangeNotifier.addObserver( self.__addressObserver )
+        self.__previousRegister.addressChangeNotifier.addObserver( self.__addressObserver )
 
-        self.__reviewAddressChange( )
+        # An address or size change in the previous register can affect the address of the current register, but the
+        # previous register should have no effect on the size of the current register which is determined by
+        # constraints and bit fields.
+        self.reviewAddressChange( )
 
 
     @property
@@ -153,7 +177,7 @@ class Register :
         :return:
         """
         log.debug( "Add bit field, " + repr( name ) + ', ' + repr( bitRangeList ) )
-        field = rmf.BitField( self.__eventService )
+        field = rmf.BitField( )
 
         field[ 'name' ] = name
         field[ 'bitRange' ].value = bitRangeList
@@ -161,15 +185,13 @@ class Register :
 
         self.__data[ 'bitFields' ][ field[ 'name' ] ] = field
 
-        newSize = self.__calculateSize( )
-        self.__element.sizeMemoryUnits = newSize
         log.debug( 'Subscribing to bit field changes, '
                    + repr( self.__data[ 'bitFields' ][ field[ 'name' ] ] )
                    + ', for '
                    + repr( self ) )
-        self.__eventService.subscribe( self.__reviewConstraintChange, self.__data[ 'bitFields' ][ field[ 'name' ] ] )
-        log.debug( 'Notifying on field chanage in register' )
-        self.__eventService.notify( rme.SizeChange( self ) )
+        self.__data[ 'bitFields' ][ field[ 'name' ] ].sizeChangeNotifier.addObserver( self.__sizeObserver )
+        log.debug( 'Notifying on field change in register' )
+        self.reviewSizeChange( )
 
         return self.__data[ 'bitFields' ][ field[ 'name' ] ]
 
@@ -241,4 +263,5 @@ class Register :
             pass
 
         self.__data[ key ] = value
-        self.__eventService.notify( rme.SizeChange( self ) )
+        # Assume that any change events in bit fields or constraints will be taken care of using registered observers
+        # of the relevant objects.

@@ -22,21 +22,49 @@ import collections
 import logging
 import unittest
 
-import registerMap.event as rme
 import registerMap.memory as rmm
 import registerMap.register as rmr
+import registerMap.utility.observer as rmo
 
-from registerMap.tests.mockSubscriber import MockSubscriber
+from registerMap.tests.mockObserver import MockObserver
 
 
 log = logging.getLogger( __name__ )
 
 
 class MockPreviousRegister :
-    def __init__( self, eventService,
-                  endAddress = None ) :
-        self.__endAddress = endAddress
-        self.__eventService = eventService
+    def __init__( self,
+                  startAddress = None,
+                  endAddress = None,
+                  sizeMemoryUnits = None ) :
+        self.sizeChangeNotifier = rmo.Observable( )
+        self.addressChangeNotifier = rmo.Observable( )
+
+        self.__address = startAddress
+        if (endAddress is not None) and (sizeMemoryUnits is not None) :
+            raise RuntimeError( 'Cannot specify both end address and size' )
+        elif (endAddress is not None) and (startAddress is not None) :
+            self.__endAddress = endAddress
+            self.__sizeMemoryUnits = self.__endAddress - self.__address + 1
+        elif (sizeMemoryUnits is not None) and (startAddress is not None) :
+            self.__sizeMemoryUnits = sizeMemoryUnits
+            self.__endAddress = self.__address + self.__sizeMemoryUnits - 1
+        elif (startAddress is None) and (sizeMemoryUnits is not None or endAddress is not None) :
+            raise RuntimeError( 'Must specify address if specifying end address or size' )
+        else :
+            self.__sizeMemoryUnits = None
+            self.__endAddress = None
+
+
+    @property
+    def address( self ) :
+        return self.__address
+
+
+    @address.setter
+    def address( self, value ) :
+        self.__address = value
+        self.addressChangeNotifier.notifyObservers( )
 
 
     @property
@@ -47,39 +75,103 @@ class MockPreviousRegister :
     @endAddress.setter
     def endAddress( self, value ) :
         self.__endAddress = value
-        self.__eventService.notify( rme.SizeChange( self ) )
+        # For the purpose of testing, assume that a change in end address always signals a size change.
+        self.__sizeMemoryUnits = self.__endAddress - self.__address + 1
+        self.sizeChangeNotifier.notifyObservers( )
 
 
-class TestRegisterAddress( unittest.TestCase ) :
+    @property
+    def sizeMemoryUnits( self ) :
+        return self.__sizeMemoryUnits
+
+
+    @sizeMemoryUnits.setter
+    def sizeMemoryUnits( self, value ) :
+        self.__sizeMemoryUnits = value
+        self.__endAddress = self.__address + self.__sizeMemoryUnits - 1
+        self.sizeChangeNotifier.notifyObservers( )
+
+
+class TestRegisterAddressPreviousNoneAddress( unittest.TestCase ) :
+    """
+    Test register address when the previous address has no defined address or size.
+    """
+
+
     def setUp( self ) :
-        self.eventService = rme.EventService( )
-        self.previousRegister = MockPreviousRegister( self.eventService,
-                                                      endAddress = 0x10 )
-        self.subscriber = MockSubscriber( )
+        self.observer = MockObserver( )
+        self.previousRegister = MockPreviousRegister( )
         self.testSpace = rmm.MemorySpace( )
-        self.testRegister = rmr.Register( self.testSpace, self.eventService )
+        self.testRegister = rmr.Register( self.testSpace )
 
         self.testRegister.previousRegister = self.previousRegister
 
-        self.eventService.subscribe( self.subscriber.notify, self.testRegister[ 'constraints' ] )
+        self.testRegister.sizeChangeNotifier.addObserver( self.observer )
+        self.testRegister.addressChangeNotifier.addObserver( self.observer )
 
 
     def testDefaultValue( self ) :
-        testRegister = rmr.Register( self.testSpace, self.eventService )
-        self.assertIsNone( testRegister.address )
+        self.assertIsNone( self.testRegister.address )
+        self.assertIsNone( self.testRegister.endAddress )
 
 
     def testFixedAddress( self ) :
         expectedValue = 0x15
-
-        self.assertGreater( expectedValue, self.previousRegister.endAddress )
 
         self.assertNotEqual( self.testRegister.address, expectedValue )
 
         self.testRegister[ 'constraints' ][ 'fixedAddress' ] = expectedValue
 
         self.assertEqual( self.testRegister.address, expectedValue )
-        self.assertEqual( self.subscriber.eventValue, self.testRegister[ 'constraints' ] )
+        self.assertEqual( self.observer.updateCount, 1 )
+
+
+    def testAlignedAddress( self ) :
+        alignmentValue = 2
+
+        self.testRegister[ 'constraints' ][ 'alignmentMemoryUnits' ] = alignmentValue
+
+        # Attempt to constrain alignment with no concrete addresses does nothing
+        self.assertIsNone( self.testRegister.address )
+        self.assertIsNone( self.testRegister.endAddress )
+        self.assertEqual( self.observer.updateCount, 0 )
+
+
+class TestRegisterAddressPreviousConcreteAddress( unittest.TestCase ) :
+    """
+    Test register address when the previous register has concrete address and size.
+    """
+
+
+    def setUp( self ) :
+        self.observer = MockObserver( )
+        self.previousRegister = MockPreviousRegister( startAddress = 0x10,
+                                                      sizeMemoryUnits = 5 )
+        self.testSpace = rmm.MemorySpace( )
+        self.testRegister = rmr.Register( self.testSpace )
+
+        self.testRegister.previousRegister = self.previousRegister
+
+        self.testRegister.sizeChangeNotifier.addObserver( self.observer )
+        self.testRegister.addressChangeNotifier.addObserver( self.observer )
+
+
+    def testFixedAddress( self ) :
+        expectedValue = 0x16
+
+        self.assertNotEqual( self.testRegister.address, expectedValue )
+
+        self.testRegister[ 'constraints' ][ 'fixedAddress' ] = expectedValue
+
+        self.assertEqual( self.testRegister.address, expectedValue )
+        self.assertEqual( self.observer.updateCount, 1 )
+
+
+    def testFixedAddressOnPreviousRaises( self ) :
+        expectedValue = self.previousRegister.endAddress
+
+        with self.assertRaisesRegex( rmr.ConstraintError, '^Fixed address exceeded' ) :
+            self.testRegister[ 'constraints' ][ 'fixedAddress' ] = expectedValue
 
 
     def testAlignedAddress( self ) :
@@ -92,24 +184,24 @@ class TestRegisterAddress( unittest.TestCase ) :
         self.testRegister[ 'constraints' ][ 'alignmentMemoryUnits' ] = alignmentValue
 
         self.assertEqual( self.testRegister.address, expectedValue )
-        self.assertEqual( self.subscriber.eventValue, self.testRegister[ 'constraints' ] )
+        self.assertEqual( self.observer.updateCount, 1 )
 
 
 class TestRegisterBitFields( unittest.TestCase ) :
     def setUp( self ) :
-        self.eventService = rme.EventService( )
-        self.subscriber = MockSubscriber( )
+        self.observer = MockObserver( )
         self.testSpace = rmm.MemorySpace( )
-        self.testRegister = rmr.Register( self.testSpace, self.eventService )
+        self.testRegister = rmr.Register( self.testSpace )
 
-        self.eventService.subscribe( self.subscriber.notify, self.testRegister )
+        self.testRegister.sizeChangeNotifier.addObserver( self.observer )
 
 
     def testDefaultValue( self ) :
         self.assertEqual( self.testRegister[ 'bitFields' ], collections.OrderedDict( ) )
 
 
-    def testAddBitField( self ) :
+    def testAddSmallBitField( self ) :
+        self.assertEqual( self.testRegister.memory.memoryUnitBits, 8 )
         expectedName = 'bitFieldName'
         expectedBitRange = [ 0, 4 ]
         self.assertEqual( len( self.testRegister[ 'bitFields' ] ), 0 )
@@ -120,7 +212,27 @@ class TestRegisterBitFields( unittest.TestCase ) :
         self.assertEqual( self.testRegister[ 'bitFields' ][ expectedName ][ 'name' ], expectedName )
         self.assertEqual( self.testRegister[ 'bitFields' ][ expectedName ][ 'bitRange' ], expectedBitRange )
 
-        self.assertEqual( self.subscriber.eventValue, self.testRegister )
+        # The expected notifications is zero because the register initially has size 1 and the bit range doesn't change that.
+        self.assertEqual( self.observer.updateCount, 0 )
+
+        # addBitField returns the created BitField object
+        self.assertEqual( returnValue, self.testRegister[ 'bitFields' ][ expectedName ] )
+
+
+    def testAddLargeBitField( self ) :
+        self.assertEqual( self.testRegister.memory.memoryUnitBits, 8 )
+        expectedName = 'bitFieldName'
+        expectedBitRange = [ 0, 10 ]
+        self.assertEqual( len( self.testRegister[ 'bitFields' ] ), 0 )
+
+        returnValue = self.testRegister.addBitField( expectedName, expectedBitRange )
+
+        self.assertEqual( len( self.testRegister[ 'bitFields' ] ), 1 )
+        self.assertEqual( self.testRegister[ 'bitFields' ][ expectedName ][ 'name' ], expectedName )
+        self.assertEqual( self.testRegister[ 'bitFields' ][ expectedName ][ 'bitRange' ], expectedBitRange )
+
+        # The expected notifications is one because the bit range assignment changes the number of memory units to two.
+        self.assertEqual( self.observer.updateCount, 1 )
 
         # addBitField returns the created BitField object
         self.assertEqual( returnValue, self.testRegister[ 'bitFields' ][ expectedName ] )
@@ -179,12 +291,11 @@ class TestRegisterBitFields( unittest.TestCase ) :
 
 class TestRegisterSize( unittest.TestCase ) :
     def setUp( self ) :
-        self.eventService = rme.EventService( )
-        self.subscriber = MockSubscriber( )
+        self.observer = MockObserver( )
         self.testSpace = rmm.MemorySpace( )
-        self.testRegister = rmr.Register( self.testSpace, self.eventService )
+        self.testRegister = rmr.Register( self.testSpace )
 
-        self.eventService.subscribe( self.subscriber.notify, self.testRegister )
+        self.testRegister.sizeChangeNotifier.addObserver( self.observer )
 
 
     def testDefaultValue( self ) :
@@ -194,24 +305,28 @@ class TestRegisterSize( unittest.TestCase ) :
 
     def testCorrectSizeForBitFieldsAdded( self ) :
         self.assertEqual( self.testSpace.memoryUnitBits, 8 )
+        self.assertEqual( self.observer.updateCount, 0 )
 
         self.testRegister.addBitField( 'f1', [ 0, 7 ] )
+        self.assertEqual( self.testRegister.sizeMemoryUnits, 1 )
+        # No notifications because the bit range assignment didn't change the register size.
+        self.assertEqual( self.observer.updateCount, 0 )
         self.testRegister.addBitField( 'f2', [ 8, 10 ] )
 
         self.assertEqual( self.testRegister.sizeMemoryUnits, 2 )
-
-        self.assertEqual( self.subscriber.eventValue, self.testRegister )
+        self.assertEqual( self.observer.updateCount, 1 )
 
 
     def testCorrectSizeForNonContiguousBitFieldsAdded( self ) :
         self.assertEqual( self.testSpace.memoryUnitBits, 8 )
 
         self.testRegister.addBitField( 'f1', [ 0, 3 ] )
+        self.assertEqual( self.testRegister.sizeMemoryUnits, 1 )
+        self.assertEqual( self.observer.updateCount, 0 )
         self.testRegister.addBitField( 'f2', [ 9, 10 ] )
 
         self.assertEqual( self.testRegister.sizeMemoryUnits, 2 )
-
-        self.assertEqual( self.subscriber.eventValue, self.testRegister )
+        self.assertEqual( self.observer.updateCount, 1 )
 
 
     def testFixedSizeExceededAddBitfieldRaises( self ) :
@@ -253,12 +368,11 @@ class TestRegisterSize( unittest.TestCase ) :
 
 class TestRegisterDescription( unittest.TestCase ) :
     def setUp( self ) :
-        self.eventService = rme.EventService( )
-        self.subscriber = MockSubscriber( )
+        self.observer = MockObserver( )
         self.testSpace = rmm.MemorySpace( )
-        self.testRegister = rmr.Register( self.testSpace, self.eventService )
+        self.testRegister = rmr.Register( self.testSpace )
 
-        self.eventService.subscribe( self.subscriber.notify, self.testRegister )
+        self.testRegister.sizeChangeNotifier.addObserver( self.observer )
 
 
     def testDefaultValue( self ) :
@@ -274,18 +388,16 @@ class TestRegisterDescription( unittest.TestCase ) :
         self.testRegister[ 'description' ] = expectedValue
 
         self.assertEqual( self.testRegister[ 'description' ], expectedValue )
-
-        self.assertEqual( self.subscriber.eventValue, self.testRegister )
+        self.assertEqual( self.observer.updateCount, 0 )
 
 
 class TestRegisterMode( unittest.TestCase ) :
     def setUp( self ) :
-        self.eventService = rme.EventService( )
-        self.subscriber = MockSubscriber( )
+        self.observer = MockObserver( )
         self.testSpace = rmm.MemorySpace( )
-        self.testRegister = rmr.Register( self.testSpace, self.eventService )
+        self.testRegister = rmr.Register( self.testSpace )
 
-        self.eventService.subscribe( self.subscriber.notify, self.testRegister )
+        self.testRegister.sizeChangeNotifier.addObserver( self.observer )
 
 
     def testDefaultValue( self ) :
@@ -300,8 +412,7 @@ class TestRegisterMode( unittest.TestCase ) :
         self.testRegister[ 'mode' ] = expectedValue
 
         self.assertEqual( self.testRegister[ 'mode' ], expectedValue )
-
-        self.assertEqual( self.subscriber.eventValue, self.testRegister )
+        self.assertEqual( self.observer.updateCount, 0 )
 
 
     def testInvalidValueRaises( self ) :
@@ -311,12 +422,11 @@ class TestRegisterMode( unittest.TestCase ) :
 
 class TestRegisterName( unittest.TestCase ) :
     def setUp( self ) :
-        self.eventService = rme.EventService( )
-        self.subscriber = MockSubscriber( )
+        self.observer = MockObserver( )
         self.testSpace = rmm.MemorySpace( )
-        self.testRegister = rmr.Register( self.testSpace, self.eventService )
+        self.testRegister = rmr.Register( self.testSpace )
 
-        self.eventService.subscribe( self.subscriber.notify, self.testRegister )
+        self.testRegister.sizeChangeNotifier.addObserver( self.observer )
 
 
     def testDefaultValue( self ) :
@@ -330,18 +440,16 @@ class TestRegisterName( unittest.TestCase ) :
         self.testRegister[ 'name' ] = expectedValue
 
         self.assertEqual( self.testRegister[ 'name' ], expectedValue )
-
-        self.assertEqual( self.subscriber.eventValue, self.testRegister )
+        self.assertEqual( self.observer.updateCount, 0 )
 
 
 class TestRegisterPreviousRegister( unittest.TestCase ) :
     def setUp( self ) :
-        self.eventService = rme.EventService( )
-        self.subscriber = MockSubscriber( )
+        self.observer = MockObserver( )
         self.testSpace = rmm.MemorySpace( )
-        self.testRegister = rmr.Register( self.testSpace, self.eventService )
+        self.testRegister = rmr.Register( self.testSpace )
 
-        self.eventService.subscribe( self.subscriber.notify, self.testRegister )
+        self.testRegister.sizeChangeNotifier.addObserver( self.observer )
 
 
     def testDefaultValue( self ) :
@@ -350,7 +458,7 @@ class TestRegisterPreviousRegister( unittest.TestCase ) :
 
     def testPreviousRegisterAssign( self ) :
         expectedValue = 0x10
-        self.testRegister.previousRegister = MockPreviousRegister( self.eventService,
+        self.testRegister.previousRegister = MockPreviousRegister( startAddress = 0x5,
                                                                    endAddress = (expectedValue - 1) )
 
         self.assertEqual( self.testRegister.address, expectedValue )
@@ -364,14 +472,14 @@ class TestRegisterPreviousRegister( unittest.TestCase ) :
 
 
     def testUnassignedEndAddress( self ) :
-        self.testRegister.previousRegister = MockPreviousRegister( self.eventService )
+        self.testRegister.previousRegister = MockPreviousRegister( )
 
         actualAddress = self.testRegister.address
         self.assertIsNone( actualAddress )
 
 
     def testAssignPreviousRegisterEndAddress( self ) :
-        self.testRegister.previousRegister = MockPreviousRegister( self.eventService )
+        self.testRegister.previousRegister = MockPreviousRegister( startAddress = 0x5 )
 
         self.assertIsNone( self.testRegister.address )
 
@@ -384,19 +492,16 @@ class TestRegisterPreviousRegister( unittest.TestCase ) :
 
 class TestRegisterPublic( unittest.TestCase ) :
     def setUp( self ) :
-        self.eventService = rme.EventService( )
-        self.subscriber = MockSubscriber( )
+        self.observer = MockObserver( )
         self.testSpace = rmm.MemorySpace( )
-        self.testRegister = rmr.Register( self.testSpace, self.eventService )
+        self.testRegister = rmr.Register( self.testSpace )
 
-        self.eventService.subscribe( self.subscriber.notify, self.testRegister )
+        self.testRegister.sizeChangeNotifier.addObserver( self.observer )
 
 
     def testDefaultValue( self ) :
         expectedValue = True
         self.assertEqual( self.testRegister[ 'public' ], expectedValue )
-
-        self.eventService.subscribe( self.subscriber.notify, self.testRegister )
 
 
     def testDataAssignment( self ) :
@@ -405,7 +510,7 @@ class TestRegisterPublic( unittest.TestCase ) :
         self.testRegister[ 'public' ] = False
 
         self.assertFalse( self.testRegister[ 'public' ] )
-        self.assertEqual( self.subscriber.eventValue, self.testRegister )
+        self.assertEqual( self.observer.updateCount, 0 )
 
 
     def testNonBoolRaises( self ) :
@@ -415,12 +520,11 @@ class TestRegisterPublic( unittest.TestCase ) :
 
 class TestRegisterSummary( unittest.TestCase ) :
     def setUp( self ) :
-        self.eventService = rme.EventService( )
-        self.subscriber = MockSubscriber( )
+        self.observer = MockObserver( )
         self.testSpace = rmm.MemorySpace( )
-        self.testRegister = rmr.Register( self.testSpace, self.eventService )
+        self.testRegister = rmr.Register( self.testSpace )
 
-        self.eventService.subscribe( self.subscriber.notify, self.testRegister )
+        self.testRegister.sizeChangeNotifier.addObserver( self.observer )
 
 
     def testDefaultValue( self ) :
@@ -435,8 +539,7 @@ class TestRegisterSummary( unittest.TestCase ) :
         self.testRegister[ 'summary' ] = expectedValue
 
         self.assertEqual( self.testRegister[ 'summary' ], expectedValue )
-
-        self.assertEqual( self.subscriber.eventValue, self.testRegister )
+        self.assertEqual( self.observer.updateCount, 0 )
 
 
 if __name__ == '__main__' :

@@ -21,7 +21,7 @@ Definition of register field.
 import logging
 
 import registerMap.bitRange as rmbr
-import registerMap.event as rme
+import registerMap.utility.observer as rmo
 
 # Enable users of bitField module to easily acquire access to BitRange
 from registerMap.bitRange import BitRange
@@ -37,14 +37,25 @@ class BitField :
     """
 
 
-    def __init__( self, eventService ) :
+    class SizeChangeObserver( rmo.Observer ) :
+        def __init__( self, owner ) :
+            self.__owner = owner
+
+
+        def update( self, observable, arguments ) :
+            # Just cascade the size change
+            self.__owner.sizeChangeNotifier.notifyObservers( )
+
+
+    def __init__( self ) :
         """
 
         :param eventService: The event service used to notify subscribers of a change.
         """
         name = 'unassigned'
-        self.__eventService = eventService
-        bitRange = rmbr.BitRange( self.__eventService )
+        self.sizeChangeNotifier = rmo.Observable( )
+
+        bitRange = rmbr.BitRange( )
         self.__data = {
             'bitRange' : bitRange,
             'description' : '',
@@ -53,19 +64,19 @@ class BitField :
             'resetValue' : 0,
             'summary' : ''
         }
+        self.__notifiers = {
+
+        }
         self.__validationMethods = {
             'bitRange' : self.__validateBitRange,
             'public' : self.__validatePublic,
             'resetValue' : self.__validateResetValue
         }
 
+        self.__sizeChangeObserver = BitField.SizeChangeObserver( self )
+
         log.debug( 'Subscribing to bit range changes, ' + repr( bitRange ) + ', for ' + repr( self ) )
-        self.__eventService.subscribe( self.__reviewBitRangeChange, bitRange )
-
-
-    def __reviewBitRangeChange( self, event ) :
-        log.debug( 'Notifying of a bit range change for field, ' + repr( self.__data[ 'name' ] ) )
-        self.__eventService.notify( rme.SizeChange( self ) )
+        bitRange.sizeChangeNotifier.addObserver( self.__sizeChangeObserver )
 
 
     def __getitem__( self, item ) :
@@ -80,8 +91,9 @@ class BitField :
             pass
 
         self.__data[ key ] = value
-        log.debug( 'Notifying on bit field value change' )
-        self.__eventService.notify( rme.SizeChange( self ) )
+        if key == 'bitRange':
+            log.debug( 'Notifying on bit field value change' )
+            self.sizeChangeNotifier.notifyObservers( )
 
 
     def __validateBitRange( self, value ) :
@@ -101,7 +113,7 @@ class BitField :
         if not isinstance( value, int ) or (value < 0) :
             raise ConfigurationError( 'Reset value must be specified as non-negative integer' )
 
-        if self.__data[ 'bitRange' ] == None :
+        if self.__data[ 'bitRange' ].value is None :
             raise ConfigurationError( 'Bit range not defined' )
 
         maxValue = self.__data[ 'bitRange' ].maxValue

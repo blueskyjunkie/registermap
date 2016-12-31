@@ -21,7 +21,7 @@ Definition of constraints on register map artifacts.
 import logging
 import math
 
-import registerMap.event as rme
+import registerMap.utility.observer as rmo
 
 from registerMap.exceptions import ConstraintError
 
@@ -50,8 +50,10 @@ class ConstraintTable :
                          'fixedSizeMemoryUnits' ]
 
 
-    def __init__( self, memory, eventService ) :
-        self.__eventService = eventService
+    def __init__( self, memory ) :
+        self.addressChangeNotifier = rmo.Observable( )
+        self.sizeChangeNotifier = rmo.Observable( )
+
         self.__memory = memory
         self.__applicators = {
             'alignmentMemoryUnits' : self.__applyAddressAlignment,
@@ -65,9 +67,9 @@ class ConstraintTable :
             'fixedSizeMemoryUnits' : self.__validateFixedSize
         }
         self.__notifiers = {
-            'alignmentMemoryUnits' : self.__notifyAddressChange,
-            'fixedAddress' : self.__notifyAddressChange,
-            'fixedSizeMemoryUnits' : self.__notifySizeChange
+            'alignmentMemoryUnits' : self.addressChangeNotifier.notifyObservers,
+            'fixedAddress' : self.addressChangeNotifier.notifyObservers,
+            'fixedSizeMemoryUnits' : self.sizeChangeNotifier.notifyObservers
         }
 
 
@@ -75,7 +77,7 @@ class ConstraintTable :
         log.debug( 'Deleting constraint, ' + repr( key ) )
         self.__validateGetName( key )
         del self.__constraints[ key ]
-        self.__notifiers[ key ]( )
+        self.__notifiers[ key ]( self )
 
 
     def __getitem__( self, item ) :
@@ -91,7 +93,7 @@ class ConstraintTable :
         log.debug( 'Setting constraint value, ' + repr( key ) + ', ' + repr( value ) )
         self.__validateSetName( key, value )
         self.__constraints[ key ] = value
-        self.__notifiers[ key ]( )
+        self.__notifiers[ key ]( self )
 
 
     def __validateGetName( self, name ) :
@@ -104,16 +106,6 @@ class ConstraintTable :
     def __validateSetName( self, name, value ) :
         self.__validateName( name )
         self.__validaters[ name ]( value )
-
-
-    def __notifyAddressChange( self ) :
-        log.debug( 'Notifying on constraint address change' )
-        self.__eventService.notify( rme.AddressChange( self ) )
-
-
-    def __notifySizeChange( self ) :
-        log.debug( 'Notifying on constraint size change' )
-        self.__eventService.notify( rme.SizeChange( self ) )
 
 
     @staticmethod
@@ -182,7 +174,7 @@ class ConstraintTable :
 
 
     def __validateAlignment( self, alignmentValue ) :
-        if 'fixedAddress' in self.__constraints.keys( ) :
+        if (alignmentValue is not None) and ('fixedAddress' in self.__constraints.keys( )) :
             address = self.__constraints[ 'fixedAddress' ]
             alignedValue = calculateAddressAlignment( address, alignmentValue )
             if address != alignedValue :
@@ -195,10 +187,12 @@ class ConstraintTable :
 
 
     def __applyAddressAlignment( self, currentAddress ) :
-        alignmentValue = self.__constraints[ 'alignmentMemoryUnits' ]
-        validatePositiveNonZero( alignmentValue, 'Alignment' )
+        newAddress = None
+        if currentAddress is not None :
+            alignmentValue = self.__constraints[ 'alignmentMemoryUnits' ]
+            validatePositiveNonZero( alignmentValue, 'Alignment' )
 
-        newAddress = calculateAddressAlignment( currentAddress, alignmentValue )
+            newAddress = calculateAddressAlignment( currentAddress, alignmentValue )
 
         return newAddress
 

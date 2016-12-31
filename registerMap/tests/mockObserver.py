@@ -14,13 +14,22 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
-class MockSubscriber :
+
+import registerMap.utility.observer as rmo
+
+
+class MockObserver( rmo.Observer ) :
     def __init__( self ) :
-        self.eventValue = None
-        self.notificationCount = 0
+        self.updateCount = 0
 
 
-    def notify( self, event ) :
-        self.event = event
-        self.eventValue = event.notifier
-        self.notificationCount += 1
+    @property
+    def updated( self ) :
+        isUpdated = False
+        if self.updateCount != 0 :
+            isUpdated = True
+        return isUpdated
+
+
+    def update( self, source, arguments ) :
+        self.updateCount += 1
