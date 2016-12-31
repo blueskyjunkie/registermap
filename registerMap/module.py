@@ -1,0 +1,283 @@
+"""
+Definition of Module
+"""
+#
+# Copyright 2016 Russell Smiley
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.
+#
+
+import collections
+import logging
+
+import registerMap.constraint as rmc
+import registerMap.element as rml
+import registerMap.register as rmr
+import registerMap.utility.observer as rmo
+
+# This is not used in this file, but should be retained to make these elements accessible in this namespace
+# to reduce imports for the user.
+from registerMap.bitfield import BitRange, BitField
+from registerMap.memory import MemorySpace
+
+from registerMap.exceptions import ConfigurationError
+
+
+log = logging.getLogger( __name__ )
+
+
+class FirstRegister :
+    def __init__( self,
+                  endAddress = None ) :
+        self.addressChangeNotifier = rmo.Observable( )
+        self.sizeChangeNotifier = rmo.Observable( )
+
+        self.__endAddress = endAddress
+
+
+    @property
+    def endAddress( self ) :
+        return self.__endAddress
+
+
+    @endAddress.setter
+    def endAddress( self, value ) :
+        self.__endAddress = value
+        self.sizeChangeNotifier.notifyObservers( )
+
+
+class Module :
+    __defaultSize = 0
+
+
+    class SizeChangeObserver( rmo.Observer ) :
+        def __init__( self, owner ) :
+            self.__owner = owner
+
+
+        def update( self, observable, arguments ) :
+            self.__owner.reviewSizeChange( )
+
+
+    class AddressChangeObserver( rmo.Observer ) :
+        def __init__( self, owner ) :
+            self.__owner = owner
+
+
+        def update( self, observable, arguments ) :
+            self.__owner.reviewAddressChange( )
+
+
+    def __init__( self, memorySpace ) :
+        self.addressChangeNotifier = rmo.Observable( )
+        self.sizeChangeNotifier = rmo.Observable( )
+
+        self.__addressObserver = Module.AddressChangeObserver( self )
+        self.__element = rml.MemoryElement( )
+        self.__firstRegister = None
+        self.__memory = memorySpace
+        self.__previousModule = None
+        self.__sizeObserver = Module.SizeChangeObserver( self )
+
+        self.__data = {
+            'constraints' : rmc.ConstraintTable( self.__memory ),
+            'description' : '',
+            'name' : None,
+            'registers' : collections.OrderedDict( ),
+            'summary' : ''
+        }
+
+        self.__element.sizeMemoryUnits = None
+
+        self.__data[ 'constraints' ].addressChangeNotifier.addObserver( self.__addressObserver )
+        self.__data[ 'constraints' ].sizeChangeNotifier.addObserver( self.__sizeObserver )
+
+
+    @property
+    def baseAddress( self ) :
+        """
+        Address of the first register of the module (the "base" address of the module), or the fixed address if a
+        'fixedAddress' constraint is applied.
+        """
+        return self.__element.startAddress
+
+
+    @property
+    def endAddress( self ) :
+        return self.__element.endAddress
+
+
+    @property
+    def memory( self ) :
+        """
+        :return: Module local alias of for the memory space definitions of the register map.
+        """
+        return self.__memory
+
+
+    @property
+    def previousModule( self ) :
+        """
+        :return:
+        """
+        return self.__previousModule
+
+
+    @previousModule.setter
+    def previousModule( self, value ) :
+        self.__previousModule = value
+        # If the previous module changes address or size, then these events could both impact the address of the
+        # current register.
+        self.__previousModule.sizeChangeNotifier.addObserver( self.__addressObserver )
+        self.__previousModule.addressChangeNotifier.addObserver( self.__addressObserver )
+
+        self.reviewAddressChange( )
+
+
+    @property
+    def spanMemoryUnits( self ) :
+        """
+        :return: The current number of memory units spanned by the registers in the module.
+        """
+        return self.__element.sizeMemoryUnits
+
+
+    @property
+    def assignedMemoryUnits( self ) :
+        """
+        :return: The number of memory units currently consumed by registers.
+        """
+        totalSize = 0
+        for register in self.__data[ 'registers' ].values( ) :
+            totalSize += register.sizeMemoryUnits
+
+        return totalSize
+
+
+    def addRegister( self, name ) :
+        """
+        Create a new register of the specified name to be added to the module.
+
+        :param name: Name of the register.
+        :return: The added register.
+        """
+        try :
+            previousRegister = next( reversed( self.__data[ 'registers' ].values( ) ) )
+        except StopIteration as e :
+            # This is the first register added.
+            previousRegister = self.__createFirstRegisterPrevious( )
+
+        register = rmr.Register( self.__memory )
+        register[ 'name' ] = name
+        register.previousRegister = previousRegister
+        self.__validateAddedRegister( register )
+
+        register.sizeChangeNotifier.addObserver( self.__sizeObserver )
+        # Address change of a register implies a potential size change to Module.
+        register[ 'constraints' ].addressChangeNotifier.addObserver( self.__sizeObserver )
+
+        self.__data[ 'registers' ][ register[ 'name' ] ] = register
+
+        log.debug( 'Notifying on register change in module' )
+        self.reviewSizeChange( )
+
+        return register
+
+
+    def __createFirstRegisterPrevious( self ) :
+        if self.__element.startAddress is None :
+            # Have to deal with None addresses as a special case
+            firstRegister = FirstRegister( endAddress = None )
+        else :
+            firstRegister = FirstRegister( endAddress = (self.__element.startAddress - 1) )
+
+        self.__firstRegister = firstRegister
+
+        return firstRegister
+
+
+    def __validateAddedRegister( self, register ) :
+        foundRegisters = [ x[ 'name' ] for x in self.__data[ 'registers' ].values( ) if
+                           x[ 'name' ] == register[ 'name' ] ]
+
+        if len( foundRegisters ) != 0 :
+            raise ConfigurationError(
+                'Created register names must be unique within a module, ' + repr( register[ 'name' ] ) )
+
+
+    def reviewSizeChange( self ) :
+        newSpan = self.__calculateSpan( )
+        if newSpan != self.__element.sizeMemoryUnits :
+            self.__element.sizeMemoryUnits = newSpan
+            self.sizeChangeNotifier.notifyObservers( )
+
+
+    def reviewAddressChange( self ) :
+        def updateFirstRegister( ) :
+            if self.__firstRegister is not None :
+                self.__firstRegister.endAddress = newStartAddress - 1
+
+
+        newStartAddress = self.__calculateStartAddress( )
+        if newStartAddress != self.__element.startAddress :
+            self.__element.startAddress = newStartAddress
+            updateFirstRegister( )
+
+            self.addressChangeNotifier.notifyObservers( )
+
+
+    def __calculateStartAddress( self ) :
+        if (self.__previousModule is not None) and (self.__previousModule.endAddress is not None) :
+            initialAddress = self.__previousModule.endAddress + 1
+        else :
+            initialAddress = None
+
+        newAddress = self.__data[ 'constraints' ].applyAddressConstraints( initialAddress )
+        return newAddress
+
+
+    def __calculateSpan( self ) :
+        def sizeCalculationWithAddresses( ) :
+            nonlocal self
+
+            # Module size is the difference between the address of the first memory unit and the last memory unit consumed by the last register
+            startAddress = self.__element.startAddress
+            endAddress = startAddress
+            for register in self.__data[ 'registers' ].values( ) :
+                if register.endAddress > endAddress :
+                    endAddress = register.endAddress
+
+            totalRegisterSpan = endAddress - startAddress + 1
+
+            return totalRegisterSpan
+
+
+        if self.__element.startAddress is not None :
+            moduleSize = sizeCalculationWithAddresses( )
+        else :
+            moduleSize = None
+
+        finalSize = self.__data[ 'constraints' ].applySizeConstraints( moduleSize )
+
+        return finalSize
+
+
+    def __getitem__( self, item ) :
+        return self.__data[ item ]
+
+
+    def __setitem__( self, key, value ) :
+        self.__data[ key ] = value
+        # Assume that any change events in registers or constraints will be taken care of using registered observers of
+        # the relevant objects.
