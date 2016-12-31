@@ -22,8 +22,6 @@ import unittest
 
 import registerMap.registerMap as rmp
 
-from registerMap.elements.tests.mockObserver import MockObserver
-
 
 class TestDefaultModuleInstantiation( unittest.TestCase ) :
     def setUp( self ) :
@@ -127,6 +125,67 @@ class TestRegisterMapModules( unittest.TestCase ) :
     def testDefaultModules( self ) :
         self.assertTrue( isinstance( self.thisMap[ 'modules' ], dict ) )
         self.assertEqual( len( self.thisMap[ 'modules' ] ), 0 )
+
+
+class TestAddModule( unittest.TestCase ) :
+    def setUp( self ) :
+        self.thisMap = rmp.RegisterMap( )
+
+
+    def testAddSingleModule( self ) :
+        self.assertIsNone( self.thisMap.spanMemoryUnits )
+        self.assertEqual( self.thisMap.assignedMemoryUnits, 0 )
+        self.assertEqual( len( self.thisMap[ 'modules' ] ), 0 )
+
+        newModule = self.thisMap.addModule( 'm1' )
+
+        self.assertIsNone( self.thisMap.spanMemoryUnits )
+        self.assertEqual( self.thisMap.assignedMemoryUnits, 0 )
+        self.assertEqual( len( self.thisMap[ 'modules' ] ), 1 )
+        self.assertTrue( isinstance( newModule, rmp.Module ) )
+
+        self.assertEqual( newModule.baseAddress, self.thisMap.memory.baseAddress )
+
+
+    def testAddDuplicateModuleNameRaises( self ) :
+        self.assertIsNone( self.thisMap.spanMemoryUnits )
+        self.assertEqual( self.thisMap.assignedMemoryUnits, 0 )
+        self.assertEqual( len( self.thisMap[ 'modules' ] ), 0 )
+
+        self.thisMap.addModule( 'm1' )
+
+        with self.assertRaisesRegex( rmp.ConfigurationError,
+                                     '^Created module names must be unique within a register map' ) :
+            self.thisMap.addModule( 'm1' )
+
+
+class TestModuleAddresses( unittest.TestCase ) :
+    def setUp( self ) :
+        self.thisMap = rmp.RegisterMap( )
+
+
+    def testBaseAddressUpdate( self ) :
+        self.assertIsNone( self.thisMap.spanMemoryUnits )
+        self.assertEqual( self.thisMap.assignedMemoryUnits, 0 )
+        self.assertEqual( len( self.thisMap[ 'modules' ] ), 0 )
+
+        m1 = self.thisMap.addModule( 'm1' )
+        self.assertIsNone( self.thisMap.spanMemoryUnits )
+        self.assertEqual( self.thisMap.assignedMemoryUnits, 0 )
+        self.assertEqual( len( self.thisMap[ 'modules' ] ), 1 )
+        self.assertEqual( m1.baseAddress, self.thisMap.memory.baseAddress )
+
+        r1 = m1.addRegister( 'r1' )
+        self.assertIsNone( self.thisMap.spanMemoryUnits )
+        self.assertEqual( self.thisMap.assignedMemoryUnits, 1 )
+        self.assertEqual( len( self.thisMap[ 'modules' ] ), 1 )
+        self.assertEqual( r1.address, self.thisMap.memory.baseAddress )
+
+        self.thisMap.memory.baseAddress = 0x10
+
+        # Existing register and module must reflect the base address change.
+        self.assertEqual( m1.baseAddress, self.thisMap.memory.baseAddress )
+        self.assertEqual( r1.address, self.thisMap.memory.baseAddress )
 
 
 if __name__ == '__main__' :
