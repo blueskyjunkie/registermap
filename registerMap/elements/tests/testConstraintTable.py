@@ -18,8 +18,8 @@
 import math
 import unittest
 
-import registerMap.constraint as rmc
-import registerMap.memory as rmm
+import registerMap.elements.constraint as rmc
+import registerMap.elements.memory as rmm
 
 from registerMap.tests.mockObserver import MockObserver
 

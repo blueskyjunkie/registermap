@@ -22,8 +22,8 @@ import collections
 import logging
 import unittest
 
-import registerMap.memory as rmm
-import registerMap.register as rmr
+import registerMap.elements.memory as rmm
+import registerMap.elements.register as rmr
 import registerMap.utility.observer as rmo
 
 from registerMap.tests.mockObserver import MockObserver

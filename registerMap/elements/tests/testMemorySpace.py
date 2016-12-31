@@ -20,7 +20,7 @@ Unit tests for MemorySpace.
 
 import unittest
 
-import registerMap.memory as rmm
+import registerMap.elements.memory as rmm
 
 
 class TestBaseAddress( unittest.TestCase ) :

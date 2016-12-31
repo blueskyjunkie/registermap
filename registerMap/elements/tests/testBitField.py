@@ -20,8 +20,8 @@ Test BitField.
 
 import unittest
 
-import registerMap.bitRange as rmbr
-import registerMap.bitfield as rmf
+import registerMap.elements.bitRange as rmbr
+import registerMap.elements.bitfield as rmf
 
 from registerMap.tests.mockObserver import MockObserver
 

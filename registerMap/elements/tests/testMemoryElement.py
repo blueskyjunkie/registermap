@@ -18,7 +18,7 @@
 import logging
 import unittest
 
-import registerMap.element as rml
+import registerMap.elements.element as rml
 
 
 log = logging.getLogger( __name__ )

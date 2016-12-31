@@ -21,15 +21,14 @@ Definition of Module
 import collections
 import logging
 
-import registerMap.constraint as rmc
-import registerMap.element as rml
-import registerMap.register as rmr
+import registerMap.elements.constraint as rmc
+import registerMap.elements.element as rml
+import registerMap.elements.register as rmr
 import registerMap.utility.observer as rmo
 
 # This is not used in this file, but should be retained to make these elements accessible in this namespace
 # to reduce imports for the user.
-from registerMap.bitfield import BitRange, BitField
-from registerMap.memory import MemorySpace
+from registerMap.elements.memory import MemorySpace
 
 from registerMap.exceptions import ConfigurationError
 

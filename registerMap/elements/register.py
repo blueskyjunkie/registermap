@@ -22,14 +22,14 @@ import collections
 import logging
 import math
 
-import registerMap.bitfield as rmf
-import registerMap.constraint as rmc
-import registerMap.element as rml
+import registerMap.elements.bitfield as rmf
+import registerMap.elements.constraint as rmc
+import registerMap.elements.element as rml
 import registerMap.utility.observer as rmo
 
 # This is not used in this file, but should be retained to make BitRange accessible in this namespace
 # to reduce imports for the user.
-from registerMap.bitfield import BitRange, BitField
+from registerMap.elements.bitfield import BitRange, BitField
 from registerMap.exceptions import ConfigurationError, ConstraintError
 
 

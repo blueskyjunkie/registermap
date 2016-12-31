@@ -17,7 +17,7 @@
 
 import unittest
 
-import registerMap.bitRange as rmbr
+import registerMap.elements.bitRange as rmbr
 
 from registerMap.tests.mockObserver import MockObserver
 

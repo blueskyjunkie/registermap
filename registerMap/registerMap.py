@@ -18,7 +18,7 @@ Definition of RegisterMap
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-import registerMap.memory as rmm
+import registerMap.elements.memory as rmm
 
 
 class RegisterMap :
