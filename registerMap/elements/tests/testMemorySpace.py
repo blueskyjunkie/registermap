@@ -22,10 +22,16 @@ import unittest
 
 import registerMap.elements.memory as rmm
 
+from registerMap.elements.tests.mockObserver import MockObserver
+
 
 class TestBaseAddress( unittest.TestCase ) :
     def setUp( self ) :
+        self.observer = MockObserver( )
         self.thisSpace = rmm.MemorySpace( )
+
+        self.thisSpace.addressChangeNotifier.addObserver( self.observer )
+        self.thisSpace.sizeChangeNotifier.addObserver( self.observer )
 
 
     def testDefaultBaseAddress( self ) :
@@ -34,6 +40,7 @@ class TestBaseAddress( unittest.TestCase ) :
 
         self.assertTrue( isinstance( actualBaseAddress, int ) )
         self.assertEqual( actualBaseAddress, expectedBaseAddress )
+        self.assertEqual( self.observer.updateCount, 0 )
 
 
     def testSetBaseAddressGoodValue( self ) :
@@ -46,6 +53,7 @@ class TestBaseAddress( unittest.TestCase ) :
         actualBaseAddress = self.thisSpace.baseAddress
 
         self.assertEqual( actualBaseAddress, expectedBaseAddress )
+        self.assertEqual( self.observer.updateCount, 1 )
 
 
     def testNonIntRaises( self ) :
