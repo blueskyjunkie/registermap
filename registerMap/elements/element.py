@@ -123,5 +123,8 @@ class MemoryElement( ElementInterface ) :
     @sizeMemoryUnits.setter
     def sizeMemoryUnits( self, value ) :
         self.__sizeMemoryUnits = value
-        if self.__startAddress is not None :
+        if (self.__startAddress is not None) \
+                and (self.__sizeMemoryUnits is not None) :
             self.__endAddress = self.__startAddress + self.__sizeMemoryUnits - 1
+        elif self.__sizeMemoryUnits is None :
+            self.__endAddress = None
