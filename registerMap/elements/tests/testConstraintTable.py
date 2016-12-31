@@ -20,8 +20,7 @@ import unittest
 
 import registerMap.elements.constraint as rmc
 import registerMap.elements.memory as rmm
-
-from registerMap.tests.mockObserver import MockObserver
+from registerMap.elements.tests.mockObserver import MockObserver
 
 
 class MockItem :

@@ -25,8 +25,7 @@ import unittest
 import registerMap.elements.memory as rmm
 import registerMap.elements.register as rmr
 import registerMap.utility.observer as rmo
-
-from registerMap.tests.mockObserver import MockObserver
+from registerMap.elements.tests.mockObserver import MockObserver
 
 
 log = logging.getLogger( __name__ )
