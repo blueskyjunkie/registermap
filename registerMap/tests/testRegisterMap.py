@@ -22,6 +22,18 @@ import unittest
 
 import registerMap.registerMap as rmp
 
+from registerMap.elements.tests.mockObserver import MockObserver
+
+
+class TestDefaultModuleInstantiation( unittest.TestCase ) :
+    def setUp( self ) :
+        self.thisMap = rmp.RegisterMap( )
+
+
+    def testDefaultValues( self ) :
+        self.assertIsNone( self.thisMap.spanMemoryUnits )
+        self.assertEqual( self.thisMap.assignedMemoryUnits, 0 )
+
 
 class TestBaseAddress( unittest.TestCase ) :
     def setUp( self ) :
@@ -113,8 +125,8 @@ class TestRegisterMapModules( unittest.TestCase ) :
 
 
     def testDefaultModules( self ) :
-        self.assertTrue( isinstance( self.thisMap.modules, dict ) )
-        self.assertEqual( len( self.thisMap.modules ), 0 )
+        self.assertTrue( isinstance( self.thisMap[ 'modules' ], dict ) )
+        self.assertEqual( len( self.thisMap[ 'modules' ] ), 0 )
 
 
 if __name__ == '__main__' :

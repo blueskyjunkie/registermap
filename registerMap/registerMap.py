@@ -18,13 +18,39 @@ Definition of RegisterMap
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+import collections
+
+import registerMap.elements.element as rml
 import registerMap.elements.memory as rmm
+import registerMap.utility.observer as rmo
+
+from registerMap.exceptions import ConstraintError, ConfigurationError
 
 
 class RegisterMap :
     def __init__( self ) :
+        self.__element = rml.MemoryElement( )
+        self.__element.sizeMemoryUnits = None
+
         self.__memorySpace = rmm.MemorySpace( )
-        self.__modules = dict( )
+
+        self.__data = {
+            'description' : '',
+            'modules' : collections.OrderedDict( ),
+            'summary' : ''
+        }
+
+
+    @property
+    def assignedMemoryUnits( self ) :
+        """
+        :return: Total number of memory units assigned a definition via a register.
+        """
+        totalSize = 0
+        for module in self.__data[ 'modules' ] :
+            totalSize += module.assignedMemoryUnits
+
+        return totalSize
 
 
     @property
@@ -33,5 +59,13 @@ class RegisterMap :
 
 
     @property
-    def modules( self ) :
-        return self.__modules
+    def spanMemoryUnits( self ) :
+        return self.__element.sizeMemoryUnits
+
+
+    def __getitem__( self, item ) :
+        return self.__data[ item ]
+
+
+    def __setitem__( self, key, value ) :
+        self.__data[ key ] = value
