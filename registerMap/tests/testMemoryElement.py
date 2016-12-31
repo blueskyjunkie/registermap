@@ -33,6 +33,17 @@ class TestDefaultConstructor( unittest.TestCase ) :
         self.assertEqual( testElement.sizeMemoryUnits, 0 )
 
 
+    def testAssignStartAddressWithNoneSizeEnd( self ) :
+        testElement = rml.MemoryElement( )
+
+        testElement.sizeMemoryUnits = None
+        testElement.startAddress = 2
+
+        self.assertEqual( testElement.startAddress, 2 )
+        self.assertIsNone( testElement.endAddress )
+        self.assertIsNone( testElement.sizeMemoryUnits )
+
+
     def testValidStartAddressArgument( self ) :
         expectedValue = 0x10
         testElement = rml.MemoryElement( startAddress = expectedValue )

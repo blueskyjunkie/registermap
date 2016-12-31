@@ -78,19 +78,26 @@ class MemoryElement( ElementInterface ) :
 
     @startAddress.setter
     def startAddress( self, value ) :
-        if value is None:
+        if value is None :
             self.__endAddress = value
         elif (self.__startAddress is None) and (self.__sizeMemoryUnits == 0) :
             # endAddress is implicitly None
             self.__endAddress = value
             self.__sizeMemoryUnits = 1
-        elif (self.__startAddress is None) and (self.__sizeMemoryUnits != 0) :
+        elif (self.__startAddress is None) \
+                and (self.__sizeMemoryUnits is not None) \
+                and (self.__sizeMemoryUnits != 0) :
             # endAddress is implicitly None
+            # sizeMemoryUnits is not None
             self.__endAddress = value + self.__sizeMemoryUnits - 1
-        else :
+        elif self.__endAddress is not None :
+            # endAddress is numeric and be adjusted according to the startAddress change.
+            # sizeMemoryUnits is unaffected.
             addressChange = value - self.__startAddress
             self.__endAddress += addressChange
-
+        # else:
+        # Since both endAddress and sizeMemoryUnits are None, we can only assign startAddress for use later when
+        # endAddress or sizeMemoryUnits are known.
         self.__startAddress = value
 
 
