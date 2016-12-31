@@ -20,7 +20,7 @@ Definition of BitRange
 
 import logging
 
-import registerMap.event as rme
+import registerMap.utility.observer as rmo
 
 from registerMap.exceptions import ConfigurationError
 
@@ -34,8 +34,9 @@ class BitRange :
     """
 
 
-    def __init__( self, eventService, value = None ) :
-        self.__eventService = eventService
+    def __init__( self, value = None ) :
+        self.sizeChangeNotifier = rmo.Observable( )
+
         if value is not None :
             self.__validateValue( value )
         self.__value = value
@@ -72,7 +73,7 @@ class BitRange :
         self.__validateValue( value )
         self.__value = value
         log.debug( 'Notifying of a bit range value change' )
-        self.__eventService.notify( rme.ValueChange( self ) )
+        self.sizeChangeNotifier.notifyObservers( )
 
 
     def __eq__( self, other ) :

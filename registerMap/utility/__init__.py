@@ -14,28 +14,3 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
-
-import unittest
-
-import registerMap.event as rme
-
-
-class TestValueChangeEvent( unittest.TestCase ) :
-    class MockNotifier :
-        name = 'mockNotifier'
-
-
-        def __init__( self ) :
-            self.instanceName = self.name
-
-
-    def testConstruct( self ) :
-        notifier = TestValueChangeEvent.MockNotifier( )
-        e = rme.ValueChange( notifier )
-
-        self.assertEqual( rme.ValueChange.name, 'valueChange' )
-        self.assertEqual( e.notifier, notifier )
-
-
-if __name__ == '__main__' :
-    unittest.main( )

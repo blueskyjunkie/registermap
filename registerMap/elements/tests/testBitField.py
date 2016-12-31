@@ -20,20 +20,18 @@ Test BitField.
 
 import unittest
 
-import registerMap.bitRange as rmbr
-import registerMap.bitfield as rmf
-import registerMap.event as rme
+import registerMap.elements.bitRange as rmbr
+import registerMap.elements.bitfield as rmf
 
-from registerMap.tests.mockSubscriber import MockSubscriber
+from registerMap.tests.mockObserver import MockObserver
 
 
 class TestFieldBitRange( unittest.TestCase ) :
     def setUp( self ) :
-        self.eventService = rme.EventService( )
-        self.subscriber = MockSubscriber( )
-        self.testField = rmf.BitField( self.eventService )
+        self.observer = MockObserver( )
+        self.testField = rmf.BitField( )
 
-        self.eventService.subscribe( self.subscriber.notify, self.testField )
+        self.testField.sizeChangeNotifier.addObserver( self.observer )
 
 
     def testDefaultValue( self ) :
@@ -41,15 +39,14 @@ class TestFieldBitRange( unittest.TestCase ) :
 
 
     def testDataAssignment( self ) :
-        expectedValue = rmbr.BitRange( self.eventService,
-                                       value = [ 4, 7 ] )
+        expectedValue = rmbr.BitRange( value = [ 4, 7 ] )
         self.assertNotEqual( expectedValue, self.testField[ 'bitRange' ] )
 
         self.testField[ 'bitRange' ] = expectedValue
         actualValue = self.testField[ 'bitRange' ]
 
         self.assertEqual( actualValue, expectedValue )
-        self.assertEqual( self.subscriber.eventValue, self.testField )
+        self.assertEqual( self.observer.updateCount, 1 )
 
 
     def testChangedValueNotifies( self ) :
@@ -58,16 +55,15 @@ class TestFieldBitRange( unittest.TestCase ) :
 
         self.testField[ 'bitRange' ].value = expectedValue
 
-        self.assertEqual( self.subscriber.eventValue, self.testField )
+        self.assertEqual( self.observer.updateCount, 1 )
 
 
 class TestFieldDescription( unittest.TestCase ) :
     def setUp( self ) :
-        self.eventService = rme.EventService( )
-        self.subscriber = MockSubscriber( )
-        self.testField = rmf.BitField( self.eventService )
+        self.observer = MockObserver( )
+        self.testField = rmf.BitField( )
 
-        self.eventService.subscribe( self.subscriber.notify, self.testField )
+        self.testField.sizeChangeNotifier.addObserver( self.observer )
 
 
     def testDefaultValue( self ) :
@@ -82,16 +78,15 @@ class TestFieldDescription( unittest.TestCase ) :
         self.testField[ 'description' ] = expectedValue
 
         self.assertEqual( self.testField[ 'description' ], expectedValue )
-        self.assertEqual( self.subscriber.eventValue, self.testField )
+        self.assertEqual( self.observer.updateCount, 0 )
 
 
 class TestFieldName( unittest.TestCase ) :
     def setUp( self ) :
-        self.eventService = rme.EventService( )
-        self.subscriber = MockSubscriber( )
-        self.testField = rmf.BitField( self.eventService )
+        self.observer = MockObserver( )
+        self.testField = rmf.BitField( )
 
-        self.eventService.subscribe( self.subscriber.notify, self.testField )
+        self.testField.sizeChangeNotifier.addObserver( self.observer )
 
 
     def testDefaultValue( self ) :
@@ -106,16 +101,15 @@ class TestFieldName( unittest.TestCase ) :
         self.testField[ 'name' ] = expectedValue
 
         self.assertEqual( self.testField[ 'name' ], expectedValue )
-        self.assertEqual( self.subscriber.eventValue, self.testField )
+        self.assertEqual( self.observer.updateCount, 0 )
 
 
 class TestFieldPublic( unittest.TestCase ) :
     def setUp( self ) :
-        self.eventService = rme.EventService( )
-        self.subscriber = MockSubscriber( )
-        self.testField = rmf.BitField( self.eventService )
+        self.observer = MockObserver( )
+        self.testField = rmf.BitField( )
 
-        self.eventService.subscribe( self.subscriber.notify, self.testField )
+        self.testField.sizeChangeNotifier.addObserver( self.observer )
 
 
     def testDefaultValue( self ) :
@@ -129,7 +123,7 @@ class TestFieldPublic( unittest.TestCase ) :
         self.testField[ 'public' ] = False
 
         self.assertFalse( self.testField[ 'public' ] )
-        self.assertEqual( self.subscriber.eventValue, self.testField )
+        self.assertEqual( self.observer.updateCount, 0 )
 
 
     def testNonBoolRaises( self ) :
@@ -139,11 +133,10 @@ class TestFieldPublic( unittest.TestCase ) :
 
 class TestFieldResetValue( unittest.TestCase ) :
     def setUp( self ) :
-        self.eventService = rme.EventService( )
-        self.subscriber = MockSubscriber( )
-        self.testField = rmf.BitField( self.eventService )
+        self.observer = MockObserver( )
+        self.testField = rmf.BitField( )
 
-        self.eventService.subscribe( self.subscriber.notify, self.testField )
+        self.testField.sizeChangeNotifier.addObserver( self.observer )
 
 
     def testDefaultValue( self ) :
@@ -152,15 +145,15 @@ class TestFieldResetValue( unittest.TestCase ) :
 
     def testDataAssignment( self ) :
         expectedValue = 0xd
-        self.testField[ 'bitRange' ] = rmbr.BitRange( self.eventService,
-                                                      value = [ 0, 8 ] )
+        self.testField[ 'bitRange' ] = rmbr.BitRange( value = [ 0, 8 ] )
+        self.assertEqual( self.observer.updateCount, 1 )
         self.assertNotEqual( expectedValue, self.testField[ 'resetValue' ] )
 
         self.testField[ 'resetValue' ] = expectedValue
         actualValue = self.testField[ 'resetValue' ]
 
         self.assertEqual( actualValue, expectedValue )
-        self.assertEqual( self.subscriber.eventValue, self.testField )
+        self.assertEqual( self.observer.updateCount, 1 )
 
 
     def testNonIntRaises( self ) :
@@ -176,26 +169,24 @@ class TestFieldResetValue( unittest.TestCase ) :
 
 
     def testResetValueGreaterThanBitRangeRaises( self ) :
-        self.testField[ 'bitRange' ] = rmbr.BitRange( self.eventService,
-                                                      value = [ 5, 6 ] )
+        self.testField[ 'bitRange' ] = rmbr.BitRange( value = [ 5, 6 ] )
         with self.assertRaisesRegex( rmf.ConfigurationError,
                                      '^Reset value cannot exceed number of bits of field' ) :
             self.testField[ 'resetValue' ] = 8
 
 
     def testResetValueAssignBitRangeUndefinedRaises( self ) :
-        self.assertEqual( self.testField[ 'bitRange' ], None )
+        self.assertIsNone( self.testField[ 'bitRange' ].value )
         with self.assertRaisesRegex( rmf.ConfigurationError, '^Bit range not defined' ) :
             self.testField[ 'resetValue' ] = 8
 
 
 class TestFieldSummary( unittest.TestCase ) :
     def setUp( self ) :
-        self.eventService = rme.EventService( )
-        self.subscriber = MockSubscriber( )
-        self.testField = rmf.BitField( self.eventService )
+        self.observer = MockObserver( )
+        self.testField = rmf.BitField( )
 
-        self.eventService.subscribe( self.subscriber.notify, self.testField )
+        self.testField.sizeChangeNotifier.addObserver( self.observer )
 
 
     def testDefaultValue( self ) :
@@ -210,7 +201,7 @@ class TestFieldSummary( unittest.TestCase ) :
         self.testField[ 'summary' ] = expectedValue
 
         self.assertEqual( self.testField[ 'summary' ], expectedValue )
-        self.assertEqual( self.subscriber.eventValue, self.testField )
+        self.assertEqual( self.observer.updateCount, 0 )
 
 
 if __name__ == '__main__' :

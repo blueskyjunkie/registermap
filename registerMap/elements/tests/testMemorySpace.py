@@ -20,7 +20,7 @@ Unit tests for MemorySpace.
 
 import unittest
 
-import registerMap.memory as rmm
+import registerMap.elements.memory as rmm
 
 
 class TestBaseAddress( unittest.TestCase ) :
@@ -80,7 +80,18 @@ class TestMaximumAddressableMemory( unittest.TestCase ) :
     def testDefaultMaximumAddressableMemory( self ) :
         expectedMaximumAddressableMemory = pow( 2, self.thisSpace.addressBits )
         actualMaximumAddressableMemory = self.thisSpace.maximumMemoryAddress
+
         self.assertEqual( actualMaximumAddressableMemory, expectedMaximumAddressableMemory )
+
+
+    def testSetNumberOfAddressBits( self ) :
+        numberBits = 24
+        self.assertNotEqual( self.thisSpace.addressBits, numberBits )
+
+        self.thisSpace.addressBits = numberBits
+
+        self.assertEqual( self.thisSpace.addressBits, numberBits )
+        self.assertEqual( self.thisSpace.maximumMemoryAddress, pow( 2, numberBits ) )
 
 
 class TestMemoryAddress( unittest.TestCase ) :

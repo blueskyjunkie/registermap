@@ -35,6 +35,30 @@ class MemorySpace :
 
 
     @property
+    def addressBits( self ) :
+        """
+        :return: The maximum number of bits for register map addresses.
+        :default: 32
+        """
+        return self.__addressBits
+
+
+    @addressBits.setter
+    def addressBits( self, value ) :
+        if (not isinstance( value, int )) or (value < 1) :
+            raise ConfigurationError( 'Memory address bits must be specified as positive non-zero integer' )
+
+        maximumMemoryAddress = pow( 2, value )
+        if maximumMemoryAddress < self.__baseAddress :
+            raise ConfigurationError( 'Addressable memory must be greater than the base address, '
+                                      + hex( maximumMemoryAddress ) + ' < '
+                                      + hex( self.__baseAddress ) )
+
+        self.__addressBits = value
+        self.__maximumMemoryAddress = maximumMemoryAddress
+
+
+    @property
     def baseAddress( self ) :
         """
         :return: The address of offset zero in the register map; the first address location.
@@ -59,30 +83,6 @@ class MemorySpace :
     @property
     def maximumMemoryAddress( self ) :
         return self.__maximumMemoryAddress
-
-
-    @property
-    def addressBits( self ) :
-        """
-        :return: The maximum number of bits for register map addresses.
-        :default: 32
-        """
-        return self.__addressBits
-
-
-    @addressBits.setter
-    def addressBits( self, value ) :
-        if (not isinstance( value, int )) or (value < 1) :
-            raise ConfigurationError( 'Memory address bits must be specified as positive non-zero integer' )
-
-        maximumMemoryAddress = pow( 2, value )
-        if maximumMemoryAddress < self.__baseAddress :
-            raise ConfigurationError( 'Addressable memory must be greater than the base address, '
-                                      + hex( maximumMemoryAddress ) + ' < '
-                                      + hex( self.__baseAddress ) )
-
-        self.__addressBits = value
-        self.__maximumMemoryAddress = maximumMemoryAddress
 
 
     @property

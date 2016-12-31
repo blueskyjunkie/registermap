@@ -14,12 +14,3 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
-class MockSubscriber :
-    def __init__( self ) :
-        self.eventValue = None
-        self.notificationCount = 0
-
-
-    def notify( self, event ) :
-        self.eventValue = event.notifier
-        self.notificationCount += 1
