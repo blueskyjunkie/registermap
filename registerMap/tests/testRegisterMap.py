@@ -188,5 +188,34 @@ class TestModuleAddresses( unittest.TestCase ) :
         self.assertEqual( r1.address, self.thisMap.memory.baseAddress )
 
 
+    def testModuleSequentialAddresses( self ) :
+        self.assertIsNone( self.thisMap.spanMemoryUnits )
+        self.assertEqual( self.thisMap.assignedMemoryUnits, 0 )
+        self.assertEqual( len( self.thisMap[ 'modules' ] ), 0 )
+
+        m1 = self.thisMap.addModule( 'm1' )
+        self.assertIsNone( self.thisMap.spanMemoryUnits )
+        self.assertEqual( self.thisMap.assignedMemoryUnits, 0 )
+        self.assertEqual( len( self.thisMap[ 'modules' ] ), 1 )
+        self.assertEqual( m1.baseAddress, self.thisMap.memory.baseAddress )
+
+        r1 = m1.addRegister( 'r1' )
+        self.assertIsNone( self.thisMap.spanMemoryUnits )
+        self.assertEqual( self.thisMap.assignedMemoryUnits, 1 )
+        self.assertEqual( len( self.thisMap[ 'modules' ] ), 1 )
+        self.assertEqual( r1.address, self.thisMap.memory.baseAddress )
+
+        m2 = self.thisMap.addModule( 'm2' )
+        r2 = m2.addRegister( 'r2' )
+
+        self.thisMap.memory.baseAddress = 0x10
+
+        # Existing registers and modules must reflect the base address change.
+        self.assertEqual( m1.baseAddress, self.thisMap.memory.baseAddress )
+        self.assertEqual( r1.address, self.thisMap.memory.baseAddress )
+        self.assertEqual( m2.baseAddress, (self.thisMap.memory.baseAddress + 1) )
+        self.assertEqual( r2.address, (self.thisMap.memory.baseAddress + 1) )
+
+
 if __name__ == '__main__' :
     unittest.main( )
