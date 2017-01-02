@@ -19,22 +19,29 @@ Definition of BitRange
 #
 
 import logging
+import re
 
 import registerMap.utility.observer as rmo
 
-from registerMap.exceptions import ConfigurationError
+import registerMap.utility.yaml.base as ryb
+import registerMap.utility.yaml.encode as rye
+import registerMap.utility.yaml.parse as ryp
+
+from registerMap.exceptions import ConfigurationError, ParseError
 
 
 log = logging.getLogger( __name__ )
 
 
-class BitRange :
+class BitRange( ryb.Export, ryb.Import ) :
     """
     Manage BitRange concept
     """
 
 
     def __init__( self, value = None ) :
+        super( ).__init__( )
+
         self.sizeChangeNotifier = rmo.Observable( )
 
         if value is not None :
@@ -112,3 +119,47 @@ class BitRange :
         # Python seems to think the BitRange class is not hashable, so explicitly defining __hash__ method and returning
         # the object id fixes that.
         return id( self )
+
+
+    @classmethod
+    def from_yamlData( cls, yamlData ) :
+        bitRange = cls( )
+        goodResult = bitRange.__decodeBitRange( yamlData )
+
+        if not goodResult :
+            raise ParseError( 'Processing bit range data failed. Check log for details. ' + repr( yamlData ) )
+
+        return bitRange
+
+
+    def __decodeBitRange( self, yamlData ) :
+        def recordValue( valueData ) :
+            nonlocal self
+
+            if valueData == 'None' :
+                self.__value = None
+            else :
+                rangeData = valueData.strip( '[' ).strip( ']' )
+                tokens = re.split( r':', rangeData )
+                if len( tokens ) != 2 :
+                    log.error( 'Range must have only two values: ' + rangeData )
+
+                try :
+                    value = [ int( tokens[ 0 ] ), int( tokens[ 1 ] ) ]
+                    self.__validateValue( value )
+                    self.__value = value
+                except ValueError :
+                    log.error( 'Range must be integers: ' + rangeData )
+
+
+        keyName = 'range'
+
+        return ryp.stringParameter( yamlData, keyName, recordValue,
+                                    optional = False )
+
+
+    def to_yamlData( self ) :
+        keyName = 'range'
+        value = '[' + str( min( self.__value ) ) + ':' + str( max( self.__value ) ) + ']'
+
+        return rye.parameter( keyName, value )
