@@ -85,8 +85,8 @@ class RegisterMap :
 
     def __initializeElement( self ) :
         self.__element = rml.MemoryElement( )
-        self.__element.sizeMemoryUnits = None
         self.__element.startAddress = self.__memorySpace.baseAddress
+        self.__element.sizeMemoryUnits = None
 
 
     def __initializeMemorySpace( self ) :
@@ -179,7 +179,22 @@ class RegisterMap :
 
 
     def reviewSizeChange( self ) :
-        pass
+        startAddress = self.__memorySpace.baseAddress
+        endAddress = startAddress
+        registersCreated = False
+        for module in self.__data[ 'modules' ].values( ) :
+            if module.endAddress > endAddress :
+                endAddress = module.endAddress
+
+            if len( module[ 'registers' ] ) > 0 :
+                registersCreated = True
+
+        if (endAddress == startAddress) and (not registersCreated) :
+            self.__element.sizeMemoryUnits = 0
+        elif (endAddress == startAddress) and registersCreated :
+            self.__element.sizeMemoryUnits = 1
+        else :
+            self.__element.sizeMemoryUnits = endAddress - startAddress
 
 
     def __getitem__( self, item ) :

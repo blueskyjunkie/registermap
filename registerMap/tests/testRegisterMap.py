@@ -18,9 +18,13 @@ Unit tests for RegisterMap
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+import logging
 import unittest
 
 import registerMap.registerMap as rmp
+
+
+log = logging.getLogger( __name__ )
 
 
 class TestDefaultModuleInstantiation( unittest.TestCase ) :
@@ -139,7 +143,7 @@ class TestAddModule( unittest.TestCase ) :
 
         newModule = self.thisMap.addModule( 'm1' )
 
-        self.assertIsNone( self.thisMap.spanMemoryUnits )
+        self.assertEqual( self.thisMap.spanMemoryUnits, 0 )
         self.assertEqual( self.thisMap.assignedMemoryUnits, 0 )
         self.assertEqual( len( self.thisMap[ 'modules' ] ), 1 )
         self.assertTrue( isinstance( newModule, rmp.Module ) )
@@ -170,13 +174,13 @@ class TestModuleAddresses( unittest.TestCase ) :
         self.assertEqual( len( self.thisMap[ 'modules' ] ), 0 )
 
         m1 = self.thisMap.addModule( 'm1' )
-        self.assertIsNone( self.thisMap.spanMemoryUnits )
+        self.assertEqual( self.thisMap.spanMemoryUnits, 0 )
         self.assertEqual( self.thisMap.assignedMemoryUnits, 0 )
         self.assertEqual( len( self.thisMap[ 'modules' ] ), 1 )
         self.assertEqual( m1.baseAddress, self.thisMap.memory.baseAddress )
 
         r1 = m1.addRegister( 'r1' )
-        self.assertIsNone( self.thisMap.spanMemoryUnits )
+        self.assertEqual( self.thisMap.spanMemoryUnits, 1 )
         self.assertEqual( self.thisMap.assignedMemoryUnits, 1 )
         self.assertEqual( len( self.thisMap[ 'modules' ] ), 1 )
         self.assertEqual( r1.address, self.thisMap.memory.baseAddress )
@@ -194,13 +198,13 @@ class TestModuleAddresses( unittest.TestCase ) :
         self.assertEqual( len( self.thisMap[ 'modules' ] ), 0 )
 
         m1 = self.thisMap.addModule( 'm1' )
-        self.assertIsNone( self.thisMap.spanMemoryUnits )
+        self.assertEqual( self.thisMap.spanMemoryUnits, 0 )
         self.assertEqual( self.thisMap.assignedMemoryUnits, 0 )
         self.assertEqual( len( self.thisMap[ 'modules' ] ), 1 )
         self.assertEqual( m1.baseAddress, self.thisMap.memory.baseAddress )
 
         r1 = m1.addRegister( 'r1' )
-        self.assertIsNone( self.thisMap.spanMemoryUnits )
+        self.assertEqual( self.thisMap.spanMemoryUnits, 1 )
         self.assertEqual( self.thisMap.assignedMemoryUnits, 1 )
         self.assertEqual( len( self.thisMap[ 'modules' ] ), 1 )
         self.assertEqual( r1.address, self.thisMap.memory.baseAddress )
@@ -215,6 +219,42 @@ class TestModuleAddresses( unittest.TestCase ) :
         self.assertEqual( r1.address, self.thisMap.memory.baseAddress )
         self.assertEqual( m2.baseAddress, (self.thisMap.memory.baseAddress + 1) )
         self.assertEqual( r2.address, (self.thisMap.memory.baseAddress + 1) )
+
+
+    def testAssignedCount( self ) :
+        self.assertEqual( self.thisMap.memory.memoryUnitBits, 8 )
+        self.assertIsNone( self.thisMap.spanMemoryUnits )
+        self.assertEqual( self.thisMap.assignedMemoryUnits, 0 )
+        self.assertEqual( len( self.thisMap[ 'modules' ] ), 0 )
+
+        m1 = self.thisMap.addModule( 'm1' )
+        r1 = m1.addRegister( 'r1' )
+        m2 = self.thisMap.addModule( 'm2' )
+        r2 = m2.addRegister( 'r2' )
+        r2.addBitField( 'f2', [ 3, 10 ] )
+        r2[ 'constraints' ][ 'fixedAddress' ] = 0x15
+
+        log.debug( 'm1 address before base assigment: ' + hex( m1.baseAddress ) )
+        log.debug( 'm2 address before base assigment: ' + hex( m2.baseAddress ) )
+        log.debug( 'r1 address before base assigment: ' + hex( r1.address ) )
+        log.debug( 'r2 address before base assigment: ' + hex( r2.address ) )
+
+        self.assertEqual( self.thisMap.assignedMemoryUnits, 3 )
+        self.assertEqual( self.thisMap.spanMemoryUnits, 22 )
+
+        log.debug( 'register map base address assignment' )
+        self.thisMap.memory.baseAddress = 0x10
+
+        log.debug( 'm1 address after base assigment: ' + hex( m1.baseAddress ) )
+        log.debug( 'm2 address after base assigment: ' + hex( m2.baseAddress ) )
+        log.debug( 'r1 address after base assigment: ' + hex( r1.address ) )
+        log.debug( 'r2 address after base assigment: ' + hex( r2.address ) )
+
+        self.assertEqual( m1.spanMemoryUnits, 1 )
+        self.assertEqual( m2.spanMemoryUnits, 6 )
+
+        self.assertEqual( self.thisMap.assignedMemoryUnits, 3 )
+        self.assertEqual( self.thisMap.spanMemoryUnits, 6 )
 
 
 if __name__ == '__main__' :
