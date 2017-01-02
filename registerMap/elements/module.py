@@ -83,7 +83,10 @@ class Module :
         self.sizeChangeNotifier = rmo.Observable( )
 
         self.__addressObserver = Module.AddressChangeObserver( self )
+
         self.__element = rml.MemoryElement( )
+        self.__element.sizeMemoryUnits = 0
+
         self.__firstRegister = None
         self.__memory = memorySpace
         self.__previousModule = None
@@ -224,14 +227,26 @@ class Module :
 
     def reviewAddressChange( self ) :
         def updateFirstRegister( ) :
+            nonlocal self
+
             if self.__firstRegister is not None :
                 self.__firstRegister.endAddress = newStartAddress - 1
+
+
+        def updateSpan( ) :
+            nonlocal self
+
+            newSpan = self.__calculateSpan( )
+            if newSpan != self.__element.sizeMemoryUnits :
+                self.__element.sizeMemoryUnits = newSpan
+                self.sizeChangeNotifier.notifyObservers( )
 
 
         newStartAddress = self.__calculateStartAddress( )
         if newStartAddress != self.__element.startAddress :
             self.__element.startAddress = newStartAddress
             updateFirstRegister( )
+            updateSpan( )
 
             self.addressChangeNotifier.notifyObservers( )
 
@@ -253,11 +268,15 @@ class Module :
             # Module size is the difference between the address of the first memory unit and the last memory unit consumed by the last register
             startAddress = self.__element.startAddress
             endAddress = startAddress
-            for register in self.__data[ 'registers' ].values( ) :
-                if register.endAddress > endAddress :
-                    endAddress = register.endAddress
 
-            totalRegisterSpan = endAddress - startAddress + 1
+            if len(self.__data[ 'registers' ]) == 0:
+                totalRegisterSpan = 0
+            else:
+                for register in self.__data[ 'registers' ].values( ) :
+                    if register.endAddress > endAddress :
+                        endAddress = register.endAddress
+
+                totalRegisterSpan = endAddress - startAddress + 1
 
             return totalRegisterSpan
 
