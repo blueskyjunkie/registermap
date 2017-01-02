@@ -21,12 +21,17 @@ Define register map memory space parameters. These parameters typically relate t
 import math
 
 import registerMap.utility.observer as rmo
+import registerMap.utility.yaml.base as ryb
+import registerMap.utility.yaml.encode as rye
+import registerMap.utility.yaml.parse as ryp
 
-from registerMap.exceptions import ConfigurationError
+from registerMap.exceptions import ConfigurationError, ParseError
 
 
-class MemorySpace :
+class MemorySpace( ryb.Export, ryb.Import ) :
     def __init__( self ) :
+        super( ).__init__( )
+
         self.addressChangeNotifier = rmo.Observable( )
         self.sizeChangeNotifier = rmo.Observable( )
 
@@ -138,3 +143,69 @@ class MemorySpace :
 
             self.__pageSize = newPageSize
             self.__pageRegisterReservedUnits = pageRegisterReservedUnits
+
+
+    @classmethod
+    def from_yamlData( cls, yamlData ) :
+        memorySpace = cls( )
+        goodResult = memorySpace.__decodeMemorySpace( yamlData )
+
+        if not goodResult :
+            raise ParseError( 'Processing memory space data failed. Check log for details. ' + repr( yamlData ) )
+
+        return memorySpace
+
+
+    def __decodeMemorySpace( self, yamlData ) :
+        def recordBaseAddress( value ) :
+            nonlocal self
+            self.__baseAddress = value
+
+
+        def recordAddressBits( value ) :
+            nonlocal self
+            self.__addressBits = value
+
+
+        def recordMemoryUnitBits( value ) :
+            nonlocal self
+            self.__memoryUnitBits = value
+
+
+        def recordPageSizeMemoryUnits( value ) :
+            nonlocal self
+            self.__pageSize = value
+
+
+        def getParameters( thisData ) :
+            thisGoodResult = ryp.integerParameter( thisData, 'baseAddress', recordBaseAddress,
+                                                   optional = True )
+            thisGoodResult &= ryp.integerParameter( thisData, 'addressBits', recordAddressBits,
+                                                    optional = True )
+            thisGoodResult &= ryp.integerParameter( thisData, 'memoryUnitBits', recordMemoryUnitBits,
+                                                    optional = True )
+            thisGoodResult &= ryp.integerParameter( thisData, 'pageSizeMemoryUnits', recordPageSizeMemoryUnits,
+                                                    optional = True,
+                                                    noneValid = True)
+
+            return thisGoodResult
+
+
+        keyName = 'memorySpace'
+
+        return ryp.complexParameter( yamlData, keyName, getParameters )
+
+
+    def to_yamlData( self ) :
+        parameters = [ rye.parameter( 'baseAddress', rye.HexInt( self.__baseAddress ) ),
+                       rye.parameter( 'addressBits', self.__addressBits ),
+                       rye.parameter( 'memoryUnitBits', self.__memoryUnitBits ),
+                       rye.parameter( 'pageSizeMemoryUnits', self.__pageSize ) ]
+
+        keyName = 'memorySpace'
+        yamlData = { keyName : { } }
+
+        for thisParameter in parameters :
+            yamlData[ keyName ].update( thisParameter )
+
+        return yamlData
