@@ -21,3 +21,7 @@ class ConfigurationError( Exception ) :
 
 class ConstraintError( Exception ) :
     pass
+
+
+class ParseError( Exception ) :
+    pass
