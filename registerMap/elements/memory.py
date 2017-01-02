@@ -20,11 +20,16 @@ Define register map memory space parameters. These parameters typically relate t
 
 import math
 
+import registerMap.utility.observer as rmo
+
 from registerMap.exceptions import ConfigurationError
 
 
 class MemorySpace :
     def __init__( self ) :
+        self.addressChangeNotifier = rmo.Observable( )
+        self.sizeChangeNotifier = rmo.Observable( )
+
         self.__baseAddress = 0
         self.__addressBits = 32
         self.__memoryUnitBits = 8
@@ -78,6 +83,8 @@ class MemorySpace :
                                       + hex( value ) + ' < ' + hex( self.__maximumMemoryAddress ) )
 
         self.__baseAddress = value
+
+        self.addressChangeNotifier.notifyObservers( )
 
 
     @property

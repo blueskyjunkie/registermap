@@ -19,12 +19,93 @@ Definition of RegisterMap
 #
 
 import registerMap.elements.memory as rmm
+import registerMap.elements.module as rmd
+
+# This is not used in this file, but should be retained to make these elements accessible in this namespace
+# to reduce imports for the user.
+from registerMap.elements.module import *
+
+from registerMap.exceptions import ConstraintError, ConfigurationError
 
 
 class RegisterMap :
+    class FirstModule :
+        def __init__( self,
+                      endAddress = None ) :
+            self.addressChangeNotifier = rmo.Observable( )
+            self.sizeChangeNotifier = rmo.Observable( )
+
+            self.__endAddress = endAddress
+
+
+        @property
+        def endAddress( self ) :
+            return self.__endAddress
+
+
+        @endAddress.setter
+        def endAddress( self, value ) :
+            self.__endAddress = value
+            self.sizeChangeNotifier.notifyObservers( )
+
+
+    class AddressChangeObserver( rmo.Observer ) :
+        def __init__( self, owner ) :
+            self.__owner = owner
+
+
+        def update( self, source, arguments ) :
+            self.__owner.reviewAddressChange( )
+
+
+    class SizeChangeObserver( rmo.Observer ) :
+        def __init__( self, owner ) :
+            self.__owner = owner
+
+
+        def update( self, source, arguments ) :
+            self.__owner.reviewSizeChange( )
+
+
     def __init__( self ) :
+        self.__addressObserver = RegisterMap.AddressChangeObserver( self )
+        self.__sizeObserver = RegisterMap.SizeChangeObserver( self )
+
+        self.__initializeMemorySpace( )
+        self.__initializeElement( )
+
+        self.__firstModule = None
+
+        self.__data = {
+            'description' : '',
+            'modules' : collections.OrderedDict( ),
+            'summary' : ''
+        }
+
+
+    def __initializeElement( self ) :
+        self.__element = rml.MemoryElement( )
+        self.__element.startAddress = self.__memorySpace.baseAddress
+        self.__element.sizeMemoryUnits = None
+
+
+    def __initializeMemorySpace( self ) :
         self.__memorySpace = rmm.MemorySpace( )
-        self.__modules = dict( )
+
+        self.__memorySpace.addressChangeNotifier.addObserver( self.__addressObserver )
+        self.__memorySpace.sizeChangeNotifier.addObserver( self.__sizeObserver )
+
+
+    @property
+    def assignedMemoryUnits( self ) :
+        """
+        :return: Total number of memory units assigned a definition via a register.
+        """
+        totalSize = 0
+        for module in self.__data[ 'modules' ].values( ) :
+            totalSize += module.assignedMemoryUnits
+
+        return totalSize
 
 
     @property
@@ -33,5 +114,92 @@ class RegisterMap :
 
 
     @property
-    def modules( self ) :
-        return self.__modules
+    def spanMemoryUnits( self ) :
+        return self.__element.sizeMemoryUnits
+
+
+    def addModule( self, name ) :
+        """
+        Create a module with the specified name.
+
+        :param name: Name of the new module.
+
+        :return: The created module.
+        """
+        try :
+            previousModule = next( reversed( self.__data[ 'modules' ].values( ) ) )
+        except StopIteration as e :
+            # This is the first register added.
+            previousModule = self.__createFirstModulePrevious( )
+
+        module = rmd.Module( self.__memorySpace )
+        module[ 'name' ] = name
+        module.previousModule = previousModule
+        self.__validateAddedModule( module )
+
+        module.sizeChangeNotifier.addObserver( self.__sizeObserver )
+        # Address change of a module implies a potential size change to RegisterMap.
+        module[ 'constraints' ].addressChangeNotifier.addObserver( self.__sizeObserver )
+
+        self.__data[ 'modules' ][ module[ 'name' ] ] = module
+
+        log.debug( 'Notifying on register change in module' )
+        self.reviewSizeChange( )
+
+        return module
+
+
+    def __createFirstModulePrevious( self ) :
+        if self.__element.startAddress is None :
+            # Have to deal with None addresses as a special case
+            firstModule = RegisterMap.FirstModule( endAddress = None )
+        else :
+            firstModule = RegisterMap.FirstModule( endAddress = (self.__memorySpace.baseAddress - 1) )
+
+        self.__firstModule = firstModule
+
+        return firstModule
+
+
+    def __validateAddedModule( self, module ) :
+        foundModules = [ x[ 'name' ] for x in self.__data[ 'modules' ].values( ) if
+                         x[ 'name' ] == module[ 'name' ] ]
+
+        if len( foundModules ) != 0 :
+            raise ConfigurationError(
+                'Created module names must be unique within a register map, ' + repr( module[ 'name' ] ) )
+
+
+    def reviewAddressChange( self ) :
+        """
+        Propagate a memory space base address change.
+        """
+        if self.__firstModule is not None :
+            self.__firstModule.endAddress = self.__memorySpace.baseAddress - 1
+
+
+    def reviewSizeChange( self ) :
+        startAddress = self.__memorySpace.baseAddress
+        endAddress = startAddress
+        registersCreated = False
+        for module in self.__data[ 'modules' ].values( ) :
+            if module.endAddress > endAddress :
+                endAddress = module.endAddress
+
+            if len( module[ 'registers' ] ) > 0 :
+                registersCreated = True
+
+        if (endAddress == startAddress) and (not registersCreated) :
+            self.__element.sizeMemoryUnits = 0
+        elif (endAddress == startAddress) and registersCreated :
+            self.__element.sizeMemoryUnits = 1
+        else :
+            self.__element.sizeMemoryUnits = endAddress - startAddress
+
+
+    def __getitem__( self, item ) :
+        return self.__data[ item ]
+
+
+    def __setitem__( self, key, value ) :
+        self.__data[ key ] = value

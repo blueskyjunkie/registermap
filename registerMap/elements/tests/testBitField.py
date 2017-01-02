@@ -22,8 +22,7 @@ import unittest
 
 import registerMap.elements.bitRange as rmbr
 import registerMap.elements.bitfield as rmf
-
-from registerMap.tests.mockObserver import MockObserver
+from registerMap.elements.tests.mockObserver import MockObserver
 
 
 class TestFieldBitRange( unittest.TestCase ) :

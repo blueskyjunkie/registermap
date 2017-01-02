@@ -21,12 +21,11 @@ Unit test Module class
 import logging
 import unittest
 
-import registerMap.exceptions as rmx
 import registerMap.elements.memory as rmm
 import registerMap.elements.module as rmd
+import registerMap.exceptions as rmx
 import registerMap.utility.observer as rmo
-
-from registerMap.tests.mockObserver import MockObserver
+from registerMap.elements.tests.mockObserver import MockObserver
 
 
 log = logging.getLogger( __name__ )
@@ -120,7 +119,7 @@ class TestModuleWithPreviousModule( unittest.TestCase ) :
         self.assertEqual( self.testModule.memory.memoryUnitBits, 8 )
 
         self.assertEqual( self.testModule.baseAddress, (self.previousModule.endAddress + 1) )
-        self.assertIsNone( self.testModule.spanMemoryUnits )
+        self.assertEqual( self.testModule.spanMemoryUnits, 0 )
         self.assertEqual( self.testModule.assignedMemoryUnits, 0 )
 
 
@@ -253,7 +252,7 @@ class TestModuleConstraints( unittest.TestCase ) :
 
 
     def testAddRegisterOverFixedSizeRaises( self ) :
-        self.assertIsNone( self.testModule.spanMemoryUnits )
+        self.assertEqual( self.testModule.spanMemoryUnits, 0 )
         self.assertEqual( self.testModule.assignedMemoryUnits, 0 )
         self.assertEqual( self.testSpace.memoryUnitBits, 8 )
 
@@ -347,12 +346,12 @@ class TestModuleSizePreviousConcreteAddresses( unittest.TestCase ) :
 
 
     def testDefaultValue( self ) :
-        self.assertIsNone( self.testModule.spanMemoryUnits )
+        self.assertEqual( self.testModule.spanMemoryUnits, 0 )
         self.assertEqual( self.testModule.assignedMemoryUnits, 0 )
 
 
     def testContiguousRegisters( self ) :
-        self.assertIsNone( self.testModule.spanMemoryUnits )
+        self.assertEqual( self.testModule.spanMemoryUnits, 0 )
         self.assertEqual( self.testModule.assignedMemoryUnits, 0 )
         self.assertEqual( self.testSpace.memoryUnitBits, 8 )
 
@@ -368,7 +367,7 @@ class TestModuleSizePreviousConcreteAddresses( unittest.TestCase ) :
 
 
     def testDiscontiguousRegisters( self ) :
-        self.assertIsNone( self.testModule.spanMemoryUnits )
+        self.assertEqual( self.testModule.spanMemoryUnits, 0 )
         self.assertEqual( self.testModule.assignedMemoryUnits, 0 )
         self.assertEqual( self.testSpace.memoryUnitBits, 8 )
         self.assertEqual( self.testModule.baseAddress, (self.previousModule.endAddress + 1) )
@@ -392,7 +391,7 @@ class TestModuleSizePreviousConcreteAddresses( unittest.TestCase ) :
 
 
     def testDiscontiguousRegistersWithMultiunitRegister( self ) :
-        self.assertIsNone( self.testModule.spanMemoryUnits )
+        self.assertEqual( self.testModule.spanMemoryUnits, 0 )
         self.assertEqual( self.testModule.assignedMemoryUnits, 0 )
         self.assertEqual( self.testSpace.memoryUnitBits, 8 )
         self.assertEqual( self.testModule.baseAddress, (self.previousModule.endAddress + 1) )
@@ -449,6 +448,30 @@ class TestModuleSizePreviousNoneAddresses( unittest.TestCase ) :
         self.assertEqual( r2.address, expectedAddress )
         self.assertIsNone( self.testModule.spanMemoryUnits )
         self.assertEqual( self.testModule.assignedMemoryUnits, 3 )
+
+
+class TestModuleSpanPreviousAddressChange( unittest.TestCase ) :
+    def setUp( self ) :
+        self.observer = MockObserver( )
+        self.previousModule = MockPreviousModule( endAddress = 0x0 )
+        self.testSpace = rmm.MemorySpace( )
+        self.testModule = rmd.Module( self.testSpace )
+
+        self.testModule.previousModule = self.previousModule
+
+        self.testModule.sizeChangeNotifier.addObserver( self.observer )
+        self.testModule.addressChangeNotifier.addObserver( self.observer )
+
+
+    def testSpanAfterPreviousAddressChange( self ) :
+        r1 = self.testModule.addRegister( 'r1' )
+        r1[ 'constraints' ][ 'fixedAddress' ] = 0x15
+
+        self.previousModule.endAddress = 0x10
+        # Because of the fixedAddress constraint on the register, the module span is implicitly a function of the
+        # base address and the fixed address constraint.
+        self.assertEqual( self.testModule.baseAddress, 0x11 )
+        self.assertEqual( self.testModule.spanMemoryUnits, 5 )
 
 
 if __name__ == '__main__' :
