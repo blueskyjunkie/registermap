@@ -69,9 +69,6 @@ class BitField( ryb.Export, ryb.Import ) :
             'resetValue' : 0,
             'summary' : ''
         }
-        self.__notifiers = {
-
-        }
         self.__validationMethods = {
             'bitRange' : self.__validateBitRange,
             'public' : self.__validatePublic,
