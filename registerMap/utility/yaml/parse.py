@@ -23,6 +23,23 @@ from registerMap.exceptions import ParseError
 log = logging.getLogger( __name__ )
 
 
+def booleanParameter( yamlData, keyName, recordValue,
+                      optional = False ) :
+    value = None
+
+    goodResult = True
+    if keyName in yamlData :
+        value = bool( yamlData[ keyName ] )
+        recordValue( value )
+    elif optional :
+        log.debug( 'Yaml data does not specify an optional ' + keyName )
+        goodResult = False
+    else :
+        raise ParseError( 'Yaml data does not specify a ' + keyName + '. ' + repr( yamlData ) )
+
+    return goodResult
+
+
 def stringParameter( yamlData, keyName, recordValue,
                      optional = False ) :
     value = None

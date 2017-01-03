@@ -22,6 +22,24 @@ import registerMap.utility.yaml.parse as rmpp
 from registerMap.tests.expectedActual import simpleComparison
 
 
+class TestBooleanParameter( unittest.TestCase ) :
+    def testGoodData( self ) :
+        def recordResult( value ) :
+            nonlocal actualValue
+            actualValue = value
+
+
+        keyName = 'name'
+        expectedValue = True
+        yamlData = { keyName : expectedValue }
+
+        actualValue = None
+        goodResult = rmpp.booleanParameter( yamlData, keyName, recordResult )
+
+        self.assertTrue( goodResult )
+        self.assertEqual( actualValue, expectedValue )
+
+
 class TestStringParameter( unittest.TestCase ) :
     def testGoodData( self ) :
         def recordResult( value ) :
