@@ -60,7 +60,10 @@ class BitField( ryb.Export, ryb.Import ) :
         name = 'unassigned'
         self.sizeChangeNotifier = rmo.Observable( )
 
-        bitRange = rmbr.BitRange( )
+        self.__sizeChangeObserver = BitField.SizeChangeObserver( self )
+
+        bitRange = self.__createBitRange( )
+
         self.__data = {
             'bitRange' : bitRange,
             'description' : '',
@@ -75,10 +78,14 @@ class BitField( ryb.Export, ryb.Import ) :
             'resetValue' : self.__validateResetValue
         }
 
-        self.__sizeChangeObserver = BitField.SizeChangeObserver( self )
+
+    def __createBitRange( self ) :
+        bitRange = rmbr.BitRange( )
 
         log.debug( 'Subscribing to bit range changes, ' + repr( bitRange ) + ', for ' + repr( self ) )
         bitRange.sizeChangeNotifier.addObserver( self.__sizeChangeObserver )
+
+        return bitRange
 
 
     def __getitem__( self, item ) :
@@ -165,6 +172,7 @@ class BitField( ryb.Export, ryb.Import ) :
         def getParameters( thisData ) :
             nonlocal self
             self.__data[ 'bitRange' ] = rmbr.BitRange.from_yamlData( thisData )
+            # Make sure that we subscribe to notification of bit range size changes.
             self.__data[ 'bitRange' ].sizeChangeNotifier.addObserver( self.__sizeChangeObserver )
 
             thisGoodResult = ryp.stringParameter( thisData, 'name', recordName )
