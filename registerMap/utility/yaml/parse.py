@@ -59,7 +59,8 @@ def stringParameter( yamlData, keyName, recordValue,
 
 def integerParameter( yamlData, keyName, recordValue,
                       optional = False,
-                      noneValid = False ) :
+                      noneValid = False,
+                      useName = False ) :
     """
     Parse yaml data for an integer value.
 
@@ -77,7 +78,10 @@ def integerParameter( yamlData, keyName, recordValue,
     if keyName in yamlData :
         try :
             value = int( yamlData[ keyName ] )
-            recordValue( value )
+            if useName :
+                recordValue( keyName, value )
+            else :
+                recordValue( value )
         except ValueError :
             log.error( 'Yaml parameter ' + keyName + ' must be an integer. ' + repr( yamlData ) )
             goodResult = False

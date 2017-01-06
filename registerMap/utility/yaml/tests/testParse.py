@@ -149,6 +149,28 @@ class TestIntegerParameter( unittest.TestCase ) :
         simpleComparison( self, actualValue, None, 'parameter value' )
 
 
+    def testUseNameActive( self ) :
+        def recordResult( name, value ) :
+            nonlocal actualName, actualValue
+            actualName = name
+            actualValue = value
+
+
+        keyName = 'offset'
+        expectedValue = 3
+
+        yamlData = { keyName : expectedValue }
+
+        actualName = None
+        actualValue = None
+        goodResult = rmpp.integerParameter( yamlData, keyName, recordResult,
+                                            useName = True )
+
+        simpleComparison( self, goodResult, True, 'good result' )
+        simpleComparison( self, actualName, keyName, 'parameter name' )
+        simpleComparison( self, actualValue, expectedValue, 'parameter value' )
+
+
 class TestComplexParameter( unittest.TestCase ) :
     def testGoodData( self ) :
         def doParseAction( thisData ) :
