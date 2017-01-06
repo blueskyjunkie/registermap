@@ -22,8 +22,11 @@ import logging
 import math
 
 import registerMap.utility.observer as rmo
+import registerMap.utility.yaml.base as ryb
+import registerMap.utility.yaml.encode as rye
+import registerMap.utility.yaml.parse as ryp
 
-from registerMap.exceptions import ConstraintError
+from registerMap.exceptions import ConstraintError, ParseError
 
 
 log = logging.getLogger( __name__ )
@@ -219,6 +222,56 @@ class ConstraintTable :
                                    + repr( fixedSize ) + ' (constraint)' )
 
         return fixedSize
+
+
+    @classmethod
+    def from_yamlData( cls, yamlData, memorySpace ) :
+        thisConstraints = cls( memorySpace )
+        goodResult = thisConstraints.__decodeConstraintTable( yamlData )
+
+        if not goodResult :
+            raise ParseError( 'Processing memory space data failed. Check log for details. ' + repr( yamlData ) )
+
+        return thisConstraints
+
+
+    def __decodeConstraintTable( self, yamlData ) :
+        def recordConstraint( name, value ) :
+            nonlocal self
+
+            self[ name ] = value
+
+
+        def getParameters( thisData ) :
+            nonlocal self
+
+            # All constraints are optional
+            for constraint in constraintNames :
+                ryp.integerParameter( thisData, constraint, recordConstraint,
+                                      optional = True,
+                                      useName = True )
+
+            return True
+
+
+        keyName = 'constraints'
+
+        return ryp.complexParameter( yamlData, keyName, getParameters )
+
+
+    def to_yamlData( self ) :
+        parameters = list( )
+
+        for constraintName, value in self.__constraints.items( ) :
+            parameters.append( rye.parameter( constraintName, value ) )
+
+        keyName = 'constraints'
+        yamlData = { keyName : { } }
+
+        for thisParameter in parameters :
+            yamlData[ keyName ].update( thisParameter )
+
+        return yamlData
 
 
 def calculateAddressAlignment( currentAddress, alignmentValue ) :
