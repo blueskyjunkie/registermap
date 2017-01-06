@@ -37,8 +37,6 @@ log = logging.getLogger( __name__ )
 
 
 class Register :
-    validModes = [ 'ro', 'rw', 'wo', 'w1c', 'w0c' ]
-
     __defaultSize = 1
 
 
@@ -71,39 +69,19 @@ class Register :
         self.__sizeObserver = Register.SizeChangeObserver( self )
 
         self.__data = {
-            'bitFields' : collections.OrderedDict( ),
-            'constraints' : rmc.ConstraintTable( self.__memory ),
-            'description' : '',
-            'mode' : 'rw',
-            'name' : None,
-            'public' : True,
-            'summary' : ''
-        }
-        self.__validationMethods = {
-            'bitFields' : self.__validateBitFields,
-            'mode' : self.__validateMode,
-            'public' : self.__validatePublic,
+            'bitFields' : BitFieldsParameter( ),
+            'constraints' : ConstraintsParameter( self.__memory ),
+            'description' : Parameter( 'description', '' ),
+            'mode' : ModeParameter( 'rw' ),
+            'name' : Parameter( 'name', None ),
+            'public' : PublicParameter( True ),
+            'summary' : Parameter( 'summary', '' )
         }
 
         self.__element.sizeMemoryUnits = 1
 
-        self.__data[ 'constraints' ].addressChangeNotifier.addObserver( self.__addressObserver )
-        self.__data[ 'constraints' ].sizeChangeNotifier.addObserver( self.__sizeObserver )
-
-
-    def __validateBitFields( self, value ) :
-        pass
-
-
-    def __validateMode( self, value ) :
-        if value not in self.validModes :
-            raise ConfigurationError(
-                'Invalid value, ' + repr( value ) + ' valid value are, ' + repr( self.validModes ) )
-
-
-    def __validatePublic( self, value ) :
-        if not isinstance( value, bool ) :
-            raise ConfigurationError( 'Public must be specified as boolean' )
+        self.__data[ 'constraints' ].value.addressChangeNotifier.addObserver( self.__addressObserver )
+        self.__data[ 'constraints' ].value.sizeChangeNotifier.addObserver( self.__sizeObserver )
 
 
     def reviewSizeChange( self ) :
@@ -183,17 +161,17 @@ class Register :
         field[ 'bitRange' ].value = bitRangeList
         self.__validateBitField( name, field[ 'bitRange' ] )
 
-        self.__data[ 'bitFields' ][ field[ 'name' ] ] = field
+        self.__data[ 'bitFields' ].value[ field[ 'name' ] ] = field
 
         log.debug( 'Subscribing to bit field changes, '
-                   + repr( self.__data[ 'bitFields' ][ field[ 'name' ] ] )
+                   + repr( self.__data[ 'bitFields' ].value[ field[ 'name' ] ] )
                    + ', for '
                    + repr( self ) )
-        self.__data[ 'bitFields' ][ field[ 'name' ] ].sizeChangeNotifier.addObserver( self.__sizeObserver )
+        self.__data[ 'bitFields' ].value[ field[ 'name' ] ].sizeChangeNotifier.addObserver( self.__sizeObserver )
         log.debug( 'Notifying on field change in register' )
         self.reviewSizeChange( )
 
-        return self.__data[ 'bitFields' ][ field[ 'name' ] ]
+        return self.__data[ 'bitFields' ].value[ field[ 'name' ] ]
 
 
     def __calculateStartAddress( self ) :
@@ -202,13 +180,13 @@ class Register :
         else :
             initialAddress = None
 
-        newAddress = self.__data[ 'constraints' ].applyAddressConstraints( initialAddress )
+        newAddress = self.__data[ 'constraints' ].value.applyAddressConstraints( initialAddress )
         return newAddress
 
 
     def __calculateSize( self ) :
         allBits = [ ]
-        for thisField in self.__data[ 'bitFields' ].values( ) :
+        for thisField in self.__data[ 'bitFields' ].value.values( ) :
             if thisField[ 'bitRange' ].value is not None :
                 allBits += thisField[ 'bitRange' ].value
         if len( allBits ) == 0 :
@@ -216,7 +194,7 @@ class Register :
         else :
             size = math.ceil( max( allBits ) / self.__memory.memoryUnitBits )
 
-        finalSize = self.__data[ 'constraints' ].applySizeConstraints( size )
+        finalSize = self.__data[ 'constraints' ].value.applySizeConstraints( size )
 
         return finalSize
 
@@ -236,7 +214,7 @@ class Register :
 
         overlap = False
         rangeValue = bitRange.value
-        for field in self.__data[ 'bitFields' ].values( ) :
+        for field in self.__data[ 'bitFields' ].value.values( ) :
             if (rangeValue is not None) \
                     and ((inClosedInterval( min( rangeValue ), field[ 'bitRange' ].value ))
                          or (inClosedInterval( max( rangeValue ), field[ 'bitRange' ].value ))) :
@@ -246,22 +224,65 @@ class Register :
 
 
     def bitFieldExists( self, name ) :
-        bitFieldInData = name in self.__data[ 'bitFields' ]
+        bitFieldInData = name in self.__data[ 'bitFields' ].value
 
         return bitFieldInData
 
 
     def __getitem__( self, item ) :
-        return self.__data[ item ]
+        return self.__data[ item ].value
 
 
     def __setitem__( self, key, value ) :
-        try :
-            self.__validationMethods[ key ]( value )
-        except KeyError :
-            # key is not in self.__validationMethods so just apply the user specified key without validation
-            pass
+        self.__data[ key ].validate( value )
 
-        self.__data[ key ] = value
+        self.__data[ key ].value = value
         # Assume that any change events in bit fields or constraints will be taken care of using registered observers
         # of the relevant objects.
+
+
+class Parameter :
+    def __init__( self, name, value ) :
+        self.name = name
+        self.value = value
+
+
+    def validate( self, value ) :
+        # By default, do nothing (implicitly pass validation)
+        pass
+
+
+class BitFieldsParameter( Parameter ) :
+    def __init__( self ) :
+        super( ).__init__( 'bitFields', collections.OrderedDict( ) )
+
+
+class ConstraintsParameter( Parameter ) :
+    def __init__( self, memorySpace ) :
+        super( ).__init__( 'constraints', rmc.ConstraintTable( memorySpace ) )
+
+
+class ModeParameter( Parameter ) :
+    validModes = [ 'ro', 'rw', 'wo', 'w1c', 'w0c' ]
+
+
+    def __init__( self, value ) :
+        super( ).__init__( 'mode', value )
+        self.validate( value )
+
+
+    def validate( self, value ) :
+        if value not in self.validModes :
+            raise ConfigurationError(
+                'Invalid value, ' + repr( value ) + ' valid value are, ' + repr( self.validModes ) )
+
+
+class PublicParameter( Parameter ) :
+    def __init__( self, value ) :
+        super( ).__init__( 'public', value )
+        self.validate( value )
+
+
+    def validate( self, value ) :
+        if not isinstance( value, bool ) :
+            raise ConfigurationError( 'Public must be specified as boolean' )
