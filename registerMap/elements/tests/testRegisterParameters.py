@@ -17,6 +17,7 @@
 
 import unittest
 
+import registerMap.elements.bitfield as rmb
 import registerMap.elements.memory as rmm
 import registerMap.elements.register as rmr
 
@@ -31,6 +32,17 @@ class TestParameter( unittest.TestCase ) :
         self.assertEqual( p.value, expectedValue )
 
 
+    def testToYamlData( self ) :
+        expectedName = 'someName'
+        expectedValue = 31415
+        p = rmr.Parameter( expectedName, expectedValue )
+
+        expectedYamlData = { expectedName : expectedValue }
+        actualYamlData = p.to_yamlData( )
+
+        self.assertEqual( actualYamlData, expectedYamlData )
+
+
 class TestBitFieldsParameter( unittest.TestCase ) :
     def testInitialization( self ) :
         p = rmr.BitFieldsParameter( )
@@ -39,12 +51,73 @@ class TestBitFieldsParameter( unittest.TestCase ) :
         self.assertTrue( isinstance( p.value, rmr.collections.OrderedDict ) )
 
 
+    def testEmptyBitFieldsToYamlData( self ) :
+        p = rmr.BitFieldsParameter( )
+
+        expectedYamlData = { 'bitFields' : list( ) }
+        actualYamlData = p.to_yamlData( )
+
+        self.assertEqual( actualYamlData, expectedYamlData )
+
+
+    def testSingleBitFieldToYamlData( self ) :
+        p = rmr.BitFieldsParameter( )
+        p.value[ 'f1' ] = self.createBitField( 'f1', [ 3, 5 ] )
+
+        expectedYamlData = { 'bitFields' : [
+            p.value[ 'f1' ].to_yamlData( )
+        ] }
+        actualYamlData = p.to_yamlData( )
+
+        self.assertEqual( actualYamlData, expectedYamlData )
+
+
+    def testMultipleBitFieldToYamlData( self ) :
+        p = rmr.BitFieldsParameter( )
+        p.value[ 'f1' ] = self.createBitField( 'f1', [ 3, 5 ] )
+        p.value[ 'f2' ] = self.createBitField( 'f2', [ 6, 6 ] )
+
+        expectedYamlData = { 'bitFields' : [
+            p.value[ 'f1' ].to_yamlData( ),
+            p.value[ 'f2' ].to_yamlData( )
+        ] }
+        actualYamlData = p.to_yamlData( )
+
+        self.assertEqual( actualYamlData, expectedYamlData )
+
+
+    def createBitField( self, name, bitRange ) :
+        b = rmb.BitField( )
+        b[ 'name' ] = name
+        b[ 'bitRange' ].value = bitRange
+
+        return b
+
+
 class TestConstraintsParameter( unittest.TestCase ) :
+    def setUp( self ) :
+        self.testMemory = rmm.MemorySpace( )
+
+
     def testInitialization( self ) :
-        p = rmr.ConstraintsParameter( rmm.MemorySpace( ) )
+        p = rmr.ConstraintsParameter( self.testMemory )
 
         self.assertEqual( p.name, 'constraints' )
         self.assertTrue( isinstance( p.value, rmr.rmc.ConstraintTable ) )
+
+
+    def testToYamlData( self ) :
+        p = rmr.ConstraintsParameter( self.testMemory )
+
+        p.value[ 'fixedAddress' ] = 0x10
+        p.value[ 'fixedSizeMemoryUnits' ] = 5
+        p.value[ 'alignmentMemoryUnits' ] = 2
+        expectedYamlData = { 'constraints' : { 'fixedAddress' : 0x10,
+                                               'fixedSizeMemoryUnits' : 5,
+                                               'alignmentMemoryUnits' : 2 } }
+        actualYamlData = p.to_yamlData( )
+
+        self.assertEqual( actualYamlData, expectedYamlData )
 
 
 class TestModeParameter( unittest.TestCase ) :
@@ -76,6 +149,16 @@ class TestModeParameter( unittest.TestCase ) :
             p.validate( badValue )
 
 
+    def testToYamlData( self ) :
+        expectedValue = 'ro'
+        p = rmr.ModeParameter( expectedValue )
+
+        expectedYamlData = { 'mode' : expectedValue }
+        actualYamlData = p.to_yamlData( )
+
+        self.assertEqual( actualYamlData, expectedYamlData )
+
+
 class TestPublicParameter( unittest.TestCase ) :
     def testInitialization( self ) :
         expectedName = 'public'
@@ -98,6 +181,16 @@ class TestPublicParameter( unittest.TestCase ) :
         badValue = 1
         with self.assertRaisesRegex( rmr.ConfigurationError, '^Public must be specified as boolean' ) :
             p.validate( badValue )
+
+
+    def testToYamlData( self ) :
+        expectedValue = True
+        p = rmr.PublicParameter( expectedValue )
+
+        expectedYamlData = { 'public' : expectedValue }
+        actualYamlData = p.to_yamlData( )
+
+        self.assertEqual( actualYamlData, expectedYamlData )
 
 
 if __name__ == '__main__' :

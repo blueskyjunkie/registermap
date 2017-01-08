@@ -26,11 +26,14 @@ import registerMap.elements.bitfield as rmf
 import registerMap.elements.constraint as rmc
 import registerMap.elements.element as rml
 import registerMap.utility.observer as rmo
+import registerMap.utility.yaml.base as ryb
+import registerMap.utility.yaml.encode as rye
+import registerMap.utility.yaml.parse as ryp
 
 # This is not used in this file, but should be retained to make BitRange accessible in this namespace
 # to reduce imports for the user.
 from registerMap.elements.bitfield import BitRange, BitField
-from registerMap.exceptions import ConfigurationError, ConstraintError
+from registerMap.exceptions import ConfigurationError, ConstraintError, ParseError
 
 
 log = logging.getLogger( __name__ )
@@ -252,9 +255,24 @@ class Parameter :
         pass
 
 
+    def to_yamlData( self ) :
+        # Assume the data can be stored directly in yaml.
+        yamlData = rye.parameter( self.name, self.value )
+        return yamlData
+
+
 class BitFieldsParameter( Parameter ) :
     def __init__( self ) :
         super( ).__init__( 'bitFields', collections.OrderedDict( ) )
+
+
+    def to_yamlData( self ) :
+        yamlData = { 'bitFields' : list( ) }
+
+        for bitField in self.value.values( ) :
+            yamlData[ 'bitFields' ].append( bitField.to_yamlData( ) )
+
+        return yamlData
 
 
 class ConstraintsParameter( Parameter ) :
@@ -262,7 +280,12 @@ class ConstraintsParameter( Parameter ) :
         super( ).__init__( 'constraints', rmc.ConstraintTable( memorySpace ) )
 
 
+    def to_yamlData( self ) :
+        return self.value.to_yamlData( )
+
+
 class ModeParameter( Parameter ) :
+    # The default to_yamlData method implemented in Parameter is adequate for this child.
     validModes = [ 'ro', 'rw', 'wo', 'w1c', 'w0c' ]
 
 
@@ -278,6 +301,7 @@ class ModeParameter( Parameter ) :
 
 
 class PublicParameter( Parameter ) :
+    # The default to_yamlData method implemented in Parameter is adequate for this child.
     def __init__( self, value ) :
         super( ).__init__( 'public', value )
         self.validate( value )
