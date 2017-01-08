@@ -17,6 +17,7 @@
 
 import unittest
 
+import registerMap.elements.memory as rmm
 import registerMap.elements.parameter as rmp
 
 
@@ -71,3 +72,74 @@ class TestParameter( unittest.TestCase ) :
 
         self.assertEqual( actualParameter.name, expectedName )
         self.assertIsNone( actualParameter.value )
+
+
+class TestConstraintsParameter( unittest.TestCase ) :
+    def setUp( self ) :
+        self.testMemory = rmm.MemorySpace( )
+
+
+    def testInitialization( self ) :
+        p = rmp.ConstraintsParameter( self.testMemory )
+
+        self.assertEqual( p.name, 'constraints' )
+        self.assertTrue( isinstance( p.value, rmp.rmc.ConstraintTable ) )
+
+
+    def testToYamlData( self ) :
+        p = rmp.ConstraintsParameter( self.testMemory )
+
+        p.value[ 'fixedAddress' ] = 0x10
+        p.value[ 'fixedSizeMemoryUnits' ] = 5
+        p.value[ 'alignmentMemoryUnits' ] = 2
+        expectedYamlData = { 'constraints' : { 'fixedAddress' : 0x10,
+                                               'fixedSizeMemoryUnits' : 5,
+                                               'alignmentMemoryUnits' : 2 } }
+        actualYamlData = p.to_yamlData( )
+
+        self.assertEqual( actualYamlData, expectedYamlData )
+
+
+    def testFromGoodYamlData( self ) :
+        p = rmp.ConstraintsParameter( self.testMemory )
+
+        p.value[ 'fixedAddress' ] = 0x10
+        p.value[ 'fixedSizeMemoryUnits' ] = 5
+        p.value[ 'alignmentMemoryUnits' ] = 2
+
+        yamlData = p.to_yamlData( )
+        generatedParameter = rmp.ConstraintsParameter.from_yamlData( yamlData, self.testMemory )
+
+        self.assertEqual( p.value[ 'fixedAddress' ], generatedParameter.value[ 'fixedAddress' ] )
+        self.assertEqual( p.value[ 'fixedSizeMemoryUnits' ], generatedParameter.value[ 'fixedSizeMemoryUnits' ] )
+        self.assertEqual( p.value[ 'alignmentMemoryUnits' ], generatedParameter.value[ 'alignmentMemoryUnits' ] )
+
+
+    def testGoodDataWithOtherParameter( self ) :
+        p = rmp.ConstraintsParameter( self.testMemory )
+
+        p.value[ 'fixedAddress' ] = 0x10
+        p.value[ 'fixedSizeMemoryUnits' ] = 5
+        p.value[ 'alignmentMemoryUnits' ] = 2
+
+        yamlData = p.to_yamlData( )
+        yamlData[ 'mode' ] = 'ro'
+        generatedParameter = rmp.ConstraintsParameter.from_yamlData( yamlData, self.testMemory )
+
+        self.assertEqual( p.value[ 'fixedAddress' ], generatedParameter.value[ 'fixedAddress' ] )
+        self.assertEqual( p.value[ 'fixedSizeMemoryUnits' ], generatedParameter.value[ 'fixedSizeMemoryUnits' ] )
+        self.assertEqual( p.value[ 'alignmentMemoryUnits' ], generatedParameter.value[ 'alignmentMemoryUnits' ] )
+
+
+    def testBadYamlDataRaises( self ) :
+        yamlData = { 'mode' : 'ro' }
+
+        with self.assertRaisesRegex( rmp.ParseError, '^Yaml data does not specify constraints' ) :
+            rmp.ConstraintsParameter.from_yamlData( yamlData, self.testMemory )
+
+
+    def testOptionalYamlData( self ) :
+        yamlData = { 'mode' : 'ro' }
+        generatedParameter = rmp.ConstraintsParameter.from_yamlData( yamlData, self.testMemory,
+                                                                     optional = True )
+        self.assertEqual( len( generatedParameter.value ), 0 )

@@ -23,7 +23,6 @@ import logging
 import math
 
 import registerMap.elements.bitfield as rmf
-import registerMap.elements.constraint as rmc
 import registerMap.elements.element as rml
 import registerMap.elements.parameter as rmp
 import registerMap.utility.observer as rmo
@@ -72,7 +71,7 @@ class Register :
 
         self.__data = {
             'bitFields' : BitFieldsParameter( ),
-            'constraints' : ConstraintsParameter( self.__memory ),
+            'constraints' : rmp.ConstraintsParameter( self.__memory ),
             'description' : rmp.Parameter( 'description', '' ),
             'mode' : ModeParameter( 'rw' ),
             'name' : rmp.Parameter( 'name', None ),
@@ -257,7 +256,7 @@ class Register :
 
         def acquireConstraints( thisData ) :
             nonlocal cls, memorySpace, register
-            register.__data[ 'constraints' ] = ConstraintsParameter.from_yamlData( thisData, memorySpace,
+            register.__data[ 'constraints' ] = rmp.ConstraintsParameter.from_yamlData( thisData, memorySpace,
                                                                                    optional = True )
             register.__registerConstraintNotifiers( )
 
@@ -350,27 +349,6 @@ class BitFieldsParameter( rmp.Parameter ) :
             yamlData[ self.__parameterName ].append( bitField.to_yamlData( ) )
 
         return yamlData
-
-
-class ConstraintsParameter( rmp.Parameter ) :
-    __parameterName = 'constraints'
-
-
-    def __init__( self, memorySpace ) :
-        super( ).__init__( self.__parameterName, rmc.ConstraintTable( memorySpace ) )
-
-
-    @classmethod
-    def from_yamlData( cls, yamlData, memorySpace,
-                       optional = False ) :
-        parameter = cls( memorySpace )
-        parameter.value = rmc.ConstraintTable.from_yamlData( yamlData, memorySpace,
-                                                             optional = optional )
-        return parameter
-
-
-    def to_yamlData( self ) :
-        return self.value.to_yamlData( )
 
 
 class ModeParameter( rmp.Parameter ) :
