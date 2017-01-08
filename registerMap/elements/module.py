@@ -101,7 +101,10 @@ class Module :
         }
 
         self.__element.sizeMemoryUnits = None
+        self.__registerConstraintNotifiers( )
 
+
+    def __registerConstraintNotifiers( self ) :
         self.__data[ 'constraints' ].addressChangeNotifier.addObserver( self.__addressObserver )
         self.__data[ 'constraints' ].sizeChangeNotifier.addObserver( self.__sizeObserver )
 
