@@ -23,6 +23,7 @@ import logging
 
 import registerMap.elements.constraint as rmc
 import registerMap.elements.element as rml
+import registerMap.elements.parameter as rmp
 import registerMap.elements.register as rmr
 import registerMap.utility.observer as rmo
 
@@ -302,3 +303,34 @@ class Module :
         self.__data[ key ] = value
         # Assume that any change events in registers or constraints will be taken care of using registered observers of
         # the relevant objects.
+
+
+class RegistersParameter( rmp.Parameter ) :
+    __parameterName = 'registers'
+
+
+    def __init__( self ) :
+        super( ).__init__( self.__parameterName, collections.OrderedDict( ) )
+
+
+    @classmethod
+    def from_yamlData( cls, yamlData, memorySpace,
+                       optional = False ) :
+        parameter = cls( )
+        if (not optional) and (cls.__parameterName not in yamlData.keys( )) :
+            raise ConfigurationError( 'Registers not defined in yaml data' )
+        elif cls.__parameterName in yamlData.keys( ) :
+            for registerYamlData in yamlData[ cls.__parameterName ] :
+                register = rmr.Register.from_yamlData( registerYamlData, memorySpace )
+                parameter.value[ register[ 'name' ] ] = register
+
+        return parameter
+
+
+    def to_yamlData( self ) :
+        yamlData = { self.__parameterName : list( ) }
+
+        for register in self.value.values( ) :
+            yamlData[ self.__parameterName ].append( register.to_yamlData( ) )
+
+        return yamlData
