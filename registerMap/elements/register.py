@@ -41,6 +41,7 @@ log = logging.getLogger( __name__ )
 
 class Register :
     __defaultSize = 1
+    __yamlName = 'register'
 
 
     class SizeChangeObserver( rmo.Observer ) :
@@ -82,7 +83,10 @@ class Register :
         }
 
         self.__element.sizeMemoryUnits = 1
+        self.__registerConstraintNotifiers( )
 
+
+    def __registerConstraintNotifiers( self ) :
         self.__data[ 'constraints' ].value.addressChangeNotifier.addObserver( self.__addressObserver )
         self.__data[ 'constraints' ].value.sizeChangeNotifier.addObserver( self.__sizeObserver )
 
@@ -242,6 +246,81 @@ class Register :
         self.__data[ key ].value = value
         # Assume that any change events in bit fields or constraints will be taken care of using registered observers
         # of the relevant objects.
+
+
+    @classmethod
+    def from_yamlData( cls, yamlData, memorySpace,
+                       optional = False ) :
+        def acquireBitFields( thisData ) :
+            nonlocal register
+            register.__data[ 'bitFields' ] = BitFieldsParameter.from_yamlData( thisData,
+                                                                               optional = True )
+
+
+        def acquireConstraints( thisData ) :
+            nonlocal cls, memorySpace, register
+            register.__data[ 'constraints' ] = ConstraintsParameter.from_yamlData( thisData, memorySpace,
+                                                                                   optional = True )
+            register.__registerConstraintNotifiers( )
+
+
+        def acquireDescription( thisData ) :
+            nonlocal register
+            register.__data[ 'description' ] = Parameter.from_yamlData( thisData, 'description',
+                                                                        optional = True )
+
+
+        def acquireMode( thisData ) :
+            nonlocal register
+            register.__data[ 'mode' ] = ModeParameter.from_yamlData( thisData,
+                                                                     optional = True )
+
+
+        def acquireName( thisData ) :
+            nonlocal register
+            register.__data[ 'name' ] = Parameter.from_yamlData( thisData, 'name',
+                                                                 optional = False )
+
+
+        def acquirePublic( thisData ) :
+            nonlocal register
+            register.__data[ 'public' ] = PublicParameter.from_yamlData( thisData,
+                                                                         optional = True )
+
+
+        def acquireSummary( thisData ) :
+            nonlocal register
+            register.__data[ 'summary' ] = Parameter.from_yamlData( thisData, 'summary',
+                                                                    optional = True )
+
+
+        register = cls( memorySpace )
+        if (not optional) and (cls.__yamlName not in yamlData.keys( )) :
+            raise ConfigurationError( 'Register is not defined in yaml data' )
+        elif cls.__yamlName in yamlData.keys( ) :
+            acquireBitFields( yamlData[ cls.__yamlName ] )
+            acquireConstraints( yamlData[ cls.__yamlName ] )
+            acquireDescription( yamlData[ cls.__yamlName ] )
+            acquireMode( yamlData[ cls.__yamlName ] )
+            acquireName( yamlData[ cls.__yamlName ] )
+            acquirePublic( yamlData[ cls.__yamlName ] )
+            acquireSummary( yamlData[ cls.__yamlName ] )
+
+        return register
+
+
+    def to_yamlData( self ) :
+        yamlData = { self.__yamlName : { } }
+
+        parameters = list( )
+        for parameterData in self.__data.values( ) :
+            parameterYamlData = parameterData.to_yamlData( )
+            parameters.append( parameterYamlData )
+
+        for thisParameter in parameters :
+            yamlData[ self.__yamlName ].update( thisParameter )
+
+        return yamlData
 
 
 class Parameter :
