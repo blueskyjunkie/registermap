@@ -25,10 +25,8 @@ import math
 import registerMap.elements.bitfield as rmf
 import registerMap.elements.constraint as rmc
 import registerMap.elements.element as rml
+import registerMap.elements.parameter as rmp
 import registerMap.utility.observer as rmo
-import registerMap.utility.yaml.base as ryb
-import registerMap.utility.yaml.encode as rye
-import registerMap.utility.yaml.parse as ryp
 
 # This is not used in this file, but should be retained to make BitRange accessible in this namespace
 # to reduce imports for the user.
@@ -75,11 +73,11 @@ class Register :
         self.__data = {
             'bitFields' : BitFieldsParameter( ),
             'constraints' : ConstraintsParameter( self.__memory ),
-            'description' : Parameter( 'description', '' ),
+            'description' : rmp.Parameter( 'description', '' ),
             'mode' : ModeParameter( 'rw' ),
-            'name' : Parameter( 'name', None ),
+            'name' : rmp.Parameter( 'name', None ),
             'public' : PublicParameter( True ),
-            'summary' : Parameter( 'summary', '' )
+            'summary' : rmp.Parameter( 'summary', '' )
         }
 
         self.__element.sizeMemoryUnits = 1
@@ -266,8 +264,8 @@ class Register :
 
         def acquireDescription( thisData ) :
             nonlocal register
-            register.__data[ 'description' ] = Parameter.from_yamlData( thisData, 'description',
-                                                                        optional = True )
+            register.__data[ 'description' ] = rmp.Parameter.from_yamlData( thisData, 'description',
+                                                                            optional = True )
 
 
         def acquireMode( thisData ) :
@@ -278,8 +276,8 @@ class Register :
 
         def acquireName( thisData ) :
             nonlocal register
-            register.__data[ 'name' ] = Parameter.from_yamlData( thisData, 'name',
-                                                                 optional = False )
+            register.__data[ 'name' ] = rmp.Parameter.from_yamlData( thisData, 'name',
+                                                                     optional = False )
 
 
         def acquirePublic( thisData ) :
@@ -290,8 +288,8 @@ class Register :
 
         def acquireSummary( thisData ) :
             nonlocal register
-            register.__data[ 'summary' ] = Parameter.from_yamlData( thisData, 'summary',
-                                                                    optional = True )
+            register.__data[ 'summary' ] = rmp.Parameter.from_yamlData( thisData, 'summary',
+                                                                        optional = True )
 
 
         register = cls( memorySpace )
@@ -323,43 +321,7 @@ class Register :
         return yamlData
 
 
-class Parameter :
-    def __init__( self,
-                  name = None,
-                  value = None ) :
-        self.name = name
-        self.value = value
-
-
-    def validate( self, value ) :
-        # By default, do nothing (implicitly pass validation)
-        pass
-
-
-    @classmethod
-    def from_yamlData( cls, yamlData, name,
-                       optional = False ) :
-        parameter = cls( )
-        parameter.name = name
-
-        if name in yamlData.keys( ) :
-            # Don't modify the data type discovered by yaml parsing.
-            parameter.value = yamlData[ name ]
-        elif optional :
-            parameter.value = None
-        elif not optional :
-            raise ParseError( 'Parameter is not in yaml data, ' + repr( name ) )
-
-        return parameter
-
-
-    def to_yamlData( self ) :
-        # Assume the data can be stored directly in yaml.
-        yamlData = rye.parameter( self.name, self.value )
-        return yamlData
-
-
-class BitFieldsParameter( Parameter ) :
+class BitFieldsParameter( rmp.Parameter ) :
     __parameterName = 'bitFields'
 
 
@@ -390,7 +352,7 @@ class BitFieldsParameter( Parameter ) :
         return yamlData
 
 
-class ConstraintsParameter( Parameter ) :
+class ConstraintsParameter( rmp.Parameter ) :
     __parameterName = 'constraints'
 
 
@@ -411,7 +373,7 @@ class ConstraintsParameter( Parameter ) :
         return self.value.to_yamlData( )
 
 
-class ModeParameter( Parameter ) :
+class ModeParameter( rmp.Parameter ) :
     # The default to_yamlData method implemented in Parameter is adequate for this child.
     validModes = [ 'ro', 'rw', 'wo', 'w1c', 'w0c' ]
 
@@ -443,7 +405,7 @@ class ModeParameter( Parameter ) :
         return parameter
 
 
-class PublicParameter( Parameter ) :
+class PublicParameter( rmp.Parameter ) :
     # The default to_yamlData method implemented in Parameter is adequate for this child.
     __parameterName = 'public'
 

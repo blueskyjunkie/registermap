@@ -22,59 +22,6 @@ import registerMap.elements.memory as rmm
 import registerMap.elements.register as rmr
 
 
-class TestParameter( unittest.TestCase ) :
-    def testInitialization( self ) :
-        expectedName = 'someName'
-        expectedValue = 31415
-        p = rmr.Parameter( expectedName, expectedValue )
-
-        self.assertEqual( p.name, expectedName )
-        self.assertEqual( p.value, expectedValue )
-
-
-    def testToYamlData( self ) :
-        expectedName = 'someName'
-        expectedValue = 31415
-        p = rmr.Parameter( expectedName, expectedValue )
-
-        expectedYamlData = { expectedName : expectedValue }
-        actualYamlData = p.to_yamlData( )
-
-        self.assertEqual( actualYamlData, expectedYamlData )
-
-
-    def testFromGoodYamlData( self ) :
-        expectedName = 'someName'
-        expectedValue = 31415
-        yamlData = { expectedName : expectedValue }
-
-        actualParameter = rmr.Parameter.from_yamlData( yamlData, expectedName )
-
-        self.assertEqual( actualParameter.name, expectedName )
-        self.assertEqual( actualParameter.value, expectedValue )
-
-
-    def testFromBadYamlDataRaises( self ) :
-        expectedName = 'someName'
-        expectedValue = 31415
-        yamlData = { 'badname' : expectedValue }
-
-        with self.assertRaisesRegex( rmr.ParseError, '^Parameter is not in yaml data' ) :
-            rmr.Parameter.from_yamlData( yamlData, expectedName )
-
-
-    def testOptionalFromYamlDataNoRaise( self ) :
-        expectedName = 'someName'
-        expectedValue = 31415
-        yamlData = { 'othername' : expectedValue }
-
-        actualParameter = rmr.Parameter.from_yamlData( yamlData, expectedName,
-                                                       optional = True )
-
-        self.assertEqual( actualParameter.name, expectedName )
-        self.assertIsNone( actualParameter.value )
-
-
 class TestBitFieldsParameter( unittest.TestCase ) :
     def testInitialization( self ) :
         p = rmr.BitFieldsParameter( )
