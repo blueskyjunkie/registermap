@@ -225,17 +225,20 @@ class ConstraintTable :
 
 
     @classmethod
-    def from_yamlData( cls, yamlData, memorySpace ) :
+    def from_yamlData( cls, yamlData, memorySpace,
+                       optional = False ) :
         thisConstraints = cls( memorySpace )
-        goodResult = thisConstraints.__decodeConstraintTable( yamlData )
+        goodResult = thisConstraints.__decodeConstraintTable( yamlData,
+                                                              optional = optional )
 
-        if not goodResult :
-            raise ParseError( 'Processing memory space data failed. Check log for details. ' + repr( yamlData ) )
+        if (not goodResult) and (not optional) :
+            raise ParseError( 'Processing constraint data failed. Check log for details. ' + repr( yamlData ) )
 
         return thisConstraints
 
 
-    def __decodeConstraintTable( self, yamlData ) :
+    def __decodeConstraintTable( self, yamlData,
+                                 optional = False ) :
         def recordConstraint( name, value ) :
             nonlocal self
 
@@ -256,7 +259,8 @@ class ConstraintTable :
 
         keyName = 'constraints'
 
-        return ryp.complexParameter( yamlData, keyName, getParameters )
+        return ryp.complexParameter( yamlData, keyName, getParameters,
+                                     optional = optional )
 
 
     def to_yamlData( self ) :
