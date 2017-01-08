@@ -245,7 +245,9 @@ class Register :
 
 
 class Parameter :
-    def __init__( self, name, value ) :
+    def __init__( self,
+                  name = None,
+                  value = None ) :
         self.name = name
         self.value = value
 
@@ -255,6 +257,23 @@ class Parameter :
         pass
 
 
+    @classmethod
+    def from_yamlData( cls, yamlData, name,
+                       optional = False ) :
+        parameter = cls( )
+        parameter.name = name
+
+        if name in yamlData.keys( ) :
+            # Don't modify the data type discovered by yaml parsing.
+            parameter.value = yamlData[ name ]
+        elif optional :
+            parameter.value = None
+        elif not optional :
+            raise ParseError( 'Parameter is not in yaml data, ' + repr( name ) )
+
+        return parameter
+
+
     def to_yamlData( self ) :
         # Assume the data can be stored directly in yaml.
         yamlData = rye.parameter( self.name, self.value )
@@ -262,22 +281,51 @@ class Parameter :
 
 
 class BitFieldsParameter( Parameter ) :
+    __parameterName = 'bitFields'
+
+
     def __init__( self ) :
-        super( ).__init__( 'bitFields', collections.OrderedDict( ) )
+        super( ).__init__( self.__parameterName, collections.OrderedDict( ) )
+
+
+    @classmethod
+    def from_yamlData( cls, yamlData,
+                       optional = False ) :
+        parameter = cls( )
+        if (not optional) and (cls.__parameterName not in yamlData.keys( )) :
+            raise ConfigurationError( 'Bitfields not defined in yaml data' )
+        elif cls.__parameterName in yamlData.keys( ) :
+            for bitFieldYamlData in yamlData[ cls.__parameterName ] :
+                bitField = rmf.BitField.from_yamlData( bitFieldYamlData )
+                parameter.value[ bitField[ 'name' ] ] = bitField
+
+        return parameter
 
 
     def to_yamlData( self ) :
-        yamlData = { 'bitFields' : list( ) }
+        yamlData = { self.__parameterName : list( ) }
 
         for bitField in self.value.values( ) :
-            yamlData[ 'bitFields' ].append( bitField.to_yamlData( ) )
+            yamlData[ self.__parameterName ].append( bitField.to_yamlData( ) )
 
         return yamlData
 
 
 class ConstraintsParameter( Parameter ) :
+    __parameterName = 'constraints'
+
+
     def __init__( self, memorySpace ) :
-        super( ).__init__( 'constraints', rmc.ConstraintTable( memorySpace ) )
+        super( ).__init__( self.__parameterName, rmc.ConstraintTable( memorySpace ) )
+
+
+    @classmethod
+    def from_yamlData( cls, yamlData, memorySpace,
+                       optional = False ) :
+        parameter = cls( memorySpace )
+        parameter.value = rmc.ConstraintTable.from_yamlData( yamlData, memorySpace,
+                                                             optional = optional )
+        return parameter
 
 
     def to_yamlData( self ) :
@@ -288,9 +336,12 @@ class ModeParameter( Parameter ) :
     # The default to_yamlData method implemented in Parameter is adequate for this child.
     validModes = [ 'ro', 'rw', 'wo', 'w1c', 'w0c' ]
 
+    __parameterName = 'mode'
 
-    def __init__( self, value ) :
-        super( ).__init__( 'mode', value )
+
+    def __init__( self,
+                  value = 'rw' ) :
+        super( ).__init__( self.__parameterName, value )
         self.validate( value )
 
 
@@ -300,13 +351,43 @@ class ModeParameter( Parameter ) :
                 'Invalid value, ' + repr( value ) + ' valid value are, ' + repr( self.validModes ) )
 
 
+    @classmethod
+    def from_yamlData( cls, yamlData,
+                       optional = False ) :
+        parameter = super( ModeParameter, cls ).from_yamlData( yamlData, cls.__parameterName,
+                                                               optional = optional )
+        if optional and (parameter.value is None) :
+            parameter.value = 'rw'
+        elif not optional :
+            parameter.validate( parameter.value )
+
+        return parameter
+
+
 class PublicParameter( Parameter ) :
     # The default to_yamlData method implemented in Parameter is adequate for this child.
-    def __init__( self, value ) :
-        super( ).__init__( 'public', value )
+    __parameterName = 'public'
+
+
+    def __init__( self,
+                  value = True ) :
+        super( ).__init__( self.__parameterName, value )
         self.validate( value )
 
 
     def validate( self, value ) :
         if not isinstance( value, bool ) :
             raise ConfigurationError( 'Public must be specified as boolean' )
+
+
+    @classmethod
+    def from_yamlData( cls, yamlData,
+                       optional = False ) :
+        parameter = super( PublicParameter, cls ).from_yamlData( yamlData, cls.__parameterName,
+                                                                 optional = optional )
+        if optional and (parameter.value is None) :
+            parameter.value = True
+        elif not optional :
+            parameter.validate( parameter.value )
+
+        return parameter

@@ -43,6 +43,38 @@ class TestParameter( unittest.TestCase ) :
         self.assertEqual( actualYamlData, expectedYamlData )
 
 
+    def testFromGoodYamlData( self ) :
+        expectedName = 'someName'
+        expectedValue = 31415
+        yamlData = { expectedName : expectedValue }
+
+        actualParameter = rmr.Parameter.from_yamlData( yamlData, expectedName )
+
+        self.assertEqual( actualParameter.name, expectedName )
+        self.assertEqual( actualParameter.value, expectedValue )
+
+
+    def testFromBadYamlDataRaises( self ) :
+        expectedName = 'someName'
+        expectedValue = 31415
+        yamlData = { 'badname' : expectedValue }
+
+        with self.assertRaisesRegex( rmr.ParseError, '^Parameter is not in yaml data' ) :
+            rmr.Parameter.from_yamlData( yamlData, expectedName )
+
+
+    def testOptionalFromYamlDataNoRaise( self ) :
+        expectedName = 'someName'
+        expectedValue = 31415
+        yamlData = { 'othername' : expectedValue }
+
+        actualParameter = rmr.Parameter.from_yamlData( yamlData, expectedName,
+                                                       optional = True )
+
+        self.assertEqual( actualParameter.name, expectedName )
+        self.assertIsNone( actualParameter.value )
+
+
 class TestBitFieldsParameter( unittest.TestCase ) :
     def testInitialization( self ) :
         p = rmr.BitFieldsParameter( )
@@ -94,6 +126,26 @@ class TestBitFieldsParameter( unittest.TestCase ) :
         return b
 
 
+    def testFromGoodYamlData( self ) :
+        p = rmr.BitFieldsParameter( )
+        p.value[ 'f1' ] = self.createBitField( 'f1', [ 3, 5 ] )
+        p.value[ 'f2' ] = self.createBitField( 'f2', [ 6, 6 ] )
+
+        yamlData = p.to_yamlData( )
+        gp = rmr.BitFieldsParameter.from_yamlData( yamlData )
+
+        self.assertEqual( gp.value[ 'f1' ][ 'name' ], 'f1' )
+        self.assertEqual( gp.value[ 'f1' ][ 'bitRange' ].value, [ 3, 5 ] )
+        self.assertEqual( gp.value[ 'f2' ][ 'name' ], 'f2' )
+        self.assertEqual( gp.value[ 'f2' ][ 'bitRange' ].value, [ 6, 6 ] )
+
+
+    def testOptionalYamlData( self ) :
+        yamlData = { 'mode' : 'ro' }
+        gp = rmr.BitFieldsParameter.from_yamlData( yamlData,
+                                                   optional = True )
+
+
 class TestConstraintsParameter( unittest.TestCase ) :
     def setUp( self ) :
         self.testMemory = rmm.MemorySpace( )
@@ -118,6 +170,51 @@ class TestConstraintsParameter( unittest.TestCase ) :
         actualYamlData = p.to_yamlData( )
 
         self.assertEqual( actualYamlData, expectedYamlData )
+
+
+    def testFromGoodYamlData( self ) :
+        p = rmr.ConstraintsParameter( self.testMemory )
+
+        p.value[ 'fixedAddress' ] = 0x10
+        p.value[ 'fixedSizeMemoryUnits' ] = 5
+        p.value[ 'alignmentMemoryUnits' ] = 2
+
+        yamlData = p.to_yamlData( )
+        generatedParameter = rmr.ConstraintsParameter.from_yamlData( yamlData, self.testMemory )
+
+        self.assertEqual( p.value[ 'fixedAddress' ], generatedParameter.value[ 'fixedAddress' ] )
+        self.assertEqual( p.value[ 'fixedSizeMemoryUnits' ], generatedParameter.value[ 'fixedSizeMemoryUnits' ] )
+        self.assertEqual( p.value[ 'alignmentMemoryUnits' ], generatedParameter.value[ 'alignmentMemoryUnits' ] )
+
+
+    def testGoodDataWithOtherParameter( self ) :
+        p = rmr.ConstraintsParameter( self.testMemory )
+
+        p.value[ 'fixedAddress' ] = 0x10
+        p.value[ 'fixedSizeMemoryUnits' ] = 5
+        p.value[ 'alignmentMemoryUnits' ] = 2
+
+        yamlData = p.to_yamlData( )
+        yamlData[ 'mode' ] = 'ro'
+        generatedParameter = rmr.ConstraintsParameter.from_yamlData( yamlData, self.testMemory )
+
+        self.assertEqual( p.value[ 'fixedAddress' ], generatedParameter.value[ 'fixedAddress' ] )
+        self.assertEqual( p.value[ 'fixedSizeMemoryUnits' ], generatedParameter.value[ 'fixedSizeMemoryUnits' ] )
+        self.assertEqual( p.value[ 'alignmentMemoryUnits' ], generatedParameter.value[ 'alignmentMemoryUnits' ] )
+
+
+    def testBadYamlDataRaises( self ) :
+        yamlData = { 'mode' : 'ro' }
+
+        with self.assertRaisesRegex( rmr.ParseError, '^Yaml data does not specify constraints' ) :
+            rmr.ConstraintsParameter.from_yamlData( yamlData, self.testMemory )
+
+
+    def testOptionalYamlData( self ) :
+        yamlData = { 'mode' : 'ro' }
+        generatedParameter = rmr.ConstraintsParameter.from_yamlData( yamlData, self.testMemory,
+                                                                     optional = True )
+        self.assertEqual( len( generatedParameter.value ), 0 )
 
 
 class TestModeParameter( unittest.TestCase ) :
@@ -159,6 +256,33 @@ class TestModeParameter( unittest.TestCase ) :
         self.assertEqual( actualYamlData, expectedYamlData )
 
 
+    def testFromGoodYamlData( self ) :
+        expectedValue = 'ro'
+        yamlData = { 'mode' : expectedValue }
+
+        p = rmr.ModeParameter.from_yamlData( yamlData )
+
+        self.assertEqual( p.name, 'mode' )
+        self.assertEqual( p.value, expectedValue )
+
+
+    def testBadYamlDataRaises( self ) :
+        yamlData = { 'mode' : 'badvalue' }
+
+        with self.assertRaisesRegex( rmr.ConfigurationError, '^Invalid value' ) :
+            rmr.ModeParameter.from_yamlData( yamlData )
+
+
+    def testOptionalYamlData( self ) :
+        yamlData = { 'public' : True }
+
+        p = rmr.ModeParameter.from_yamlData( yamlData,
+                                             optional = True )
+
+        self.assertEqual( p.name, 'mode' )
+        self.assertEqual( p.value, 'rw' )
+
+
 class TestPublicParameter( unittest.TestCase ) :
     def testInitialization( self ) :
         expectedName = 'public'
@@ -191,6 +315,37 @@ class TestPublicParameter( unittest.TestCase ) :
         actualYamlData = p.to_yamlData( )
 
         self.assertEqual( actualYamlData, expectedYamlData )
+
+
+    def testFromGoodYamlData( self ) :
+        expectedValues = [ True, False ]
+
+        for expectedValue in expectedValues :
+            yamlData = { 'public' : expectedValue }
+
+            p = rmr.PublicParameter.from_yamlData( yamlData )
+
+            self.assertEqual( p.name, 'public' )
+            self.assertEqual( p.value, expectedValue )
+
+
+    def testBadYamlDataRaises( self ) :
+        yamlData = { 'public' : 'true' }
+
+        with self.assertRaisesRegex( rmr.ConfigurationError, '^Public must be specified as boolean' ) :
+            rmr.PublicParameter.from_yamlData( yamlData )
+
+
+    def testOptionalYamlData( self ) :
+        expectedValue = True
+
+        yamlData = { 'other' : 'somevalue' }
+
+        p = rmr.PublicParameter.from_yamlData( yamlData,
+                                               optional = True )
+
+        self.assertEqual( p.name, 'public' )
+        self.assertEqual( p.value, expectedValue )
 
 
 if __name__ == '__main__' :
