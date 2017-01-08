@@ -23,8 +23,10 @@ import unittest
 
 import registerMap.elements.memory as rmm
 import registerMap.elements.module as rmd
+import registerMap.elements.register as rmr
 import registerMap.exceptions as rmx
 import registerMap.utility.observer as rmo
+
 from registerMap.elements.tests.mockObserver import MockObserver
 
 
@@ -472,6 +474,42 @@ class TestModuleSpanPreviousAddressChange( unittest.TestCase ) :
         # base address and the fixed address constraint.
         self.assertEqual( self.testModule.baseAddress, 0x11 )
         self.assertEqual( self.testModule.spanMemoryUnits, 5 )
+
+
+class TestModuleYamlLoadSave( unittest.TestCase ) :
+    def setUp( self ) :
+        self.observer = MockObserver( )
+        self.testSpace = rmm.MemorySpace( )
+        self.testModule = rmd.Module( self.testSpace )
+
+        self.testModule.sizeChangeNotifier.addObserver( self.observer )
+
+
+    def testEncodeDecode( self ) :
+        self.createRegister( 'r1' )
+
+        encodedYamlData = self.testModule.to_yamlData( )
+        log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
+        decodedModule = rmd.Module.from_yamlData( encodedYamlData, self.testSpace )
+
+        self.assertEqual( decodedModule[ 'constraints' ][ 'fixedAddress' ],
+                          self.testModule[ 'constraints' ][ 'fixedAddress' ] )
+        self.assertEqual( decodedModule[ 'description' ], self.testModule[ 'description' ] )
+        self.assertEqual( decodedModule[ 'summary' ], self.testModule[ 'summary' ] )
+
+
+    def createRegister( self, name ) :
+        self.testModule.addRegister( name )
+
+        self.testModule['registers'][ name ][ 'constraints' ][ 'fixedAddress' ] = 0x10
+        self.testModule['registers'][ name ][ 'description' ] = 'some description'
+        self.testModule['registers'][ name ][ 'mode' ] = 'ro'
+        self.testModule['registers'][ name ][ 'name' ] = name
+        self.testModule['registers'][ name ][ 'public' ] = False
+        self.testModule['registers'][ name ][ 'summary' ] = 'a summary'
+
+        self.testModule['registers'][ name ].addBitField( 'f1', [ 3, 5 ] )
+        self.testModule['registers'][ name ].addBitField( 'f2', [ 7, 7 ] )
 
 
 if __name__ == '__main__' :

@@ -21,7 +21,6 @@ Definition of Module
 import collections
 import logging
 
-import registerMap.elements.constraint as rmc
 import registerMap.elements.element as rml
 import registerMap.elements.parameter as rmp
 import registerMap.elements.register as rmr
@@ -59,6 +58,7 @@ class FirstRegister :
 
 class Module :
     __defaultSize = 0
+    __yamlName = 'module'
 
 
     class SizeChangeObserver( rmo.Observer ) :
@@ -94,11 +94,11 @@ class Module :
         self.__sizeObserver = Module.SizeChangeObserver( self )
 
         self.__data = {
-            'constraints' : rmc.ConstraintTable( self.__memory ),
-            'description' : '',
-            'name' : None,
-            'registers' : collections.OrderedDict( ),
-            'summary' : ''
+            'constraints' : rmp.ConstraintsParameter( self.__memory ),
+            'description' : rmp.Parameter( 'description', '' ),
+            'name' : rmp.Parameter( 'name', None ),
+            'registers' : RegistersParameter( ),
+            'summary' : rmp.Parameter( 'summary', '' )
         }
 
         self.__element.sizeMemoryUnits = None
@@ -106,8 +106,8 @@ class Module :
 
 
     def __registerConstraintNotifiers( self ) :
-        self.__data[ 'constraints' ].addressChangeNotifier.addObserver( self.__addressObserver )
-        self.__data[ 'constraints' ].sizeChangeNotifier.addObserver( self.__sizeObserver )
+        self.__data[ 'constraints' ].value.addressChangeNotifier.addObserver( self.__addressObserver )
+        self.__data[ 'constraints' ].value.sizeChangeNotifier.addObserver( self.__sizeObserver )
 
 
     @property
@@ -165,7 +165,7 @@ class Module :
         :return: The number of memory units currently consumed by registers.
         """
         totalSize = 0
-        for register in self.__data[ 'registers' ].values( ) :
+        for register in self.__data[ 'registers' ].value.values( ) :
             totalSize += register.sizeMemoryUnits
 
         return totalSize
@@ -179,7 +179,7 @@ class Module :
         :return: The added register.
         """
         try :
-            previousRegister = next( reversed( self.__data[ 'registers' ].values( ) ) )
+            previousRegister = next( reversed( self.__data[ 'registers' ].value.values( ) ) )
         except StopIteration as e :
             # This is the first register added.
             previousRegister = self.__createFirstRegisterPrevious( )
@@ -193,7 +193,7 @@ class Module :
         # Address change of a register implies a potential size change to Module.
         register[ 'constraints' ].addressChangeNotifier.addObserver( self.__sizeObserver )
 
-        self.__data[ 'registers' ][ register[ 'name' ] ] = register
+        self.__data[ 'registers' ].value[ register[ 'name' ] ] = register
 
         log.debug( 'Notifying on register change in module' )
         self.reviewSizeChange( )
@@ -214,7 +214,7 @@ class Module :
 
 
     def __validateAddedRegister( self, register ) :
-        foundRegisters = [ x[ 'name' ] for x in self.__data[ 'registers' ].values( ) if
+        foundRegisters = [ x[ 'name' ] for x in self.__data[ 'registers' ].value.values( ) if
                            x[ 'name' ] == register[ 'name' ] ]
 
         if len( foundRegisters ) != 0 :
@@ -261,7 +261,7 @@ class Module :
         else :
             initialAddress = None
 
-        newAddress = self.__data[ 'constraints' ].applyAddressConstraints( initialAddress )
+        newAddress = self.__data[ 'constraints' ].value.applyAddressConstraints( initialAddress )
         return newAddress
 
 
@@ -273,10 +273,10 @@ class Module :
             startAddress = self.__element.startAddress
             endAddress = startAddress
 
-            if len(self.__data[ 'registers' ]) == 0:
+            if len( self.__data[ 'registers' ].value ) == 0 :
                 totalRegisterSpan = 0
-            else:
-                for register in self.__data[ 'registers' ].values( ) :
+            else :
+                for register in self.__data[ 'registers' ].value.values( ) :
                     if register.endAddress > endAddress :
                         endAddress = register.endAddress
 
@@ -290,17 +290,17 @@ class Module :
         else :
             moduleSize = None
 
-        finalSize = self.__data[ 'constraints' ].applySizeConstraints( moduleSize )
+        finalSize = self.__data[ 'constraints' ].value.applySizeConstraints( moduleSize )
 
         return finalSize
 
 
     def __getitem__( self, item ) :
-        return self.__data[ item ]
+        return self.__data[ item ].value
 
 
     def __setitem__( self, key, value ) :
-        self.__data[ key ] = value
+        self.__data[ key ].value = value
         # Assume that any change events in registers or constraints will be taken care of using registered observers of
         # the relevant objects.
 
