@@ -101,6 +101,12 @@ class TestModuleRegistersParameter( unittest.TestCase ) :
         self.assertEqual( gp.value[ 'r2' ][ 'bitFields' ][ 'f2' ][ 'bitRange' ].value, [ 7, 7 ] )
 
 
+    def testFromBadYamlData( self ) :
+        yamlData = { 'mode' : 'ro' }
+        with self.assertRaisesRegex( rmd.ParseError, '^Registers not defined in yaml data' ) :
+            rmd.RegistersParameter.from_yamlData( yamlData, self.memorySpace )
+
+
     def testOptionalYamlData( self ) :
         yamlData = { 'mode' : 'ro' }
         gp = rmd.RegistersParameter.from_yamlData( yamlData, self.memorySpace,

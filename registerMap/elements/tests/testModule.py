@@ -486,6 +486,7 @@ class TestModuleYamlLoadSave( unittest.TestCase ) :
 
 
     def testEncodeDecode( self ) :
+        self.testModule[ 'constraints' ][ 'fixedAddress' ] = 0x10
         self.createRegister( 'r1' )
 
         encodedYamlData = self.testModule.to_yamlData( )
@@ -501,15 +502,34 @@ class TestModuleYamlLoadSave( unittest.TestCase ) :
     def createRegister( self, name ) :
         self.testModule.addRegister( name )
 
-        self.testModule['registers'][ name ][ 'constraints' ][ 'fixedAddress' ] = 0x10
-        self.testModule['registers'][ name ][ 'description' ] = 'some description'
-        self.testModule['registers'][ name ][ 'mode' ] = 'ro'
-        self.testModule['registers'][ name ][ 'name' ] = name
-        self.testModule['registers'][ name ][ 'public' ] = False
-        self.testModule['registers'][ name ][ 'summary' ] = 'a summary'
+        self.testModule[ 'registers' ][ name ][ 'constraints' ][ 'fixedAddress' ] = 0x10
+        self.testModule[ 'registers' ][ name ][ 'description' ] = 'some description'
+        self.testModule[ 'registers' ][ name ][ 'mode' ] = 'ro'
+        self.testModule[ 'registers' ][ name ][ 'public' ] = False
+        self.testModule[ 'registers' ][ name ][ 'summary' ] = 'a summary'
 
-        self.testModule['registers'][ name ].addBitField( 'f1', [ 3, 5 ] )
-        self.testModule['registers'][ name ].addBitField( 'f2', [ 7, 7 ] )
+        self.testModule[ 'registers' ][ name ].addBitField( 'f1', [ 3, 5 ] )
+        self.testModule[ 'registers' ][ name ].addBitField( 'f2', [ 7, 7 ] )
+
+
+    def testFromBadYamlData( self ) :
+        yamlData = { 'mode' : 'ro' }
+
+        with self.assertRaisesRegex( rmd.ParseError, '^Module is not defined in yaml data' ) :
+            rmd.Module.from_yamlData( yamlData, self.testSpace )
+
+
+    def testFromOptionalYamlData( self ) :
+        yamlData = { 'mode' : 'ro' }
+
+        decodedModule = rmd.Module.from_yamlData( yamlData, self.testSpace,
+                                                  optional = True )
+
+        self.assertEqual( len( decodedModule[ 'constraints' ] ), 0 )
+        self.assertEqual( decodedModule[ 'description' ], '' )
+        self.assertIsNone( decodedModule[ 'name' ] )
+        self.assertEqual( len( decodedModule[ 'registers' ] ), 0 )
+        self.assertEqual( decodedModule[ 'summary' ], '' )
 
 
 if __name__ == '__main__' :

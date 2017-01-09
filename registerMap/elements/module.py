@@ -30,7 +30,7 @@ import registerMap.utility.observer as rmo
 # to reduce imports for the user.
 from registerMap.elements.memory import MemorySpace
 
-from registerMap.exceptions import ConfigurationError
+from registerMap.exceptions import ConfigurationError, ParseError
 
 
 log = logging.getLogger( __name__ )
@@ -305,6 +305,68 @@ class Module :
         # the relevant objects.
 
 
+    @classmethod
+    def from_yamlData( cls, yamlData, memorySpace,
+                       optional = False ) :
+
+        def acquireConstraints( thisData ) :
+            nonlocal module
+            module.__data[ 'constraints' ] = rmp.ConstraintsParameter.from_yamlData( thisData, module.__memory,
+                                                                                     optional = True )
+            module.__registerConstraintNotifiers( )
+
+
+        def acquireDescription( thisData ) :
+            nonlocal module
+            module.__data[ 'description' ] = rmp.Parameter.from_yamlData( thisData, 'description',
+                                                                          optional = True )
+
+
+        def acquireName( thisData ) :
+            nonlocal module
+            module.__data[ 'name' ] = rmp.Parameter.from_yamlData( thisData, 'name',
+                                                                   optional = False )
+
+
+        def acquireRegisters( thisData ) :
+            nonlocal module
+            module.__data[ 'registers' ] = RegistersParameter.from_yamlData( thisData, module.__memory,
+                                                                             optional = True )
+
+
+        def acquireSummary( thisData ) :
+            nonlocal module
+            module.__data[ 'summary' ] = rmp.Parameter.from_yamlData( thisData, 'summary',
+                                                                      optional = True )
+
+
+        module = cls( memorySpace )
+        if (not optional) and (cls.__yamlName not in yamlData.keys( )) :
+            raise ParseError( 'Module is not defined in yaml data' )
+        elif cls.__yamlName in yamlData.keys( ) :
+            acquireConstraints( yamlData[ cls.__yamlName ] )
+            acquireDescription( yamlData[ cls.__yamlName ] )
+            acquireName( yamlData[ cls.__yamlName ] )
+            acquireRegisters( yamlData[ cls.__yamlName ] )
+            acquireSummary( yamlData[ cls.__yamlName ] )
+
+        return module
+
+
+    def to_yamlData( self ) :
+        yamlData = { self.__yamlName : { } }
+
+        parameters = list( )
+        for parameterData in self.__data.values( ) :
+            parameterYamlData = parameterData.to_yamlData( )
+            parameters.append( parameterYamlData )
+
+        for thisParameter in parameters :
+            yamlData[ self.__yamlName ].update( thisParameter )
+
+        return yamlData
+
+
 class RegistersParameter( rmp.Parameter ) :
     __parameterName = 'registers'
 
@@ -318,7 +380,7 @@ class RegistersParameter( rmp.Parameter ) :
                        optional = False ) :
         parameter = cls( )
         if (not optional) and (cls.__parameterName not in yamlData.keys( )) :
-            raise ConfigurationError( 'Registers not defined in yaml data' )
+            raise ParseError( 'Registers not defined in yaml data' )
         elif cls.__parameterName in yamlData.keys( ) :
             for registerYamlData in yamlData[ cls.__parameterName ] :
                 register = rmr.Register.from_yamlData( registerYamlData, memorySpace )
