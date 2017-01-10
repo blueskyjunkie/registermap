@@ -20,6 +20,7 @@ Definition of RegisterMap
 
 import registerMap.elements.memory as rmm
 import registerMap.elements.module as rmd
+import registerMap.elements.parameter as rmp
 
 # This is not used in this file, but should be retained to make these elements accessible in this namespace
 # to reduce imports for the user.
@@ -203,3 +204,34 @@ class RegisterMap :
 
     def __setitem__( self, key, value ) :
         self.__data[ key ] = value
+
+
+class ModulesParameter( rmp.Parameter ) :
+    __parameterName = 'modules'
+
+
+    def __init__( self ) :
+        super( ).__init__( self.__parameterName, collections.OrderedDict( ) )
+
+
+    @classmethod
+    def from_yamlData( cls, yamlData, memorySpace,
+                       optional = False ) :
+        parameter = cls( )
+        if (not optional) and (cls.__parameterName not in yamlData.keys( )) :
+            raise ParseError( 'Modules not defined in yaml data' )
+        elif cls.__parameterName in yamlData.keys( ) :
+            for moduleYamlData in yamlData[ cls.__parameterName ] :
+                module = rmd.Module.from_yamlData( moduleYamlData, memorySpace )
+                parameter.value[ module[ 'name' ] ] = module
+
+        return parameter
+
+
+    def to_yamlData( self ) :
+        yamlData = { self.__parameterName : list( ) }
+
+        for register in self.value.values( ) :
+            yamlData[ self.__parameterName ].append( register.to_yamlData( ) )
+
+        return yamlData
