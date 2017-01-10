@@ -78,9 +78,9 @@ class RegisterMap :
         self.__firstModule = None
 
         self.__data = {
-            'description' : '',
-            'modules' : collections.OrderedDict( ),
-            'summary' : ''
+            'description' : rmp.Parameter( 'description', '' ),
+            'modules' : ModulesParameter( ),
+            'summary' : rmp.Parameter( 'summary', '' )
         }
 
 
@@ -103,8 +103,8 @@ class RegisterMap :
         :return: Total number of memory units assigned a definition via a register.
         """
         totalSize = 0
-        for module in self.__data[ 'modules' ].values( ) :
-            totalSize += module.assignedMemoryUnits
+        for thisModule in self.__data[ 'modules' ].value.values( ) :
+            totalSize += thisModule.assignedMemoryUnits
 
         return totalSize
 
@@ -128,26 +128,26 @@ class RegisterMap :
         :return: The created module.
         """
         try :
-            previousModule = next( reversed( self.__data[ 'modules' ].values( ) ) )
+            previousModule = next( reversed( self.__data[ 'modules' ].value.values( ) ) )
         except StopIteration as e :
             # This is the first register added.
             previousModule = self.__createFirstModulePrevious( )
 
-        module = rmd.Module( self.__memorySpace )
-        module[ 'name' ] = name
-        module.previousModule = previousModule
-        self.__validateAddedModule( module )
+        thisModule = rmd.Module( self.__memorySpace )
+        thisModule[ 'name' ] = name
+        thisModule.previousModule = previousModule
+        self.__validateAddedModule( thisModule )
 
-        module.sizeChangeNotifier.addObserver( self.__sizeObserver )
+        thisModule.sizeChangeNotifier.addObserver( self.__sizeObserver )
         # Address change of a module implies a potential size change to RegisterMap.
-        module[ 'constraints' ].addressChangeNotifier.addObserver( self.__sizeObserver )
+        thisModule[ 'constraints' ].addressChangeNotifier.addObserver( self.__sizeObserver )
 
-        self.__data[ 'modules' ][ module[ 'name' ] ] = module
+        self.__data[ 'modules' ].value[ thisModule[ 'name' ] ] = thisModule
 
         log.debug( 'Notifying on register change in module' )
         self.reviewSizeChange( )
 
-        return module
+        return thisModule
 
 
     def __createFirstModulePrevious( self ) :
@@ -163,7 +163,7 @@ class RegisterMap :
 
 
     def __validateAddedModule( self, module ) :
-        foundModules = [ x[ 'name' ] for x in self.__data[ 'modules' ].values( ) if
+        foundModules = [ x[ 'name' ] for x in self.__data[ 'modules' ].value.values( ) if
                          x[ 'name' ] == module[ 'name' ] ]
 
         if len( foundModules ) != 0 :
@@ -183,11 +183,11 @@ class RegisterMap :
         startAddress = self.__memorySpace.baseAddress
         endAddress = startAddress
         registersCreated = False
-        for module in self.__data[ 'modules' ].values( ) :
-            if module.endAddress > endAddress :
-                endAddress = module.endAddress
+        for thisModule in self.__data[ 'modules' ].value.values( ) :
+            if thisModule.endAddress > endAddress :
+                endAddress = thisModule.endAddress
 
-            if len( module[ 'registers' ] ) > 0 :
+            if len( thisModule[ 'registers' ] ) > 0 :
                 registersCreated = True
 
         if (endAddress == startAddress) and (not registersCreated) :
@@ -199,11 +199,11 @@ class RegisterMap :
 
 
     def __getitem__( self, item ) :
-        return self.__data[ item ]
+        return self.__data[ item ].value
 
 
     def __setitem__( self, key, value ) :
-        self.__data[ key ] = value
+        self.__data[ key ].value = value
 
 
 class ModulesParameter( rmp.Parameter ) :
