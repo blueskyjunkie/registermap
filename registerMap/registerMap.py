@@ -59,18 +59,8 @@ class RegisterMap :
             self.__owner.reviewAddressChange( )
 
 
-    class SizeChangeObserver( rmo.Observer ) :
-        def __init__( self, owner ) :
-            self.__owner = owner
-
-
-        def update( self, source, arguments ) :
-            self.__owner.reviewSizeChange( )
-
-
     def __init__( self ) :
         self.__addressObserver = RegisterMap.AddressChangeObserver( self )
-        self.__sizeObserver = RegisterMap.SizeChangeObserver( self )
 
         self.__initializeMemorySpace( )
         self.__initializeElement( )
@@ -79,9 +69,11 @@ class RegisterMap :
 
         self.__data = {
             'description' : rmp.Parameter( 'description', '' ),
-            'modules' : ModulesParameter( ),
+            'modules' : ModulesParameter( self ),
             'summary' : rmp.Parameter( 'summary', '' )
         }
+        self.__sizeObserver = self.__data[ 'modules' ].sizeObserver
+        self.__memorySpace.sizeChangeNotifier.addObserver( self.__sizeObserver )
 
 
     def __initializeElement( self ) :
@@ -92,9 +84,7 @@ class RegisterMap :
 
     def __initializeMemorySpace( self ) :
         self.__memorySpace = rmm.MemorySpace( )
-
         self.__memorySpace.addressChangeNotifier.addObserver( self.__addressObserver )
-        self.__memorySpace.sizeChangeNotifier.addObserver( self.__sizeObserver )
 
 
     @property
@@ -119,6 +109,11 @@ class RegisterMap :
         return self.__element.sizeMemoryUnits
 
 
+    @property
+    def startAddress( self ) :
+        return self.__element.startAddress
+
+
     def addModule( self, name ) :
         """
         Create a module with the specified name.
@@ -127,20 +122,9 @@ class RegisterMap :
 
         :return: The created module.
         """
-        try :
-            previousModule = next( reversed( self.__data[ 'modules' ].value.values( ) ) )
-        except StopIteration as e :
-            # This is the first register added.
-            previousModule = self.__createFirstModulePrevious( )
-
         thisModule = rmd.Module( self.__memorySpace )
         thisModule[ 'name' ] = name
-        thisModule.previousModule = previousModule
         self.__validateAddedModule( thisModule )
-
-        thisModule.sizeChangeNotifier.addObserver( self.__sizeObserver )
-        # Address change of a module implies a potential size change to RegisterMap.
-        thisModule[ 'constraints' ].addressChangeNotifier.addObserver( self.__sizeObserver )
 
         self.__data[ 'modules' ].value[ thisModule[ 'name' ] ] = thisModule
 
@@ -148,18 +132,6 @@ class RegisterMap :
         self.reviewSizeChange( )
 
         return thisModule
-
-
-    def __createFirstModulePrevious( self ) :
-        if self.__element.startAddress is None :
-            # Have to deal with None addresses as a special case
-            firstModule = RegisterMap.FirstModule( endAddress = None )
-        else :
-            firstModule = RegisterMap.FirstModule( endAddress = (self.__memorySpace.baseAddress - 1) )
-
-        self.__firstModule = firstModule
-
-        return firstModule
 
 
     def __validateAddedModule( self, module ) :
@@ -175,8 +147,8 @@ class RegisterMap :
         """
         Propagate a memory space base address change.
         """
-        if self.__firstModule is not None :
-            self.__firstModule.endAddress = self.__memorySpace.baseAddress - 1
+        if self.__data[ 'modules' ].firstModule is not None :
+            self.__data[ 'modules' ].firstModule.endAddress = self.__memorySpace.baseAddress - 1
 
 
     def reviewSizeChange( self ) :
@@ -210,8 +182,33 @@ class ModulesParameter( rmp.Parameter ) :
     __parameterName = 'modules'
 
 
-    def __init__( self ) :
-        super( ).__init__( self.__parameterName, collections.OrderedDict( ) )
+    class SizeChangeObserver( rmo.Observer ) :
+        def __init__( self, owner ) :
+            self.__owner = owner
+
+
+        def update( self, source, arguments ) :
+            self.__owner.reviewSizeChange( )
+
+
+    def __init__( self, owner ) :
+        super( ).__init__( self.__parameterName, ModuleList( self ) )
+
+        self.__owner = owner
+
+        self.firstModule = None
+        self.sizeObserver = ModulesParameter.SizeChangeObserver( self.__owner )
+
+        self.__createFirstModulePrevious( )
+
+
+    def __createFirstModulePrevious( self ) :
+        assert self.__owner.memory.baseAddress >= 0
+        firstModule = RegisterMap.FirstModule( endAddress = (self.__owner.memory.baseAddress - 1) )
+
+        self.firstModule = firstModule
+
+        return firstModule
 
 
     @classmethod
@@ -235,3 +232,25 @@ class ModulesParameter( rmp.Parameter ) :
             yamlData[ self.__parameterName ].append( register.to_yamlData( ) )
 
         return yamlData
+
+
+class ModuleList( collections.OrderedDict ) :
+    def __init__( self, owner ) :
+        super( ).__init__( )
+        self.__owner = owner
+
+
+    def __setitem__( self, key, thisModule ) :
+        try :
+            previousModuleKey = next( reversed( self ) )
+            previousModule = self[ previousModuleKey ]
+        except StopIteration as e :
+            # This is the first register added.
+            previousModule = self.__owner.firstModule
+
+        super( ).__setitem__( key, thisModule )
+
+        thisModule.previousModule = previousModule
+        thisModule.sizeChangeNotifier.addObserver( self.__owner.sizeObserver )
+        # Address change of a module implies a potential size change to RegisterMap.
+        thisModule[ 'constraints' ].addressChangeNotifier.addObserver( self.__owner.sizeObserver )
