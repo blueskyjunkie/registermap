@@ -103,7 +103,7 @@ class TestRegisterAddressPreviousNoneAddress( unittest.TestCase ) :
         self.testSpace = rmm.MemorySpace( )
         self.testRegister = rmr.Register( self.testSpace )
 
-        self.testRegister.previousRegister = self.previousRegister
+        self.testRegister.previousElement = self.previousRegister
 
         self.testRegister.sizeChangeNotifier.addObserver( self.observer )
         self.testRegister.addressChangeNotifier.addObserver( self.observer )
@@ -149,7 +149,7 @@ class TestRegisterAddressPreviousConcreteAddress( unittest.TestCase ) :
         self.testSpace = rmm.MemorySpace( )
         self.testRegister = rmr.Register( self.testSpace )
 
-        self.testRegister.previousRegister = self.previousRegister
+        self.testRegister.previousElement = self.previousRegister
 
         self.testRegister.sizeChangeNotifier.addObserver( self.observer )
         self.testRegister.addressChangeNotifier.addObserver( self.observer )
@@ -443,13 +443,13 @@ class TestRegisterPreviousRegister( unittest.TestCase ) :
 
 
     def testDefaultValue( self ) :
-        self.assertIsNone( self.testRegister.previousRegister )
+        self.assertIsNone( self.testRegister.previousElement )
 
 
     def testPreviousRegisterAssign( self ) :
         expectedValue = 0x10
-        self.testRegister.previousRegister = MockPreviousRegister( startAddress = 0x5,
-                                                                   endAddress = (expectedValue - 1) )
+        self.testRegister.previousElement = MockPreviousRegister( startAddress = 0x5,
+                                                                  endAddress = (expectedValue - 1) )
 
         self.assertEqual( self.testRegister.address, expectedValue )
 
@@ -462,19 +462,19 @@ class TestRegisterPreviousRegister( unittest.TestCase ) :
 
 
     def testUnassignedEndAddress( self ) :
-        self.testRegister.previousRegister = MockPreviousRegister( )
+        self.testRegister.previousElement = MockPreviousRegister( )
 
         actualAddress = self.testRegister.address
         self.assertIsNone( actualAddress )
 
 
     def testAssignPreviousRegisterEndAddress( self ) :
-        self.testRegister.previousRegister = MockPreviousRegister( startAddress = 0x5 )
+        self.testRegister.previousElement = MockPreviousRegister( startAddress = 0x5 )
 
         self.assertIsNone( self.testRegister.address )
 
         expectedAddress = 0x10
-        self.testRegister.previousRegister.endAddress = expectedAddress - 1
+        self.testRegister.previousElement.endAddress = expectedAddress - 1
 
         actualAddress = self.testRegister.address
         self.assertEqual( actualAddress, expectedAddress )

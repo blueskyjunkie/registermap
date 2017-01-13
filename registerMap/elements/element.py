@@ -16,6 +16,7 @@
 #
 
 import abc
+import collections
 
 from registerMap.exceptions import ConfigurationError
 
@@ -128,3 +129,26 @@ class MemoryElement( ElementInterface ) :
             self.__endAddress = self.__startAddress + self.__sizeMemoryUnits - 1
         elif self.__sizeMemoryUnits is None :
             self.__endAddress = None
+
+
+class ElementList( collections.OrderedDict ) :
+    def __init__( self, owner ) :
+        super( ).__init__( )
+        self.__owner = owner
+
+
+    def __setitem__( self, key, value ) :
+        try :
+            previousElementKey = next( reversed( self ) )
+            previousElement = self[ previousElementKey ]
+        except StopIteration as e :
+            # This is the first register added.
+            previousElement = self.__owner.firstElement
+
+        super( ).__setitem__( key, value )
+
+        value.previousElement = previousElement
+        value.sizeChangeNotifier.addObserver( self.__owner.sizeObserver )
+        # Address change of an element implies a potential size change to its owner.
+        value[ 'constraints' ].addressChangeNotifier.addObserver( self.__owner.sizeObserver )
+        value.reviewAddressChange( )

@@ -24,20 +24,21 @@ import registerMap.registerMap as rm
 class TestModulesParameter( unittest.TestCase ) :
     def setUp( self ) :
         self.testMemory = rmm.MemorySpace( )
+        self.registerMap = rm.RegisterMap( )
 
 
     def testInitialization( self ) :
-        p = rm.ModulesParameter( )
+        p = rm.ModulesParameter( self.registerMap )
 
         self.assertEqual( p.name, 'modules' )
-        self.assertTrue( isinstance( p.value, rm.collections.OrderedDict ) )
+        self.assertTrue( isinstance( p.value, rm.rml.ElementList ) )
 
 
     def testEmptyYamlLoadSave( self ) :
-        p = rm.ModulesParameter( )
+        p = rm.ModulesParameter( self.registerMap )
 
         generatedYamlData = p.to_yamlData( )
-        decodedModules = rm.ModulesParameter.from_yamlData( generatedYamlData, self.testMemory )
+        decodedModules = rm.ModulesParameter.from_yamlData( generatedYamlData, self.registerMap, self.testMemory )
 
         self.assertEqual( len( decodedModules.value ), 0 )
 
@@ -45,15 +46,15 @@ class TestModulesParameter( unittest.TestCase ) :
     def testSingleModuleYamlLoadSave( self ) :
         module = self.createSampleModule( 'm1' )
 
-        p = rm.ModulesParameter( )
+        p = rm.ModulesParameter( self.registerMap )
         p.value[ module[ 'name' ] ] = module
 
         generatedYamlData = p.to_yamlData( )
-        decodedModules = rm.ModulesParameter.from_yamlData( generatedYamlData, self.testMemory )
+        decodedModules = rm.ModulesParameter.from_yamlData( generatedYamlData, self.registerMap, self.testMemory )
 
-        self.assertEqual( decodedModules.value['m1'][ 'description' ], p.value['m1'][ 'description' ] )
-        self.assertEqual( decodedModules.value['m1'][ 'name' ], p.value['m1'][ 'name' ] )
-        self.assertEqual( decodedModules.value['m1'][ 'summary' ], p.value['m1'][ 'summary' ] )
+        self.assertEqual( decodedModules.value[ 'm1' ][ 'description' ], p.value[ 'm1' ][ 'description' ] )
+        self.assertEqual( decodedModules.value[ 'm1' ][ 'name' ], p.value[ 'm1' ][ 'name' ] )
+        self.assertEqual( decodedModules.value[ 'm1' ][ 'summary' ], p.value[ 'm1' ][ 'summary' ] )
 
 
     def createSampleModule( self, name ) :
@@ -71,7 +72,7 @@ class TestModulesParameter( unittest.TestCase ) :
 
     def testFromOptionalYamlData( self ) :
         yamlData = { 'mode' : 'ro' }
-        decodedModules = rm.ModulesParameter.from_yamlData( yamlData, self.testMemory,
+        decodedModules = rm.ModulesParameter.from_yamlData( yamlData, self.registerMap, self.testMemory,
                                                             optional = True )
 
         self.assertEqual( len( decodedModules.value ), 0 )

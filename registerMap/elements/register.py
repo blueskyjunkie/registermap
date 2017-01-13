@@ -124,15 +124,15 @@ class Register :
 
 
     @property
-    def previousRegister( self ) :
+    def previousElement( self ) :
         """
         The previous register from which to derive the address of the current register.
         """
         return self.__previousRegister
 
 
-    @previousRegister.setter
-    def previousRegister( self, previousRegister ) :
+    @previousElement.setter
+    def previousElement( self, previousRegister ) :
         self.__previousRegister = previousRegister
         self.__previousRegister.sizeChangeNotifier.addObserver( self.__addressObserver )
         self.__previousRegister.addressChangeNotifier.addObserver( self.__addressObserver )

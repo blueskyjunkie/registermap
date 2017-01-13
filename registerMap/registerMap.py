@@ -18,6 +18,7 @@ Definition of RegisterMap
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+import registerMap.elements.element as rml
 import registerMap.elements.memory as rmm
 import registerMap.elements.module as rmd
 import registerMap.elements.parameter as rmp
@@ -30,24 +31,7 @@ from registerMap.exceptions import ConstraintError, ConfigurationError
 
 
 class RegisterMap :
-    class FirstModule :
-        def __init__( self,
-                      endAddress = None ) :
-            self.addressChangeNotifier = rmo.Observable( )
-            self.sizeChangeNotifier = rmo.Observable( )
-
-            self.__endAddress = endAddress
-
-
-        @property
-        def endAddress( self ) :
-            return self.__endAddress
-
-
-        @endAddress.setter
-        def endAddress( self, value ) :
-            self.__endAddress = value
-            self.sizeChangeNotifier.notifyObservers( )
+    __yamlName = 'registerMap'
 
 
     class AddressChangeObserver( rmo.Observer ) :
@@ -64,8 +48,6 @@ class RegisterMap :
 
         self.__initializeMemorySpace( )
         self.__initializeElement( )
-
-        self.__firstModule = None
 
         self.__data = {
             'description' : rmp.Parameter( 'description', '' ),
@@ -128,7 +110,7 @@ class RegisterMap :
 
         self.__data[ 'modules' ].value[ thisModule[ 'name' ] ] = thisModule
 
-        log.debug( 'Notifying on register change in module' )
+        log.debug( 'Notifying on module change in register map' )
         self.reviewSizeChange( )
 
         return thisModule
@@ -147,8 +129,8 @@ class RegisterMap :
         """
         Propagate a memory space base address change.
         """
-        if self.__data[ 'modules' ].firstModule is not None :
-            self.__data[ 'modules' ].firstModule.endAddress = self.__memorySpace.baseAddress - 1
+        if self.__data[ 'modules' ].firstElement is not None :
+            self.__data[ 'modules' ].firstElement.endAddress = self.__memorySpace.baseAddress - 1
 
 
     def reviewSizeChange( self ) :
@@ -178,8 +160,89 @@ class RegisterMap :
         self.__data[ key ].value = value
 
 
+    @classmethod
+    def from_yamlData( cls, yamlData,
+                       optional = False ) :
+        def acquireMemorySpace( thisData ) :
+            nonlocal thisMap
+            thisMap.__memorySpace = rmm.MemorySpace.from_yamlData( thisData )
+            thisMap.__memorySpace.sizeChangeNotifier.addObserver( thisMap.__sizeObserver )
+            thisMap.__memorySpace.addressChangeNotifier.addObserver( thisMap.__addressObserver )
+
+
+        def acquireDescription( thisData ) :
+            nonlocal thisMap
+            thisMap.__data[ 'description' ] = rmp.Parameter.from_yamlData( thisData, 'description',
+                                                                           optional = True )
+
+
+        def acquireModules( thisData ) :
+            nonlocal thisMap
+            thisMap.__data[ 'modules' ] = ModulesParameter.from_yamlData( thisData, thisMap, thisMap.__memorySpace,
+                                                                          optional = True )
+
+
+        def acquireSummary( thisData ) :
+            nonlocal thisMap
+            thisMap.__data[ 'summary' ] = rmp.Parameter.from_yamlData( thisData, 'summary',
+                                                                       optional = True )
+
+
+        thisMap = cls( )
+        if (not optional) and (cls.__yamlName not in yamlData.keys( )) :
+            raise ParseError( 'RegisterMap is not defined in yaml data' )
+        elif cls.__yamlName in yamlData.keys( ) :
+            # Memory space acquisition must occur first because it is used by module acquisition
+            acquireMemorySpace( yamlData[ cls.__yamlName ] )
+
+            acquireDescription( yamlData[ cls.__yamlName ] )
+            acquireSummary( yamlData[ cls.__yamlName ] )
+
+            acquireModules( yamlData[ cls.__yamlName ] )
+
+            thisMap.reviewAddressChange( )
+            thisMap.reviewSizeChange( )
+
+        return thisMap
+
+
+    def to_yamlData( self ) :
+        yamlData = { self.__yamlName : { } }
+
+        parameters = list( )
+        for parameterData in self.__data.values( ) :
+            parameterYamlData = parameterData.to_yamlData( )
+            parameters.append( parameterYamlData )
+
+        yamlData[ self.__yamlName ].update( self.__memorySpace.to_yamlData( ) )
+        for thisParameter in parameters :
+            yamlData[ self.__yamlName ].update( thisParameter )
+
+        return yamlData
+
+
 class ModulesParameter( rmp.Parameter ) :
     __parameterName = 'modules'
+
+
+    class FirstModule :
+        def __init__( self,
+                      endAddress = None ) :
+            self.addressChangeNotifier = rmo.Observable( )
+            self.sizeChangeNotifier = rmo.Observable( )
+
+            self.__endAddress = endAddress
+
+
+        @property
+        def endAddress( self ) :
+            return self.__endAddress
+
+
+        @endAddress.setter
+        def endAddress( self, value ) :
+            self.__endAddress = value
+            self.sizeChangeNotifier.notifyObservers( )
 
 
     class SizeChangeObserver( rmo.Observer ) :
@@ -192,11 +255,11 @@ class ModulesParameter( rmp.Parameter ) :
 
 
     def __init__( self, owner ) :
-        super( ).__init__( self.__parameterName, ModuleList( self ) )
+        super( ).__init__( self.__parameterName, rml.ElementList( self ) )
 
         self.__owner = owner
 
-        self.firstModule = None
+        self.firstElement = None
         self.sizeObserver = ModulesParameter.SizeChangeObserver( self.__owner )
 
         self.__createFirstModulePrevious( )
@@ -204,17 +267,15 @@ class ModulesParameter( rmp.Parameter ) :
 
     def __createFirstModulePrevious( self ) :
         assert self.__owner.memory.baseAddress >= 0
-        firstModule = RegisterMap.FirstModule( endAddress = (self.__owner.memory.baseAddress - 1) )
+        firstModule = ModulesParameter.FirstModule( endAddress = (self.__owner.memory.baseAddress - 1) )
 
-        self.firstModule = firstModule
-
-        return firstModule
+        self.firstElement = firstModule
 
 
     @classmethod
-    def from_yamlData( cls, yamlData, memorySpace,
+    def from_yamlData( cls, yamlData, owner, memorySpace,
                        optional = False ) :
-        parameter = cls( )
+        parameter = cls( owner )
         if (not optional) and (cls.__parameterName not in yamlData.keys( )) :
             raise ParseError( 'Modules not defined in yaml data' )
         elif cls.__parameterName in yamlData.keys( ) :
@@ -232,25 +293,3 @@ class ModulesParameter( rmp.Parameter ) :
             yamlData[ self.__parameterName ].append( register.to_yamlData( ) )
 
         return yamlData
-
-
-class ModuleList( collections.OrderedDict ) :
-    def __init__( self, owner ) :
-        super( ).__init__( )
-        self.__owner = owner
-
-
-    def __setitem__( self, key, thisModule ) :
-        try :
-            previousModuleKey = next( reversed( self ) )
-            previousModule = self[ previousModuleKey ]
-        except StopIteration as e :
-            # This is the first register added.
-            previousModule = self.__owner.firstModule
-
-        super( ).__setitem__( key, thisModule )
-
-        thisModule.previousModule = previousModule
-        thisModule.sizeChangeNotifier.addObserver( self.__owner.sizeObserver )
-        # Address change of a module implies a potential size change to RegisterMap.
-        thisModule[ 'constraints' ].addressChangeNotifier.addObserver( self.__owner.sizeObserver )

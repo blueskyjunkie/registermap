@@ -23,17 +23,18 @@ import registerMap.elements.module as rmd
 class TestModuleRegistersParameter( unittest.TestCase ) :
     def setUp( self ) :
         self.memorySpace = rmd.MemorySpace( )
+        self.module = rmd.Module( self.memorySpace )
 
 
     def testInitialization( self ) :
-        p = rmd.RegistersParameter( )
+        p = rmd.RegistersParameter( self.module )
 
         self.assertEqual( p.name, 'registers' )
-        self.assertTrue( isinstance( p.value, rmd.collections.OrderedDict ) )
+        self.assertTrue( isinstance( p.value, rmd.rml.ElementList ) )
 
 
     def testEmptyBitFieldsToYamlData( self ) :
-        p = rmd.RegistersParameter( )
+        p = rmd.RegistersParameter( self.module )
 
         expectedYamlData = { 'registers' : list( ) }
         actualYamlData = p.to_yamlData( )
@@ -42,7 +43,7 @@ class TestModuleRegistersParameter( unittest.TestCase ) :
 
 
     def testSingleRegisterToYamlData( self ) :
-        p = rmd.RegistersParameter( )
+        p = rmd.RegistersParameter( self.module )
         p.value[ 'r1' ] = self.createRegister( 'r1' )
 
         expectedYamlData = { 'registers' : [
@@ -54,9 +55,9 @@ class TestModuleRegistersParameter( unittest.TestCase ) :
 
 
     def testMultipleRegistersToYamlData( self ) :
-        p = rmd.RegistersParameter( )
+        p = rmd.RegistersParameter( self.module )
         p.value[ 'r1' ] = self.createRegister( 'r1' )
-        p.value[ 'r2' ] = self.createRegister( 'r2' )
+        p.value[ 'r2' ] = self.createRegister( 'r2', 0x12 )
 
         expectedYamlData = { 'registers' : [
             p.value[ 'r1' ].to_yamlData( ),
@@ -67,9 +68,10 @@ class TestModuleRegistersParameter( unittest.TestCase ) :
         self.assertEqual( actualYamlData, expectedYamlData )
 
 
-    def createRegister( self, name ) :
+    def createRegister( self, name,
+                        fixedAddress = 0x10 ) :
         register = rmd.rmr.Register( self.memorySpace )
-        register[ 'constraints' ][ 'fixedAddress' ] = 0x10
+        register[ 'constraints' ][ 'fixedAddress' ] = fixedAddress
         register[ 'description' ] = 'some description'
         register[ 'mode' ] = 'ro'
         register[ 'name' ] = name
@@ -83,12 +85,12 @@ class TestModuleRegistersParameter( unittest.TestCase ) :
 
 
     def testFromGoodYamlData( self ) :
-        p = rmd.RegistersParameter( )
+        p = rmd.RegistersParameter( self.module )
         p.value[ 'r1' ] = self.createRegister( 'r1' )
-        p.value[ 'r2' ] = self.createRegister( 'r2' )
+        p.value[ 'r2' ] = self.createRegister( 'r2', 0x12 )
 
         yamlData = p.to_yamlData( )
-        gp = rmd.RegistersParameter.from_yamlData( yamlData, self.memorySpace )
+        gp = rmd.RegistersParameter.from_yamlData( yamlData, self.module, self.memorySpace )
 
         self.assertEqual( gp.value[ 'r1' ][ 'bitFields' ][ 'f1' ][ 'name' ], 'f1' )
         self.assertEqual( gp.value[ 'r1' ][ 'bitFields' ][ 'f1' ][ 'bitRange' ].value, [ 3, 5 ] )
@@ -104,12 +106,12 @@ class TestModuleRegistersParameter( unittest.TestCase ) :
     def testFromBadYamlData( self ) :
         yamlData = { 'mode' : 'ro' }
         with self.assertRaisesRegex( rmd.ParseError, '^Registers not defined in yaml data' ) :
-            rmd.RegistersParameter.from_yamlData( yamlData, self.memorySpace )
+            rmd.RegistersParameter.from_yamlData( yamlData, self.module, self.memorySpace )
 
 
     def testOptionalYamlData( self ) :
         yamlData = { 'mode' : 'ro' }
-        gp = rmd.RegistersParameter.from_yamlData( yamlData, self.memorySpace,
+        gp = rmd.RegistersParameter.from_yamlData( yamlData, self.module, self.memorySpace,
                                                    optional = True )
 
 
