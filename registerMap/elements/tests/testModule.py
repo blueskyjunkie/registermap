@@ -23,8 +23,10 @@ import unittest
 
 import registerMap.elements.memory as rmm
 import registerMap.elements.module as rmd
+import registerMap.elements.register as rmr
 import registerMap.exceptions as rmx
 import registerMap.utility.observer as rmo
+
 from registerMap.elements.tests.mockObserver import MockObserver
 
 
@@ -58,13 +60,13 @@ class TestFirstRegister( unittest.TestCase ) :
 
     def testGetEndAddressProperty( self ) :
         expectedValue = 0x10
-        firstRegister = rmd.FirstRegister( endAddress = expectedValue )
+        firstRegister = rmd.RegistersParameter.FirstRegister( endAddress = expectedValue )
         self.assertEqual( firstRegister.endAddress, expectedValue )
 
 
     def testSetEndAddressProperty( self ) :
         expectedValue = 0x10
-        firstRegister = rmd.FirstRegister( endAddress = 0x20 )
+        firstRegister = rmd.RegistersParameter.FirstRegister( endAddress = 0x20 )
         self.assertNotEqual( firstRegister.endAddress, expectedValue )
 
         firstRegister.endAddress = expectedValue
@@ -86,7 +88,7 @@ class TestModule( unittest.TestCase ) :
         self.assertEqual( self.testModule.memory.memoryUnitBits, 8 )
 
         self.assertIsNone( self.testModule.baseAddress )
-        self.assertIsNone( self.testModule.previousModule )
+        self.assertIsNone( self.testModule.previousElement )
         self.assertIsNone( self.testModule.spanMemoryUnits )
         self.assertEqual( self.testModule.assignedMemoryUnits, 0 )
 
@@ -97,9 +99,34 @@ class TestModule( unittest.TestCase ) :
         self.testModule.addRegister( 'r1' )
 
         self.assertIsNone( self.testModule.baseAddress )
-        self.assertIsNone( self.testModule.previousModule )
+        self.assertIsNone( self.testModule.previousElement )
         self.assertIsNone( self.testModule.spanMemoryUnits )
         self.assertEqual( self.testModule.assignedMemoryUnits, 1 )
+
+
+    def testReviewAddressChangeEmptyModule( self ) :
+        testModule = rmd.Module( self.testSpace )
+
+        self.assertEqual( len( testModule[ 'registers' ] ), 0 )
+
+        # No exceptions should be thrown
+        testModule.reviewAddressChange( )
+
+        self.assertIsNone( testModule.baseAddress )
+
+
+    def testReviewAddressChangeEmptyModuleFromYaml( self ) :
+        testModule = rmd.Module( self.testSpace )
+
+        self.assertEqual( len( testModule[ 'registers' ] ), 0 )
+
+        yamlData = testModule.to_yamlData( )
+        generatedModule = rmd.Module.from_yamlData( yamlData, self.testSpace )
+
+        # No exceptions should be thrown
+        generatedModule.reviewAddressChange( )
+
+        self.assertIsNone( generatedModule.baseAddress )
 
 
 class TestModuleWithPreviousModule( unittest.TestCase ) :
@@ -109,7 +136,7 @@ class TestModuleWithPreviousModule( unittest.TestCase ) :
         self.testSpace = rmm.MemorySpace( )
         self.testModule = rmd.Module( self.testSpace )
 
-        self.testModule.previousModule = self.previousModule
+        self.testModule.previousElement = self.previousModule
 
         self.testModule.sizeChangeNotifier.addObserver( self.observer )
         self.testModule.addressChangeNotifier.addObserver( self.observer )
@@ -140,7 +167,7 @@ class TestModuleAddRegisterNoneAddresses( unittest.TestCase ) :
         self.testSpace = rmm.MemorySpace( )
         self.testModule = rmd.Module( self.testSpace )
 
-        self.testModule.previousModule = self.previousModule
+        self.testModule.previousElement = self.previousModule
 
         self.testModule.sizeChangeNotifier.addObserver( self.observer )
         self.testModule.addressChangeNotifier.addObserver( self.observer )
@@ -178,7 +205,7 @@ class TestModuleAddRegisterNoneAddresses( unittest.TestCase ) :
 
         previousModule = MockPreviousModule( endAddress = 0x10 )
 
-        self.testModule.previousModule = previousModule
+        self.testModule.previousElement = previousModule
 
         self.assertEqual( self.testModule.baseAddress, 0x11 )
         self.assertEqual( r1.address, 0x11 )
@@ -192,7 +219,7 @@ class TestModuleAddRegisterConcreteAddresses( unittest.TestCase ) :
         self.testSpace = rmm.MemorySpace( )
         self.testModule = rmd.Module( self.testSpace )
 
-        self.testModule.previousModule = self.previousModule
+        self.testModule.previousElement = self.previousModule
 
         self.testModule.sizeChangeNotifier.addObserver( self.observer )
         self.testModule.addressChangeNotifier.addObserver( self.observer )
@@ -220,7 +247,7 @@ class TestModuleConstraints( unittest.TestCase ) :
         self.testSpace = rmm.MemorySpace( )
         self.testModule = rmd.Module( self.testSpace )
 
-        self.testModule.previousModule = self.previousModule
+        self.testModule.previousElement = self.previousModule
 
         self.testModule.sizeChangeNotifier.addObserver( self.observer )
         self.testModule.addressChangeNotifier.addObserver( self.observer )
@@ -309,19 +336,19 @@ class TestModulePreviousModule( unittest.TestCase ) :
 
 
     def testDefaultValue( self ) :
-        self.assertIsNone( self.testModule.previousModule )
+        self.assertIsNone( self.testModule.previousElement )
 
 
     def testAssignPreviousModuleNoneEndAddress( self ) :
         previousModule = MockPreviousModule( )
-        self.testModule.previousModule = previousModule
+        self.testModule.previousElement = previousModule
 
         self.assertIsNone( self.testModule.endAddress )
 
 
     def testUpdatePreviousModuleEndAddress( self ) :
         previousModule = MockPreviousModule( )
-        self.testModule.previousModule = previousModule
+        self.testModule.previousElement = previousModule
 
         expectedAddress = 0x10
         previousModule.endAddress = expectedAddress - 1
@@ -339,7 +366,7 @@ class TestModuleSizePreviousConcreteAddresses( unittest.TestCase ) :
         self.testSpace = rmm.MemorySpace( )
         self.testModule = rmd.Module( self.testSpace )
 
-        self.testModule.previousModule = self.previousModule
+        self.testModule.previousElement = self.previousModule
 
         self.testModule.sizeChangeNotifier.addObserver( self.observer )
         self.testModule.addressChangeNotifier.addObserver( self.observer )
@@ -420,7 +447,7 @@ class TestModuleSizePreviousNoneAddresses( unittest.TestCase ) :
         self.testSpace = rmm.MemorySpace( )
         self.testModule = rmd.Module( self.testSpace )
 
-        self.testModule.previousModule = self.previousModule
+        self.testModule.previousElement = self.previousModule
 
         self.testModule.sizeChangeNotifier.addObserver( self.observer )
         self.testModule.addressChangeNotifier.addObserver( self.observer )
@@ -457,7 +484,7 @@ class TestModuleSpanPreviousAddressChange( unittest.TestCase ) :
         self.testSpace = rmm.MemorySpace( )
         self.testModule = rmd.Module( self.testSpace )
 
-        self.testModule.previousModule = self.previousModule
+        self.testModule.previousElement = self.previousModule
 
         self.testModule.sizeChangeNotifier.addObserver( self.observer )
         self.testModule.addressChangeNotifier.addObserver( self.observer )
@@ -472,6 +499,69 @@ class TestModuleSpanPreviousAddressChange( unittest.TestCase ) :
         # base address and the fixed address constraint.
         self.assertEqual( self.testModule.baseAddress, 0x11 )
         self.assertEqual( self.testModule.spanMemoryUnits, 5 )
+
+
+class TestModuleYamlLoadSave( unittest.TestCase ) :
+    def setUp( self ) :
+        self.observer = MockObserver( )
+        self.previousModule = MockPreviousModule( endAddress = 0x0 )
+        self.testSpace = rmm.MemorySpace( )
+        self.testModule = rmd.Module( self.testSpace )
+
+        self.testModule.previousElement = self.previousModule
+
+        self.testModule.sizeChangeNotifier.addObserver( self.observer )
+
+
+    def testEncodeDecode( self ) :
+        self.testModule[ 'constraints' ][ 'fixedAddress' ] = 0x10
+        self.createRegister( 'r1' )
+
+        encodedYamlData = self.testModule.to_yamlData( )
+        log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
+        decodedModule = rmd.Module.from_yamlData( encodedYamlData, self.testSpace )
+
+        self.assertEqual( decodedModule[ 'constraints' ][ 'fixedAddress' ],
+                          self.testModule[ 'constraints' ][ 'fixedAddress' ] )
+        self.assertEqual( decodedModule[ 'description' ], self.testModule[ 'description' ] )
+        self.assertEqual( decodedModule[ 'summary' ], self.testModule[ 'summary' ] )
+
+        decodedModule.previousElement = self.previousModule
+        # No exceptions should be thrown
+        decodedModule.reviewAddressChange( )
+
+
+    def createRegister( self, name ) :
+        self.testModule.addRegister( name )
+
+        self.testModule[ 'registers' ][ name ][ 'constraints' ][ 'fixedAddress' ] = 0x10
+        self.testModule[ 'registers' ][ name ][ 'description' ] = 'some description'
+        self.testModule[ 'registers' ][ name ][ 'mode' ] = 'ro'
+        self.testModule[ 'registers' ][ name ][ 'public' ] = False
+        self.testModule[ 'registers' ][ name ][ 'summary' ] = 'a summary'
+
+        self.testModule[ 'registers' ][ name ].addBitField( 'f1', [ 3, 5 ] )
+        self.testModule[ 'registers' ][ name ].addBitField( 'f2', [ 7, 7 ] )
+
+
+    def testFromBadYamlData( self ) :
+        yamlData = { 'mode' : 'ro' }
+
+        with self.assertRaisesRegex( rmd.ParseError, '^Module is not defined in yaml data' ) :
+            rmd.Module.from_yamlData( yamlData, self.testSpace )
+
+
+    def testFromOptionalYamlData( self ) :
+        yamlData = { 'mode' : 'ro' }
+
+        decodedModule = rmd.Module.from_yamlData( yamlData, self.testSpace,
+                                                  optional = True )
+
+        self.assertEqual( len( decodedModule[ 'constraints' ] ), 0 )
+        self.assertEqual( decodedModule[ 'description' ], '' )
+        self.assertIsNone( decodedModule[ 'name' ] )
+        self.assertEqual( len( decodedModule[ 'registers' ] ), 0 )
+        self.assertEqual( decodedModule[ 'summary' ], '' )
 
 
 if __name__ == '__main__' :

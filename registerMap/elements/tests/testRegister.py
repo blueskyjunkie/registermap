@@ -103,7 +103,7 @@ class TestRegisterAddressPreviousNoneAddress( unittest.TestCase ) :
         self.testSpace = rmm.MemorySpace( )
         self.testRegister = rmr.Register( self.testSpace )
 
-        self.testRegister.previousRegister = self.previousRegister
+        self.testRegister.previousElement = self.previousRegister
 
         self.testRegister.sizeChangeNotifier.addObserver( self.observer )
         self.testRegister.addressChangeNotifier.addObserver( self.observer )
@@ -149,7 +149,7 @@ class TestRegisterAddressPreviousConcreteAddress( unittest.TestCase ) :
         self.testSpace = rmm.MemorySpace( )
         self.testRegister = rmr.Register( self.testSpace )
 
-        self.testRegister.previousRegister = self.previousRegister
+        self.testRegister.previousElement = self.previousRegister
 
         self.testRegister.sizeChangeNotifier.addObserver( self.observer )
         self.testRegister.addressChangeNotifier.addObserver( self.observer )
@@ -443,13 +443,13 @@ class TestRegisterPreviousRegister( unittest.TestCase ) :
 
 
     def testDefaultValue( self ) :
-        self.assertIsNone( self.testRegister.previousRegister )
+        self.assertIsNone( self.testRegister.previousElement )
 
 
     def testPreviousRegisterAssign( self ) :
         expectedValue = 0x10
-        self.testRegister.previousRegister = MockPreviousRegister( startAddress = 0x5,
-                                                                   endAddress = (expectedValue - 1) )
+        self.testRegister.previousElement = MockPreviousRegister( startAddress = 0x5,
+                                                                  endAddress = (expectedValue - 1) )
 
         self.assertEqual( self.testRegister.address, expectedValue )
 
@@ -462,19 +462,19 @@ class TestRegisterPreviousRegister( unittest.TestCase ) :
 
 
     def testUnassignedEndAddress( self ) :
-        self.testRegister.previousRegister = MockPreviousRegister( )
+        self.testRegister.previousElement = MockPreviousRegister( )
 
         actualAddress = self.testRegister.address
         self.assertIsNone( actualAddress )
 
 
     def testAssignPreviousRegisterEndAddress( self ) :
-        self.testRegister.previousRegister = MockPreviousRegister( startAddress = 0x5 )
+        self.testRegister.previousElement = MockPreviousRegister( startAddress = 0x5 )
 
         self.assertIsNone( self.testRegister.address )
 
         expectedAddress = 0x10
-        self.testRegister.previousRegister.endAddress = expectedAddress - 1
+        self.testRegister.previousElement.endAddress = expectedAddress - 1
 
         actualAddress = self.testRegister.address
         self.assertEqual( actualAddress, expectedAddress )
@@ -530,6 +530,81 @@ class TestRegisterSummary( unittest.TestCase ) :
 
         self.assertEqual( self.testRegister[ 'summary' ], expectedValue )
         self.assertEqual( self.observer.updateCount, 0 )
+
+
+class TestRegisterYamlLoadSave( unittest.TestCase ) :
+    def setUp( self ) :
+        self.observer = MockObserver( )
+        self.testSpace = rmm.MemorySpace( )
+        self.testRegister = rmr.Register( self.testSpace )
+
+        self.testRegister.sizeChangeNotifier.addObserver( self.observer )
+
+
+    def testEncodeDecode( self ) :
+        self.testRegister[ 'constraints' ][ 'fixedAddress' ] = 0x10
+        self.testRegister[ 'description' ] = 'some description'
+        self.testRegister[ 'mode' ] = 'ro'
+        self.testRegister[ 'name' ] = 'registerName'
+        self.testRegister[ 'public' ] = False
+        self.testRegister[ 'summary' ] = 'a summary'
+
+        self.testRegister.addBitField( 'f1', [ 3, 5 ] )
+        self.testRegister.addBitField( 'f2', [ 7, 7 ] )
+
+        encodedYamlData = self.testRegister.to_yamlData( )
+        log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
+        decodedRegister = rmr.Register.from_yamlData( encodedYamlData, self.testSpace )
+
+        self.assertEqual( decodedRegister[ 'bitFields' ][ 'f1' ][ 'name' ],
+                          self.testRegister[ 'bitFields' ][ 'f1' ][ 'name' ] )
+        self.assertEqual( decodedRegister[ 'bitFields' ][ 'f1' ][ 'bitRange' ],
+                          self.testRegister[ 'bitFields' ][ 'f1' ][ 'bitRange' ] )
+        self.assertEqual( decodedRegister[ 'bitFields' ][ 'f2' ][ 'name' ],
+                          self.testRegister[ 'bitFields' ][ 'f2' ][ 'name' ] )
+        self.assertEqual( decodedRegister[ 'bitFields' ][ 'f2' ][ 'bitRange' ],
+                          self.testRegister[ 'bitFields' ][ 'f2' ][ 'bitRange' ] )
+        self.assertEqual( decodedRegister[ 'constraints' ][ 'fixedAddress' ],
+                          self.testRegister[ 'constraints' ][ 'fixedAddress' ] )
+        self.assertEqual( decodedRegister[ 'description' ], self.testRegister[ 'description' ] )
+        self.assertEqual( decodedRegister[ 'mode' ], self.testRegister[ 'mode' ] )
+        self.assertEqual( decodedRegister[ 'name' ], self.testRegister[ 'name' ] )
+        self.assertEqual( decodedRegister[ 'public' ], self.testRegister[ 'public' ] )
+        self.assertEqual( decodedRegister[ 'summary' ], self.testRegister[ 'summary' ] )
+
+
+    def testDefaultEncodeDecode( self ) :
+        encodedYamlData = self.testRegister.to_yamlData( )
+        log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
+        decodedRegister = rmr.Register.from_yamlData( encodedYamlData, self.testSpace )
+
+        self.assertEqual( len( decodedRegister[ 'bitFields' ] ), 0 )
+        self.assertEqual( len( decodedRegister[ 'constraints' ] ), 0 )
+        self.assertEqual( decodedRegister[ 'description' ], '' )
+        self.assertEqual( decodedRegister[ 'mode' ], 'rw' )
+        self.assertIsNone( decodedRegister[ 'name' ] )
+        self.assertEqual( decodedRegister[ 'public' ], True )
+        self.assertEqual( decodedRegister[ 'summary' ], '' )
+
+
+    def testVadYamlDataRaises( self ) :
+        yamlData = { 'mode' : 'ro' }
+        with self.assertRaisesRegex( rmr.ConfigurationError, '^Register is not defined in yaml data' ) :
+            rmr.Register.from_yamlData( yamlData, self.testSpace,
+                                        optional = False )
+
+
+    def testOptionalYamlData( self ) :
+        yamlData = { 'mode' : 'ro' }
+        decodedRegister = rmr.Register.from_yamlData( yamlData, self.testSpace,
+                                                      optional = True )
+        self.assertEqual( len( decodedRegister[ 'bitFields' ] ), 0 )
+        self.assertEqual( len( decodedRegister[ 'constraints' ] ), 0 )
+        self.assertEqual( decodedRegister[ 'description' ], '' )
+        self.assertEqual( decodedRegister[ 'mode' ], 'rw' )
+        self.assertIsNone( decodedRegister[ 'name' ] )
+        self.assertEqual( decodedRegister[ 'public' ], True )
+        self.assertEqual( decodedRegister[ 'summary' ], '' )
 
 
 if __name__ == '__main__' :

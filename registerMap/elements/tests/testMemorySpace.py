@@ -18,11 +18,15 @@ Unit tests for MemorySpace.
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+import logging
 import unittest
 
 import registerMap.elements.memory as rmm
 
 from registerMap.elements.tests.mockObserver import MockObserver
+
+
+log = logging.getLogger( __name__ )
 
 
 class TestBaseAddress( unittest.TestCase ) :
@@ -228,6 +232,86 @@ class TestPageSize( unittest.TestCase ) :
 
         with self.assertRaisesRegex( rmm.ConfigurationError, '^Bad page size' ) :
             self.thisSpace.pageSize = expectedPageSize
+
+
+class TestYamlLoadSave( unittest.TestCase ) :
+    def setUp( self ) :
+        self.thisSpace = rmm.MemorySpace( )
+
+
+    def testEncodeDecode( self ) :
+        encodedYamlData = self.thisSpace.to_yamlData( )
+        log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
+        decodedMemorySpace = rmm.MemorySpace.from_yamlData( encodedYamlData )
+
+        self.assertEqual( decodedMemorySpace.addressBits, self.thisSpace.addressBits )
+        self.assertEqual( decodedMemorySpace.baseAddress, self.thisSpace.baseAddress )
+        self.assertEqual( decodedMemorySpace.memoryUnitBits, self.thisSpace.memoryUnitBits )
+        self.assertEqual( decodedMemorySpace.pageSize, self.thisSpace.pageSize )
+
+
+    def testNonDefaultValues( self ) :
+        self.thisSpace.baseAddress = 0x10
+        self.thisSpace.addressBits = 24
+        self.thisSpace.memoryUnitBits = 16
+        self.thisSpace.pageSize = 128
+
+        encodedYamlData = self.thisSpace.to_yamlData( )
+        log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
+        decodedMemorySpace = rmm.MemorySpace.from_yamlData( encodedYamlData )
+
+        self.assertEqual( decodedMemorySpace.addressBits, self.thisSpace.addressBits )
+        self.assertEqual( decodedMemorySpace.baseAddress, self.thisSpace.baseAddress )
+        self.assertEqual( decodedMemorySpace.memoryUnitBits, self.thisSpace.memoryUnitBits )
+        self.assertEqual( decodedMemorySpace.pageSize, self.thisSpace.pageSize )
+
+
+    def testOptionalAddressBits( self ) :
+        yamlData = { 'memorySpace' : { 'baseAddress' : 0x10,
+                                       'memoryUnitBits' : 16,
+                                       'pageSizeMemoryUnits' : 128 } }
+        decodedMemorySpace = rmm.MemorySpace.from_yamlData( yamlData )
+
+        self.assertEqual( decodedMemorySpace.addressBits, 32 )
+        self.assertEqual( decodedMemorySpace.baseAddress, 0x10 )
+        self.assertEqual( decodedMemorySpace.memoryUnitBits, 16 )
+        self.assertEqual( decodedMemorySpace.pageSize, 128 )
+
+
+    def testOptionalBaseAddress( self ) :
+        yamlData = { 'memorySpace' : { 'addressBits' : 24,
+                                       'memoryUnitBits' : 16,
+                                       'pageSizeMemoryUnits' : 128 } }
+        decodedMemorySpace = rmm.MemorySpace.from_yamlData( yamlData )
+
+        self.assertEqual( decodedMemorySpace.addressBits, 24 )
+        self.assertEqual( decodedMemorySpace.baseAddress, 0 )
+        self.assertEqual( decodedMemorySpace.memoryUnitBits, 16 )
+        self.assertEqual( decodedMemorySpace.pageSize, 128 )
+
+
+    def testOptionalMemoryUnitBits( self ) :
+        yamlData = { 'memorySpace' : { 'addressBits' : 24,
+                                       'baseAddress' : 0x10,
+                                       'pageSizeMemoryUnits' : 128 } }
+        decodedMemorySpace = rmm.MemorySpace.from_yamlData( yamlData )
+
+        self.assertEqual( decodedMemorySpace.addressBits, 24 )
+        self.assertEqual( decodedMemorySpace.baseAddress, 0x10 )
+        self.assertEqual( decodedMemorySpace.memoryUnitBits, 8 )
+        self.assertEqual( decodedMemorySpace.pageSize, 128 )
+
+
+    def testOptionalPageSizeMemoryUnits( self ) :
+        yamlData = { 'memorySpace' : { 'addressBits' : 24,
+                                       'memoryUnitBits' : 16,
+                                       'baseAddress' : 0x10 } }
+        decodedMemorySpace = rmm.MemorySpace.from_yamlData( yamlData )
+
+        self.assertEqual( decodedMemorySpace.addressBits, 24 )
+        self.assertEqual( decodedMemorySpace.baseAddress, 0x10 )
+        self.assertEqual( decodedMemorySpace.memoryUnitBits, 16 )
+        self.assertIsNone( decodedMemorySpace.pageSize )
 
 
 if __name__ == '__main__' :

@@ -22,16 +22,19 @@ import logging
 
 import registerMap.elements.bitRange as rmbr
 import registerMap.utility.observer as rmo
+import registerMap.utility.yaml.base as ryb
+import registerMap.utility.yaml.encode as rye
+import registerMap.utility.yaml.parse as ryp
 
 # Enable users of bitField module to easily acquire access to BitRange
 from registerMap.elements.bitRange import BitRange
-from registerMap.exceptions import ConfigurationError
+from registerMap.exceptions import ConfigurationError, ParseError
 
 
 log = logging.getLogger( __name__ )
 
 
-class BitField :
+class BitField( ryb.Export, ryb.Import ) :
     """
     Representation of a bit field in a register.
     """
@@ -52,10 +55,15 @@ class BitField :
 
         :param eventService: The event service used to notify subscribers of a change.
         """
+        super( ).__init__( )
+
         name = 'unassigned'
         self.sizeChangeNotifier = rmo.Observable( )
 
-        bitRange = rmbr.BitRange( )
+        self.__sizeChangeObserver = BitField.SizeChangeObserver( self )
+
+        bitRange = self.__createBitRange( )
+
         self.__data = {
             'bitRange' : bitRange,
             'description' : '',
@@ -64,19 +72,20 @@ class BitField :
             'resetValue' : 0,
             'summary' : ''
         }
-        self.__notifiers = {
-
-        }
         self.__validationMethods = {
             'bitRange' : self.__validateBitRange,
             'public' : self.__validatePublic,
             'resetValue' : self.__validateResetValue
         }
 
-        self.__sizeChangeObserver = BitField.SizeChangeObserver( self )
+
+    def __createBitRange( self ) :
+        bitRange = rmbr.BitRange( )
 
         log.debug( 'Subscribing to bit range changes, ' + repr( bitRange ) + ', for ' + repr( self ) )
         bitRange.sizeChangeNotifier.addObserver( self.__sizeChangeObserver )
+
+        return bitRange
 
 
     def __getitem__( self, item ) :
@@ -91,7 +100,7 @@ class BitField :
             pass
 
         self.__data[ key ] = value
-        if key == 'bitRange':
+        if key == 'bitRange' :
             log.debug( 'Notifying on bit field value change' )
             self.sizeChangeNotifier.notifyObservers( )
 
@@ -121,3 +130,82 @@ class BitField :
             raise ConfigurationError( 'Reset value cannot exceed number of bits of field, '
                                       + repr( maxValue ) + ' maximum, '
                                       + repr( value ) + ' specified' )
+
+
+    @classmethod
+    def from_yamlData( cls, yamlData ) :
+        bitField = cls( )
+        goodResult = bitField.__decodeBitField( yamlData )
+
+        if not goodResult :
+            raise ParseError( 'Processing memory space data failed. Check log for details. ' + repr( yamlData ) )
+
+        return bitField
+
+
+    def __decodeBitField( self, yamlData ) :
+        def recordDescription( value ) :
+            nonlocal self
+            self.__data[ 'description' ] = value
+
+
+        def recordName( value ) :
+            nonlocal self
+            self.__data[ 'name' ] = value
+
+
+        def recordPublic( value ) :
+            nonlocal self
+            self.__data[ 'public' ] = value
+
+
+        def recordResetValue( value ) :
+            nonlocal self
+            self.__data[ 'resetValue' ] = value
+
+
+        def recordSummary( value ) :
+            nonlocal self
+            self.__data[ 'summary' ] = value
+
+
+        def getParameters( thisData ) :
+            nonlocal self
+            self.__data[ 'bitRange' ] = rmbr.BitRange.from_yamlData( thisData )
+            # Make sure that we subscribe to notification of bit range size changes.
+            self.__data[ 'bitRange' ].sizeChangeNotifier.addObserver( self.__sizeChangeObserver )
+
+            thisGoodResult = ryp.stringParameter( thisData, 'name', recordName )
+            thisGoodResult &= ryp.booleanParameter( thisData, 'public', recordPublic )
+            thisGoodResult &= ryp.integerParameter( thisData, 'resetValue', recordResetValue )
+            ryp.stringParameter( thisData, 'description', recordDescription,
+                                 optional = True )
+            ryp.stringParameter( thisData, 'summary', recordSummary,
+                                 optional = True )
+
+            return thisGoodResult
+
+
+        keyName = 'bitField'
+
+        return ryp.complexParameter( yamlData, keyName, getParameters )
+
+
+    def to_yamlData( self ) :
+        parameters = [ self.__data[ 'bitRange' ].to_yamlData( ),
+                       rye.parameter( 'name', self.__data[ 'name' ] ),
+                       rye.parameter( 'public', self.__data[ 'public' ] ),
+                       rye.parameter( 'resetValue', rye.HexInt( self.__data[ 'resetValue' ] ) ) ]
+
+        if self.__data[ 'description' ] != '' :
+            parameters.append( rye.parameter( 'description', self.__data[ 'description' ] ) )
+        if self.__data[ 'summary' ] != '' :
+            parameters.append( rye.parameter( 'summary', self.__data[ 'summary' ] ) )
+
+        keyName = 'bitField'
+        yamlData = { keyName : { } }
+
+        for thisParameter in parameters :
+            yamlData[ keyName ].update( thisParameter )
+
+        return yamlData

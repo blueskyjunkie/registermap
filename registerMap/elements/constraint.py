@@ -22,8 +22,11 @@ import logging
 import math
 
 import registerMap.utility.observer as rmo
+import registerMap.utility.yaml.base as ryb
+import registerMap.utility.yaml.encode as rye
+import registerMap.utility.yaml.parse as ryp
 
-from registerMap.exceptions import ConstraintError
+from registerMap.exceptions import ConstraintError, ParseError
 
 
 log = logging.getLogger( __name__ )
@@ -219,6 +222,60 @@ class ConstraintTable :
                                    + repr( fixedSize ) + ' (constraint)' )
 
         return fixedSize
+
+
+    @classmethod
+    def from_yamlData( cls, yamlData, memorySpace,
+                       optional = False ) :
+        thisConstraints = cls( memorySpace )
+        goodResult = thisConstraints.__decodeConstraintTable( yamlData,
+                                                              optional = optional )
+
+        if (not goodResult) and (not optional) :
+            raise ParseError( 'Processing constraint data failed. Check log for details. ' + repr( yamlData ) )
+
+        return thisConstraints
+
+
+    def __decodeConstraintTable( self, yamlData,
+                                 optional = False ) :
+        def recordConstraint( name, value ) :
+            nonlocal self
+
+            self[ name ] = value
+
+
+        def getParameters( thisData ) :
+            nonlocal self
+
+            # All constraints are optional
+            for constraint in constraintNames :
+                ryp.integerParameter( thisData, constraint, recordConstraint,
+                                      optional = True,
+                                      useName = True )
+
+            return True
+
+
+        keyName = 'constraints'
+
+        return ryp.complexParameter( yamlData, keyName, getParameters,
+                                     optional = optional )
+
+
+    def to_yamlData( self ) :
+        parameters = list( )
+
+        for constraintName, value in self.__constraints.items( ) :
+            parameters.append( rye.parameter( constraintName, value ) )
+
+        keyName = 'constraints'
+        yamlData = { keyName : { } }
+
+        for thisParameter in parameters :
+            yamlData[ keyName ].update( thisParameter )
+
+        return yamlData
 
 
 def calculateAddressAlignment( currentAddress, alignmentValue ) :

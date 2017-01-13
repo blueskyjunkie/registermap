@@ -23,23 +23,22 @@ import logging
 import math
 
 import registerMap.elements.bitfield as rmf
-import registerMap.elements.constraint as rmc
 import registerMap.elements.element as rml
+import registerMap.elements.parameter as rmp
 import registerMap.utility.observer as rmo
 
 # This is not used in this file, but should be retained to make BitRange accessible in this namespace
 # to reduce imports for the user.
 from registerMap.elements.bitfield import BitRange, BitField
-from registerMap.exceptions import ConfigurationError, ConstraintError
+from registerMap.exceptions import ConfigurationError, ConstraintError, ParseError
 
 
 log = logging.getLogger( __name__ )
 
 
 class Register :
-    validModes = [ 'ro', 'rw', 'wo', 'w1c', 'w0c' ]
-
     __defaultSize = 1
+    __yamlName = 'register'
 
 
     class SizeChangeObserver( rmo.Observer ) :
@@ -71,39 +70,22 @@ class Register :
         self.__sizeObserver = Register.SizeChangeObserver( self )
 
         self.__data = {
-            'bitFields' : collections.OrderedDict( ),
-            'constraints' : rmc.ConstraintTable( self.__memory ),
-            'description' : '',
-            'mode' : 'rw',
-            'name' : None,
-            'public' : True,
-            'summary' : ''
-        }
-        self.__validationMethods = {
-            'bitFields' : self.__validateBitFields,
-            'mode' : self.__validateMode,
-            'public' : self.__validatePublic,
+            'bitFields' : BitFieldsParameter( ),
+            'constraints' : rmp.ConstraintsParameter( self.__memory ),
+            'description' : rmp.Parameter( 'description', '' ),
+            'mode' : ModeParameter( 'rw' ),
+            'name' : rmp.Parameter( 'name', None ),
+            'public' : PublicParameter( True ),
+            'summary' : rmp.Parameter( 'summary', '' )
         }
 
         self.__element.sizeMemoryUnits = 1
-
-        self.__data[ 'constraints' ].addressChangeNotifier.addObserver( self.__addressObserver )
-        self.__data[ 'constraints' ].sizeChangeNotifier.addObserver( self.__sizeObserver )
+        self.__registerConstraintNotifiers( )
 
 
-    def __validateBitFields( self, value ) :
-        pass
-
-
-    def __validateMode( self, value ) :
-        if value not in self.validModes :
-            raise ConfigurationError(
-                'Invalid value, ' + repr( value ) + ' valid value are, ' + repr( self.validModes ) )
-
-
-    def __validatePublic( self, value ) :
-        if not isinstance( value, bool ) :
-            raise ConfigurationError( 'Public must be specified as boolean' )
+    def __registerConstraintNotifiers( self ) :
+        self.__data[ 'constraints' ].value.addressChangeNotifier.addObserver( self.__addressObserver )
+        self.__data[ 'constraints' ].value.sizeChangeNotifier.addObserver( self.__sizeObserver )
 
 
     def reviewSizeChange( self ) :
@@ -142,15 +124,15 @@ class Register :
 
 
     @property
-    def previousRegister( self ) :
+    def previousElement( self ) :
         """
         The previous register from which to derive the address of the current register.
         """
         return self.__previousRegister
 
 
-    @previousRegister.setter
-    def previousRegister( self, previousRegister ) :
+    @previousElement.setter
+    def previousElement( self, previousRegister ) :
         self.__previousRegister = previousRegister
         self.__previousRegister.sizeChangeNotifier.addObserver( self.__addressObserver )
         self.__previousRegister.addressChangeNotifier.addObserver( self.__addressObserver )
@@ -183,17 +165,17 @@ class Register :
         field[ 'bitRange' ].value = bitRangeList
         self.__validateBitField( name, field[ 'bitRange' ] )
 
-        self.__data[ 'bitFields' ][ field[ 'name' ] ] = field
+        self.__data[ 'bitFields' ].value[ field[ 'name' ] ] = field
 
         log.debug( 'Subscribing to bit field changes, '
-                   + repr( self.__data[ 'bitFields' ][ field[ 'name' ] ] )
+                   + repr( self.__data[ 'bitFields' ].value[ field[ 'name' ] ] )
                    + ', for '
                    + repr( self ) )
-        self.__data[ 'bitFields' ][ field[ 'name' ] ].sizeChangeNotifier.addObserver( self.__sizeObserver )
+        self.__data[ 'bitFields' ].value[ field[ 'name' ] ].sizeChangeNotifier.addObserver( self.__sizeObserver )
         log.debug( 'Notifying on field change in register' )
         self.reviewSizeChange( )
 
-        return self.__data[ 'bitFields' ][ field[ 'name' ] ]
+        return self.__data[ 'bitFields' ].value[ field[ 'name' ] ]
 
 
     def __calculateStartAddress( self ) :
@@ -202,13 +184,13 @@ class Register :
         else :
             initialAddress = None
 
-        newAddress = self.__data[ 'constraints' ].applyAddressConstraints( initialAddress )
+        newAddress = self.__data[ 'constraints' ].value.applyAddressConstraints( initialAddress )
         return newAddress
 
 
     def __calculateSize( self ) :
         allBits = [ ]
-        for thisField in self.__data[ 'bitFields' ].values( ) :
+        for thisField in self.__data[ 'bitFields' ].value.values( ) :
             if thisField[ 'bitRange' ].value is not None :
                 allBits += thisField[ 'bitRange' ].value
         if len( allBits ) == 0 :
@@ -216,7 +198,7 @@ class Register :
         else :
             size = math.ceil( max( allBits ) / self.__memory.memoryUnitBits )
 
-        finalSize = self.__data[ 'constraints' ].applySizeConstraints( size )
+        finalSize = self.__data[ 'constraints' ].value.applySizeConstraints( size )
 
         return finalSize
 
@@ -236,7 +218,7 @@ class Register :
 
         overlap = False
         rangeValue = bitRange.value
-        for field in self.__data[ 'bitFields' ].values( ) :
+        for field in self.__data[ 'bitFields' ].value.values( ) :
             if (rangeValue is not None) \
                     and ((inClosedInterval( min( rangeValue ), field[ 'bitRange' ].value ))
                          or (inClosedInterval( max( rangeValue ), field[ 'bitRange' ].value ))) :
@@ -246,22 +228,185 @@ class Register :
 
 
     def bitFieldExists( self, name ) :
-        bitFieldInData = name in self.__data[ 'bitFields' ]
+        bitFieldInData = name in self.__data[ 'bitFields' ].value
 
         return bitFieldInData
 
 
     def __getitem__( self, item ) :
-        return self.__data[ item ]
+        return self.__data[ item ].value
 
 
     def __setitem__( self, key, value ) :
-        try :
-            self.__validationMethods[ key ]( value )
-        except KeyError :
-            # key is not in self.__validationMethods so just apply the user specified key without validation
-            pass
+        self.__data[ key ].validate( value )
 
-        self.__data[ key ] = value
+        self.__data[ key ].value = value
         # Assume that any change events in bit fields or constraints will be taken care of using registered observers
         # of the relevant objects.
+
+
+    @classmethod
+    def from_yamlData( cls, yamlData, memorySpace,
+                       optional = False ) :
+        def acquireBitFields( thisData ) :
+            nonlocal register
+            register.__data[ 'bitFields' ] = BitFieldsParameter.from_yamlData( thisData,
+                                                                               optional = True )
+
+
+        def acquireConstraints( thisData ) :
+            nonlocal cls, memorySpace, register
+            register.__data[ 'constraints' ] = rmp.ConstraintsParameter.from_yamlData( thisData, memorySpace,
+                                                                                   optional = True )
+            register.__registerConstraintNotifiers( )
+
+
+        def acquireDescription( thisData ) :
+            nonlocal register
+            register.__data[ 'description' ] = rmp.Parameter.from_yamlData( thisData, 'description',
+                                                                            optional = True )
+
+
+        def acquireMode( thisData ) :
+            nonlocal register
+            register.__data[ 'mode' ] = ModeParameter.from_yamlData( thisData,
+                                                                     optional = True )
+
+
+        def acquireName( thisData ) :
+            nonlocal register
+            register.__data[ 'name' ] = rmp.Parameter.from_yamlData( thisData, 'name',
+                                                                     optional = False )
+
+
+        def acquirePublic( thisData ) :
+            nonlocal register
+            register.__data[ 'public' ] = PublicParameter.from_yamlData( thisData,
+                                                                         optional = True )
+
+
+        def acquireSummary( thisData ) :
+            nonlocal register
+            register.__data[ 'summary' ] = rmp.Parameter.from_yamlData( thisData, 'summary',
+                                                                        optional = True )
+
+
+        register = cls( memorySpace )
+        if (not optional) and (cls.__yamlName not in yamlData.keys( )) :
+            raise ConfigurationError( 'Register is not defined in yaml data' )
+        elif cls.__yamlName in yamlData.keys( ) :
+            acquireBitFields( yamlData[ cls.__yamlName ] )
+            acquireConstraints( yamlData[ cls.__yamlName ] )
+            acquireDescription( yamlData[ cls.__yamlName ] )
+            acquireMode( yamlData[ cls.__yamlName ] )
+            acquireName( yamlData[ cls.__yamlName ] )
+            acquirePublic( yamlData[ cls.__yamlName ] )
+            acquireSummary( yamlData[ cls.__yamlName ] )
+
+        return register
+
+
+    def to_yamlData( self ) :
+        yamlData = { self.__yamlName : { } }
+
+        parameters = list( )
+        for parameterData in self.__data.values( ) :
+            parameterYamlData = parameterData.to_yamlData( )
+            parameters.append( parameterYamlData )
+
+        for thisParameter in parameters :
+            yamlData[ self.__yamlName ].update( thisParameter )
+
+        return yamlData
+
+
+class BitFieldsParameter( rmp.Parameter ) :
+    __parameterName = 'bitFields'
+
+
+    def __init__( self ) :
+        super( ).__init__( self.__parameterName, collections.OrderedDict( ) )
+
+
+    @classmethod
+    def from_yamlData( cls, yamlData,
+                       optional = False ) :
+        parameter = cls( )
+        if (not optional) and (cls.__parameterName not in yamlData.keys( )) :
+            raise ConfigurationError( 'Bitfields not defined in yaml data' )
+        elif cls.__parameterName in yamlData.keys( ) :
+            for bitFieldYamlData in yamlData[ cls.__parameterName ] :
+                bitField = rmf.BitField.from_yamlData( bitFieldYamlData )
+                parameter.value[ bitField[ 'name' ] ] = bitField
+
+        return parameter
+
+
+    def to_yamlData( self ) :
+        yamlData = { self.__parameterName : list( ) }
+
+        for bitField in self.value.values( ) :
+            yamlData[ self.__parameterName ].append( bitField.to_yamlData( ) )
+
+        return yamlData
+
+
+class ModeParameter( rmp.Parameter ) :
+    # The default to_yamlData method implemented in Parameter is adequate for this child.
+    validModes = [ 'ro', 'rw', 'wo', 'w1c', 'w0c' ]
+
+    __parameterName = 'mode'
+
+
+    def __init__( self,
+                  value = 'rw' ) :
+        super( ).__init__( self.__parameterName, value )
+        self.validate( value )
+
+
+    def validate( self, value ) :
+        if value not in self.validModes :
+            raise ConfigurationError(
+                'Invalid value, ' + repr( value ) + ' valid value are, ' + repr( self.validModes ) )
+
+
+    @classmethod
+    def from_yamlData( cls, yamlData,
+                       optional = False ) :
+        parameter = super( ModeParameter, cls ).from_yamlData( yamlData, cls.__parameterName,
+                                                               optional = optional )
+        if optional and (parameter.value is None) :
+            parameter.value = 'rw'
+        elif not optional :
+            parameter.validate( parameter.value )
+
+        return parameter
+
+
+class PublicParameter( rmp.Parameter ) :
+    # The default to_yamlData method implemented in Parameter is adequate for this child.
+    __parameterName = 'public'
+
+
+    def __init__( self,
+                  value = True ) :
+        super( ).__init__( self.__parameterName, value )
+        self.validate( value )
+
+
+    def validate( self, value ) :
+        if not isinstance( value, bool ) :
+            raise ConfigurationError( 'Public must be specified as boolean' )
+
+
+    @classmethod
+    def from_yamlData( cls, yamlData,
+                       optional = False ) :
+        parameter = super( PublicParameter, cls ).from_yamlData( yamlData, cls.__parameterName,
+                                                                 optional = optional )
+        if optional and (parameter.value is None) :
+            parameter.value = True
+        elif not optional :
+            parameter.validate( parameter.value )
+
+        return parameter

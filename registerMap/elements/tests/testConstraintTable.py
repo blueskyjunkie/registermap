@@ -15,12 +15,17 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+import logging
 import math
 import unittest
 
 import registerMap.elements.constraint as rmc
 import registerMap.elements.memory as rmm
+
 from registerMap.elements.tests.mockObserver import MockObserver
+
+
+log = logging.getLogger( __name__ )
 
 
 class MockItem :
@@ -316,6 +321,29 @@ class TestConstraintTableLen( unittest.TestCase ) :
 
         self.constraints[ 'fixedAddress' ] = 0x10
         self.assertEqual( len( self.constraints ), 1 )
+
+
+class TestLoadSave( unittest.TestCase ) :
+    def setUp( self ) :
+        self.memory = rmm.MemorySpace( )
+        self.constraints = rmc.ConstraintTable( self.memory )
+        self.observer = MockObserver( )
+
+        self.constraints.addressChangeNotifier.addObserver( self.observer )
+
+
+    def testEncodeDecode( self ) :
+        self.constraints[ 'fixedAddress' ] = 0x10
+        self.constraints[ 'fixedSizeMemoryUnits' ] = 0x7
+        self.constraints[ 'alignmentMemoryUnits' ] = 2
+
+        encodedYamlData = self.constraints.to_yamlData( )
+        log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
+        decodedData = rmc.ConstraintTable.from_yamlData( encodedYamlData, self.memory )
+
+        self.assertEqual( decodedData[ 'fixedAddress' ], self.constraints[ 'fixedAddress' ] )
+        self.assertEqual( decodedData[ 'fixedSizeMemoryUnits' ], self.constraints[ 'fixedSizeMemoryUnits' ] )
+        self.assertEqual( decodedData[ 'alignmentMemoryUnits' ], self.constraints[ 'alignmentMemoryUnits' ] )
 
 
 if __name__ == '__main__' :

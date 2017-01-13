@@ -18,11 +18,10 @@ Definition of Module
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-import collections
 import logging
 
-import registerMap.elements.constraint as rmc
 import registerMap.elements.element as rml
+import registerMap.elements.parameter as rmp
 import registerMap.elements.register as rmr
 import registerMap.utility.observer as rmo
 
@@ -30,43 +29,15 @@ import registerMap.utility.observer as rmo
 # to reduce imports for the user.
 from registerMap.elements.memory import MemorySpace
 
-from registerMap.exceptions import ConfigurationError
+from registerMap.exceptions import ConfigurationError, ParseError
 
 
 log = logging.getLogger( __name__ )
 
 
-class FirstRegister :
-    def __init__( self,
-                  endAddress = None ) :
-        self.addressChangeNotifier = rmo.Observable( )
-        self.sizeChangeNotifier = rmo.Observable( )
-
-        self.__endAddress = endAddress
-
-
-    @property
-    def endAddress( self ) :
-        return self.__endAddress
-
-
-    @endAddress.setter
-    def endAddress( self, value ) :
-        self.__endAddress = value
-        self.sizeChangeNotifier.notifyObservers( )
-
-
 class Module :
     __defaultSize = 0
-
-
-    class SizeChangeObserver( rmo.Observer ) :
-        def __init__( self, owner ) :
-            self.__owner = owner
-
-
-        def update( self, observable, arguments ) :
-            self.__owner.reviewSizeChange( )
+    __yamlName = 'module'
 
 
     class AddressChangeObserver( rmo.Observer ) :
@@ -87,23 +58,37 @@ class Module :
         self.__element = rml.MemoryElement( )
         self.__element.sizeMemoryUnits = 0
 
-        self.__firstRegister = None
         self.__memory = memorySpace
         self.__previousModule = None
-        self.__sizeObserver = Module.SizeChangeObserver( self )
 
         self.__data = {
-            'constraints' : rmc.ConstraintTable( self.__memory ),
-            'description' : '',
-            'name' : None,
-            'registers' : collections.OrderedDict( ),
-            'summary' : ''
+            'constraints' : rmp.ConstraintsParameter( self.__memory ),
+            'description' : rmp.Parameter( 'description', '' ),
+            'name' : rmp.Parameter( 'name', None ),
+            'registers' : RegistersParameter( self ),
+            'summary' : rmp.Parameter( 'summary', '' )
         }
+        self.__sizeObserver = self.__data[ 'registers' ].sizeObserver
 
         self.__element.sizeMemoryUnits = None
+        self.__registerConstraintNotifiers( )
 
-        self.__data[ 'constraints' ].addressChangeNotifier.addObserver( self.__addressObserver )
-        self.__data[ 'constraints' ].sizeChangeNotifier.addObserver( self.__sizeObserver )
+
+    def __registerConstraintNotifiers( self ) :
+        self.__data[ 'constraints' ].value.addressChangeNotifier.addObserver( self.__addressObserver )
+        self.__data[ 'constraints' ].value.sizeChangeNotifier.addObserver( self.__sizeObserver )
+
+
+    @property
+    def assignedMemoryUnits( self ) :
+        """
+        :return: The number of memory units currently consumed by registers.
+        """
+        totalSize = 0
+        for register in self.__data[ 'registers' ].value.values( ) :
+            totalSize += register.sizeMemoryUnits
+
+        return totalSize
 
 
     @property
@@ -129,15 +114,15 @@ class Module :
 
 
     @property
-    def previousModule( self ) :
+    def previousElement( self ) :
         """
         :return:
         """
         return self.__previousModule
 
 
-    @previousModule.setter
-    def previousModule( self, value ) :
+    @previousElement.setter
+    def previousElement( self, value ) :
         self.__previousModule = value
         # If the previous module changes address or size, then these events could both impact the address of the
         # current register.
@@ -156,15 +141,8 @@ class Module :
 
 
     @property
-    def assignedMemoryUnits( self ) :
-        """
-        :return: The number of memory units currently consumed by registers.
-        """
-        totalSize = 0
-        for register in self.__data[ 'registers' ].values( ) :
-            totalSize += register.sizeMemoryUnits
-
-        return totalSize
+    def startAddress( self ) :
+        return self.__element.startAddress
 
 
     def addRegister( self, name ) :
@@ -174,22 +152,11 @@ class Module :
         :param name: Name of the register.
         :return: The added register.
         """
-        try :
-            previousRegister = next( reversed( self.__data[ 'registers' ].values( ) ) )
-        except StopIteration as e :
-            # This is the first register added.
-            previousRegister = self.__createFirstRegisterPrevious( )
-
         register = rmr.Register( self.__memory )
         register[ 'name' ] = name
-        register.previousRegister = previousRegister
         self.__validateAddedRegister( register )
 
-        register.sizeChangeNotifier.addObserver( self.__sizeObserver )
-        # Address change of a register implies a potential size change to Module.
-        register[ 'constraints' ].addressChangeNotifier.addObserver( self.__sizeObserver )
-
-        self.__data[ 'registers' ][ register[ 'name' ] ] = register
+        self.__data[ 'registers' ].value[ register[ 'name' ] ] = register
 
         log.debug( 'Notifying on register change in module' )
         self.reviewSizeChange( )
@@ -197,20 +164,8 @@ class Module :
         return register
 
 
-    def __createFirstRegisterPrevious( self ) :
-        if self.__element.startAddress is None :
-            # Have to deal with None addresses as a special case
-            firstRegister = FirstRegister( endAddress = None )
-        else :
-            firstRegister = FirstRegister( endAddress = (self.__element.startAddress - 1) )
-
-        self.__firstRegister = firstRegister
-
-        return firstRegister
-
-
     def __validateAddedRegister( self, register ) :
-        foundRegisters = [ x[ 'name' ] for x in self.__data[ 'registers' ].values( ) if
+        foundRegisters = [ x[ 'name' ] for x in self.__data[ 'registers' ].value.values( ) if
                            x[ 'name' ] == register[ 'name' ] ]
 
         if len( foundRegisters ) != 0 :
@@ -229,8 +184,8 @@ class Module :
         def updateFirstRegister( ) :
             nonlocal self
 
-            if self.__firstRegister is not None :
-                self.__firstRegister.endAddress = newStartAddress - 1
+            if self.__data[ 'registers' ].firstElement is not None :
+                self.__data[ 'registers' ].firstElement.endAddress = newStartAddress - 1
 
 
         def updateSpan( ) :
@@ -257,7 +212,7 @@ class Module :
         else :
             initialAddress = None
 
-        newAddress = self.__data[ 'constraints' ].applyAddressConstraints( initialAddress )
+        newAddress = self.__data[ 'constraints' ].value.applyAddressConstraints( initialAddress )
         return newAddress
 
 
@@ -269,12 +224,15 @@ class Module :
             startAddress = self.__element.startAddress
             endAddress = startAddress
 
-            if len(self.__data[ 'registers' ]) == 0:
+            if len( self.__data[ 'registers' ].value ) == 0 :
                 totalRegisterSpan = 0
-            else:
-                for register in self.__data[ 'registers' ].values( ) :
-                    if register.endAddress > endAddress :
+            else :
+                for register in self.__data[ 'registers' ].value.values( ) :
+                    if (register.endAddress is not None) and (register.endAddress > endAddress) :
                         endAddress = register.endAddress
+                    elif register.endAddress is None :
+                        log.debug(
+                            'Register has None end address during span calculation, ' + repr( register[ 'name' ] ) )
 
                 totalRegisterSpan = endAddress - startAddress + 1
 
@@ -286,16 +244,155 @@ class Module :
         else :
             moduleSize = None
 
-        finalSize = self.__data[ 'constraints' ].applySizeConstraints( moduleSize )
+        finalSize = self.__data[ 'constraints' ].value.applySizeConstraints( moduleSize )
 
         return finalSize
 
 
     def __getitem__( self, item ) :
-        return self.__data[ item ]
+        return self.__data[ item ].value
 
 
     def __setitem__( self, key, value ) :
-        self.__data[ key ] = value
+        self.__data[ key ].value = value
         # Assume that any change events in registers or constraints will be taken care of using registered observers of
         # the relevant objects.
+
+
+    @classmethod
+    def from_yamlData( cls, yamlData, memorySpace,
+                       optional = False ) :
+
+        def acquireConstraints( thisData ) :
+            nonlocal module
+            module.__data[ 'constraints' ] = rmp.ConstraintsParameter.from_yamlData( thisData, module.__memory,
+                                                                                     optional = True )
+            module.__registerConstraintNotifiers( )
+
+
+        def acquireDescription( thisData ) :
+            nonlocal module
+            module.__data[ 'description' ] = rmp.Parameter.from_yamlData( thisData, 'description',
+                                                                          optional = True )
+
+
+        def acquireName( thisData ) :
+            nonlocal module
+            module.__data[ 'name' ] = rmp.Parameter.from_yamlData( thisData, 'name',
+                                                                   optional = False )
+
+
+        def acquireRegisters( thisData ) :
+            nonlocal module
+            module.__data[ 'registers' ] = RegistersParameter.from_yamlData( thisData, module, module.__memory,
+                                                                             optional = True )
+
+
+        def acquireSummary( thisData ) :
+            nonlocal module
+            module.__data[ 'summary' ] = rmp.Parameter.from_yamlData( thisData, 'summary',
+                                                                      optional = True )
+
+
+        module = cls( memorySpace )
+        if (not optional) and (cls.__yamlName not in yamlData.keys( )) :
+            raise ParseError( 'Module is not defined in yaml data' )
+        elif cls.__yamlName in yamlData.keys( ) :
+            acquireConstraints( yamlData[ cls.__yamlName ] )
+            acquireDescription( yamlData[ cls.__yamlName ] )
+            acquireName( yamlData[ cls.__yamlName ] )
+            acquireRegisters( yamlData[ cls.__yamlName ] )
+            acquireSummary( yamlData[ cls.__yamlName ] )
+
+        return module
+
+
+    def to_yamlData( self ) :
+        yamlData = { self.__yamlName : { } }
+
+        parameters = list( )
+        for parameterData in self.__data.values( ) :
+            parameterYamlData = parameterData.to_yamlData( )
+            parameters.append( parameterYamlData )
+
+        for thisParameter in parameters :
+            yamlData[ self.__yamlName ].update( thisParameter )
+
+        return yamlData
+
+
+class RegistersParameter( rmp.Parameter ) :
+    __parameterName = 'registers'
+
+
+    class FirstRegister :
+        def __init__( self,
+                      endAddress = None ) :
+            self.addressChangeNotifier = rmo.Observable( )
+            self.sizeChangeNotifier = rmo.Observable( )
+
+            self.__endAddress = endAddress
+
+
+        @property
+        def endAddress( self ) :
+            return self.__endAddress
+
+
+        @endAddress.setter
+        def endAddress( self, value ) :
+            self.__endAddress = value
+            self.sizeChangeNotifier.notifyObservers( )
+
+
+    class SizeChangeObserver( rmo.Observer ) :
+        def __init__( self, owner ) :
+            self.__owner = owner
+
+
+        def update( self, observable, arguments ) :
+            self.__owner.reviewSizeChange( )
+
+
+    def __init__( self, owner ) :
+        super( ).__init__( self.__parameterName, rml.ElementList( self ) )
+
+        self.__owner = owner
+
+        self.firstElement = None
+        self.sizeObserver = RegistersParameter.SizeChangeObserver( self.__owner )
+
+        self.__createFirstRegisterPrevious( )
+
+
+    def __createFirstRegisterPrevious( self ) :
+        if self.__owner.baseAddress is None :
+            # Have to deal with None addresses as a special case
+            thisEndAddress = None
+        else :
+            thisEndAddress = (self.__owner.startAddress - 1)
+
+        self.firstElement = RegistersParameter.FirstRegister( endAddress = thisEndAddress )
+
+
+    @classmethod
+    def from_yamlData( cls, yamlData, owner, memorySpace,
+                       optional = False ) :
+        parameter = cls( owner )
+        if (not optional) and (cls.__parameterName not in yamlData.keys( )) :
+            raise ParseError( 'Registers not defined in yaml data' )
+        elif cls.__parameterName in yamlData.keys( ) :
+            for registerYamlData in yamlData[ cls.__parameterName ] :
+                register = rmr.Register.from_yamlData( registerYamlData, memorySpace )
+                parameter.value[ register[ 'name' ] ] = register
+
+        return parameter
+
+
+    def to_yamlData( self ) :
+        yamlData = { self.__parameterName : list( ) }
+
+        for register in self.value.values( ) :
+            yamlData[ self.__parameterName ].append( register.to_yamlData( ) )
+
+        return yamlData

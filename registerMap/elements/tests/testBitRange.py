@@ -15,10 +15,15 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+import logging
 import unittest
 
 import registerMap.elements.bitRange as rmbr
+
 from registerMap.elements.tests.mockObserver import MockObserver
+
+
+log = logging.getLogger( __name__ )
 
 
 class TestBitRange( unittest.TestCase ) :
@@ -132,6 +137,27 @@ class TestNotEqualOperator( unittest.TestCase ) :
     def testBitRange( self ) :
         self.assertFalse( self.testBitRange != rmbr.BitRange( value = self.expectedValue ) )
         self.assertTrue( self.testBitRange != rmbr.BitRange( value = [ 0, 4 ] ) )
+
+
+class TestBitRangeLoadSave( unittest.TestCase ) :
+    def setUp( self ) :
+        self.expectedValue = [ 3, 7 ]
+        self.testBitRange = rmbr.BitRange( value = self.expectedValue )
+
+
+    def testLoadSave( self ) :
+        encodedYamlData = self.testBitRange.to_yamlData( )
+        log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
+        decodedData = rmbr.BitRange.from_yamlData( encodedYamlData )
+
+        self.assertEqual( decodedData.value, self.testBitRange.value )
+
+
+    def testNoneValueDecode( self ) :
+        yamlData = { 'range' : None }
+        decodedData = rmbr.BitRange.from_yamlData( yamlData )
+
+        self.assertIsNone( decodedData.value )
 
 
 if __name__ == '__main__' :
