@@ -341,6 +341,33 @@ class TestPageRegisters( unittest.TestCase ) :
             self.assertEqual( actualPageBaseAddress, pageBaseAddress )
 
 
+class TestCalculatePageRegisterImpact( unittest.TestCase ) :
+    def setUp( self ) :
+        self.thisSpace = rmm.MemorySpace( )
+        self.thisSpace.pageSize = 0x80
+
+
+    def testNoShiftNonPageRegister( self ) :
+        self.assertEqual( self.thisSpace.addressBits, 32 )
+        self.assertEqual( self.thisSpace.memoryUnitBits, 8 )
+
+        expectedAddress = 0x27b
+        actualAddress = self.thisSpace.calculatePageRegisterImpact( expectedAddress )
+
+        self.assertEqual( actualAddress, expectedAddress )
+
+
+    def testShiftOnPageRegister( self ) :
+        self.assertEqual( self.thisSpace.addressBits, 32 )
+        self.assertEqual( self.thisSpace.memoryUnitBits, 8 )
+
+        expectedAddress = 0x400
+        inputAddress = 0x3fc
+        actualAddress = self.thisSpace.calculatePageRegisterImpact( inputAddress )
+
+        self.assertEqual( actualAddress, expectedAddress )
+
+
 class TestYamlLoadSave( unittest.TestCase ) :
     def setUp( self ) :
         self.thisSpace = rmm.MemorySpace( )

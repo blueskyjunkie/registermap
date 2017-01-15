@@ -185,22 +185,11 @@ class Register :
 
 
     def __calculateStartAddress( self ) :
-        def calculatePageRegisterImpact( ) :
-            nonlocal self
-
-            proposedAddress = self.__previousRegister.endAddress + 1
-            if self.__memory.pageSize is not None :
-                if self.__memory.isPageRegister( proposedAddress ) :
-                    # Propose the first address of the next page.
-                    proposedAddress = self.__memory.pageBaseAddress( proposedAddress ) + self.__memory.pageSize
-
-            return proposedAddress
-
-
         if (self.__previousRegister is not None) and (self.__previousRegister.endAddress is not None) :
             # Page register impact is calculate before application of constraints. This means that constraints could
             # still affect the address. eg. if address alignment modified the affect of page register on the address.
-            initialAddress = calculatePageRegisterImpact( )
+            proposedAddress = self.__previousRegister.endAddress + 1
+            initialAddress = self.__memory.calculatePageRegisterImpact( proposedAddress )
         else :
             initialAddress = None
 

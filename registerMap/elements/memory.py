@@ -165,6 +165,15 @@ class MemorySpace( ryb.Export, ryb.Import ) :
         return pageRegisterOffsets
 
 
+    def calculatePageRegisterImpact( self, proposedAddress ) :
+        if self.__pageSize is not None :
+            if self.isPageRegister( proposedAddress ) :
+                # Propose the first address of the next page.
+                proposedAddress = self.pageBaseAddress( proposedAddress ) + self.__pageSize
+
+        return proposedAddress
+
+
     def isPageRegister( self, address ) :
         """
         Determine if specified address is a page register.
