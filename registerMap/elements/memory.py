@@ -39,7 +39,6 @@ class MemorySpace( ryb.Export, ryb.Import ) :
         self.__addressBits = 32
         self.__memoryUnitBits = 8
         self.__pageSize = None
-        self.__pageRegisterReservedUnits = None
 
         self.__maximumMemoryAddress = pow( 2, self.__addressBits )
 
@@ -67,9 +66,8 @@ class MemorySpace( ryb.Export, ryb.Import ) :
         self.__addressBits = value
         self.__maximumMemoryAddress = maximumMemoryAddress
 
-        if self.__pageSize is not None:
+        if self.__pageSize is not None :
             self.addressChangeNotifier.notifyObservers( )
-
 
 
     @property
@@ -117,7 +115,7 @@ class MemorySpace( ryb.Export, ryb.Import ) :
 
         self.__memoryUnitBits = value
 
-        if self.__pageSize is not None:
+        if self.__pageSize is not None :
             self.addressChangeNotifier.notifyObservers( )
 
 
@@ -141,7 +139,6 @@ class MemorySpace( ryb.Export, ryb.Import ) :
             raise ConfigurationError( 'Page size must be specified as integer' )
         elif newPageSize is None :
             self.__pageSize = None
-            self.__pageRegisterReservedUnits = None
         else :
             # Must be an integer
             pageRegisterReservedUnits = self.__calculateNumberPageRegisters( )
@@ -149,7 +146,6 @@ class MemorySpace( ryb.Export, ryb.Import ) :
                 raise ConfigurationError( 'Bad page size, ' + repr( newPageSize ) )
 
             self.__pageSize = newPageSize
-            self.__pageRegisterReservedUnits = pageRegisterReservedUnits
 
         self.addressChangeNotifier.notifyObservers( )
 
