@@ -96,7 +96,7 @@ class ConstraintTable :
         log.debug( 'Setting constraint value, ' + repr( key ) + ', ' + repr( value ) )
         self.__validateSetName( key, value )
         self.__constraints[ key ] = value
-        self.__notifiers[ key ]( self )
+        self.__notifiers[ key ]( key )
 
 
     def __validateGetName( self, name ) :
