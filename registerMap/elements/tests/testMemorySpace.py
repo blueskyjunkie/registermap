@@ -155,6 +155,9 @@ class TestMemoryUnit( unittest.TestCase ) :
     def setUp( self ) :
         self.thisSpace = rmm.MemorySpace( )
 
+        self.observer = MockObserver( )
+        self.thisSpace.addressChangeNotifier.addObserver( self.observer )
+
 
     def testDefaultMemoryUnitBits( self ) :
         expectedMemoryUnitBits = 8
@@ -189,6 +192,25 @@ class TestMemoryUnit( unittest.TestCase ) :
         with self.assertRaisesRegex( rmm.ConfigurationError,
                                      '^Memory unit bits must be specified as positive non-zero integer' ) :
             self.thisSpace.memoryUnitBits = -1
+
+
+    def testNonePageSizeNoNotifyOnChange( self ) :
+        self.assertIsNone( self.thisSpace.pageSize )
+        self.assertEqual( self.observer.updateCount, 0 )
+
+        self.thisSpace.memoryUnitBits = 16
+
+        self.assertEqual( self.observer.updateCount, 0 )
+
+
+    def testAssignedPageSizeNotifyOnChange( self ) :
+        self.thisSpace.pageSize = 0x80
+        # One notification for the page size change
+        self.assertEqual( self.observer.updateCount, 1 )
+
+        self.thisSpace.memoryUnitBits = 16
+
+        self.assertEqual( self.observer.updateCount, 2 )
 
 
 class TestPageSize( unittest.TestCase ) :

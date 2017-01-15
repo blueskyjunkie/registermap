@@ -113,6 +113,9 @@ class MemorySpace( ryb.Export, ryb.Import ) :
 
         self.__memoryUnitBits = value
 
+        if self.__pageSize is not None:
+            self.addressChangeNotifier.notifyObservers( )
+
 
     @property
     def pageSize( self ) :
