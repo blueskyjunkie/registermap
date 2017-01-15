@@ -31,9 +31,9 @@ log = logging.getLogger( __name__ )
 
 class TestBaseAddress( unittest.TestCase ) :
     def setUp( self ) :
-        self.observer = MockObserver( )
         self.thisSpace = rmm.MemorySpace( )
 
+        self.observer = MockObserver( )
         self.thisSpace.addressChangeNotifier.addObserver( self.observer )
         self.thisSpace.sizeChangeNotifier.addObserver( self.observer )
 
@@ -195,6 +195,9 @@ class TestPageSize( unittest.TestCase ) :
     def setUp( self ) :
         self.thisSpace = rmm.MemorySpace( )
 
+        self.observer = MockObserver( )
+        self.thisSpace.addressChangeNotifier.addObserver( self.observer )
+
 
     def testDefaultPageSize( self ) :
         actualPageSize = self.thisSpace.pageSize
@@ -232,6 +235,14 @@ class TestPageSize( unittest.TestCase ) :
 
         with self.assertRaisesRegex( rmm.ConfigurationError, '^Bad page size' ) :
             self.thisSpace.pageSize = expectedPageSize
+
+
+    def testChangePageSizeNotifiesObserver( self ) :
+        self.assertEqual( self.observer.updateCount, 0 )
+
+        self.thisSpace.pageSize = 0x80
+
+        self.assertEqual( self.observer.updateCount, 1 )
 
 
 class TestPageRegisters( unittest.TestCase ) :

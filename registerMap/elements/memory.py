@@ -144,6 +144,8 @@ class MemorySpace( ryb.Export, ryb.Import ) :
             self.__pageSize = newPageSize
             self.__pageRegisterReservedUnits = pageRegisterReservedUnits
 
+        self.addressChangeNotifier.notifyObservers( )
+
 
     def __calculateNumberPageRegisters( self ) :
         pageRegisterReservedUnits = math.ceil( float( self.__addressBits ) / self.__memoryUnitBits )
