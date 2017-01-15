@@ -67,7 +67,7 @@ class MemorySpace( ryb.Export, ryb.Import ) :
         self.__maximumMemoryAddress = maximumMemoryAddress
 
         if self.__pageSize is not None :
-            self.addressChangeNotifier.notifyObservers( )
+            self.addressChangeNotifier.notifyObservers( arguments = 'addressBits' )
 
 
     @property
@@ -91,7 +91,7 @@ class MemorySpace( ryb.Export, ryb.Import ) :
 
         self.__baseAddress = value
 
-        self.addressChangeNotifier.notifyObservers( )
+        self.addressChangeNotifier.notifyObservers( arguments = 'baseAddress' )
 
 
     @property
@@ -116,7 +116,7 @@ class MemorySpace( ryb.Export, ryb.Import ) :
         self.__memoryUnitBits = value
 
         if self.__pageSize is not None :
-            self.addressChangeNotifier.notifyObservers( )
+            self.addressChangeNotifier.notifyObservers( arguments = 'memoryUnitBits' )
 
 
     @property
@@ -147,7 +147,7 @@ class MemorySpace( ryb.Export, ryb.Import ) :
 
             self.__pageSize = newPageSize
 
-        self.addressChangeNotifier.notifyObservers( )
+        self.addressChangeNotifier.notifyObservers( arguments = 'pageSize' )
 
 
     def __calculateNumberPageRegisters( self ) :

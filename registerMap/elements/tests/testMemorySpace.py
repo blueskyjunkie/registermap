@@ -58,6 +58,7 @@ class TestBaseAddress( unittest.TestCase ) :
 
         self.assertEqual( actualBaseAddress, expectedBaseAddress )
         self.assertEqual( self.observer.updateCount, 1 )
+        self.assertEqual( self.observer.arguments, 'baseAddress' )
 
 
     def testNonIntRaises( self ) :
@@ -167,10 +168,12 @@ class TestMemoryAddress( unittest.TestCase ) :
         self.thisSpace.pageSize = 0x80
         # One notification for the page size change
         self.assertEqual( self.observer.updateCount, 1 )
+        self.assertEqual( self.observer.arguments, 'pageSize' )
 
         self.thisSpace.addressBits = 16
 
         self.assertEqual( self.observer.updateCount, 2 )
+        self.assertEqual( self.observer.arguments, 'addressBits' )
 
 
 class TestMemoryUnit( unittest.TestCase ) :
@@ -229,10 +232,12 @@ class TestMemoryUnit( unittest.TestCase ) :
         self.thisSpace.pageSize = 0x80
         # One notification for the page size change
         self.assertEqual( self.observer.updateCount, 1 )
+        self.assertEqual( self.observer.arguments, 'pageSize' )
 
         self.thisSpace.memoryUnitBits = 16
 
         self.assertEqual( self.observer.updateCount, 2 )
+        self.assertEqual( self.observer.arguments, 'memoryUnitBits' )
 
 
 class TestPageSize( unittest.TestCase ) :
@@ -287,6 +292,7 @@ class TestPageSize( unittest.TestCase ) :
         self.thisSpace.pageSize = 0x80
 
         self.assertEqual( self.observer.updateCount, 1 )
+        self.assertEqual( self.observer.arguments, 'pageSize' )
 
 
 class TestPageRegisters( unittest.TestCase ) :
