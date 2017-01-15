@@ -325,6 +325,37 @@ class TestModuleName( unittest.TestCase ) :
         self.assertIsNone( self.testModule[ 'name' ] )
 
 
+class TestModulePageRegisterInteraction( unittest.TestCase ) :
+    def setUp( self ) :
+        self.testSpace = rmm.MemorySpace( )
+        self.testModule = rmd.Module( self.testSpace )
+
+        self.previousModule = MockPreviousModule( endAddress = 0 )
+        self.testModule.previousElement = self.previousModule
+
+
+    def testModuleOnPageRegister( self ) :
+        self.assertEqual( self.testSpace.addressBits, 32 )
+        self.assertEqual( self.testSpace.memoryUnitBits, 8 )
+
+        self.previousModule.endAddress = 0x27b
+
+        log.debug( 'Mock previous module end address: ' + hex( self.previousModule.endAddress ) )
+        self.assertEqual( self.previousModule.endAddress, 0x27b )
+        log.debug( 'Test module start address no page size: ' + hex( self.testModule.baseAddress ) )
+        log.debug( 'Test module end address no page size: ' + hex( self.testModule.endAddress ) )
+        self.assertEqual( self.testModule.baseAddress, 0x27c )
+
+        self.testSpace.pageSize = 0x80
+        log.debug( 'Test module start address page size '
+                   + hex( self.testSpace.pageSize ) + ': '
+                   + hex( self.testModule.baseAddress ) )
+        log.debug( 'Test module end address page size '
+                   + hex( self.testSpace.pageSize ) + ': '
+                   + hex( self.testModule.endAddress ) )
+        self.assertEqual( self.testModule.baseAddress, 0x280 )
+
+
 class TestModulePreviousModule( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver( )

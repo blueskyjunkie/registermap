@@ -75,6 +75,7 @@ class Module :
 
 
     def __registerConstraintNotifiers( self ) :
+        self.__memory.addressChangeNotifier.addObserver( self.__addressObserver )
         self.__data[ 'constraints' ].value.addressChangeNotifier.addObserver( self.__addressObserver )
         self.__data[ 'constraints' ].value.sizeChangeNotifier.addObserver( self.__sizeObserver )
 
@@ -208,7 +209,10 @@ class Module :
 
     def __calculateStartAddress( self ) :
         if (self.__previousModule is not None) and (self.__previousModule.endAddress is not None) :
-            initialAddress = self.__previousModule.endAddress + 1
+            # Page register impact is calculate before application of constraints. This means that constraints could
+            # still affect the address. eg. if address alignment modified the affect of page register on the address.
+            proposedAddress = self.__previousModule.endAddress + 1
+            initialAddress = self.__memory.calculatePageRegisterImpact( proposedAddress )
         else :
             initialAddress = None
 
