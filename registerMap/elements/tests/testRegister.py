@@ -62,7 +62,14 @@ class MockPreviousRegister :
 
     @address.setter
     def address( self, value ) :
-        self.__address = value
+        if self.__address is not None :
+            addressChange = value - self.__address
+            self.__address = value
+            self.__endAddress += addressChange
+        else :
+            self.__address = value
+            self.__endAddress = self.__address + self.__sizeMemoryUnits - 1
+
         self.addressChangeNotifier.notifyObservers( )
 
 
