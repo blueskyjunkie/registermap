@@ -137,12 +137,59 @@ class MemorySpace( ryb.Export, ryb.Import ) :
             self.__pageRegisterReservedUnits = None
         else :
             # Must be an integer
-            pageRegisterReservedUnits = math.ceil( float( self.__addressBits ) / self.__memoryUnitBits )
+            pageRegisterReservedUnits = self.__calculateNumberPageRegisters( )
             if (newPageSize - pageRegisterReservedUnits) < 0 :
                 raise ConfigurationError( 'Bad page size, ' + repr( newPageSize ) )
 
             self.__pageSize = newPageSize
             self.__pageRegisterReservedUnits = pageRegisterReservedUnits
+
+
+    def __calculateNumberPageRegisters( self ) :
+        pageRegisterReservedUnits = math.ceil( float( self.__addressBits ) / self.__memoryUnitBits )
+        return pageRegisterReservedUnits
+
+
+    def __calculatePageRegisterOffsets( self ) :
+        pageRegisterOffsets = None
+        if self.__pageSize is not None :
+            numberPageRegisters = self.__calculateNumberPageRegisters( )
+            pageRegisterOffsets = list( )
+            for offset in range( numberPageRegisters, 0, -1 ) :
+                pageRegisterOffsets.append( self.__pageSize - offset )
+        return pageRegisterOffsets
+
+
+    def isPageRegister( self, address ) :
+        """
+        Determine if specified address is a page register.
+
+        Always returns False if page size is not specified.
+
+        :param address: Address to be evaluated
+        :return: True if address is a page register.
+        """
+        result = False
+        if self.__pageSize is not None :
+            pageRegisterOffsets = self.__calculatePageRegisterOffsets( )
+
+            if (address % self.__pageSize) in pageRegisterOffsets :
+                result = True
+
+        return result
+
+
+    def pageBaseAddress( self, address ) :
+        """
+        Determine base address of page for specfied address.
+
+        :param address:
+        :return: Page base address, or None if page size is not specified.
+        """
+        thisPageBaseAddress = None
+        if self.__pageSize is not None :
+            thisPageBaseAddress = math.floor( float( address ) / self.__pageSize ) * self.__pageSize
+        return thisPageBaseAddress
 
 
     @classmethod
@@ -186,7 +233,7 @@ class MemorySpace( ryb.Export, ryb.Import ) :
                                                     optional = True )
             thisGoodResult &= ryp.integerParameter( thisData, 'pageSizeMemoryUnits', recordPageSizeMemoryUnits,
                                                     optional = True,
-                                                    noneValid = True)
+                                                    noneValid = True )
 
             return thisGoodResult
 

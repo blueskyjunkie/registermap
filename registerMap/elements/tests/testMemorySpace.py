@@ -234,6 +234,52 @@ class TestPageSize( unittest.TestCase ) :
             self.thisSpace.pageSize = expectedPageSize
 
 
+class TestPageRegisters( unittest.TestCase ) :
+    def setUp( self ) :
+        self.thisSpace = rmm.MemorySpace( )
+
+
+    def testPageRegisters( self ) :
+        self.thisSpace.addressBits = 32
+        self.thisSpace.memoryUnitBits = 8
+
+        expectedNumberPageRegisters = int( self.thisSpace.addressBits / self.thisSpace.memoryUnitBits )
+
+        self.thisSpace.pageSize = 0x80
+        expectedPageRegisterTest = [ True, True, True, True, False, False ]
+        actualPageRegisterTest = list( )
+        for offset in range( expectedNumberPageRegisters, 0, -1 ) :
+            thisAddress = (self.thisSpace.pageSize * 3) - offset
+
+            actualPageRegisterTest.append( self.thisSpace.isPageRegister( thisAddress ) )
+
+        actualPageRegisterTest.append( self.thisSpace.isPageRegister( 5 * self.thisSpace.pageSize ) )
+        actualPageRegisterTest.append( self.thisSpace.isPageRegister( (self.thisSpace.pageSize * 4) - 5 ) )
+
+        self.assertEqual( actualPageRegisterTest, expectedPageRegisterTest )
+
+
+    def testPageBaseAddress( self ) :
+        self.thisSpace.pageSize = 0x80
+
+        expectedPageBaseAddresses = [
+            self.thisSpace.pageSize * 2,
+            self.thisSpace.pageSize * 4,
+            self.thisSpace.pageSize * 7
+        ]
+
+        testAddresses = [
+            expectedPageBaseAddresses[ 0 ],
+            expectedPageBaseAddresses[ 1 ] + 0x7f,
+            expectedPageBaseAddresses[ 2 ] + 3
+        ]
+
+        for thisAddress, pageBaseAddress in zip( testAddresses, expectedPageBaseAddresses ) :
+            actualPageBaseAddress = self.thisSpace.pageBaseAddress( thisAddress )
+
+            self.assertEqual( actualPageBaseAddress, pageBaseAddress )
+
+
 class TestYamlLoadSave( unittest.TestCase ) :
     def setUp( self ) :
         self.thisSpace = rmm.MemorySpace( )
