@@ -155,19 +155,8 @@ class ConstraintTable :
                                        + repr( alignedValue ) )
 
         if self.__memory.pageSize is not None :
-            pageRegisterNumberMemoryUnits = math.ceil(
-                float( self.__memory.addressBits ) / self.__memory.memoryUnitBits )
-            addressPageBase = math.floor(
-                float( address ) / self.__memory.pageSize ) * self.__memory.pageSize
-            normalizedAddress = address % self.__memory.pageSize
-            normalizedPageRegisterAddresses = [ (self.__memory.pageSize - x) for x in
-                                                range( 1, (pageRegisterNumberMemoryUnits + 1) ) ]
-            pageRegisterAddresses = [ (addressPageBase + x) for x in normalizedPageRegisterAddresses ]
-            if normalizedAddress in normalizedPageRegisterAddresses :
-                raise ConstraintError( 'Cannot fix address to page register, '
-                                       + repr( address )
-                                       + ' is in '
-                                       + repr( pageRegisterAddresses ) )
+            if self.__memory.isPageRegister( address ) :
+                raise ConstraintError( 'Cannot constrain address to page register' )
 
         validatePositive( address, 'Fixed address' )
 

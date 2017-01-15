@@ -122,7 +122,7 @@ class TestConstraintTable( unittest.TestCase ) :
         pageAddresses = [ (self.memory.pageSize - x + 0x800) for x in range( 1, (numberMemoryUnits + 1) ) ]
 
         for address in pageAddresses :
-            with self.assertRaisesRegex( rmc.ConstraintError, '^Cannot fix address to page register' ) :
+            with self.assertRaisesRegex( rmc.ConstraintError, '^Cannot constrain address to page register' ) :
                 self.constraints[ 'fixedAddress' ] = address
 
 
