@@ -440,6 +440,39 @@ class TestRegisterName( unittest.TestCase ) :
         self.assertEqual( self.observer.updateCount, 0 )
 
 
+class TestRegisterPageRegisterInteraction( unittest.TestCase ) :
+    def setUp( self ) :
+        self.testSpace = rmm.MemorySpace( )
+        self.testRegister = rmr.Register( self.testSpace )
+
+        self.previousRegister = MockPreviousRegister( startAddress = 0,
+                                                      sizeMemoryUnits = 4 )
+        self.testRegister.previousElement = self.previousRegister
+
+
+    def testPageSize( self ) :
+        self.assertEqual( self.testSpace.addressBits, 32 )
+        self.assertEqual( self.testSpace.memoryUnitBits, 8 )
+
+        self.previousRegister.address = 0x278
+
+        log.debug( 'Mock previous register start address: ' + hex( self.previousRegister.address ) )
+        log.debug( 'Mock previous register end address: ' + hex( self.previousRegister.endAddress ) )
+        self.assertEqual( self.previousRegister.address, 0x278 )
+        log.debug( 'Test register start address no page size: ' + hex( self.testRegister.address ) )
+        log.debug( 'Test register end address no page size: ' + hex( self.testRegister.endAddress ) )
+        self.assertEqual( self.testRegister.address, 0x27c )
+
+        self.testSpace.pageSize = 0x80
+        log.debug( 'Test register start address page size '
+                   + hex( self.testSpace.pageSize ) + ': '
+                   + hex( self.testRegister.address ) )
+        log.debug( 'Test register end address page size '
+                   + hex( self.testSpace.pageSize ) + ': '
+                   + hex( self.testRegister.endAddress ) )
+        self.assertEqual( self.testRegister.address, 0x280 )
+
+
 class TestRegisterPreviousRegister( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver( )
