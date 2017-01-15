@@ -20,6 +20,7 @@ import registerMap.utility.observer as rmo
 
 class MockObserver( rmo.Observer ) :
     def __init__( self ) :
+        self.arguments = None
         self.updateCount = 0
 
 
@@ -33,3 +34,4 @@ class MockObserver( rmo.Observer ) :
 
     def update( self, source, arguments ) :
         self.updateCount += 1
+        self.arguments = arguments
