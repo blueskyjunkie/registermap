@@ -510,13 +510,13 @@ class TestModuleSizePreviousNoneAddresses( unittest.TestCase ) :
 
 class TestModuleSpanPreviousAddressChange( unittest.TestCase ) :
     def setUp( self ) :
-        self.observer = MockObserver( )
         self.previousModule = MockPreviousModule( endAddress = 0x0 )
         self.testSpace = rmm.MemorySpace( )
         self.testModule = rmd.Module( self.testSpace )
 
         self.testModule.previousElement = self.previousModule
 
+        self.observer = MockObserver( )
         self.testModule.sizeChangeNotifier.addObserver( self.observer )
         self.testModule.addressChangeNotifier.addObserver( self.observer )
 
@@ -593,6 +593,46 @@ class TestModuleYamlLoadSave( unittest.TestCase ) :
         self.assertIsNone( decodedModule[ 'name' ] )
         self.assertEqual( len( decodedModule[ 'registers' ] ), 0 )
         self.assertEqual( decodedModule[ 'summary' ], '' )
+
+
+class TestModuleYamlParameters( unittest.TestCase ) :
+    def setUp( self ) :
+        self.previousModule = MockPreviousModule( endAddress = 0x215 )
+        self.testSpace = rmm.MemorySpace( )
+        self.testModule = rmd.Module( self.testSpace )
+
+        self.testModule.previousElement = self.previousModule
+
+
+    def testYamlDataAddress( self ) :
+        # The address data is automatically generated so it is prefixed by '_'.
+        self.assertEqual( self.previousModule.endAddress, 0x215 )
+
+        expectedName = '_address'
+        expectedValue = 0x216
+
+        self.assertEqual( self.testModule.baseAddress, expectedValue )
+
+        yamlData = self.testModule.to_yamlData( )
+        self.assertEqual( yamlData[ 'module' ][ expectedName ], expectedValue )
+
+
+    def testYamlDataSpan( self ) :
+        # The address data is automatically generated so it is prefixed by '_'.
+        expectedName = '_spanMemoryUnits'
+        expectedValue = 0
+
+        self.assertEqual( self.testModule.spanMemoryUnits, expectedValue )
+
+        yamlData = self.testModule.to_yamlData( )
+        self.assertEqual( yamlData[ 'module' ][ expectedName ], expectedValue )
+
+
+    def testYamlDataNoneAddress( self ) :
+        testModule = rmd.Module( self.testSpace )
+
+        yamlData = testModule.to_yamlData( )
+        self.assertIsNone( yamlData[ 'module' ][ '_address' ] )
 
 
 if __name__ == '__main__' :
