@@ -40,14 +40,16 @@ class MockPreviousRegister :
         self.addressChangeNotifier = rmo.Observable( )
 
         self.__address = startAddress
-        if (endAddress is not None) and (sizeMemoryUnits is not None) :
-            raise RuntimeError( 'Cannot specify both end address and size' )
-        elif (endAddress is not None) and (startAddress is not None) :
+        if (endAddress is not None) and (startAddress is not None) :
             self.__endAddress = endAddress
             self.__sizeMemoryUnits = self.__endAddress - self.__address + 1
         elif (sizeMemoryUnits is not None) and (startAddress is not None) :
             self.__sizeMemoryUnits = sizeMemoryUnits
             self.__endAddress = self.__address + self.__sizeMemoryUnits - 1
+        elif (sizeMemoryUnits is not None) and (endAddress is not None) :
+            self.__endAddress = endAddress
+            self.__sizeMemoryUnits = sizeMemoryUnits
+            self.__address = self.__endAddress - self.__sizeMemoryUnits + 1
         elif (startAddress is None) and (sizeMemoryUnits is not None or endAddress is not None) :
             raise RuntimeError( 'Must specify address if specifying end address or size' )
         else :
@@ -574,10 +576,10 @@ class TestRegisterSummary( unittest.TestCase ) :
 
 class TestRegisterYamlLoadSave( unittest.TestCase ) :
     def setUp( self ) :
-        self.observer = MockObserver( )
         self.testSpace = rmm.MemorySpace( )
         self.testRegister = rmr.Register( self.testSpace )
 
+        self.observer = MockObserver( )
         self.testRegister.sizeChangeNotifier.addObserver( self.observer )
 
 
@@ -645,6 +647,43 @@ class TestRegisterYamlLoadSave( unittest.TestCase ) :
         self.assertIsNone( decodedRegister[ 'name' ] )
         self.assertEqual( decodedRegister[ 'public' ], True )
         self.assertEqual( decodedRegister[ 'summary' ], '' )
+
+
+class TestRegisterYamlParameters( unittest.TestCase ) :
+    def setUp( self ) :
+        self.testSpace = rmm.MemorySpace( )
+        self.testRegister = rmr.Register( self.testSpace )
+
+        self.previousRegister = MockPreviousRegister( endAddress = 0x3e7,
+                                                      sizeMemoryUnits = 4 )
+        self.testRegister.previousElement = self.previousRegister
+
+        self.observer = MockObserver( )
+        self.testRegister.sizeChangeNotifier.addObserver( self.observer )
+
+
+    def testYamlDataAddress( self ) :
+        # The address data is automatically generated so it is prefixed by '_'.
+        self.assertEqual( self.previousRegister.endAddress, 0x3e7 )
+
+        expectedName = '_address'
+        expectedValue = 0x3e8
+
+        self.assertEqual( self.testRegister.address, expectedValue )
+
+        yamlData = self.testRegister.to_yamlData( )
+        self.assertEqual( yamlData[ 'register' ][ expectedName ], expectedValue )
+
+
+    def testYamlDataSpan( self ) :
+        # The address data is automatically generated so it is prefixed by '_'.
+        expectedName = '_sizeMemoryUnits'
+        expectedValue = 1
+
+        self.assertEqual( self.testRegister.sizeMemoryUnits, expectedValue )
+
+        yamlData = self.testRegister.to_yamlData( )
+        self.assertEqual( yamlData[ 'register' ][ expectedName ], expectedValue )
 
 
 if __name__ == '__main__' :

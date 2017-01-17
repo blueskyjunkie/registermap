@@ -26,6 +26,7 @@ import registerMap.elements.bitfield as rmf
 import registerMap.elements.element as rml
 import registerMap.elements.parameter as rmp
 import registerMap.utility.observer as rmo
+import registerMap.utility.yaml.encode as rye
 
 # This is not used in this file, but should be retained to make BitRange accessible in this namespace
 # to reduce imports for the user.
@@ -319,6 +320,9 @@ class Register :
         yamlData = { self.__yamlName : { } }
 
         parameters = list( )
+        parameters.append( rye.parameter( '_address', self.address ) )
+        parameters.append( rye.parameter( '_sizeMemoryUnits', self.sizeMemoryUnits ) )
+
         for parameterData in self.__data.values( ) :
             parameterYamlData = parameterData.to_yamlData( )
             parameters.append( parameterYamlData )
