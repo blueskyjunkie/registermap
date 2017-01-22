@@ -1,0 +1,6 @@
+include *.yml
+include LICENSE
+recursive-include registerMap *.py
+
+recursive-exclude registerMap *.empty
+recursive-exclude registerMap *tests*
