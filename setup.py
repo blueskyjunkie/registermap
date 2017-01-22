@@ -28,7 +28,7 @@ try :
     import pypandoc
 
 
-    long_description = pypandoc.convert( 'README.md', 'rst' )
+    long_description = pypandoc.convert( 'README.rst', 'rst' )
 except OSError :
     print( "Pypandoc not found. Long_description conversion failure." )
     # pandoc is not installed, fallback to using raw contents
@@ -75,7 +75,12 @@ setup(
 
     # You can just specify the packages manually here if your project is
     # simple. Or you can use find_packages().
-    packages = find_packages( exclude = [ 'contrib', 'docs', 'tests' ] ),
+    packages = find_packages( exclude = [ 'contrib', 'doc', '*tests*' ] ),
+    setup_requires = [
+        'setuptools',
+        'setuptools-git',
+        'wheel',
+    ],
 
     # These will be installed by pip when your project is installed. For an analysis of "install_requires" vs pip's
     # requirements files see:
@@ -88,9 +93,13 @@ setup(
     # $ pip install -e .[dev,test]
     extras_require = {
         'dev' : [ 'zest.releaser[recommended]',
-                  'Sphinx' ],
+                  'Sphinx',
+                  'setuptools',
+                  'setuptools-git'],
         'test' : [ 'nose',
-                   'nose-exclude' ],
+                   'nose-exclude', ],
     },
+
+    zip_safe = False,
 
 )
