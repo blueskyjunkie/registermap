@@ -95,7 +95,7 @@ setup(
         'dev' : [ 'zest.releaser[recommended]',
                   'Sphinx',
                   'setuptools',
-                  'setuptools-git'],
+                  'setuptools-git' ],
         'test' : [ 'nose',
                    'nose-exclude', ],
     },

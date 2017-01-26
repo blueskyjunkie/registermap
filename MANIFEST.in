@@ -1,6 +1,6 @@
+include HISTORY LICENSE VERSION
 include *.yml
-include LICENSE
-include HISTORY
+
 recursive-include registerMap *.py
 
 recursive-exclude registerMap *.empty
