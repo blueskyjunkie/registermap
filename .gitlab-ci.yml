@@ -36,5 +36,9 @@ deployPypiPackage:
     - buildPackage
   only:
     - tags
+  before_script:
+    - /bin/sh -c "scripts/generatePypirc ${PYPI_USER} ${PYPI_PASS}"
   script:
-    - "/venv/bin/fullrelease --no-input"
+    - /bin/sh -c "/venv/bin/fullrelease --no-input"
+  after_script:
+    - rm -f .pypirc

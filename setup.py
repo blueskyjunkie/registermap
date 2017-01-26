@@ -36,7 +36,7 @@ except OSError :
         long_description = f.read( )
 
 setup(
-    name = 'RegisterMap',
+    name = 'registerMap',
 
     # Versions should comply with PEP440.  For a discussion on single-sourcing
     # the version across setup.py and the project code, see
