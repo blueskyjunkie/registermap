@@ -1,4 +1,4 @@
-image: registry.gitlab.com/blueskyjunkie/gitlabci-python-build:2
+image: registry.gitlab.com/blueskyjunkie/gitlabci-python-build:4
 
 stages:
   - build
@@ -28,6 +28,11 @@ packageInstallTest:
     - buildPackage
   script:
     - /bin/sh -c "/venv/bin/pip3 install dist/registerMap*.whl"
+
+zestTest:
+  stage: test
+  script:
+    - /bin/sh -c "/venv/bin/prerelease --no-input"
 
 
 deployPypiPackage:
