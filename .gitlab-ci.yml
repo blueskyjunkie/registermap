@@ -1,4 +1,4 @@
-image: registry.gitlab.com/blueskyjunkie/gitlabci-python-build:4
+image: registry.gitlab.com/blueskyjunkie/gitlabci-python-build:5
 
 stages:
   - build
