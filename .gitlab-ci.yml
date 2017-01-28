@@ -18,6 +18,8 @@ buildPackage:
 
 unitTests:
   stage: test
+  before_script:
+    - /bin/sh -c "/venv/bin/python setup.py develop"
   script:
     - /bin/sh -c "/venv/bin/nosetests --with-cov --logging-level=INFO --cov-report term-missing --cov registerMap"
 
