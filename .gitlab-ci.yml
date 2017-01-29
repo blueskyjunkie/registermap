@@ -31,11 +31,6 @@ packageInstallTest:
   script:
     - /bin/sh -c "/venv/bin/pip3 install dist/registerMap*.whl"
 
-zestTest:
-  stage: test
-  script:
-    - /bin/sh -c "/venv/bin/prerelease --no-input"
-
 
 deployPypiPackage:
   stage: deploy
