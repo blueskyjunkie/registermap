@@ -30,17 +30,3 @@ packageInstallTest:
     - buildPackage
   script:
     - /bin/sh -c "/venv/bin/pip3 install dist/registerMap*.whl"
-
-
-deployPypiPackage:
-  stage: deploy
-  dependencies:
-    - buildPackage
-  only:
-    - tags
-  before_script:
-    - /bin/sh -c "scripts/generatePypirc.sh ${PYPI_USER} ${PYPI_PASS}"
-  script:
-    - /bin/sh -c "/venv/bin/fullrelease --no-input"
-  after_script:
-    - rm -f .pypirc
