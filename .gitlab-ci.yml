@@ -39,7 +39,7 @@ deployPypiPackage:
   only:
     - tags
   before_script:
-    - /bin/sh -c "scripts/generatePypirc ${PYPI_USER} ${PYPI_PASS}"
+    - /bin/sh -c "scripts/generatePypirc.sh ${PYPI_USER} ${PYPI_PASS}"
   script:
     - /bin/sh -c "/venv/bin/fullrelease --no-input"
   after_script:
