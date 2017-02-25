@@ -93,3 +93,5 @@ ENV/
 
 # PyCharm configuration
 .idea/
+
+.pypirc
