@@ -18,6 +18,7 @@ Definition of constraints on register map artifacts.
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+import abc
 import logging
 import math
 
@@ -36,6 +37,27 @@ constraintNames = [
     'fixedSizeMemoryUnits',
     'alignmentMemoryUnits'
 ]
+
+
+class AbstractConstraint( metaclass = abc.ABCMeta ) :
+    @abc.abstractmethod
+    def calculate( self, value ) :
+        pass
+
+
+class FixedAddress( AbstractConstraint ) :
+    def __init__( self ) :
+        super( ).__init__( )
+
+        self.addressConstraint = None
+
+
+    def calculate( self, value ) :
+        assert isinstance( self.addressConstraint, int )
+        assert isinstance( value, int )
+
+        modifiedValue = self.addressConstraint
+        return modifiedValue
 
 
 class ConstraintTable :
