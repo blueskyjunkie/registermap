@@ -60,6 +60,21 @@ class FixedAddress( AbstractConstraint ) :
         return modifiedValue
 
 
+class FixedSizeMemoryUnits( AbstractConstraint ) :
+    def __init__( self ) :
+        super( ).__init__( )
+
+        self.sizeConstraint = None
+
+
+    def calculate( self, value ) :
+        assert isinstance( self.sizeConstraint, int )
+        assert isinstance( value, int )
+
+        modifiedValue = self.sizeConstraint
+        return modifiedValue
+
+
 class ConstraintTable :
     """
     Express constraints to be applied to RegisterMap, Module, Register or BitField.
