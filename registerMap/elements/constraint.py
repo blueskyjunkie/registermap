@@ -45,6 +45,21 @@ class AbstractConstraint( metaclass = abc.ABCMeta ) :
         pass
 
 
+class AlignmentMemoryUnits( AbstractConstraint ) :
+    def __init__( self ) :
+        super( ).__init__( )
+
+        self.alignmentConstraint = None
+
+
+    def calculate( self, value ) :
+        assert isinstance( self.alignmentConstraint, int )
+        assert isinstance( value, int )
+
+        modifiedValue = math.ceil( value / self.alignmentConstraint ) * self.alignmentConstraint
+        return modifiedValue
+
+
 class FixedAddress( AbstractConstraint ) :
     def __init__( self ) :
         super( ).__init__( )
