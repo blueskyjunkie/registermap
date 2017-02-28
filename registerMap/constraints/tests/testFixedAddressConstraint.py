@@ -27,6 +27,10 @@ class TestFixedAddress( unittest.TestCase ) :
         self.constraint = rmc.FixedAddress( )
 
 
+    def testName( self ) :
+        self.assertEqual( self.constraint.name, rmc.FixedAddress.name )
+
+
     def testNoneConstraintAsserts( self ) :
         with self.assertRaises( AssertionError ) :
             self.constraint.calculate( 0x14 )

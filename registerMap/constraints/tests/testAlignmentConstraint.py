@@ -27,6 +27,10 @@ class TestAlignmentMemoryUnits( unittest.TestCase ) :
         self.constraint = rmc.AlignmentMemoryUnits( )
 
 
+    def testName( self ) :
+        self.assertEqual( self.constraint.name, rmc.AlignmentMemoryUnits.name )
+
+
     def testNoneConstraintAsserts( self ) :
         with self.assertRaises( AssertionError ) :
             self.constraint.calculate( 0xa )

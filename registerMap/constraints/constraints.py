@@ -35,6 +35,9 @@ class AbstractConstraint( metaclass = abc.ABCMeta ) :
 
 
 class AlignmentMemoryUnits( AbstractConstraint ) :
+    name = 'alignmentMemoryUnits'
+
+
     def __init__( self ) :
         super( ).__init__( )
 
@@ -50,6 +53,9 @@ class AlignmentMemoryUnits( AbstractConstraint ) :
 
 
 class FixedAddress( AbstractConstraint ) :
+    name = 'fixedAddress'
+
+
     def __init__( self ) :
         super( ).__init__( )
 
@@ -65,6 +71,9 @@ class FixedAddress( AbstractConstraint ) :
 
 
 class FixedSizeMemoryUnits( AbstractConstraint ) :
+    name = 'fixedSizeMemoryUnits'
+
+
     def __init__( self ) :
         super( ).__init__( )
 
