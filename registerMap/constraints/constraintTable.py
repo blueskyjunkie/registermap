@@ -19,7 +19,7 @@
 
 import logging
 
-import registerMap.constraints.constraint as rmc
+import registerMap.constraints.constraints as rmc
 
 import registerMap.utility.observer as rmo
 import registerMap.utility.yaml.encode as rye

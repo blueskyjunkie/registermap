@@ -19,7 +19,7 @@
 
 import unittest
 
-import registerMap.constraints.constraint as rmc
+import registerMap.constraints.constraints as rmc
 
 
 class TestAlignmentMemoryUnits( unittest.TestCase ) :
