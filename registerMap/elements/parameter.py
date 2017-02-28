@@ -15,7 +15,7 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-import registerMap.constraints.constraint as rmc
+import registerMap.constraints.constraintTable as rmc
 import registerMap.utility.yaml.encode as rye
 
 from registerMap.exceptions import ParseError
