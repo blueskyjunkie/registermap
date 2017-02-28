@@ -19,9 +19,8 @@ import logging
 import math
 import unittest
 
-import registerMap.elements.constraint as rmc
+import registerMap.constraints.constraint as rmc
 import registerMap.elements.memory as rmm
-
 from registerMap.elements.tests.mockObserver import MockObserver
 
 

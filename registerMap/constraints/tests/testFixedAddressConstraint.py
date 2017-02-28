@@ -19,32 +19,32 @@
 
 import unittest
 
-import registerMap.elements.constraint as rmc
+import registerMap.constraints.constraint as rmc
 
 
-class TestFixedSizeMemoryUnits( unittest.TestCase ) :
+class TestFixedAddress( unittest.TestCase ) :
     def setUp( self ) :
-        self.constraint = rmc.FixedSizeMemoryUnits( )
+        self.constraint = rmc.FixedAddress( )
 
 
     def testNoneConstraintAsserts( self ) :
         with self.assertRaises( AssertionError ) :
-            self.constraint.calculate( 14 )
+            self.constraint.calculate( 0x14 )
 
 
-    def testNonIntValuRaises( self ) :
+    def testNonIntValueAsserts( self ) :
         with self.assertRaises( AssertionError ) :
-            self.constraint.calculate( '12' )
+            self.constraint.calculate( '0x14' )
 
 
     def testConstraintCalculation( self ) :
-        expectedSize = 12
+        expectedAddress = 0x12
 
-        self.constraint.sizeConstraint = expectedSize
+        self.constraint.addressConstraint = expectedAddress
 
-        actualSize = self.constraint.calculate( 14 )
+        actualAddress = self.constraint.calculate( 0x14 )
 
-        self.assertEqual( actualSize, expectedSize )
+        self.assertEqual( actualAddress, expectedAddress )
 
 
 if __name__ == '__main__' :

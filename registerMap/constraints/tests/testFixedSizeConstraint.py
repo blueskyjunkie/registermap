@@ -19,31 +19,32 @@
 
 import unittest
 
-import registerMap.elements.constraint as rmc
+import registerMap.constraints.constraint as rmc
 
 
-class TestAlignmentMemoryUnits( unittest.TestCase ) :
+class TestFixedSizeMemoryUnits( unittest.TestCase ) :
     def setUp( self ) :
-        self.constraint = rmc.AlignmentMemoryUnits( )
+        self.constraint = rmc.FixedSizeMemoryUnits( )
 
 
     def testNoneConstraintAsserts( self ) :
         with self.assertRaises( AssertionError ) :
-            self.constraint.calculate( 0xa )
+            self.constraint.calculate( 14 )
 
 
     def testNonIntValuRaises( self ) :
         with self.assertRaises( AssertionError ) :
-            self.constraint.calculate( '0xa' )
+            self.constraint.calculate( '12' )
 
 
-    def testAlignAddress( self ) :
-        expectedAddress = 0xc
-        self.constraint.alignmentConstraint = 4
+    def testConstraintCalculation( self ) :
+        expectedSize = 12
 
-        actualAddress = self.constraint.calculate( 0xa )
+        self.constraint.sizeConstraint = expectedSize
 
-        self.assertEqual( actualAddress, expectedAddress )
+        actualSize = self.constraint.calculate( 14 )
+
+        self.assertEqual( actualSize, expectedSize )
 
 
 if __name__ == '__main__' :
