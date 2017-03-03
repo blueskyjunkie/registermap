@@ -34,6 +34,11 @@ class AbstractConstraint( metaclass = abc.ABCMeta ) :
         pass
 
 
+    @abc.abstractmethod
+    def validate( self, value ) :
+        pass
+
+
 class AlignmentMemoryUnits( AbstractConstraint ) :
     name = 'alignmentMemoryUnits'
 
@@ -45,29 +50,45 @@ class AlignmentMemoryUnits( AbstractConstraint ) :
 
 
     def calculate( self, value ) :
-        assert isinstance( self.alignmentConstraint, int )
-        assert isinstance( value, int )
+        self.validate( value )
 
         modifiedValue = math.ceil( value / self.alignmentConstraint ) * self.alignmentConstraint
         return modifiedValue
+
+
+    def validate( self, value ) :
+        assert isinstance( self.alignmentConstraint, int )
+        assert isinstance( value, int )
 
 
 class FixedAddress( AbstractConstraint ) :
     name = 'fixedAddress'
 
 
-    def __init__( self ) :
+    def __init__( self, memorySpace ) :
         super( ).__init__( )
 
         self.addressConstraint = None
 
+        self.__memory = memorySpace
+
 
     def calculate( self, value ) :
-        assert isinstance( self.addressConstraint, int )
-        assert isinstance( value, int )
+        self.validate( value )
 
         modifiedValue = self.addressConstraint
         return modifiedValue
+
+
+    def validate( self, value ) :
+        assert isinstance( self.addressConstraint, int )
+        assert isinstance( value, int )
+
+        if self.__memory.pageSize is not None :
+            if self.__memory.isPageRegister( self.addressConstraint ) :
+                raise ConstraintError( 'Cannot constrain address to page register' )
+
+        validatePositive( value, 'Fixed address' )
 
 
 class FixedSizeMemoryUnits( AbstractConstraint ) :
@@ -81,11 +102,15 @@ class FixedSizeMemoryUnits( AbstractConstraint ) :
 
 
     def calculate( self, value ) :
-        assert isinstance( self.sizeConstraint, int )
-        assert isinstance( value, int )
+        self.validate( value )
 
         modifiedValue = self.sizeConstraint
         return modifiedValue
+
+
+    def validate( self, value ) :
+        assert isinstance( self.sizeConstraint, int )
+        assert isinstance( value, int )
 
 
 def calculateAddressAlignment( currentAddress, alignmentValue ) :

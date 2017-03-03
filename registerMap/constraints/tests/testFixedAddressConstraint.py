@@ -20,11 +20,14 @@
 import unittest
 
 import registerMap.constraints.constraints as rmc
+import registerMap.elements.memory as rmm
 
 
 class TestFixedAddress( unittest.TestCase ) :
     def setUp( self ) :
-        self.constraint = rmc.FixedAddress( )
+        self.memory = rmm.MemorySpace( )
+
+        self.constraint = rmc.FixedAddress( self.memory )
 
 
     def testName( self ) :
@@ -41,6 +44,13 @@ class TestFixedAddress( unittest.TestCase ) :
             self.constraint.calculate( '0x14' )
 
 
+class TestFixedAddressCalculation( unittest.TestCase ) :
+    def setUp( self ) :
+        self.memory = rmm.MemorySpace( )
+
+        self.constraint = rmc.FixedAddress( self.memory )
+
+
     def testConstraintCalculation( self ) :
         expectedAddress = 0x12
 
@@ -49,6 +59,42 @@ class TestFixedAddress( unittest.TestCase ) :
         actualAddress = self.constraint.calculate( 0x14 )
 
         self.assertEqual( actualAddress, expectedAddress )
+
+
+class TestFixedAddressValidation( unittest.TestCase ) :
+    def setUp( self ) :
+        self.memory = rmm.MemorySpace( )
+
+        self.constraint = rmc.FixedAddress( self.memory )
+
+
+    def testNoPageRegisterPasses( self ) :
+        # No page register means any address should pass
+        self.constraint.addressConstraint = 0x12
+        self.constraint.validate( 0x14 )
+
+
+    def testFixedAddressOnPageRegisterRaises( self ) :
+        self.constraint.addressConstraint = 0x12
+        self.memory.pageSize = 0x13
+
+        self.assertTrue( self.memory.isPageRegister( self.constraint.addressConstraint ) )
+
+        with self.assertRaisesRegex( rmc.ConstraintError, '^Cannot constrain address to page register' ) :
+            # This is a fixed address constraint, so any address can be passed for validation, this test is evaluating
+            # value of self.constraint.addressConstraint
+            self.constraint.validate( 0x14 )
+
+
+    def testFixedAddressNotOnPageRegisterPasses( self ) :
+        self.assertEqual( self.memory.addressBits, 32 )
+
+        self.memory.pageSize = 0x13
+        self.constraint.addressConstraint = self.memory.pageSize - 4 - 1
+
+        self.assertFalse( self.memory.isPageRegister( self.constraint.addressConstraint ) )
+
+        self.constraint.validate( 0x12 )
 
 
 if __name__ == '__main__' :
