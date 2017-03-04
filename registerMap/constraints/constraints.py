@@ -112,6 +112,9 @@ class FixedSizeMemoryUnits( AbstractConstraint ) :
         assert isinstance( self.sizeConstraint, int )
         assert isinstance( value, int )
 
+        validatePositiveNonZero( self.sizeConstraint, 'Fixed size constraint' )
+        validatePositiveNonZero( value, 'Fixed size' )
+
 
 def calculateAddressAlignment( currentAddress, alignmentValue ) :
     newAddress = math.ceil( float( currentAddress ) / alignmentValue ) * alignmentValue

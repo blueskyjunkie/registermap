@@ -31,14 +31,54 @@ class TestFixedSizeMemoryUnits( unittest.TestCase ) :
         self.assertEqual( self.constraint.name, rmc.FixedSizeMemoryUnits.name )
 
 
+def doNoneConstraintAsserts( self, methodUnderTest ) :
+    with self.assertRaises( AssertionError ) :
+        methodUnderTest( 14 )
+
+
+def doNonIntValuRaises( self, methodUnderTest ) :
+    with self.assertRaises( AssertionError ) :
+        methodUnderTest( '12' )
+
+
+def doNegativeValueRaises( self, methodUnderTest ) :
+    self.constraint.sizeConstraint = 12
+
+    with self.assertRaisesRegex( rmc.ConstraintError, '^Fixed size must be a positive non-zero integer' ) :
+        methodUnderTest( -14 )
+
+
+def doNegativeConstraintRaises( self, methodUnderTest ) :
+    self.constraint.sizeConstraint = -12
+
+    with self.assertRaisesRegex( rmc.ConstraintError,
+                                 '^Fixed size constraint must be a positive non-zero integer' ) :
+        methodUnderTest( 14 )
+
+
+class TestFixedSizeMemoryUnitsCalculation( unittest.TestCase ) :
+    def setUp( self ) :
+        self.constraint = rmc.FixedSizeMemoryUnits( )
+
+
     def testNoneConstraintAsserts( self ) :
-        with self.assertRaises( AssertionError ) :
-            self.constraint.calculate( 14 )
+        doNoneConstraintAsserts( self, self.constraint.calculate )
 
 
     def testNonIntValuRaises( self ) :
-        with self.assertRaises( AssertionError ) :
-            self.constraint.calculate( '12' )
+        doNonIntValuRaises( self, self.constraint.calculate )
+
+
+    def testNegativeValueRaises( self ) :
+        self.constraint.sizeConstraint = 12
+
+        doNegativeValueRaises( self, self.constraint.calculate )
+
+
+    def testNegativeConstraintRaises( self ) :
+        self.constraint.sizeConstraint = -12
+
+        doNegativeConstraintRaises( self, self.constraint.calculate )
 
 
     def testConstraintCalculation( self ) :
@@ -49,6 +89,31 @@ class TestFixedSizeMemoryUnits( unittest.TestCase ) :
         actualSize = self.constraint.calculate( 14 )
 
         self.assertEqual( actualSize, expectedSize )
+
+
+class TestFixedSizeMemoryUnitsValidation( unittest.TestCase ) :
+    def setUp( self ) :
+        self.constraint = rmc.FixedSizeMemoryUnits( )
+
+
+    def testNoneConstraintAsserts( self ) :
+        doNoneConstraintAsserts( self, self.constraint.validate )
+
+
+    def testNonIntValuRaises( self ) :
+        doNonIntValuRaises( self, self.constraint.validate )
+
+
+    def testNegativeValueRaises( self ) :
+        self.constraint.sizeConstraint = 12
+
+        doNegativeValueRaises( self, self.constraint.validate )
+
+
+    def testNegativeConstraintRaises( self ) :
+        self.constraint.sizeConstraint = -12
+
+        doNegativeConstraintRaises( self, self.constraint.validate )
 
 
 if __name__ == '__main__' :
