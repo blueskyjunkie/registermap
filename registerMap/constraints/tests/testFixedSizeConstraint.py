@@ -116,5 +116,29 @@ class TestFixedSizeMemoryUnitsValidation( unittest.TestCase ) :
         doNegativeConstraintRaises( self, self.constraint.validate )
 
 
+class TestFixedSizeMemoryUnitsValueProperty( unittest.TestCase ) :
+    def setUp( self ) :
+        self.constraint = rmc.FixedSizeMemoryUnits( )
+
+
+    def testGetProperty( self ) :
+        expectedValue = 14
+        self.constraint.sizeConstraint = expectedValue
+
+        actualValue = self.constraint.value
+
+        self.assertEqual( actualValue, expectedValue )
+
+
+    def testSetProperty( self ) :
+        self.constraint.sizeConstraint = 10
+        self.assertEqual( self.constraint.value, self.constraint.sizeConstraint )
+
+        expectedValue = 14
+        self.constraint.value = expectedValue
+
+        self.assertEqual( self.constraint.sizeConstraint, expectedValue )
+
+
 if __name__ == '__main__' :
     unittest.main( )

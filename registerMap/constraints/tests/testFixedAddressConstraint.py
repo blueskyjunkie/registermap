@@ -97,5 +97,31 @@ class TestFixedAddressValidation( unittest.TestCase ) :
         self.constraint.validate( 0x12 )
 
 
+class TestFixedAddressMemoryUnitsValueProperty( unittest.TestCase ) :
+    def setUp( self ) :
+        self.memory = rmm.MemorySpace( )
+
+        self.constraint = rmc.FixedAddress( self.memory )
+
+
+    def testGetProperty( self ) :
+        expectedValue = 14
+        self.constraint.addressConstraint = expectedValue
+
+        actualValue = self.constraint.value
+
+        self.assertEqual( actualValue, expectedValue )
+
+
+    def testSetProperty( self ) :
+        self.constraint.addressConstraint = 10
+        self.assertEqual( self.constraint.value, self.constraint.addressConstraint )
+
+        expectedValue = 14
+        self.constraint.value = expectedValue
+
+        self.assertEqual( self.constraint.addressConstraint, expectedValue )
+
+
 if __name__ == '__main__' :
     unittest.main( )

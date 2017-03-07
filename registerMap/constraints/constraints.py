@@ -29,6 +29,17 @@ log = logging.getLogger( __name__ )
 
 
 class AbstractConstraint( metaclass = abc.ABCMeta ) :
+    @abc.abstractproperty
+    def value( self ) :
+        pass
+
+
+    @value.setter
+    @abc.abstractmethod
+    def value( self, v ) :
+        pass
+
+
     @abc.abstractmethod
     def calculate( self, value ) :
         pass
@@ -40,6 +51,10 @@ class AbstractConstraint( metaclass = abc.ABCMeta ) :
 
 
 class AlignmentMemoryUnits( AbstractConstraint ) :
+    """
+    Alignment memory units means that the address will be aligned to the next highest multiple of the specified number
+    of memory units.
+    """
     name = 'alignmentMemoryUnits'
 
 
@@ -47,6 +62,16 @@ class AlignmentMemoryUnits( AbstractConstraint ) :
         super( ).__init__( )
 
         self.alignmentConstraint = None
+
+
+    @property
+    def value( self ) :
+        return self.alignmentConstraint
+
+
+    @value.setter
+    def value( self, v ) :
+        self.alignmentConstraint = v
 
 
     def calculate( self, value ) :
@@ -64,6 +89,9 @@ class AlignmentMemoryUnits( AbstractConstraint ) :
 
 
 class FixedAddress( AbstractConstraint ) :
+    """
+    Fixed address means that the address will never change from the specified value.
+    """
     name = 'fixedAddress'
 
 
@@ -73,6 +101,16 @@ class FixedAddress( AbstractConstraint ) :
         self.addressConstraint = None
 
         self.__memory = memorySpace
+
+
+    @property
+    def value( self ) :
+        return self.addressConstraint
+
+
+    @value.setter
+    def value( self, v ) :
+        self.addressConstraint = v
 
 
     def calculate( self, value ) :
@@ -94,6 +132,12 @@ class FixedAddress( AbstractConstraint ) :
 
 
 class FixedSizeMemoryUnits( AbstractConstraint ) :
+    """
+    Fixed size constraint means that the size will never change from the specified value. The size is defined as the
+    number of memory units.
+
+    eg. In a memory space with 32 bit memory units, a fixed size of 2 memory units means a size of 8 bytes.
+    """
     name = 'fixedSizeMemoryUnits'
 
 
@@ -101,6 +145,16 @@ class FixedSizeMemoryUnits( AbstractConstraint ) :
         super( ).__init__( )
 
         self.sizeConstraint = None
+
+
+    @property
+    def value( self ) :
+        return self.sizeConstraint
+
+
+    @value.setter
+    def value( self, v ) :
+        self.sizeConstraint = v
 
 
     def calculate( self, value ) :
