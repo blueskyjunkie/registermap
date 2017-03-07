@@ -52,13 +52,15 @@ class AlignmentMemoryUnits( AbstractConstraint ) :
     def calculate( self, value ) :
         self.validate( value )
 
-        modifiedValue = math.ceil( value / self.alignmentConstraint ) * self.alignmentConstraint
+        modifiedValue = int( math.ceil( float( value ) / self.alignmentConstraint ) * self.alignmentConstraint )
         return modifiedValue
 
 
     def validate( self, value ) :
         assert isinstance( self.alignmentConstraint, int )
         assert isinstance( value, int )
+
+        validatePositiveNonZero( value, 'Alignment' )
 
 
 class FixedAddress( AbstractConstraint ) :

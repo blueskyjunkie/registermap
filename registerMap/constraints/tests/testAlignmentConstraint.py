@@ -31,14 +31,36 @@ class TestAlignmentMemoryUnits( unittest.TestCase ) :
         self.assertEqual( self.constraint.name, rmc.AlignmentMemoryUnits.name )
 
 
+def doNoneConstraintAsserts( self, methodUnderTest ) :
+    with self.assertRaises( AssertionError ) :
+        methodUnderTest( 0xa )
+
+
+def doNonIntValueRaises( self, methodUnderTest ) :
+    with self.assertRaises( AssertionError ) :
+        methodUnderTest( '0xa' )
+
+
+def doNegativeValueRaises( self, methodUnderTest ) :
+    with self.assertRaises( AssertionError ) :
+        methodUnderTest( '-12' )
+
+
+class TestAlignmentMemoryUnitsCalculation( unittest.TestCase ) :
+    def setUp( self ) :
+        self.constraint = rmc.AlignmentMemoryUnits( )
+
+
     def testNoneConstraintAsserts( self ) :
-        with self.assertRaises( AssertionError ) :
-            self.constraint.calculate( 0xa )
+        doNoneConstraintAsserts( self, self.constraint.calculate )
 
 
-    def testNonIntValuRaises( self ) :
-        with self.assertRaises( AssertionError ) :
-            self.constraint.calculate( '0xa' )
+    def testNonIntValueRaises( self ) :
+        doNonIntValueRaises( self, self.constraint.calculate )
+
+
+    def testNegativeValueRaises( self ) :
+        doNegativeValueRaises( self, self.constraint.calculate )
 
 
     def testAlignAddress( self ) :
@@ -48,6 +70,23 @@ class TestAlignmentMemoryUnits( unittest.TestCase ) :
         actualAddress = self.constraint.calculate( 0xa )
 
         self.assertEqual( actualAddress, expectedAddress )
+
+
+class TestAlignmentMemoryUnitsValidation( unittest.TestCase ) :
+    def setUp( self ) :
+        self.constraint = rmc.AlignmentMemoryUnits( )
+
+
+    def testNoneConstraintAsserts( self ) :
+        doNoneConstraintAsserts( self, self.constraint.validate )
+
+
+    def testNonIntValueRaises( self ) :
+        doNonIntValueRaises( self, self.constraint.validate )
+
+
+    def testNegativeValueRaises( self ) :
+        doNegativeValueRaises( self, self.constraint.validate )
 
 
 if __name__ == '__main__' :
