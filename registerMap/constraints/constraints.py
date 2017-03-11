@@ -180,34 +180,49 @@ class FixedSizeMemoryUnits( AbstractConstraint ) :
     name = 'fixedSizeMemoryUnits'
 
 
-    def __init__( self ) :
+    def __init__( self, memorySpace, constraintValue = None ) :
         super( ).__init__( )
 
-        self.sizeConstraint = None
+        self.__observer = ConstraintObserver( self )
+
+        self.__memory = memorySpace
+        self.__memory.sizeChangeNotifier.addObserver( self.__observer )
+
+        if constraintValue is not None :
+            self.validate( constraintValue )
+        self.__sizeConstraint = constraintValue
 
 
     @property
     def value( self ) :
-        return self.sizeConstraint
+        return self.__sizeConstraint
 
 
     @value.setter
     def value( self, v ) :
-        self.sizeConstraint = v
+        self.validate( v )
+
+        self.__sizeConstraint = v
 
 
     def calculate( self, value ) :
         self.validate( value )
+        assert isinstance( self.__sizeConstraint, int )
 
-        modifiedValue = self.sizeConstraint
+        fixedSize = self.__sizeConstraint
+        currentSize = value
+        if currentSize > fixedSize :
+            raise ConstraintError( 'Fixed size exceeded, '
+                                   + repr( currentSize ) + ' (current), '
+                                   + repr( fixedSize ) + ' (constraint)' )
+
+        modifiedValue = self.__sizeConstraint
         return modifiedValue
 
 
     def validate( self, value ) :
-        assert isinstance( self.sizeConstraint, int )
         assert isinstance( value, int )
 
-        validatePositiveNonZero( self.sizeConstraint, 'Fixed size constraint' )
         validatePositiveNonZero( value, 'Fixed size' )
 
 

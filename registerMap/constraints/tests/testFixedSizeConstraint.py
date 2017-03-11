@@ -20,11 +20,14 @@
 import unittest
 
 import registerMap.constraints.constraints as rmc
+import registerMap.elements.memory as rmm
 
 
 class TestFixedSizeMemoryUnits( unittest.TestCase ) :
     def setUp( self ) :
-        self.constraint = rmc.FixedSizeMemoryUnits( )
+        self.memory = rmm.MemorySpace( )
+
+        self.constraint = rmc.FixedSizeMemoryUnits( self.memory )
 
 
     def testName( self ) :
@@ -48,17 +51,17 @@ def doNegativeValueRaises( self, methodUnderTest ) :
         methodUnderTest( -14 )
 
 
-def doNegativeConstraintRaises( self, methodUnderTest ) :
-    self.constraint.sizeConstraint = -12
-
+def doNegativeConstraintRaises( self ) :
     with self.assertRaisesRegex( rmc.ConstraintError,
-                                 '^Fixed size constraint must be a positive non-zero integer' ) :
-        methodUnderTest( 14 )
+                                 '^Fixed size must be a positive non-zero integer' ) :
+        self.constraint.value = -12
 
 
 class TestFixedSizeMemoryUnitsCalculation( unittest.TestCase ) :
     def setUp( self ) :
-        self.constraint = rmc.FixedSizeMemoryUnits( )
+        self.memory = rmm.MemorySpace( )
+
+        self.constraint = rmc.FixedSizeMemoryUnits( self.memory )
 
 
     def testNoneConstraintAsserts( self ) :
@@ -70,34 +73,35 @@ class TestFixedSizeMemoryUnitsCalculation( unittest.TestCase ) :
 
 
     def testNegativeValueRaises( self ) :
-        self.constraint.sizeConstraint = 12
+        self.constraint.value = 12
 
         doNegativeValueRaises( self, self.constraint.calculate )
 
 
-    def testNegativeConstraintRaises( self ) :
-        self.constraint.sizeConstraint = -12
+    def testOverSizeRaises( self ) :
+        expectedSize = 12
 
-        doNegativeConstraintRaises( self, self.constraint.calculate )
+        self.constraint.value = expectedSize
+
+        with self.assertRaisesRegex( rmc.ConstraintError, '^Fixed size exceeded' ) :
+            self.constraint.calculate( 14 )
 
 
     def testConstraintCalculation( self ) :
         expectedSize = 12
 
-        self.constraint.sizeConstraint = expectedSize
+        self.constraint.value = expectedSize
 
-        actualSize = self.constraint.calculate( 14 )
+        actualSize = self.constraint.calculate( 10 )
 
         self.assertEqual( actualSize, expectedSize )
 
 
 class TestFixedSizeMemoryUnitsValidation( unittest.TestCase ) :
     def setUp( self ) :
-        self.constraint = rmc.FixedSizeMemoryUnits( )
+        self.memory = rmm.MemorySpace( )
 
-
-    def testNoneConstraintAsserts( self ) :
-        doNoneConstraintAsserts( self, self.constraint.validate )
+        self.constraint = rmc.FixedSizeMemoryUnits( self.memory )
 
 
     def testNonIntValuRaises( self ) :
@@ -105,39 +109,29 @@ class TestFixedSizeMemoryUnitsValidation( unittest.TestCase ) :
 
 
     def testNegativeValueRaises( self ) :
-        self.constraint.sizeConstraint = 12
+        self.constraint.value = 12
 
         doNegativeValueRaises( self, self.constraint.validate )
 
 
     def testNegativeConstraintRaises( self ) :
-        self.constraint.sizeConstraint = -12
-
-        doNegativeConstraintRaises( self, self.constraint.validate )
+        doNegativeConstraintRaises( self )
 
 
 class TestFixedSizeMemoryUnitsValueProperty( unittest.TestCase ) :
     def setUp( self ) :
-        self.constraint = rmc.FixedSizeMemoryUnits( )
+        self.memory = rmm.MemorySpace( )
+
+        self.constraint = rmc.FixedSizeMemoryUnits( self.memory )
 
 
     def testGetProperty( self ) :
         expectedValue = 14
-        self.constraint.sizeConstraint = expectedValue
+        self.constraint.value = expectedValue
 
         actualValue = self.constraint.value
 
         self.assertEqual( actualValue, expectedValue )
-
-
-    def testSetProperty( self ) :
-        self.constraint.sizeConstraint = 10
-        self.assertEqual( self.constraint.value, self.constraint.sizeConstraint )
-
-        expectedValue = 14
-        self.constraint.value = expectedValue
-
-        self.assertEqual( self.constraint.sizeConstraint, expectedValue )
 
 
 if __name__ == '__main__' :
