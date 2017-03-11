@@ -118,39 +118,55 @@ class FixedAddress( AbstractConstraint ) :
     name = 'fixedAddress'
 
 
-    def __init__( self, memorySpace ) :
+    def __init__( self, memorySpace,
+                  constraintValue = None ) :
         super( ).__init__( )
 
-        self.addressConstraint = None
+        self.__observer = ConstraintObserver( self )
 
         self.__memory = memorySpace
+        self.__memory.addressChangeNotifier.addObserver( self.__observer )
+
+        if constraintValue is not None :
+            self.__validateConstraint( constraintValue )
+        self.__addressConstraint = constraintValue
 
 
     @property
     def value( self ) :
-        return self.addressConstraint
+        return self.__addressConstraint
 
 
     @value.setter
     def value( self, v ) :
-        self.addressConstraint = v
+        self.__validateConstraint( v )
+
+        self.__addressConstraint = v
+
+
+    def __validateConstraint( self, value ) :
+        assert isinstance( value, int )
+        validatePositive( value, 'Fixed address constraint' )
+
+        if self.__memory.pageSize is not None :
+            if self.__memory.isPageRegister( value ) :
+                raise ConstraintError( 'Cannot constrain address to page register' )
 
 
     def calculate( self, value ) :
         self.validate( value )
+        assert isinstance( self.__addressConstraint, int )
 
-        modifiedValue = self.addressConstraint
-        return modifiedValue
+        fixedAddress = self.__addressConstraint
+        currentAddress = value
+        if (currentAddress is not None) and (currentAddress > fixedAddress) :
+            raise ConstraintError( 'Fixed address exceeded, '
+                                   + hex( currentAddress ) + ' (current), '
+                                   + hex( fixedAddress ) + ' (constraint)' )
+        return fixedAddress
 
 
     def validate( self, value ) :
-        assert isinstance( self.addressConstraint, int )
-        assert isinstance( value, int )
-
-        if self.__memory.pageSize is not None :
-            if self.__memory.isPageRegister( self.addressConstraint ) :
-                raise ConstraintError( 'Cannot constrain address to page register' )
-
         validatePositive( value, 'Fixed address' )
 
 

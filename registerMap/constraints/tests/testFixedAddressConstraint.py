@@ -17,6 +17,7 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+import math
 import unittest
 
 import registerMap.constraints.constraints as rmc
@@ -40,7 +41,7 @@ class TestFixedAddress( unittest.TestCase ) :
 
 
     def testNonIntValueAsserts( self ) :
-        with self.assertRaises( AssertionError ) :
+        with self.assertRaisesRegex( rmc.ConstraintError, '^Fixed address must be a positive integer' ) :
             self.constraint.calculate( '0x14' )
 
 
@@ -51,48 +52,75 @@ class TestFixedAddressCalculation( unittest.TestCase ) :
         self.constraint = rmc.FixedAddress( self.memory )
 
 
+    def testAddressOverRaises( self ) :
+        expectedAddress = 0x12
+
+        self.constraint.value = expectedAddress
+
+        with self.assertRaisesRegex( rmc.ConstraintError, '^Fixed address exceeded' ) :
+            self.constraint.calculate( 0x14 )
+
+
     def testConstraintCalculation( self ) :
         expectedAddress = 0x12
 
-        self.constraint.addressConstraint = expectedAddress
+        self.constraint.value = expectedAddress
 
-        actualAddress = self.constraint.calculate( 0x14 )
+        actualAddress = self.constraint.calculate( 0x10 )
 
         self.assertEqual( actualAddress, expectedAddress )
+
+
+    def testFixedAddressOnPageRegisterRaises( self ) :
+        self.memory.pageSize = 128
+        numberMemoryUnits = math.ceil( float( self.memory.addressBits ) / self.memory.memoryUnitBits )
+        pageAddresses = [ (self.memory.pageSize - x + 0x800) for x in range( 1, (numberMemoryUnits + 1) ) ]
+
+        for address in pageAddresses :
+            with self.assertRaisesRegex( rmc.ConstraintError, '^Cannot constrain address to page register' ) :
+                self.constraint.value = address
 
 
 class TestFixedAddressValidation( unittest.TestCase ) :
     def setUp( self ) :
         self.memory = rmm.MemorySpace( )
 
+        # Verify that the memory defaults are what are assumed in these tests.
+        self.assertEqual( self.memory.addressBits, 32 )
+        self.assertEqual( self.memory.memoryUnitBits, 8 )
+
         self.constraint = rmc.FixedAddress( self.memory )
 
 
     def testNoPageRegisterPasses( self ) :
         # No page register means any address should pass
-        self.constraint.addressConstraint = 0x12
+        self.constraint.value = 0x12
         self.constraint.validate( 0x14 )
 
 
     def testFixedAddressOnPageRegisterRaises( self ) :
-        self.constraint.addressConstraint = 0x12
         self.memory.pageSize = 0x13
 
-        self.assertTrue( self.memory.isPageRegister( self.constraint.addressConstraint ) )
+        with self.assertRaisesRegex( rmc.ConstraintError, '^Cannot constrain address to page register' ) :
+            self.constraint.value = 0x12
+
+
+    def testFixedAddressOnPageRegisterRaisesWhenPageSizeIntroduced( self ) :
+        self.constraint.value = 0x12
 
         with self.assertRaisesRegex( rmc.ConstraintError, '^Cannot constrain address to page register' ) :
-            # This is a fixed address constraint, so any address can be passed for validation, this test is evaluating
-            # value of self.constraint.addressConstraint
-            self.constraint.validate( 0x14 )
+            # Changing the memory page size is expected to notify the constraint which will now raise because it is no
+            # longer valid.
+            self.memory.pageSize = 0x13
 
 
     def testFixedAddressNotOnPageRegisterPasses( self ) :
         self.assertEqual( self.memory.addressBits, 32 )
 
         self.memory.pageSize = 0x13
-        self.constraint.addressConstraint = self.memory.pageSize - 4 - 1
+        self.constraint.value = self.memory.pageSize - 4 - 1
 
-        self.assertFalse( self.memory.isPageRegister( self.constraint.addressConstraint ) )
+        self.assertFalse( self.memory.isPageRegister( self.constraint.value ) )
 
         self.constraint.validate( 0x12 )
 
@@ -106,21 +134,11 @@ class TestFixedAddressMemoryUnitsValueProperty( unittest.TestCase ) :
 
     def testGetProperty( self ) :
         expectedValue = 14
-        self.constraint.addressConstraint = expectedValue
+        self.constraint.value = expectedValue
 
         actualValue = self.constraint.value
 
         self.assertEqual( actualValue, expectedValue )
-
-
-    def testSetProperty( self ) :
-        self.constraint.addressConstraint = 10
-        self.assertEqual( self.constraint.value, self.constraint.addressConstraint )
-
-        expectedValue = 14
-        self.constraint.value = expectedValue
-
-        self.assertEqual( self.constraint.addressConstraint, expectedValue )
 
 
 if __name__ == '__main__' :
