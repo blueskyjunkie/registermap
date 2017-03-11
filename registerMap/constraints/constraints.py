@@ -50,6 +50,20 @@ class AbstractConstraint( metaclass = abc.ABCMeta ) :
         pass
 
 
+class ConstraintObserver :
+    def __init__( self, owner ) :
+        self.__owner = owner
+
+
+    def update( self, notifier, arguments ) :
+        currentConstraint = self.__owner.value
+        # The constraint can initially be None until it is set by the users and while this is true, validation should
+        # not be done.
+        if currentConstraint is not None:
+            # Redundantly setting the value to its current value will still trigger the validation method.
+            self.__owner.value = currentConstraint
+
+
 class AlignmentMemoryUnits( AbstractConstraint ) :
     """
     Alignment memory units means that the address will be aligned to the next highest multiple of the specified number
@@ -58,31 +72,40 @@ class AlignmentMemoryUnits( AbstractConstraint ) :
     name = 'alignmentMemoryUnits'
 
 
-    def __init__( self ) :
+    def __init__( self, memorySpace, constraintValue = None ) :
         super( ).__init__( )
 
-        self.alignmentConstraint = None
+        self.__observer = ConstraintObserver( self )
+
+        self.__memory = memorySpace
+        self.__memory.addressChangeNotifier.addObserver( self.__observer )
+
+        if constraintValue is not None :
+            self.validate( constraintValue )
+        self.__alignmentConstraint = constraintValue
 
 
     @property
     def value( self ) :
-        return self.alignmentConstraint
+        return self.__alignmentConstraint
 
 
     @value.setter
     def value( self, v ) :
-        self.alignmentConstraint = v
+        self.validate( v )
+
+        self.__alignmentConstraint = v
 
 
     def calculate( self, value ) :
         self.validate( value )
+        assert isinstance( self.__alignmentConstraint, int )
 
-        modifiedValue = int( math.ceil( float( value ) / self.alignmentConstraint ) * self.alignmentConstraint )
+        modifiedValue = int( math.ceil( float( value ) / self.__alignmentConstraint ) * self.__alignmentConstraint )
         return modifiedValue
 
 
     def validate( self, value ) :
-        assert isinstance( self.alignmentConstraint, int )
         assert isinstance( value, int )
 
         validatePositiveNonZero( value, 'Alignment' )

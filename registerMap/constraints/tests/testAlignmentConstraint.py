@@ -20,11 +20,14 @@
 import unittest
 
 import registerMap.constraints.constraints as rmc
+import registerMap.elements.memory as rmm
 
 
 class TestAlignmentMemoryUnits( unittest.TestCase ) :
     def setUp( self ) :
-        self.constraint = rmc.AlignmentMemoryUnits( )
+        self.memory = rmm.MemorySpace( )
+
+        self.constraint = rmc.AlignmentMemoryUnits( self.memory )
 
 
     def testName( self ) :
@@ -46,9 +49,16 @@ def doNegativeValueRaises( self, methodUnderTest ) :
         methodUnderTest( '-12' )
 
 
+def doZeroValueRaises( self, methodUnderTest ) :
+    with self.assertRaisesRegex( rmc.ConstraintError, '^Alignment must be a positive non-zero integer' ) :
+        methodUnderTest( 0 )
+
+
 class TestAlignmentMemoryUnitsCalculation( unittest.TestCase ) :
     def setUp( self ) :
-        self.constraint = rmc.AlignmentMemoryUnits( )
+        self.memory = rmm.MemorySpace( )
+
+        self.constraint = rmc.AlignmentMemoryUnits( self.memory )
 
 
     def testNoneConstraintAsserts( self ) :
@@ -63,9 +73,13 @@ class TestAlignmentMemoryUnitsCalculation( unittest.TestCase ) :
         doNegativeValueRaises( self, self.constraint.calculate )
 
 
+    def testZeroValueRaises( self ) :
+        doZeroValueRaises( self, self.constraint.validate )
+
+
     def testAlignAddress( self ) :
         expectedAddress = 0xc
-        self.constraint.alignmentConstraint = 4
+        self.constraint.value = 4
 
         actualAddress = self.constraint.calculate( 0xa )
 
@@ -74,11 +88,9 @@ class TestAlignmentMemoryUnitsCalculation( unittest.TestCase ) :
 
 class TestAlignmentMemoryUnitsValidation( unittest.TestCase ) :
     def setUp( self ) :
-        self.constraint = rmc.AlignmentMemoryUnits( )
+        self.memory = rmm.MemorySpace( )
 
-
-    def testNoneConstraintAsserts( self ) :
-        doNoneConstraintAsserts( self, self.constraint.validate )
+        self.constraint = rmc.AlignmentMemoryUnits( self.memory )
 
 
     def testNonIntValueRaises( self ) :
@@ -89,28 +101,24 @@ class TestAlignmentMemoryUnitsValidation( unittest.TestCase ) :
         doNegativeValueRaises( self, self.constraint.validate )
 
 
+    def testZeroValueRaises( self ) :
+        doZeroValueRaises( self, self.constraint.validate )
+
+
 class TestAlignmentMemoryUnitsValueProperty( unittest.TestCase ) :
     def setUp( self ) :
-        self.constraint = rmc.AlignmentMemoryUnits( )
+        self.memory = rmm.MemorySpace( )
+
+        self.constraint = rmc.AlignmentMemoryUnits( self.memory )
 
 
     def testGetProperty( self ) :
         expectedValue = 14
-        self.constraint.alignmentConstraint = expectedValue
+        self.constraint.value = expectedValue
 
         actualValue = self.constraint.value
 
         self.assertEqual( actualValue, expectedValue )
-
-
-    def testSetProperty( self ) :
-        self.constraint.alignmentConstraint = 10
-        self.assertEqual( self.constraint.value, self.constraint.alignmentConstraint )
-
-        expectedValue = 14
-        self.constraint.value = expectedValue
-
-        self.assertEqual( self.constraint.alignmentConstraint, expectedValue )
 
 
 if __name__ == '__main__' :
