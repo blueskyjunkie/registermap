@@ -18,7 +18,7 @@
 import abc
 
 
-class Import :
+class Import( metaclass = abc.ABCMeta ) :
     @abc.abstractclassmethod
     def from_yamlData( cls, yamlData ) :
         '''
@@ -30,7 +30,7 @@ class Import :
         return
 
 
-class Export :
+class Export( metaclass = abc.ABCMeta ) :
     @abc.abstractmethod
     def to_yamlData( self ) :
         '''
