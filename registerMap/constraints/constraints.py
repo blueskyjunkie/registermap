@@ -257,6 +257,8 @@ class FixedSizeMemoryUnits( AbstractConstraint ) :
     name = 'fixedSizeMemoryUnits'
     type = AbstractConstraint.constraintTypes[ 'size' ]
 
+    __yamlName = 'fixedSize'
+
 
     def __init__( self, memorySpace, constraintValue = None ) :
         super( ).__init__( )
@@ -303,6 +305,31 @@ class FixedSizeMemoryUnits( AbstractConstraint ) :
         assert isinstance( value, int )
 
         validatePositiveNonZero( value, 'Fixed size' )
+
+
+    @classmethod
+    def from_yamlData( cls, yamlData, memorySpace ) :
+        def recordValue( yamlValue ) :
+            nonlocal constraint
+
+            constraint.__sizeConstraint = yamlValue
+
+
+        constraint = cls( memorySpace )
+
+        goodResult = ryp.integerParameter( yamlData, cls.__yamlName, recordValue,
+                                           optional = False )
+
+        if not goodResult :
+            raise ParseError( 'Yaml data does not contain fixed size constraint' )
+
+        return constraint
+
+
+    def to_yamlData( self ) :
+        yamlData = { self.__yamlName : self.__sizeConstraint }
+
+        return yamlData
 
 
 def calculateAddressAlignment( currentAddress, alignmentValue ) :
