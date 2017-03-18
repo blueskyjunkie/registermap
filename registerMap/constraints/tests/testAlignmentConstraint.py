@@ -17,10 +17,14 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+import logging
 import unittest
 
 import registerMap.constraints.constraints as rmc
 import registerMap.elements.memory as rmm
+
+
+log = logging.getLogger( __name__ )
 
 
 class TestAlignmentMemoryUnits( unittest.TestCase ) :
@@ -174,6 +178,27 @@ class TestAlignmentMemoryUnitsValueProperty( unittest.TestCase ) :
     def testNonIntValueAsserts( self ) :
         with self.assertRaises( AssertionError ) :
             self.constraint.value = '1'
+
+
+class TestLoadSave( unittest.TestCase ) :
+    def setUp( self ) :
+        self.memory = rmm.MemorySpace( )
+        self.constraint = rmc.AlignmentMemoryUnits( self.memory )
+
+
+    def testEncodeDecode( self ) :
+        self.constraint.value = 4
+
+        encodedYamlData = self.constraint.to_yamlData( )
+        log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
+        decodedData = rmc.AlignmentMemoryUnits.from_yamlData( encodedYamlData, self.memory )
+
+        self.assertEqual( decodedData.value, self.constraint.value )
+
+
+    def testDecodeNonAlignmentConstraintRaises( self ) :
+        with self.assertRaisesRegex( rmc.ParseError, '^Yaml data does not contain alignment constraint' ) :
+            rmc.AlignmentMemoryUnits.from_yamlData( { }, self.memory )
 
 
 if __name__ == '__main__' :

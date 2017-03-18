@@ -22,6 +22,10 @@ import abc
 import logging
 import math
 
+import registerMap.utility.yaml.base as ryb
+import registerMap.utility.yaml.encode as rye
+import registerMap.utility.yaml.parse as ryp
+
 from registerMap.exceptions import ConstraintError, ParseError
 
 
@@ -68,13 +72,15 @@ class ConstraintObserver :
             self.__owner.value = currentConstraint
 
 
-class AlignmentMemoryUnits( AbstractConstraint ) :
+class AlignmentMemoryUnits( AbstractConstraint, ryb.Import, ryb.Export ) :
     """
     Alignment memory units means that the address will be aligned to the next highest multiple of the specified number
     of memory units.
     """
     name = 'alignmentMemoryUnits'
     type = AbstractConstraint.constraintTypes[ 'address' ]
+
+    __yamlName = 'alignment'
 
 
     def __init__( self, memorySpace, constraintValue = None ) :
@@ -126,6 +132,31 @@ class AlignmentMemoryUnits( AbstractConstraint ) :
             assert isinstance( value, int )
 
             validatePositive( value, 'Address' )
+
+
+    @classmethod
+    def from_yamlData( cls, yamlData, memorySpace ) :
+        def recordValue( yamlValue ) :
+            nonlocal constraint
+
+            constraint.__alignmentConstraint = yamlValue
+
+
+        constraint = cls( memorySpace )
+
+        goodResult = ryp.integerParameter( yamlData, cls.__yamlName, recordValue,
+                                           optional = False )
+
+        if not goodResult :
+            raise ParseError( 'Yaml data does not contain alignment constraint' )
+
+        return constraint
+
+
+    def to_yamlData( self ) :
+        yamlData = { self.__yamlName : self.__alignmentConstraint }
+
+        return yamlData
 
 
 class FixedAddress( AbstractConstraint ) :
