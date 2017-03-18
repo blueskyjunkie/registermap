@@ -35,16 +35,6 @@ class TestFixedAddress( unittest.TestCase ) :
         self.assertEqual( self.constraint.name, rmc.FixedAddress.name )
 
 
-    def testNoneConstraintAsserts( self ) :
-        with self.assertRaises( AssertionError ) :
-            self.constraint.calculate( 0x14 )
-
-
-    def testNonIntValueAsserts( self ) :
-        with self.assertRaisesRegex( rmc.ConstraintError, '^Fixed address must be a positive integer' ) :
-            self.constraint.calculate( '0x14' )
-
-
     def testType( self ) :
         self.assertEqual( self.constraint.type, rmc.AbstractConstraint.constraintTypes[ 'address' ] )
 
@@ -85,7 +75,12 @@ class TestFixedAddressCalculation( unittest.TestCase ) :
                 self.constraint.value = address
 
 
-    def testNoneValue( self ) :
+    def testNonIntAddressAsserts( self ) :
+        with self.assertRaisesRegex( rmc.ConstraintError, '^Fixed address must be a positive integer' ) :
+            self.constraint.calculate( '0x14' )
+
+
+    def testNoneAddress( self ) :
         expectedAddress = 0x12
 
         self.constraint.value = expectedAddress
@@ -112,7 +107,7 @@ class TestFixedAddressValidation( unittest.TestCase ) :
         self.constraint.validate( 0x14 )
 
 
-    def testNoneValuePasses( self ) :
+    def testNoneAddressPasses( self ) :
         self.constraint.validate( None )
 
 
@@ -157,6 +152,20 @@ class TestFixedAddressMemoryUnitsValueProperty( unittest.TestCase ) :
         actualValue = self.constraint.value
 
         self.assertEqual( actualValue, expectedValue )
+
+
+    def testZeroValueNoRaise( self ) :
+        expectedValue = 0
+        self.constraint.value = expectedValue
+
+        actualValue = self.constraint.value
+
+        self.assertEqual( actualValue, expectedValue )
+
+
+    def testNoneValueAsserts( self ) :
+        with self.assertRaises( AssertionError ) :
+            self.constraint.value = None
 
 
 if __name__ == '__main__' :
