@@ -234,6 +234,7 @@ class FixedSizeMemoryUnits( AbstractConstraint ) :
 
 
     def validate( self, value ) :
+        # Unlike an address, a size value can never be None.
         assert isinstance( value, int )
 
         validatePositiveNonZero( value, 'Fixed size' )
