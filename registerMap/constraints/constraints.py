@@ -29,6 +29,10 @@ log = logging.getLogger( __name__ )
 
 
 class AbstractConstraint( metaclass = abc.ABCMeta ) :
+    constraintTypes = { 'size' : 0,
+                        'address' : 1 }
+
+
     @abc.abstractproperty
     def value( self ) :
         pass
@@ -59,7 +63,7 @@ class ConstraintObserver :
         currentConstraint = self.__owner.value
         # The constraint can initially be None until it is set by the users and while this is true, validation should
         # not be done.
-        if currentConstraint is not None:
+        if currentConstraint is not None :
             # Redundantly setting the value to its current value will still trigger the validation method.
             self.__owner.value = currentConstraint
 
@@ -70,6 +74,7 @@ class AlignmentMemoryUnits( AbstractConstraint ) :
     of memory units.
     """
     name = 'alignmentMemoryUnits'
+    type = AbstractConstraint.constraintTypes[ 'address' ]
 
 
     def __init__( self, memorySpace, constraintValue = None ) :
@@ -116,6 +121,7 @@ class FixedAddress( AbstractConstraint ) :
     Fixed address means that the address will never change from the specified value.
     """
     name = 'fixedAddress'
+    type = AbstractConstraint.constraintTypes[ 'address' ]
 
 
     def __init__( self, memorySpace,
@@ -178,6 +184,7 @@ class FixedSizeMemoryUnits( AbstractConstraint ) :
     eg. In a memory space with 32 bit memory units, a fixed size of 2 memory units means a size of 8 bytes.
     """
     name = 'fixedSizeMemoryUnits'
+    type = AbstractConstraint.constraintTypes[ 'size' ]
 
 
     def __init__( self, memorySpace, constraintValue = None ) :

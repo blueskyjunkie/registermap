@@ -45,6 +45,10 @@ class TestFixedAddress( unittest.TestCase ) :
             self.constraint.calculate( '0x14' )
 
 
+    def testType( self ) :
+        self.assertEqual( self.constraint.type, rmc.AbstractConstraint.constraintTypes[ 'address' ] )
+
+
 class TestFixedAddressCalculation( unittest.TestCase ) :
     def setUp( self ) :
         self.memory = rmm.MemorySpace( )

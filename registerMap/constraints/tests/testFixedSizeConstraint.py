@@ -34,6 +34,10 @@ class TestFixedSizeMemoryUnits( unittest.TestCase ) :
         self.assertEqual( self.constraint.name, rmc.FixedSizeMemoryUnits.name )
 
 
+    def testType( self ) :
+        self.assertEqual( self.constraint.type, rmc.AbstractConstraint.constraintTypes[ 'size' ] )
+
+
 def doNoneConstraintAsserts( self, methodUnderTest ) :
     with self.assertRaises( AssertionError ) :
         methodUnderTest( 14 )

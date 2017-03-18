@@ -34,6 +34,10 @@ class TestAlignmentMemoryUnits( unittest.TestCase ) :
         self.assertEqual( self.constraint.name, rmc.AlignmentMemoryUnits.name )
 
 
+    def testType( self ) :
+        self.assertEqual( self.constraint.type, rmc.AbstractConstraint.constraintTypes[ 'address' ] )
+
+
 def doNoneConstraintAsserts( self, methodUnderTest ) :
     with self.assertRaises( AssertionError ) :
         methodUnderTest( 0xa )
