@@ -135,7 +135,8 @@ class AlignmentMemoryUnits( AbstractConstraint, ryb.Import, ryb.Export ) :
 
 
     @classmethod
-    def from_yamlData( cls, yamlData, memorySpace ) :
+    def from_yamlData( cls, yamlData, memorySpace,
+                       optional = False ) :
         def recordValue( yamlValue ) :
             nonlocal constraint
 
@@ -145,7 +146,7 @@ class AlignmentMemoryUnits( AbstractConstraint, ryb.Import, ryb.Export ) :
         constraint = cls( memorySpace )
 
         goodResult = ryp.integerParameter( yamlData, cls.__yamlName, recordValue,
-                                           optional = False )
+                                           optional = optional )
 
         if not goodResult :
             raise ParseError( 'Yaml data does not contain alignment constraint' )
@@ -223,7 +224,8 @@ class FixedAddress( AbstractConstraint ) :
 
 
     @classmethod
-    def from_yamlData( cls, yamlData, memorySpace ) :
+    def from_yamlData( cls, yamlData, memorySpace,
+                       optional = False ) :
         def recordValue( yamlValue ) :
             nonlocal constraint
 
@@ -233,7 +235,7 @@ class FixedAddress( AbstractConstraint ) :
         constraint = cls( memorySpace )
 
         goodResult = ryp.integerParameter( yamlData, cls.__yamlName, recordValue,
-                                           optional = False )
+                                           optional = optional )
 
         if not goodResult :
             raise ParseError( 'Yaml data does not contain fixed address constraint' )
@@ -308,7 +310,8 @@ class FixedSizeMemoryUnits( AbstractConstraint ) :
 
 
     @classmethod
-    def from_yamlData( cls, yamlData, memorySpace ) :
+    def from_yamlData( cls, yamlData, memorySpace,
+                       optional = False ) :
         def recordValue( yamlValue ) :
             nonlocal constraint
 
@@ -318,7 +321,7 @@ class FixedSizeMemoryUnits( AbstractConstraint ) :
         constraint = cls( memorySpace )
 
         goodResult = ryp.integerParameter( yamlData, cls.__yamlName, recordValue,
-                                           optional = False )
+                                           optional = optional )
 
         if not goodResult :
             raise ParseError( 'Yaml data does not contain fixed size constraint' )
