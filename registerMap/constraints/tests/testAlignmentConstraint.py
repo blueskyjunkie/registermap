@@ -38,24 +38,23 @@ class TestAlignmentMemoryUnits( unittest.TestCase ) :
         self.assertEqual( self.constraint.type, rmc.AbstractConstraint.constraintTypes[ 'address' ] )
 
 
-def doNoneConstraintAsserts( self, methodUnderTest ) :
+def doNoneConstraintValueAsserts( self, methodUnderTest ) :
     with self.assertRaises( AssertionError ) :
         methodUnderTest( 0xa )
 
 
-def doNonIntValueRaises( self, methodUnderTest ) :
+def doNonIntAddressRaises( self, methodUnderTest ) :
     with self.assertRaises( AssertionError ) :
         methodUnderTest( '0xa' )
 
 
-def doNegativeValueRaises( self, methodUnderTest ) :
+def doNegativeAddressRaises( self, methodUnderTest ) :
     with self.assertRaises( AssertionError ) :
         methodUnderTest( '-12' )
 
 
-def doZeroValueRaises( self, methodUnderTest ) :
-    with self.assertRaisesRegex( rmc.ConstraintError, '^Alignment must be a positive non-zero integer' ) :
-        methodUnderTest( 0 )
+def doZeroAddressNoRaise( self, methodUnderTest ) :
+    methodUnderTest( 0 )
 
 
 class TestAlignmentMemoryUnitsCalculation( unittest.TestCase ) :
@@ -66,19 +65,20 @@ class TestAlignmentMemoryUnitsCalculation( unittest.TestCase ) :
 
 
     def testNoneConstraintAsserts( self ) :
-        doNoneConstraintAsserts( self, self.constraint.calculate )
+        doNoneConstraintValueAsserts( self, self.constraint.calculate )
 
 
-    def testNonIntValueRaises( self ) :
-        doNonIntValueRaises( self, self.constraint.calculate )
+    def testNonIntAddressRaises( self ) :
+        doNonIntAddressRaises( self, self.constraint.calculate )
 
 
-    def testNegativeValueRaises( self ) :
-        doNegativeValueRaises( self, self.constraint.calculate )
+    def testNegativeAddressRaises( self ) :
+        doNegativeAddressRaises( self, self.constraint.calculate )
 
 
-    def testZeroValueRaises( self ) :
-        doZeroValueRaises( self, self.constraint.validate )
+    def testZeroAddressNoRaise( self ) :
+        self.constraint.value = 4
+        doZeroAddressNoRaise( self, self.constraint.calculate )
 
 
     def testAlignAddress( self ) :
@@ -96,6 +96,15 @@ class TestAlignmentMemoryUnitsCalculation( unittest.TestCase ) :
         self.assertIsNone( self.constraint.calculate( None ) )
 
 
+    def testZeroAddress( self ) :
+        expectedAddress = 0
+        self.constraint.value = 4
+
+        actualAddress = self.constraint.calculate( expectedAddress )
+
+        self.assertEqual( actualAddress, expectedAddress )
+
+
 class TestAlignmentMemoryUnitsValidation( unittest.TestCase ) :
     def setUp( self ) :
         self.memory = rmm.MemorySpace( )
@@ -103,16 +112,16 @@ class TestAlignmentMemoryUnitsValidation( unittest.TestCase ) :
         self.constraint = rmc.AlignmentMemoryUnits( self.memory )
 
 
-    def testNonIntValueRaises( self ) :
-        doNonIntValueRaises( self, self.constraint.validate )
+    def testNonIntAddressRaises( self ) :
+        doNonIntAddressRaises( self, self.constraint.validate )
 
 
-    def testNegativeValueRaises( self ) :
-        doNegativeValueRaises( self, self.constraint.validate )
+    def testNegativeAddressRaises( self ) :
+        doNegativeAddressRaises( self, self.constraint.validate )
 
 
-    def testZeroValueRaises( self ) :
-        doZeroValueRaises( self, self.constraint.validate )
+    def testZeroAddressNoRaise( self ) :
+        doZeroAddressNoRaise( self, self.constraint.validate )
 
 
 class TestAlignmentMemoryUnitsValueProperty( unittest.TestCase ) :
@@ -129,6 +138,16 @@ class TestAlignmentMemoryUnitsValueProperty( unittest.TestCase ) :
         actualValue = self.constraint.value
 
         self.assertEqual( actualValue, expectedValue )
+
+
+    def testZeroValueRaises( self ) :
+        with self.assertRaisesRegex( rmc.ConstraintError, '^Alignment must be a positive non-zero integer' ) :
+            self.constraint.value = 0
+
+
+    def testNonIntValueAsserts( self ) :
+        with self.assertRaises( AssertionError ) :
+            self.constraint.value = '1'
 
 
 if __name__ == '__main__' :

@@ -97,9 +97,16 @@ class AlignmentMemoryUnits( AbstractConstraint ) :
 
     @value.setter
     def value( self, v ) :
-        self.validate( v )
+        self.__validateConstraint( v )
 
         self.__alignmentConstraint = v
+
+
+    @staticmethod
+    def __validateConstraint( value ) :
+        assert isinstance( value, int )
+
+        validatePositiveNonZero( value, 'Alignment' )
 
 
     def calculate( self, value ) :
@@ -118,7 +125,7 @@ class AlignmentMemoryUnits( AbstractConstraint ) :
         if value is not None :
             assert isinstance( value, int )
 
-            validatePositiveNonZero( value, 'Alignment' )
+            validatePositive( value, 'Address' )
 
 
 class FixedAddress( AbstractConstraint ) :
