@@ -201,5 +201,12 @@ class TestLoadSave( unittest.TestCase ) :
             rmc.AlignmentMemoryUnits.from_yamlData( { }, self.memory )
 
 
+    def testDecodeOptionalAlignmentConstraintRaises( self ) :
+        constraint = rmc.AlignmentMemoryUnits.from_yamlData( { }, self.memory,
+                                                             optional = True )
+
+        self.assertIsNone( constraint )
+
+
 if __name__ == '__main__' :
     unittest.main( )

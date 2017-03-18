@@ -23,7 +23,6 @@ import logging
 import math
 
 import registerMap.utility.yaml.base as ryb
-import registerMap.utility.yaml.encode as rye
 import registerMap.utility.yaml.parse as ryp
 
 from registerMap.exceptions import ConstraintError, ParseError
@@ -145,10 +144,14 @@ class AlignmentMemoryUnits( AbstractConstraint, ryb.Import, ryb.Export ) :
 
         constraint = cls( memorySpace )
 
-        goodResult = ryp.integerParameter( yamlData, cls.__yamlName, recordValue,
-                                           optional = optional )
+        goodResult = False
+        if cls.__yamlName in yamlData :
+            goodResult = ryp.integerParameter( yamlData, cls.__yamlName, recordValue,
+                                               optional = optional )
+        else :
+            constraint = None
 
-        if not goodResult :
+        if (not optional) and (not goodResult) :
             raise ParseError( 'Yaml data does not contain alignment constraint' )
 
         return constraint
@@ -234,10 +237,14 @@ class FixedAddress( AbstractConstraint ) :
 
         constraint = cls( memorySpace )
 
-        goodResult = ryp.integerParameter( yamlData, cls.__yamlName, recordValue,
-                                           optional = optional )
+        goodResult = False
+        if cls.__yamlName in yamlData :
+            goodResult = ryp.integerParameter( yamlData, cls.__yamlName, recordValue,
+                                               optional = optional )
+        else :
+            constraint = None
 
-        if not goodResult :
+        if (not optional) and (not goodResult) :
             raise ParseError( 'Yaml data does not contain fixed address constraint' )
 
         return constraint
@@ -320,10 +327,14 @@ class FixedSizeMemoryUnits( AbstractConstraint ) :
 
         constraint = cls( memorySpace )
 
-        goodResult = ryp.integerParameter( yamlData, cls.__yamlName, recordValue,
-                                           optional = optional )
+        goodResult = False
+        if cls.__yamlName in yamlData :
+            goodResult = ryp.integerParameter( yamlData, cls.__yamlName, recordValue,
+                                               optional = optional )
+        else :
+            constraint = None
 
-        if not goodResult :
+        if (not optional) and (not goodResult) :
             raise ParseError( 'Yaml data does not contain fixed size constraint' )
 
         return constraint
