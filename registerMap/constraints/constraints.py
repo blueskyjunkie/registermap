@@ -106,14 +106,19 @@ class AlignmentMemoryUnits( AbstractConstraint ) :
         self.validate( value )
         assert isinstance( self.__alignmentConstraint, int )
 
-        modifiedValue = int( math.ceil( float( value ) / self.__alignmentConstraint ) * self.__alignmentConstraint )
+        if value is not None :
+            modifiedValue = int( math.ceil( float( value ) / self.__alignmentConstraint ) * self.__alignmentConstraint )
+        else :
+            modifiedValue = None
+
         return modifiedValue
 
 
     def validate( self, value ) :
-        assert isinstance( value, int )
+        if value is not None :
+            assert isinstance( value, int )
 
-        validatePositiveNonZero( value, 'Alignment' )
+            validatePositiveNonZero( value, 'Alignment' )
 
 
 class FixedAddress( AbstractConstraint ) :

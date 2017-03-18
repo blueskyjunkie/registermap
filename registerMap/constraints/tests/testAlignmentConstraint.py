@@ -90,6 +90,12 @@ class TestAlignmentMemoryUnitsCalculation( unittest.TestCase ) :
         self.assertEqual( actualAddress, expectedAddress )
 
 
+    def testNoneAddress( self ) :
+        self.constraint.value = 4
+
+        self.assertIsNone( self.constraint.calculate( None ) )
+
+
 class TestAlignmentMemoryUnitsValidation( unittest.TestCase ) :
     def setUp( self ) :
         self.memory = rmm.MemorySpace( )
