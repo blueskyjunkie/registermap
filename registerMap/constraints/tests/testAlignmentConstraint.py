@@ -57,6 +57,32 @@ def doZeroAddressNoRaise( self, methodUnderTest ) :
     methodUnderTest( 0 )
 
 
+class TestAlignmentMemoryUnitsConstructor( unittest.TestCase ) :
+    def setUp( self ) :
+        self.memory = rmm.MemorySpace( )
+
+
+    def testDefaultConstructorNoRaise( self ) :
+        c = rmc.AlignmentMemoryUnits( self.memory )
+
+
+    def testZeroConstraintValueRaises( self ) :
+        with self.assertRaisesRegex( rmc.ConstraintError, '^Alignment must be a positive non-zero integer' ) :
+            rmc.AlignmentMemoryUnits( self.memory,
+                                      constraintValue = 0 )
+
+
+    def testNonIntConstraintValueAsserts( self ) :
+        with self.assertRaises( AssertionError ) :
+            rmc.AlignmentMemoryUnits( self.memory,
+                                      constraintValue = '1' )
+
+
+    def testNoneConstraintValueNoRaise( self ) :
+        c = rmc.AlignmentMemoryUnits( self.memory,
+                                      constraintValue = None )
+
+
 class TestAlignmentMemoryUnitsCalculation( unittest.TestCase ) :
     def setUp( self ) :
         self.memory = rmm.MemorySpace( )

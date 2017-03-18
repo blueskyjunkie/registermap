@@ -86,7 +86,7 @@ class AlignmentMemoryUnits( AbstractConstraint ) :
         self.__memory.addressChangeNotifier.addObserver( self.__observer )
 
         if constraintValue is not None :
-            self.validate( constraintValue )
+            self.__validateConstraint( constraintValue )
         self.__alignmentConstraint = constraintValue
 
 
