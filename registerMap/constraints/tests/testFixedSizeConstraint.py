@@ -55,7 +55,7 @@ def doNonIntSizeRaises( self, methodUnderTest ) :
 def doNegativeSizeRaises( self, methodUnderTest ) :
     self.constraint.sizeConstraint = 12
 
-    with self.assertRaisesRegex( rmc.ConstraintError, '^Fixed size must be a positive non-zero integer' ) :
+    with self.assertRaisesRegex( rmc.ConstraintError, '^Fixed size must be a positive integer' ) :
         methodUnderTest( -14 )
 
 
@@ -134,7 +134,7 @@ class TestFixedSizeMemoryUnitsValueProperty( unittest.TestCase ) :
 
     def testNegativeConstraintRaises( self ) :
         with self.assertRaisesRegex( rmc.ConstraintError,
-                                     '^Fixed size must be a positive non-zero integer' ) :
+                                     '^Fixed size must be a positive integer' ) :
             self.constraint.value = -12
 
 

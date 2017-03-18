@@ -93,8 +93,8 @@ class TestConstraintsParameter( unittest.TestCase ) :
         p.value[ 'fixedSizeMemoryUnits' ] = 5
         p.value[ 'alignmentMemoryUnits' ] = 2
         expectedYamlData = { 'constraints' : { 'fixedAddress' : 0x10,
-                                               'fixedSizeMemoryUnits' : 5,
-                                               'alignmentMemoryUnits' : 2 } }
+                                               'fixedSize' : 5,
+                                               'alignment' : 2 } }
         actualYamlData = p.to_yamlData( )
 
         self.assertEqual( actualYamlData, expectedYamlData )

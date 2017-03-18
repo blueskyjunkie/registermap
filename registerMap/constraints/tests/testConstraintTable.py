@@ -52,7 +52,7 @@ class TestConstraintTable( unittest.TestCase ) :
 
 
     def testQueryEmptyConstraintTableRaises( self ) :
-        for thisName in rmc.constraintNames :
+        for thisName in rmc.ConstraintTable.validConstraints.keys( ) :
             with self.assertRaisesRegex( rmc.ConstraintError, '^Constraint not applied' ) :
                 self.constraints[ thisName ]
 
@@ -101,17 +101,28 @@ class TestConstraintTable( unittest.TestCase ) :
         self.assertEqual( actualAddress, initialAddress )
 
 
+    def testTwoConstraintsDifferentOrder( self ) :
+        initialAddress = 0x10
+        self.constraints[ 'fixedAddress' ] = initialAddress
+        self.constraints[ 'alignmentMemoryUnits' ] = 2
+        self.assertEqual( self.observer.updateCount, 2 )
+
+        # The fixed address constraint takes precedence
+        actualAddress = self.constraints.applyAddressConstraints( initialAddress )
+        self.assertEqual( actualAddress, initialAddress )
+
+
     def testAddBadFixedAddressAgainstAlignmentRaises( self ) :
         expectedAddress = 0x1
         self.constraints[ 'alignmentMemoryUnits' ] = 4
-        with self.assertRaisesRegex( rmc.ConstraintError, '^Fixed address conflicts with existing' ) :
+        with self.assertRaisesRegex( rmc.ConstraintError, '^Address constraints conflict' ) :
             self.constraints[ 'fixedAddress' ] = expectedAddress
 
 
     def testAddAlignmentAgainstBadFixedAddressRaises( self ) :
         expectedAddress = 0x1
         self.constraints[ 'fixedAddress' ] = expectedAddress
-        with self.assertRaisesRegex( rmc.ConstraintError, '^Alignment conflicts with existing fixed address' ) :
+        with self.assertRaisesRegex( rmc.ConstraintError, '^Address constraints conflict' ) :
             self.constraints[ 'alignmentMemoryUnits' ] = 4
 
 
@@ -135,6 +146,14 @@ class TestConstraintTable( unittest.TestCase ) :
         constraintName = 'fixedAddress'
         with self.assertRaisesRegex( rmc.ConstraintError, '^Constraint not applied' ) :
             del self.constraints[ constraintName ]
+
+
+    def testIsEmpty( self ) :
+        self.assertTrue( self.constraints.isEmpty )
+
+        self.constraints[ 'fixedAddress' ] = 0x10
+
+        self.assertFalse( self.constraints.isEmpty )
 
 
 class TestApplyConstraints( unittest.TestCase ) :
@@ -183,7 +202,7 @@ class TestApplyFixedAddress( unittest.TestCase ) :
 
 
     def testNegativeRaises( self ) :
-        with self.assertRaisesRegex( rmc.ConstraintError, '^Fixed address must be a positive integer' ) :
+        with self.assertRaisesRegex( rmc.ConstraintError, '^Fixed address constraint must be a positive integer' ) :
             self.constraints[ 'fixedAddress' ] = -1
 
 
@@ -280,13 +299,12 @@ class TestApplySize( unittest.TestCase ) :
         self.assertEqual( self.observer.updateCount, 1 )
 
 
-    def testZeroRaises( self ) :
-        with self.assertRaisesRegex( rmc.ConstraintError, '^Fixed size must be a positive non-zero integer' ) :
-            self.constraints[ 'fixedSizeMemoryUnits' ] = 0
+    def testZeroNoRaise( self ) :
+        self.constraints[ 'fixedSizeMemoryUnits' ] = 0
 
 
     def testNegativeRaises( self ) :
-        with self.assertRaisesRegex( rmc.ConstraintError, '^Fixed size must be a positive non-zero integer' ) :
+        with self.assertRaisesRegex( rmc.ConstraintError, '^Fixed size must be a positive integer' ) :
             self.constraints[ 'fixedSizeMemoryUnits' ] = -1
 
 
@@ -343,6 +361,13 @@ class TestLoadSave( unittest.TestCase ) :
         self.assertEqual( decodedData[ 'fixedAddress' ], self.constraints[ 'fixedAddress' ] )
         self.assertEqual( decodedData[ 'fixedSizeMemoryUnits' ], self.constraints[ 'fixedSizeMemoryUnits' ] )
         self.assertEqual( decodedData[ 'alignmentMemoryUnits' ], self.constraints[ 'alignmentMemoryUnits' ] )
+
+
+    def testDecodeEmpty( self ) :
+        emptyConstraintsYamlData = { 'constraints' : { } }
+        table = rmc.ConstraintTable.from_yamlData( emptyConstraintsYamlData, self.memory )
+
+        self.assertTrue( table.isEmpty )
 
 
 if __name__ == '__main__' :

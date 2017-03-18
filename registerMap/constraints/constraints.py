@@ -313,7 +313,7 @@ class FixedSizeMemoryUnits( AbstractConstraint ) :
         # Unlike an address, a size value can never be None.
         assert isinstance( value, int )
 
-        validatePositiveNonZero( value, 'Fixed size' )
+        validatePositive( value, 'Fixed size' )
 
 
     @classmethod
@@ -344,12 +344,6 @@ class FixedSizeMemoryUnits( AbstractConstraint ) :
         yamlData = { self.__yamlName : self.__sizeConstraint }
 
         return yamlData
-
-
-def calculateAddressAlignment( currentAddress, alignmentValue ) :
-    newAddress = math.ceil( float( currentAddress ) / alignmentValue ) * alignmentValue
-
-    return newAddress
 
 
 def validatePositive( value, idText ) :
