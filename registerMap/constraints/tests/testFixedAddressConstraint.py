@@ -85,6 +85,16 @@ class TestFixedAddressCalculation( unittest.TestCase ) :
                 self.constraint.value = address
 
 
+    def testNoneValue( self ) :
+        expectedAddress = 0x12
+
+        self.constraint.value = expectedAddress
+
+        actualAddress = self.constraint.calculate( None )
+
+        self.assertEqual( actualAddress, expectedAddress )
+
+
 class TestFixedAddressValidation( unittest.TestCase ) :
     def setUp( self ) :
         self.memory = rmm.MemorySpace( )
@@ -100,6 +110,10 @@ class TestFixedAddressValidation( unittest.TestCase ) :
         # No page register means any address should pass
         self.constraint.value = 0x12
         self.constraint.validate( 0x14 )
+
+
+    def testNoneValuePasses( self ) :
+        self.constraint.validate( None )
 
 
     def testFixedAddressOnPageRegisterRaises( self ) :

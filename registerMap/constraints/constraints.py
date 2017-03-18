@@ -173,7 +173,8 @@ class FixedAddress( AbstractConstraint ) :
 
 
     def validate( self, value ) :
-        validatePositive( value, 'Fixed address' )
+        if value is not None :
+            validatePositive( value, 'Fixed address' )
 
 
 class FixedSizeMemoryUnits( AbstractConstraint ) :
