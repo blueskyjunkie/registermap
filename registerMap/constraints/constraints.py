@@ -166,6 +166,8 @@ class FixedAddress( AbstractConstraint ) :
     name = 'fixedAddress'
     type = AbstractConstraint.constraintTypes[ 'address' ]
 
+    __yamlName = 'fixedAddress'
+
 
     def __init__( self, memorySpace,
                   constraintValue = None ) :
@@ -218,6 +220,31 @@ class FixedAddress( AbstractConstraint ) :
     def validate( self, value ) :
         if value is not None :
             validatePositive( value, 'Fixed address' )
+
+
+    @classmethod
+    def from_yamlData( cls, yamlData, memorySpace ) :
+        def recordValue( yamlValue ) :
+            nonlocal constraint
+
+            constraint.__addressConstraint = yamlValue
+
+
+        constraint = cls( memorySpace )
+
+        goodResult = ryp.integerParameter( yamlData, cls.__yamlName, recordValue,
+                                           optional = False )
+
+        if not goodResult :
+            raise ParseError( 'Yaml data does not contain fixed address constraint' )
+
+        return constraint
+
+
+    def to_yamlData( self ) :
+        yamlData = { self.__yamlName : self.__addressConstraint }
+
+        return yamlData
 
 
 class FixedSizeMemoryUnits( AbstractConstraint ) :
