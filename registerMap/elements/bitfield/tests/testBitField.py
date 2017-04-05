@@ -31,8 +31,8 @@ log = logging.getLogger( __name__ )
 
 class TestFieldBitRange( unittest.TestCase ) :
     def setUp( self ) :
-        self.observer = MockObserver( )
-        self.testField = rmf.BitField( )
+        self.observer = MockObserver()
+        self.testField = rmf.BitField()
 
         self.testField.sizeChangeNotifier.addObserver( self.observer )
 
@@ -63,8 +63,8 @@ class TestFieldBitRange( unittest.TestCase ) :
 
 class TestFieldDescription( unittest.TestCase ) :
     def setUp( self ) :
-        self.observer = MockObserver( )
-        self.testField = rmf.BitField( )
+        self.observer = MockObserver()
+        self.testField = rmf.BitField()
 
         self.testField.sizeChangeNotifier.addObserver( self.observer )
 
@@ -86,8 +86,8 @@ class TestFieldDescription( unittest.TestCase ) :
 
 class TestFieldName( unittest.TestCase ) :
     def setUp( self ) :
-        self.observer = MockObserver( )
-        self.testField = rmf.BitField( )
+        self.observer = MockObserver()
+        self.testField = rmf.BitField()
 
         self.testField.sizeChangeNotifier.addObserver( self.observer )
 
@@ -109,8 +109,8 @@ class TestFieldName( unittest.TestCase ) :
 
 class TestFieldPublic( unittest.TestCase ) :
     def setUp( self ) :
-        self.observer = MockObserver( )
-        self.testField = rmf.BitField( )
+        self.observer = MockObserver()
+        self.testField = rmf.BitField()
 
         self.testField.sizeChangeNotifier.addObserver( self.observer )
 
@@ -136,8 +136,8 @@ class TestFieldPublic( unittest.TestCase ) :
 
 class TestFieldResetValue( unittest.TestCase ) :
     def setUp( self ) :
-        self.observer = MockObserver( )
-        self.testField = rmf.BitField( )
+        self.observer = MockObserver()
+        self.testField = rmf.BitField()
 
         self.testField.sizeChangeNotifier.addObserver( self.observer )
 
@@ -186,8 +186,8 @@ class TestFieldResetValue( unittest.TestCase ) :
 
 class TestFieldSummary( unittest.TestCase ) :
     def setUp( self ) :
-        self.observer = MockObserver( )
-        self.testField = rmf.BitField( )
+        self.observer = MockObserver()
+        self.testField = rmf.BitField()
 
         self.testField.sizeChangeNotifier.addObserver( self.observer )
 
@@ -209,8 +209,8 @@ class TestFieldSummary( unittest.TestCase ) :
 
 class TestLoadSave( unittest.TestCase ) :
     def setUp( self ) :
-        self.observer = MockObserver( )
-        self.testField = rmf.BitField( )
+        self.observer = MockObserver()
+        self.testField = rmf.BitField()
 
         self.testField.sizeChangeNotifier.addObserver( self.observer )
 
@@ -223,7 +223,7 @@ class TestLoadSave( unittest.TestCase ) :
         self.testField[ 'resetValue' ] = 0x5a
         self.testField[ 'summary' ] = 'a summary'
 
-        encodedYamlData = self.testField.to_yamlData( )
+        encodedYamlData = self.testField.to_yamlData()
         log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
         decodedData = rmf.BitField.from_yamlData( encodedYamlData )
 
@@ -242,7 +242,7 @@ class TestLoadSave( unittest.TestCase ) :
         self.testField[ 'resetValue' ] = 0x5a
         self.testField[ 'summary' ] = 'a summary'
 
-        encodedYamlData = self.testField.to_yamlData( )
+        encodedYamlData = self.testField.to_yamlData()
         log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
         decodedData = rmf.BitField.from_yamlData( encodedYamlData )
 
@@ -256,7 +256,7 @@ class TestLoadSave( unittest.TestCase ) :
         self.testField[ 'public' ] = False
         self.testField[ 'resetValue' ] = 0x5a
 
-        encodedYamlData = self.testField.to_yamlData( )
+        encodedYamlData = self.testField.to_yamlData()
         log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
         decodedData = rmf.BitField.from_yamlData( encodedYamlData )
 
@@ -269,4 +269,4 @@ class TestLoadSave( unittest.TestCase ) :
 
 
 if __name__ == '__main__' :
-    unittest.main( )
+    unittest.main()

@@ -46,7 +46,7 @@ class BitField( ryb.Export, ryb.Import ) :
 
         def update( self, observable, arguments ) :
             # Just cascade the size change
-            self.__owner.sizeChangeNotifier.notifyObservers( )
+            self.__owner.sizeChangeNotifier.notifyObservers()
 
 
     def __init__( self ) :
@@ -54,14 +54,14 @@ class BitField( ryb.Export, ryb.Import ) :
 
         :param eventService: The event service used to notify subscribers of a change.
         """
-        super( ).__init__( )
+        super().__init__()
 
         name = 'unassigned'
-        self.sizeChangeNotifier = rmo.Observable( )
+        self.sizeChangeNotifier = rmo.Observable()
 
         self.__sizeChangeObserver = BitField.SizeChangeObserver( self )
 
-        bitRange = self.__createBitRange( )
+        bitRange = self.__createBitRange()
 
         self.__data = {
             'bitRange' : bitRange,
@@ -79,7 +79,7 @@ class BitField( ryb.Export, ryb.Import ) :
 
 
     def __createBitRange( self ) :
-        bitRange = rmbr.BitRange( )
+        bitRange = rmbr.BitRange()
 
         log.debug( 'Subscribing to bit range changes, ' + repr( bitRange ) + ', for ' + repr( self ) )
         bitRange.sizeChangeNotifier.addObserver( self.__sizeChangeObserver )
@@ -101,7 +101,7 @@ class BitField( ryb.Export, ryb.Import ) :
         self.__data[ key ] = value
         if key == 'bitRange' :
             log.debug( 'Notifying on bit field value change' )
-            self.sizeChangeNotifier.notifyObservers( )
+            self.sizeChangeNotifier.notifyObservers()
 
 
     def __validateBitRange( self, value ) :
@@ -133,7 +133,7 @@ class BitField( ryb.Export, ryb.Import ) :
 
     @classmethod
     def from_yamlData( cls, yamlData ) :
-        bitField = cls( )
+        bitField = cls()
         goodResult = bitField.__decodeBitField( yamlData )
 
         if not goodResult :
@@ -191,7 +191,7 @@ class BitField( ryb.Export, ryb.Import ) :
 
 
     def to_yamlData( self ) :
-        parameters = [ self.__data[ 'bitRange' ].to_yamlData( ),
+        parameters = [ self.__data[ 'bitRange' ].to_yamlData(),
                        rye.parameter( 'name', self.__data[ 'name' ] ),
                        rye.parameter( 'public', self.__data[ 'public' ] ),
                        rye.parameter( 'resetValue', rye.HexInt( self.__data[ 'resetValue' ] ) ) ]

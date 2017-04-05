@@ -40,9 +40,9 @@ class BitRange( ryb.Export, ryb.Import ) :
 
 
     def __init__( self, value = None ) :
-        super( ).__init__( )
+        super().__init__()
 
-        self.sizeChangeNotifier = rmo.Observable( )
+        self.sizeChangeNotifier = rmo.Observable()
 
         if value is not None :
             self.__validateValue( value )
@@ -80,7 +80,7 @@ class BitRange( ryb.Export, ryb.Import ) :
         self.__validateValue( value )
         self.__value = value
         log.debug( 'Notifying of a bit range value change' )
-        self.sizeChangeNotifier.notifyObservers( )
+        self.sizeChangeNotifier.notifyObservers()
 
 
     def __eq__( self, other ) :
@@ -123,7 +123,7 @@ class BitRange( ryb.Export, ryb.Import ) :
 
     @classmethod
     def from_yamlData( cls, yamlData ) :
-        bitRange = cls( )
+        bitRange = cls()
         goodResult = bitRange.__decodeBitRange( yamlData )
 
         if not goodResult :

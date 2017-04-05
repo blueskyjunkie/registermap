@@ -27,8 +27,8 @@ log = logging.getLogger( __name__ )
 
 class TestBitRange( unittest.TestCase ) :
     def setUp( self ) :
-        self.testBitRange = rmbr.BitRange( )
-        self.observer = MockObserver( )
+        self.testBitRange = rmbr.BitRange()
+        self.observer = MockObserver()
 
         self.testBitRange.sizeChangeNotifier.addObserver( self.observer )
 
@@ -87,7 +87,7 @@ class TestBitRange( unittest.TestCase ) :
 
 class TestNumberBits( unittest.TestCase ) :
     def setUp( self ) :
-        self.testBitRange = rmbr.BitRange( )
+        self.testBitRange = rmbr.BitRange()
 
 
     def testCalculateNumberBits( self ) :
@@ -145,7 +145,7 @@ class TestBitRangeLoadSave( unittest.TestCase ) :
 
 
     def testLoadSave( self ) :
-        encodedYamlData = self.testBitRange.to_yamlData( )
+        encodedYamlData = self.testBitRange.to_yamlData()
         log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
         decodedData = rmbr.BitRange.from_yamlData( encodedYamlData )
 
@@ -160,4 +160,4 @@ class TestBitRangeLoadSave( unittest.TestCase ) :
 
 
 if __name__ == '__main__' :
-    unittest.main( )
+    unittest.main()
