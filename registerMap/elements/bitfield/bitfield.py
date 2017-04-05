@@ -20,14 +20,13 @@ Definition of register field.
 
 import logging
 
-import registerMap.elements.bitRange as rmbr
+import elements.bitfield.bitRange as rmbr
 import registerMap.utility.observer as rmo
 import registerMap.utility.yaml.base as ryb
 import registerMap.utility.yaml.encode as rye
 import registerMap.utility.yaml.parse as ryp
-
 # Enable users of bitField module to easily acquire access to BitRange
-from registerMap.elements.bitRange import BitRange
+from registerMap.elements.bitfield.bitRange import BitRange
 from registerMap.exceptions import ConfigurationError, ParseError
 
 
