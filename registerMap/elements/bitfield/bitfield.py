@@ -38,6 +38,7 @@ class BitField( ryb.Export, ryb.Import ) :
     """
     Representation of a bit field in a register.
     """
+    __defaultName = 'unassigned'
     __parameters = [ 'public' ]
 
 
@@ -58,7 +59,6 @@ class BitField( ryb.Export, ryb.Import ) :
         """
         super().__init__()
 
-        name = 'unassigned'
         self.sizeChangeNotifier = rmo.Observable()
 
         self.__sizeChangeObserver = BitField.SizeChangeObserver( self )
@@ -68,7 +68,7 @@ class BitField( ryb.Export, ryb.Import ) :
         self.__data = {
             'bitRange' : bitRange,
             'description' : '',
-            'name' : name,
+            'name' : self.__defaultName,
             'public' : rmbp.PublicParameter(),
             'resetValue' : 0,
             'summary' : ''
