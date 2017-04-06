@@ -39,7 +39,7 @@ class BitField( ryb.Export, ryb.Import ) :
     Representation of a bit field in a register.
     """
     __defaultName = 'unassigned'
-    __parameters = [ 'public' ]
+    __nonParameters = [ 'bitRange' ]
 
 
     class SizeChangeObserver( rmo.Observer ) :
@@ -67,11 +67,11 @@ class BitField( ryb.Export, ryb.Import ) :
 
         self.__data = {
             'bitRange' : bitRange,
-            'description' : '',
-            'name' : self.__defaultName,
+            'description' : rmbp.StringParameter( value = '' ),
+            'name' : rmbp.StringParameter( value = self.__defaultName ),
             'public' : rmbp.PublicParameter(),
-            'resetValue' : 0,
-            'summary' : ''
+            'resetValue' : rmbp.IntParameter( value = 0 ),
+            'summary' : rmbp.StringParameter( value = '' )
         }
         self.__validationMethods = {
             'bitRange' : self.__validateBitRange,
@@ -89,7 +89,7 @@ class BitField( ryb.Export, ryb.Import ) :
 
 
     def __getitem__( self, item ) :
-        if item in self.__parameters :
+        if item not in self.__nonParameters :
             value = self.__data[ item ].value
         else :
             value = self.__data[ item ]
@@ -104,22 +104,22 @@ class BitField( ryb.Export, ryb.Import ) :
             # key is not in self.__validationMethods so just apply the user specified key without validation
             pass
 
-        if key in self.__parameters :
+        if key not in self.__nonParameters :
             self.__data[ key ].value = value
         else :
             self.__data[ key ] = value
 
         if key == 'bitRange' :
-            log.debug( 'Notifying on bit field value change, {0}'.format( self.__data[ 'name' ] ) )
+            log.debug( 'Notifying on bit field value change, {0}'.format( self.__data[ 'name' ].value ) )
             self.sizeChangeNotifier.notifyObservers()
 
 
     def __validateBitRange( self, value ) :
         maxValue = value.maxValue
-        if self.__data[ 'resetValue' ] > maxValue :
+        if self.__data[ 'resetValue' ].value > maxValue :
             raise ConfigurationError( 'Reset value cannot exceed number of bits of field, '
                                       + repr( maxValue ) + ' specified maximum, '
-                                      + repr( self.__data[ 'resetValue' ] ) + ' current reset value' )
+                                      + repr( self.__data[ 'resetValue' ].value ) + ' current reset value' )
 
 
     def __validateResetValue( self, value ) :
@@ -150,12 +150,12 @@ class BitField( ryb.Export, ryb.Import ) :
     def __decodeBitField( self, yamlData ) :
         def recordDescription( value ) :
             nonlocal self
-            self.__data[ 'description' ] = value
+            self.__data[ 'description' ].value = value
 
 
         def recordName( value ) :
             nonlocal self
-            self.__data[ 'name' ] = value
+            self.__data[ 'name' ].value = value
 
 
         def recordPublic( value ) :
@@ -165,12 +165,12 @@ class BitField( ryb.Export, ryb.Import ) :
 
         def recordResetValue( value ) :
             nonlocal self
-            self.__data[ 'resetValue' ] = value
+            self.__data[ 'resetValue' ].value = value
 
 
         def recordSummary( value ) :
             nonlocal self
-            self.__data[ 'summary' ] = value
+            self.__data[ 'summary' ].value = value
 
 
         def getParameters( thisData ) :
@@ -197,14 +197,14 @@ class BitField( ryb.Export, ryb.Import ) :
 
     def to_yamlData( self ) :
         parameters = [ self.__data[ 'bitRange' ].to_yamlData(),
-                       rye.parameter( 'name', self.__data[ 'name' ] ),
+                       rye.parameter( 'name', self.__data[ 'name' ].value ),
                        rye.parameter( 'public', self.__data[ 'public' ].value ),
-                       rye.parameter( 'resetValue', rye.HexInt( self.__data[ 'resetValue' ] ) ) ]
+                       rye.parameter( 'resetValue', rye.HexInt( self.__data[ 'resetValue' ].value ) ) ]
 
         if self.__data[ 'description' ] != '' :
-            parameters.append( rye.parameter( 'description', self.__data[ 'description' ] ) )
+            parameters.append( rye.parameter( 'description', self.__data[ 'description' ].value ) )
         if self.__data[ 'summary' ] != '' :
-            parameters.append( rye.parameter( 'summary', self.__data[ 'summary' ] ) )
+            parameters.append( rye.parameter( 'summary', self.__data[ 'summary' ].value ) )
 
         keyName = 'bitField'
         yamlData = { keyName : { } }
