@@ -1,0 +1,43 @@
+#
+# Copyright 2017 Russell Smiley
+#
+# This file is part of registerMap.
+#
+# registerMap is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# registerMap is distributed in the hope that it will be useful
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
+#
+
+from registerMap.exceptions import ConfigurationError
+
+
+class PublicParameter :
+    def __init__( self, value = True ) :
+        self.__validate( value )
+        self.__value = value
+
+
+    @property
+    def value( self ) :
+        return self.__value
+
+
+    @value.setter
+    def value( self, v ) :
+        self.__validate( v )
+        self.__value = v
+
+
+    @staticmethod
+    def __validate( value ) :
+        if not isinstance( value, bool ) :
+            raise ConfigurationError( 'Public must be specified as boolean' )

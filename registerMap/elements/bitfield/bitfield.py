@@ -21,6 +21,7 @@ Definition of register field.
 import logging
 
 import elements.bitfield.bitRange as rmbr
+import elements.bitfield.parameters as rmbp
 import registerMap.utility.observer as rmo
 import registerMap.utility.yaml.base as ryb
 import registerMap.utility.yaml.encode as rye
@@ -37,6 +38,7 @@ class BitField( ryb.Export, ryb.Import ) :
     """
     Representation of a bit field in a register.
     """
+    __parameters = [ 'public' ]
 
 
     class SizeChangeObserver( rmo.Observer ) :
@@ -67,13 +69,12 @@ class BitField( ryb.Export, ryb.Import ) :
             'bitRange' : bitRange,
             'description' : '',
             'name' : name,
-            'public' : True,
+            'public' : rmbp.PublicParameter(),
             'resetValue' : 0,
             'summary' : ''
         }
         self.__validationMethods = {
             'bitRange' : self.__validateBitRange,
-            'public' : self.__validatePublic,
             'resetValue' : self.__validateResetValue
         }
 
@@ -88,7 +89,12 @@ class BitField( ryb.Export, ryb.Import ) :
 
 
     def __getitem__( self, item ) :
-        return self.__data[ item ]
+        if item in self.__parameters :
+            value = self.__data[ item ].value
+        else :
+            value = self.__data[ item ]
+
+        return value
 
 
     def __setitem__( self, key, value ) :
@@ -98,9 +104,13 @@ class BitField( ryb.Export, ryb.Import ) :
             # key is not in self.__validationMethods so just apply the user specified key without validation
             pass
 
-        self.__data[ key ] = value
+        if key in self.__parameters :
+            self.__data[ key ].value = value
+        else :
+            self.__data[ key ] = value
+
         if key == 'bitRange' :
-            log.debug( 'Notifying on bit field value change' )
+            log.debug( 'Notifying on bit field value change, {0}'.format( self.__data[ 'name' ] ) )
             self.sizeChangeNotifier.notifyObservers()
 
 
@@ -110,11 +120,6 @@ class BitField( ryb.Export, ryb.Import ) :
             raise ConfigurationError( 'Reset value cannot exceed number of bits of field, '
                                       + repr( maxValue ) + ' specified maximum, '
                                       + repr( self.__data[ 'resetValue' ] ) + ' current reset value' )
-
-
-    def __validatePublic( self, value ) :
-        if not isinstance( value, bool ) :
-            raise ConfigurationError( 'Public must be specified as boolean' )
 
 
     def __validateResetValue( self, value ) :
@@ -155,7 +160,7 @@ class BitField( ryb.Export, ryb.Import ) :
 
         def recordPublic( value ) :
             nonlocal self
-            self.__data[ 'public' ] = value
+            self.__data[ 'public' ].value = value
 
 
         def recordResetValue( value ) :
@@ -193,7 +198,7 @@ class BitField( ryb.Export, ryb.Import ) :
     def to_yamlData( self ) :
         parameters = [ self.__data[ 'bitRange' ].to_yamlData(),
                        rye.parameter( 'name', self.__data[ 'name' ] ),
-                       rye.parameter( 'public', self.__data[ 'public' ] ),
+                       rye.parameter( 'public', self.__data[ 'public' ].value ),
                        rye.parameter( 'resetValue', rye.HexInt( self.__data[ 'resetValue' ] ) ) ]
 
         if self.__data[ 'description' ] != '' :

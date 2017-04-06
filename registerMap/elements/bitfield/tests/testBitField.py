@@ -117,7 +117,8 @@ class TestFieldPublic( unittest.TestCase ) :
 
     def testDefaultValue( self ) :
         expectedValue = True
-        self.assertEqual( self.testField[ 'public' ], expectedValue )
+        actualValue = self.testField[ 'public' ]
+        self.assertEqual( actualValue, expectedValue )
 
 
     def testDataAssignment( self ) :
