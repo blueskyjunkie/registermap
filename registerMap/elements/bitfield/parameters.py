@@ -20,9 +20,9 @@
 from registerMap.exceptions import ConfigurationError
 
 
-class PublicParameter :
+class BitfieldParameter :
     def __init__( self, value = True ) :
-        self.__validate( value )
+        self.validate( value )
         self.__value = value
 
 
@@ -33,11 +33,16 @@ class PublicParameter :
 
     @value.setter
     def value( self, v ) :
-        self.__validate( v )
+        self.validate( v )
         self.__value = v
 
 
+class PublicParameter( BitfieldParameter ) :
+    def __init__( self, value = True ) :
+        super().__init__( value )
+
+
     @staticmethod
-    def __validate( value ) :
+    def validate( value ) :
         if not isinstance( value, bool ) :
             raise ConfigurationError( 'Public must be specified as boolean' )
