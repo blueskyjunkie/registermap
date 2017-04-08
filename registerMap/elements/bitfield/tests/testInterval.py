@@ -22,19 +22,28 @@ import unittest
 import elements.bitfield.interval as rmbi
 
 
-class TestInterval( unittest.TestCase ) :
-    def setUp( self ) :
-        self.testInterval = rmbi.ClosedIntegerInterval()
-
-
+class TestIntervalDefaultConstructor( unittest.TestCase ) :
     def testDefaultValue( self ) :
-        self.assertEqual( self.testInterval, None )
+        r = rmbi.ClosedIntegerInterval()
+        self.assertEqual( r, None )
 
 
     def testConstructedValue( self ) :
         expectedValue = { 3, 6 }
         r = rmbi.ClosedIntegerInterval( value = expectedValue )
         self.assertEqual( r.value, expectedValue )
+
+
+    def testHashable( self ) :
+        # Using ClosedIntegerInterval as key in a dict must not fail.
+        r = rmbi.ClosedIntegerInterval()
+        x = dict()
+        x[ r ] = 'test'
+
+
+class TestIntervalAssignment( unittest.TestCase ) :
+    def setUp( self ) :
+        self.testInterval = rmbi.ClosedIntegerInterval()
 
 
     def testBadConstructedValueRaises( self ) :

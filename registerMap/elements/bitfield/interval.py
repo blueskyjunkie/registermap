@@ -53,7 +53,7 @@ class ClosedIntegerInterval :
             thisSize = 0
         else :
             thisSize = max( self.__value ) - min( self.value ) + 1
-            
+
         return thisSize
 
 
@@ -98,3 +98,9 @@ class ClosedIntegerInterval :
 
     def __ne__( self, other ) :
         return not (self == other)
+
+
+    def __hash__( self ) :
+        # Python seems to think the ClosedIntegerInterval class is not hashable (when used as an index in a dict), so
+        # explicitly defining __hash__ method and returning the object id fixes that.
+        return id( self )
