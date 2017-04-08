@@ -116,6 +116,7 @@ class TestEqualOperator( unittest.TestCase ) :
 
 
     def testNone( self ) :
+        # It is necessary to use == operator here because 'is' operator cannot be overridden in Python.
         self.assertFalse( self.testBitRange == None )
 
 
@@ -135,6 +136,7 @@ class TestNotEqualOperator( unittest.TestCase ) :
 
 
     def testNone( self ) :
+        # It is necessary to use != operator here because 'is' operator cannot be overridden in Python.
         self.assertTrue( self.testBitRange != None )
 
 
