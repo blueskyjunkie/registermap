@@ -40,12 +40,13 @@ class TestBitRange( unittest.TestCase ) :
     def testConstructedValue( self ) :
         expectedValue = [ 3, 6 ]
         r = rmbr.BitRange( value = expectedValue )
-        self.assertEqual( r.value, expectedValue )
+        self.assertEqual( r.value, set( expectedValue ) )
 
 
     def testBadConstructedValueRaises( self ) :
         expectedValue = '[3, 6]'
-        with self.assertRaisesRegex( rmbr.ConfigurationError, '^Bit range must be a list of two positive integers' ) :
+        with self.assertRaisesRegex( rmbr.ConfigurationError,
+                                     '^Interval must be a set of one or two positive integers' ) :
             rmbr.BitRange( value = expectedValue )
 
 
@@ -66,23 +67,27 @@ class TestBitRange( unittest.TestCase ) :
 
 
     def testNonListRaises( self ) :
-        with self.assertRaisesRegex( rmbr.ConfigurationError, '^Bit range must be a list of two positive integers' ) :
+        with self.assertRaisesRegex( rmbr.ConfigurationError,
+                                     '^Interval must be a set of one or two positive integers' ) :
             self.testBitRange.value = '5'
 
 
     def testListNonIntRaises( self ) :
-        with self.assertRaisesRegex( rmbr.ConfigurationError, '^Bit range must be a list of two positive integers' ) :
+        with self.assertRaisesRegex( rmbr.ConfigurationError,
+                                     '^Interval must be a set of one or two positive integers' ) :
             self.testBitRange.value = [ 5, '6' ]
 
 
     def testNegativeValuesRaises( self ) :
-        with self.assertRaisesRegex( rmbr.ConfigurationError, '^Bit range must be a list of two positive integers' ) :
+        with self.assertRaisesRegex( rmbr.ConfigurationError,
+                                     '^Interval must be a set of one or two positive integers' ) :
             self.testBitRange.value = [ 5, -7 ]
 
 
     def testWrongLengthRaises( self ) :
-        with self.assertRaisesRegex( rmbr.ConfigurationError, '^Bit range must be a list of two positive integers' ) :
-            self.testBitRange.value = [ 5 ]
+        with self.assertRaisesRegex( rmbr.ConfigurationError,
+                                     '^Interval must be a set of one or two positive integers' ) :
+            self.testBitRange.value = [ 5, 8, 6 ]
 
 
 class TestNumberBits( unittest.TestCase ) :

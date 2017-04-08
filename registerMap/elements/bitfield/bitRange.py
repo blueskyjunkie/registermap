@@ -21,6 +21,8 @@ Definition of BitRange
 import logging
 import re
 
+import registerMap.elements.bitfield.interval as rmbi
+
 import registerMap.utility.observer as rmo
 
 import registerMap.utility.yaml.base as ryb
@@ -33,20 +35,16 @@ from registerMap.exceptions import ConfigurationError, ParseError
 log = logging.getLogger( __name__ )
 
 
-class BitRange( ryb.Export, ryb.Import ) :
+class BitRange( ryb.Export, ryb.Import, rmbi.ClosedIntegerInterval ) :
     """
     Manage BitRange concept
     """
 
 
     def __init__( self, value = None ) :
-        super().__init__()
+        super().__init__( value = value )
 
         self.sizeChangeNotifier = rmo.Observable()
-
-        if value is not None :
-            self.__validateValue( value )
-        self.__value = value
 
 
     @property
@@ -63,62 +61,19 @@ class BitRange( ryb.Export, ryb.Import ) :
 
     @property
     def numberBits( self ) :
-        if self.__value is None :
+        interval = super().value
+        if interval is None :
             returnValue = 0
         else :
-            returnValue = max( self.__value ) - min( self.__value ) + 1
+            returnValue = max( interval ) - min( interval ) + 1
         return returnValue
 
 
-    @property
-    def value( self ) :
-        return self.__value
-
-
-    @value.setter
-    def value( self, value ) :
-        self.__validateValue( value )
-        self.__value = value
+    @rmbi.ClosedIntegerInterval.value.setter
+    def value( self, v ) :
+        rmbi.ClosedIntegerInterval.value.fset( self, v )
         log.debug( 'Notifying of a bit range value change' )
         self.sizeChangeNotifier.notifyObservers()
-
-
-    def __eq__( self, other ) :
-        if other is None :
-            isEqual = self.__value is other
-        elif isinstance( other, list ) :
-            isEqual = self.__value == other
-        elif other.__value is None :
-            isEqual = self.__value is other.__value
-        else :
-            isEqual = self.__value == other.__value
-
-        return isEqual
-
-
-    def __ne__( self, other ) :
-        return not (self == other)
-
-
-    def __validateValue( self, value ) :
-        errorMessage = 'Bit range must be a list of two positive integers, ' + repr( value )
-        if not isinstance( value, list ) :
-            raise ConfigurationError( errorMessage )
-
-        if any( [ not isinstance( x, int ) for x in value ] ) :
-            raise ConfigurationError( errorMessage )
-
-        if any( [ True for x in value if x < 0 ] ) :
-            raise ConfigurationError( errorMessage )
-
-        if len( value ) != 2 :
-            raise ConfigurationError( errorMessage )
-
-
-    def __hash__( self ) :
-        # Python seems to think the BitRange class is not hashable, so explicitly defining __hash__ method and returning
-        # the object id fixes that.
-        return id( self )
 
 
     @classmethod
@@ -145,9 +100,8 @@ class BitRange( ryb.Export, ryb.Import ) :
                     log.error( 'Range must have only two values: ' + rangeData )
 
                 try :
-                    value = [ int( tokens[ 0 ] ), int( tokens[ 1 ] ) ]
-                    self.__validateValue( value )
-                    self.__value = value
+                    v = [ int( tokens[ 0 ] ), int( tokens[ 1 ] ) ]
+                    self.value = v
                 except ValueError :
                     log.error( 'Range must be integers: ' + rangeData )
 
@@ -160,6 +114,6 @@ class BitRange( ryb.Export, ryb.Import ) :
 
     def to_yamlData( self ) :
         keyName = 'range'
-        value = '[' + str( min( self.__value ) ) + ':' + str( max( self.__value ) ) + ']'
+        value = '[' + str( min( super().value ) ) + ':' + str( max( super().value ) ) + ']'
 
         return rye.parameter( keyName, value )
