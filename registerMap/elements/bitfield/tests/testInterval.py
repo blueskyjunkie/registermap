@@ -121,8 +121,28 @@ class TestInterval( unittest.TestCase ) :
                                      '^Interval must be a set of one or two positive integers' ) :
             self.testInterval.value = [ 5, 7, 6 ]
 
-        with self.assertRaisesRegex( rmbi.ConfigurationError, '^Interval must be a set of one or two positive integers' ) :
+        with self.assertRaisesRegex( rmbi.ConfigurationError,
+                                     '^Interval must be a set of one or two positive integers' ) :
             self.testInterval.value = tuple()
+
+
+class TestIntervalSize( unittest.TestCase ) :
+    def setUp( self ) :
+        self.testInterval = rmbi.ClosedIntegerInterval()
+
+
+    def testDefaultSize( self ) :
+        self.assertEqual( self.testInterval.size, 0 )
+
+
+    def testSizeSingle( self ) :
+        self.testInterval.value = (5, 5)
+        self.assertEqual( self.testInterval.size, 1 )
+
+
+    def testSizeMultiple( self ) :
+        self.testInterval.value = (5, 8)
+        self.assertEqual( self.testInterval.size, 4 )
 
 
 class TestEqualOperator( unittest.TestCase ) :

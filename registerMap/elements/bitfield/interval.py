@@ -48,6 +48,16 @@ class ClosedIntegerInterval :
 
 
     @property
+    def size( self ) :
+        if self.__value is None :
+            thisSize = 0
+        else :
+            thisSize = max( self.__value ) - min( self.value ) + 1
+            
+        return thisSize
+
+
+    @property
     def value( self ) :
         return self.__value
 
