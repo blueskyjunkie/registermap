@@ -104,3 +104,21 @@ class ClosedIntegerInterval :
         # Python seems to think the ClosedIntegerInterval class is not hashable (when used as an index in a dict), so
         # explicitly defining __hash__ method and returning the object id fixes that.
         return hash( self.__value )
+
+
+    def __add__( self, other ) :
+        if isinstance( other, int ) :
+            result = ClosedIntegerInterval( value = [ x + other for x in self.__value ] )
+        else :
+            raise ConfigurationError( 'Must add int to ClosedIntegerInterval' )
+
+        return result
+
+
+    def __sub__( self, other ) :
+        if isinstance( other, int ) :
+            result = ClosedIntegerInterval( value = [ x - other for x in self.__value ] )
+        else :
+            raise ConfigurationError( 'Must add int to ClosedIntegerInterval' )
+
+        return result

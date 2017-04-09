@@ -211,5 +211,39 @@ class TestNotEqualOperator( unittest.TestCase ) :
         self.assertTrue( self.testInterval != rmbi.ClosedIntegerInterval( value = [ 0, 4 ] ) )
 
 
+class TestIntegerOffsetArithmetic( unittest.TestCase ) :
+    def setUp( self ) :
+        self.expectedValue = [ 3, 7 ]
+        self.interval = rmbi.ClosedIntegerInterval( value = self.expectedValue )
+
+
+    def testAddInteger( self ) :
+        expectedResult = rmbi.ClosedIntegerInterval( value = (6, 10) )
+        actualResult = self.interval + 3
+
+        self.assertEqual( actualResult, expectedResult )
+
+
+    def testIntegerAddInPlace( self ) :
+        expectedResult = rmbi.ClosedIntegerInterval( value = (6, 10) )
+        self.interval += 3
+
+        self.assertEqual( self.interval, expectedResult )
+
+
+    def testSubtractInteger( self ) :
+        expectedResult = rmbi.ClosedIntegerInterval( value = (0, 4) )
+        actualResult = self.interval - 3
+
+        self.assertEqual( actualResult, expectedResult )
+
+
+    def testIntegerSubtractInPlace( self ) :
+        expectedResult = rmbi.ClosedIntegerInterval( value = (0, 4) )
+        self.interval -= 3
+
+        self.assertEqual( self.interval, expectedResult )
+
+
 if __name__ == '__main__' :
     unittest.main()
