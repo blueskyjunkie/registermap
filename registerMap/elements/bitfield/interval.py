@@ -32,8 +32,8 @@ class ClosedIntegerInterval :
     """
     An integer mathematically closed interval.
     
-    The internal representation is `set`, but `list` and `tuple` can also be used to initialise the interval, and for 
-    comparison.
+    The internal representation is `frozenset`, but `set`, `list` and `tuple` can be used to initialise the interval, 
+    and for comparison.
     """
 
     __validContainers = (set, tuple, list)
@@ -42,7 +42,7 @@ class ClosedIntegerInterval :
     def __init__( self, value = None ) :
         if value is not None :
             self.__validateValue( value )
-            self.__value = set( value )
+            self.__value = frozenset( value )
         else :
             self.__value = value
 
@@ -65,11 +65,11 @@ class ClosedIntegerInterval :
     @value.setter
     def value( self, value ) :
         self.__validateValue( set( value ) )
-        self.__value = set( value )
+        self.__value = frozenset( value )
 
 
     def __validateValue( self, value ) :
-        errorMessage = 'Interval must be a set of one or two positive integers, ' + repr( value )
+        errorMessage = 'Interval must be a set of one or two positive integers, {0}'.format( value )
         if not isinstance( value, self.__validContainers ) :
             raise ConfigurationError( errorMessage )
 
@@ -87,7 +87,7 @@ class ClosedIntegerInterval :
         if other is None :
             isEqual = self.__value is other
         elif isinstance( other, self.__validContainers ) :
-            isEqual = self.__value == set( other )
+            isEqual = self.__value == frozenset( other )
         elif other.__value is None :
             isEqual = self.__value is other.__value
         else :
@@ -103,4 +103,4 @@ class ClosedIntegerInterval :
     def __hash__( self ) :
         # Python seems to think the ClosedIntegerInterval class is not hashable (when used as an index in a dict), so
         # explicitly defining __hash__ method and returning the object id fixes that.
-        return id( self )
+        return hash( self.__value )

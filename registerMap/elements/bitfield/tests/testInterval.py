@@ -41,6 +41,17 @@ class TestIntervalDefaultConstructor( unittest.TestCase ) :
         x[ r ] = 'test'
 
 
+    def testHashTwoEqualIntervalsIsSame( self ) :
+        interval = (4, 7)
+        r1 = rmbi.ClosedIntegerInterval()
+        r1.value = interval
+
+        r2 = rmbi.ClosedIntegerInterval()
+        r2.value = interval
+
+        self.assertEqual( hash( r1 ), hash( r2 ) )
+
+
 class TestIntervalAssignment( unittest.TestCase ) :
     def setUp( self ) :
         self.testInterval = rmbi.ClosedIntegerInterval()
