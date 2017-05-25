@@ -21,14 +21,12 @@ Definition of BitRange
 import logging
 import re
 
+import registerMap.utility.io.yaml.encode as rye
+import registerMap.utility.io.yaml.parse as ryp
+
 import registerMap.elements.bitfield.interval as rmbi
-
 import registerMap.utility.observer as rmo
-
-import registerMap.utility.yaml.base as ryb
-import registerMap.utility.yaml.encode as rye
-import registerMap.utility.yaml.parse as ryp
-
+import registerMap.utility.io.yaml.base as ryb
 from registerMap.exceptions import ConfigurationError, ParseError
 
 

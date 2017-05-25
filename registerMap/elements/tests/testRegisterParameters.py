@@ -82,9 +82,9 @@ class TestBitFieldsParameter( unittest.TestCase ) :
         gp = rmr.BitFieldsParameter.from_yamlData( yamlData )
 
         self.assertEqual( gp.value[ 'f1' ][ 'name' ], 'f1' )
-        self.assertEqual( gp.value[ 'f1' ][ 'bitRange' ].value, [ 3, 5 ] )
+        self.assertEqual( gp.value[ 'f1' ][ 'bitRange' ].value, { 3, 5 } )
         self.assertEqual( gp.value[ 'f2' ][ 'name' ], 'f2' )
-        self.assertEqual( gp.value[ 'f2' ][ 'bitRange' ].value, [ 6, 6 ] )
+        self.assertEqual( gp.value[ 'f2' ][ 'bitRange' ].value, { 6, 6 } )
 
 
     def testOptionalYamlData( self ) :

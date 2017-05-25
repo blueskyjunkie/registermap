@@ -18,7 +18,8 @@ Definition of RegisterMap
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-import registerMap.elements.memory.element
+import registerMap.elements.element as rme
+import registerMap.elements.memory.element as rml
 import registerMap.elements.set.elementSet as rmese
 import registerMap.elements.memory.space as rmm
 import registerMap.elements.module as rmd
@@ -64,7 +65,7 @@ class RegisterMap :
 
 
     def __initializeElement( self ) :
-        self.__element = registerMap.elements.memory.element.MemoryElement()
+        self.__element = rml.MemoryElement()
         self.__element.startAddress = self.__memorySpace.baseAddress
         self.__element.sizeMemoryUnits = None
 
@@ -261,7 +262,7 @@ class ModulesParameter( rmp.Parameter ) :
 
 
     def __init__( self, owner ) :
-        super().__init__( self.__parameterName, rml.ElementList( self ) )
+        super().__init__( self.__parameterName, rme.ElementList( self ) )
 
         self.__owner = owner
 

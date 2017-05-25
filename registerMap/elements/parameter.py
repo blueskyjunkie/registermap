@@ -16,7 +16,7 @@
 #
 
 import registerMap.constraints.constraintTable as rmc
-import registerMap.utility.yaml.encode as rye
+import registerMap.utility.io.yaml.encode as rye
 
 from registerMap.exceptions import ParseError
 

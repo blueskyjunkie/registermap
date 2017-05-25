@@ -19,7 +19,7 @@
 
 import unittest
 
-import elements.bitfield.parameters as rmbp
+import registerMap.elements.bitfield.parameters as rmbp
 
 
 class TestPublicParameter( unittest.TestCase ) :

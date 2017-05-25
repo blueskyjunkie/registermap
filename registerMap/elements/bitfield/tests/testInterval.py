@@ -19,7 +19,7 @@
 
 import unittest
 
-import elements.bitfield.interval as rmbi
+import registerMap.elements.bitfield.interval as rmbi
 
 
 class TestIntervalDefaultConstructor( unittest.TestCase ) :
