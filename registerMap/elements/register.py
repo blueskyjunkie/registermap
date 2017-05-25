@@ -30,7 +30,7 @@ import registerMap.utility.io.yaml.parameters.encode as rye
 import registerMap.utility.observer as rmo
 # This is not used in this file, but should be retained to make BitRange accessible in this namespace
 # to reduce imports for the user.
-from registerMap.exceptions import ConfigurationError, ConstraintError, ParseError
+from registerMap.exceptions import ConfigurationError
 
 
 log = logging.getLogger( __name__ )

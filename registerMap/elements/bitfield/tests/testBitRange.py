@@ -19,6 +19,7 @@ import logging
 import unittest
 
 import registerMap.elements.bitfield.bitRange as rmbr
+import registerMap.exceptions as rme
 from registerMap.elements.tests.mockObserver import MockObserver
 
 
@@ -45,7 +46,7 @@ class TestBitRange( unittest.TestCase ) :
 
     def testBadConstructedValueRaises( self ) :
         expectedValue = '[3, 6]'
-        with self.assertRaisesRegex( rmbr.ConfigurationError,
+        with self.assertRaisesRegex( rme.ConfigurationError,
                                      '^Interval must be a set of one or two positive integers' ) :
             rmbr.BitRange( value = expectedValue )
 
@@ -67,25 +68,25 @@ class TestBitRange( unittest.TestCase ) :
 
 
     def testNonListRaises( self ) :
-        with self.assertRaisesRegex( rmbr.ConfigurationError,
+        with self.assertRaisesRegex( rme.ConfigurationError,
                                      '^Interval must be a set of one or two positive integers' ) :
             self.testBitRange.value = '5'
 
 
     def testListNonIntRaises( self ) :
-        with self.assertRaisesRegex( rmbr.ConfigurationError,
+        with self.assertRaisesRegex( rme.ConfigurationError,
                                      '^Interval must be a set of one or two positive integers' ) :
             self.testBitRange.value = [ 5, '6' ]
 
 
     def testNegativeValuesRaises( self ) :
-        with self.assertRaisesRegex( rmbr.ConfigurationError,
+        with self.assertRaisesRegex( rme.ConfigurationError,
                                      '^Interval must be a set of one or two positive integers' ) :
             self.testBitRange.value = [ 5, -7 ]
 
 
     def testWrongLengthRaises( self ) :
-        with self.assertRaisesRegex( rmbr.ConfigurationError,
+        with self.assertRaisesRegex( rme.ConfigurationError,
                                      '^Interval must be a set of one or two positive integers' ) :
             self.testBitRange.value = [ 5, 8, 6 ]
 

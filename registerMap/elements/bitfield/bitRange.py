@@ -26,8 +26,7 @@ import registerMap.utility.io.yaml.base as ryb
 import registerMap.utility.io.yaml.parameters.encode as rye
 import registerMap.utility.io.yaml.parameters.parse as ryp
 import registerMap.utility.observer as rmo
-
-from registerMap.exceptions import ParseError, ConstraintError, ConfigurationError
+from registerMap.exceptions import ParseError
 
 
 log = logging.getLogger( __name__ )

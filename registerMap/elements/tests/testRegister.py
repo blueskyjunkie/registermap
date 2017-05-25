@@ -25,6 +25,7 @@ import unittest
 import registerMap.elements.memory.space as rmm
 import registerMap.elements.register as rmr
 import registerMap.elements.set.elementSet as rmese
+import registerMap.exceptions as rme
 import registerMap.utility.observer as rmo
 from registerMap.elements.tests.mockObserver import MockObserver
 
@@ -181,7 +182,7 @@ class TestRegisterAddressPreviousConcreteAddress( unittest.TestCase ) :
     def testFixedAddressOnPreviousRaises( self ) :
         expectedValue = self.previousRegister.endAddress
 
-        with self.assertRaisesRegex( rmr.ConstraintError, '^Fixed address exceeded' ) :
+        with self.assertRaisesRegex( rme.ConstraintError, '^Fixed address exceeded' ) :
             self.testRegister[ 'constraints' ][ 'fixedAddress' ] = expectedValue
 
 
@@ -347,7 +348,7 @@ class TestRegisterSize( unittest.TestCase ) :
 
         self.testRegister[ 'constraints' ][ 'fixedSizeMemoryUnits' ] = 1
         self.testRegister.addBitField( 'f1', [ 0, 6 ] )
-        with self.assertRaisesRegex( rmr.ConstraintError, '^Fixed size exceeded' ) :
+        with self.assertRaisesRegex( rme.ConstraintError, '^Fixed size exceeded' ) :
             self.testRegister.addBitField( 'f2', [ 8, 10 ] )
 
 
@@ -356,7 +357,7 @@ class TestRegisterSize( unittest.TestCase ) :
         self.testRegister[ 'constraints' ][ 'fixedSizeMemoryUnits' ] = 1
         self.testRegister.addBitField( 'f1', [ 0, 6 ] )
 
-        with self.assertRaisesRegex( rmr.ConstraintError, '^Fixed size exceeded' ) :
+        with self.assertRaisesRegex( rme.ConstraintError, '^Fixed size exceeded' ) :
             self.testRegister[ 'bitFields' ][ 'f1' ][ 'bitRange' ].value = [ 0, 10 ]
 
 

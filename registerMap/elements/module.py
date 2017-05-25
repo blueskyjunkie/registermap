@@ -24,8 +24,8 @@ import registerMap.elements.element as rme
 import registerMap.elements.memory.element as rml
 import registerMap.elements.parameter as rmp
 import registerMap.elements.register as rmr
-import registerMap.utility.observer as rmo
 import registerMap.utility.io.yaml.parameters.encode as rye
+import registerMap.utility.observer as rmo
 
 from registerMap.exceptions import ConfigurationError, ParseError
 
