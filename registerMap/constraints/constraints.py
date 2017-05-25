@@ -22,9 +22,8 @@ import abc
 import logging
 import math
 
-import registerMap.utility.io.yaml.parse as ryp
-
 import registerMap.utility.io.yaml.base as ryb
+import registerMap.utility.io.yaml.parameters.parse as ryp
 from registerMap.exceptions import ConstraintError, ParseError
 
 

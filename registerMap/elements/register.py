@@ -26,8 +26,8 @@ import registerMap.elements.bitfield.bitfield as rmf
 import registerMap.elements.element as rml
 import registerMap.elements.memory.element
 import registerMap.elements.parameter as rmp
+import registerMap.utility.io.yaml.parameters.encode as rye
 import registerMap.utility.observer as rmo
-import registerMap.utility.io.yaml.encode as rye
 # This is not used in this file, but should be retained to make BitRange accessible in this namespace
 # to reduce imports for the user.
 from registerMap.exceptions import ConfigurationError, ConstraintError, ParseError

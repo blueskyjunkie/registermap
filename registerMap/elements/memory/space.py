@@ -20,20 +20,19 @@ Define register map memory space parameters. These parameters typically relate t
 
 import math
 
-import registerMap.utility.io.yaml.encode as rye
-import registerMap.utility.io.yaml.parse as ryp
-
-import registerMap.utility.observer as rmo
 import registerMap.utility.io.yaml.base as ryb
+import registerMap.utility.io.yaml.parameters.encode as rye
+import registerMap.utility.io.yaml.parameters.parse as ryp
+import registerMap.utility.observer as rmo
 from registerMap.exceptions import ConfigurationError, ParseError
 
 
 class MemorySpace( ryb.Export, ryb.Import ) :
     def __init__( self ) :
-        super( ).__init__( )
+        super().__init__()
 
-        self.addressChangeNotifier = rmo.Observable( )
-        self.sizeChangeNotifier = rmo.Observable( )
+        self.addressChangeNotifier = rmo.Observable()
+        self.sizeChangeNotifier = rmo.Observable()
 
         self.__baseAddress = 0
         self.__addressBits = 32
@@ -141,7 +140,7 @@ class MemorySpace( ryb.Export, ryb.Import ) :
             self.__pageSize = None
         else :
             # Must be an integer
-            pageRegisterReservedUnits = self.__calculateNumberPageRegisters( )
+            pageRegisterReservedUnits = self.__calculateNumberPageRegisters()
             if (newPageSize - pageRegisterReservedUnits) < 0 :
                 raise ConfigurationError( 'Bad page size, ' + repr( newPageSize ) )
 
@@ -158,8 +157,8 @@ class MemorySpace( ryb.Export, ryb.Import ) :
     def __calculatePageRegisterOffsets( self ) :
         pageRegisterOffsets = None
         if self.__pageSize is not None :
-            numberPageRegisters = self.__calculateNumberPageRegisters( )
-            pageRegisterOffsets = list( )
+            numberPageRegisters = self.__calculateNumberPageRegisters()
+            pageRegisterOffsets = list()
             for offset in range( numberPageRegisters, 0, -1 ) :
                 pageRegisterOffsets.append( self.__pageSize - offset )
         return pageRegisterOffsets
@@ -185,7 +184,7 @@ class MemorySpace( ryb.Export, ryb.Import ) :
         """
         result = False
         if self.__pageSize is not None :
-            pageRegisterOffsets = self.__calculatePageRegisterOffsets( )
+            pageRegisterOffsets = self.__calculatePageRegisterOffsets()
 
             if (address % self.__pageSize) in pageRegisterOffsets :
                 result = True
@@ -208,7 +207,7 @@ class MemorySpace( ryb.Export, ryb.Import ) :
 
     @classmethod
     def from_yamlData( cls, yamlData ) :
-        memorySpace = cls( )
+        memorySpace = cls()
         goodResult = memorySpace.__decodeMemorySpace( yamlData )
 
         if not goodResult :

@@ -17,7 +17,7 @@
 
 import unittest
 
-import registerMap.utility.io.yaml.parse as rmpp
+import registerMap.utility.io.yaml.parameters.parse as rmpp
 from registerMap.tests.expectedActual import simpleComparison
 
 

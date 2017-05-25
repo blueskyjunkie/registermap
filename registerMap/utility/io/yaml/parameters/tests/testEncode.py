@@ -18,8 +18,7 @@
 import os
 import unittest
 
-import registerMap.utility.io.yaml.encode as rmyce
-
+import registerMap.utility.io.yaml.parameters.encode as rmyce
 import registerMap.utility.io.yaml.stream as rmycs
 
 

@@ -25,7 +25,7 @@ import registerMap.elements.memory.element as rml
 import registerMap.elements.parameter as rmp
 import registerMap.elements.register as rmr
 import registerMap.utility.observer as rmo
-import registerMap.utility.io.yaml.encode as rye
+import registerMap.utility.io.yaml.parameters.encode as rye
 
 from registerMap.exceptions import ConfigurationError, ParseError
 
@@ -54,7 +54,7 @@ class Module :
         self.__addressObserver = Module.AddressChangeObserver( self )
         self.__bitFieldSet = bitFieldSet
 
-        self.__element = rml.MemoryElement( )
+        self.__element = rml.MemoryElement()
         self.__element.sizeMemoryUnits = 0
 
         self.__memory = memorySpace
