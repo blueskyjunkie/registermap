@@ -34,9 +34,20 @@ class TestConstructElementSet( unittest.TestCase ) :
         self.assertEqual( len( s ), 0 )
 
 
-class TestElementSetAdd( unittest.TestCase ) :
+class ElementSetTestBase( object ) :
+    def getTestType( self ) :
+        """
+        Children may override this method to deliver their class under test for testing.
+
+        :return: Type to be used for testing.
+        """
+        return rmese.ElementSet
+
+
+class TestElementSetAdd( unittest.TestCase,
+                         ElementSetTestBase ) :
     def setUp( self ) :
-        self.testSet = rmese.ElementSet()
+        self.testSet = self.getTestType()()
 
 
     def testAddElement( self ) :
@@ -47,11 +58,12 @@ class TestElementSetAdd( unittest.TestCase ) :
         self.assertEqual( len( self.testSet ), 1 )
 
 
-class TestElementSetDiscard( unittest.TestCase ) :
+class TestElementSetDiscard( unittest.TestCase,
+                             ElementSetTestBase ) :
     def setUp( self ) :
         self.element = MockElement()
 
-        self.testSet = rmese.ElementSet()
+        self.testSet = self.getTestType()()
 
         self.testSet.add( self.element )
 
@@ -73,11 +85,12 @@ class TestElementSetDiscard( unittest.TestCase ) :
         self.assertEqual( len( self.testSet ), 1 )
 
 
-class TestElementSetRemove( unittest.TestCase ) :
+class TestElementSetRemove( unittest.TestCase,
+                            ElementSetTestBase ) :
     def setUp( self ) :
         self.element = MockElement()
 
-        self.testSet = rmese.ElementSet()
+        self.testSet = self.getTestType()()
 
         self.testSet.add( self.element )
 
