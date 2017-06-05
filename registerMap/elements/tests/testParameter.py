@@ -17,7 +17,7 @@
 
 import unittest
 
-import registerMap.elements.memory as rmm
+import registerMap.elements.memory.space as rmm
 import registerMap.elements.parameter as rmp
 
 

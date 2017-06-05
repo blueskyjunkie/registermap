@@ -22,7 +22,7 @@ import math
 import unittest
 
 import registerMap.constraints.constraints as rmc
-import registerMap.elements.memory as rmm
+import registerMap.elements.memory.space as rmm
 
 
 log = logging.getLogger( __name__ )

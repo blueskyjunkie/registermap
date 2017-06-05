@@ -17,12 +17,13 @@
 
 import unittest
 
+import registerMap.elements.memory.space as rmms
 import registerMap.elements.module as rmd
 
 
 class TestModuleRegistersParameter( unittest.TestCase ) :
     def setUp( self ) :
-        self.memorySpace = rmd.MemorySpace( )
+        self.memorySpace = rmms.MemorySpace( )
         self.module = rmd.Module( self.memorySpace )
 
 

@@ -20,7 +20,7 @@ import math
 import unittest
 
 import registerMap.constraints.constraintTable as rmc
-import registerMap.elements.memory as rmm
+import registerMap.elements.memory.space as rmm
 from registerMap.elements.tests.mockObserver import MockObserver
 
 

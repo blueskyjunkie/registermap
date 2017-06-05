@@ -17,17 +17,15 @@ Definition of RegisterMap
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
-
-import registerMap.elements.element as rml
-import registerMap.elements.memory as rmm
+import registerMap.elements.memory.element
+import registerMap.elements.memory.space as rmm
 import registerMap.elements.module as rmd
-import registerMap.elements.parameter as rmp
 
 # This is not used in this file, but should be retained to make these elements accessible in this namespace
 # to reduce imports for the user.
 from registerMap.elements.module import *
 
-from registerMap.exceptions import ConstraintError, ConfigurationError
+from registerMap.exceptions import ConfigurationError
 
 
 class RegisterMap :
@@ -59,7 +57,7 @@ class RegisterMap :
 
 
     def __initializeElement( self ) :
-        self.__element = rml.MemoryElement( )
+        self.__element = registerMap.elements.memory.element.MemoryElement()
         self.__element.startAddress = self.__memorySpace.baseAddress
         self.__element.sizeMemoryUnits = None
 

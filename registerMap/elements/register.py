@@ -24,6 +24,7 @@ import math
 
 import registerMap.elements.bitfield as rmf
 import registerMap.elements.element as rml
+import registerMap.elements.memory.element
 import registerMap.elements.parameter as rmp
 import registerMap.utility.observer as rmo
 import registerMap.utility.yaml.encode as rye
@@ -70,7 +71,7 @@ class Register :
         self.sizeChangeNotifier = rmo.Observable( )
 
         self.__addressObserver = Register.AddressChangeObserver( self )
-        self.__element = rml.MemoryElement( )
+        self.__element = registerMap.elements.memory.element.MemoryElement()
         self.__memory = memorySpace
         self.__previousRegister = None
         self.__sizeObserver = Register.SizeChangeObserver( self )

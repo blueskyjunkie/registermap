@@ -21,16 +21,16 @@ Definition of Module
 import logging
 
 import registerMap.elements.element as rml
+import registerMap.elements.memory.element
 import registerMap.elements.parameter as rmp
 import registerMap.elements.register as rmr
 import registerMap.utility.observer as rmo
 import registerMap.utility.yaml.encode as rye
+from registerMap.exceptions import ConfigurationError, ParseError
+
 
 # This is not used in this file, but should be retained to make these elements accessible in this namespace
 # to reduce imports for the user.
-from registerMap.elements.memory import MemorySpace
-
-from registerMap.exceptions import ConfigurationError, ParseError
 
 
 log = logging.getLogger( __name__ )
@@ -56,7 +56,7 @@ class Module :
 
         self.__addressObserver = Module.AddressChangeObserver( self )
 
-        self.__element = rml.MemoryElement( )
+        self.__element = registerMap.elements.memory.element.MemoryElement()
         self.__element.sizeMemoryUnits = 0
 
         self.__memory = memorySpace
