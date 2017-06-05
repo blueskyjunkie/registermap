@@ -23,8 +23,9 @@ import registerMap.elements.set.elementSet as rmese
 
 
 class MockElement( object ) :
-    def __init__( self ) :
-        self.name = 'testElement'
+    def __init__( self,
+                  name = 'testElement' ) :
+        self.name = name
 
 
 class TestConstructElementSet( unittest.TestCase ) :
@@ -108,6 +109,27 @@ class TestElementSetRemove( unittest.TestCase,
 
         with self.assertRaises( KeyError ) :
             self.testSet.remove( MockElement() )
+
+
+class TestElementSetOrder( unittest.TestCase,
+                           ElementSetTestBase ) :
+    def setUp( self ) :
+        self.testSet = self.getTestType()()
+
+
+    def testSetOrder( self ) :
+        numberElements = 5
+        expectedOrderedNames = [ ]
+        # Add the elements in order
+        for x in range( 0, numberElements ) :
+            expectedOrderedNames.append( repr( x ) )
+            self.testSet.add( MockElement( name = expectedOrderedNames[ x ] ) )
+
+        elements = list( self.testSet )
+
+        actualOrderedNames = [ x.name for x in elements ]
+
+        self.assertEqual( actualOrderedNames, expectedOrderedNames )
 
 
 if __name__ == '__main__' :
