@@ -100,3 +100,16 @@ class OrderedSet( collections.MutableSet ) :
 class ElementSet( OrderedSet ) :
     def __init__( self ) :
         super().__init__()
+
+
+    def find( self, name ) :
+        """
+        Find Element's in the ElementSet with the specified name. Assumes Element's have a name property for comparison.
+
+        :param name: Name of Element to find in set.
+
+        :return: List of Element.
+        """
+        foundFromName = { x for x in self if x.name == name }
+
+        return foundFromName

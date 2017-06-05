@@ -132,5 +132,66 @@ class TestElementSetOrder( unittest.TestCase,
         self.assertEqual( actualOrderedNames, expectedOrderedNames )
 
 
+class TestElementSetSingleElement( unittest.TestCase,
+                                   ElementSetTestBase ) :
+    def setUp( self ) :
+        self.testSet = self.getTestType()()
+
+        numberElements = 1
+
+        for thisIndex in range( 0, numberElements ) :
+            thisName = '{0}'.format( thisIndex )
+
+            self.testSet.add( MockElement( name = thisName ) )
+
+
+    def testFindSingleItem( self ) :
+        self.assertEqual( len( self.testSet ), 1 )
+        x = list( self.testSet )
+
+        self.assertEqual( x[ 0 ].name, '0' )
+
+        # Look for the only item known to be in the set.
+        actualItemsFound = self.testSet.find( '0' )
+
+        self.assertEqual( len( actualItemsFound ), 1 )
+
+        y = list( actualItemsFound )
+        self.assertEqual( y[ 0 ].name, '0' )
+
+
+    def testItemsFoundEmptyWhenElementNotInSet( self ) :
+        self.assertEqual( len( self.testSet ), 1 )
+        x = list( self.testSet )
+
+        self.assertEqual( x[ 0 ].name, '0' )
+
+        # Look for an item known to not be in the set.
+        actualItemsFound = self.testSet.find( 'a' )
+
+        # Items found is empty.
+        self.assertEqual( len( actualItemsFound ), 0 )
+
+
+class TestElementSetMultipleElements( unittest.TestCase,
+                                      ElementSetTestBase ) :
+    def setUp( self ) :
+        self.testSet = self.getTestType()()
+
+        for i in range( 0, 4 ) :
+            self.testSet.add( MockElement( name = repr( i ) ) )
+
+        self.numberRepeatedElements = 3
+        for i in range( 0, self.numberRepeatedElements ) :
+            self.testSet.add( MockElement( name = 'a' ) )
+
+
+    def testFindMultipleItems( self ) :
+        # Look for the items known to be in the set.
+        actualItemsFound = self.testSet.find( 'a' )
+
+        self.assertEqual( len( actualItemsFound ), self.numberRepeatedElements )
+
+
 if __name__ == '__main__' :
     unittest.main()
