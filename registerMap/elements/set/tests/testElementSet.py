@@ -25,7 +25,13 @@ import registerMap.elements.set.elementSet as rmese
 class MockElement( object ) :
     def __init__( self,
                   name = 'testElement' ) :
-        self.name = name
+        self.__data = dict()
+
+        self.__data[ 'name' ] = name
+
+
+    def __getitem__( self, item ) :
+        return self.__data[ item ]
 
 
 class TestConstructElementSet( unittest.TestCase ) :
@@ -127,7 +133,7 @@ class TestElementSetOrder( unittest.TestCase,
 
         elements = list( self.testSet )
 
-        actualOrderedNames = [ x.name for x in elements ]
+        actualOrderedNames = [ x[ 'name' ] for x in elements ]
 
         self.assertEqual( actualOrderedNames, expectedOrderedNames )
 
@@ -149,7 +155,7 @@ class TestElementSetSingleElement( unittest.TestCase,
         self.assertEqual( len( self.testSet ), 1 )
         x = list( self.testSet )
 
-        self.assertEqual( x[ 0 ].name, '0' )
+        self.assertEqual( x[ 0 ][ 'name' ], '0' )
 
         # Look for the only item known to be in the set.
         actualItemsFound = self.testSet.find( '0' )
@@ -157,14 +163,14 @@ class TestElementSetSingleElement( unittest.TestCase,
         self.assertEqual( len( actualItemsFound ), 1 )
 
         y = list( actualItemsFound )
-        self.assertEqual( y[ 0 ].name, '0' )
+        self.assertEqual( y[ 0 ][ 'name' ], '0' )
 
 
     def testItemsFoundEmptyWhenElementNotInSet( self ) :
         self.assertEqual( len( self.testSet ), 1 )
         x = list( self.testSet )
 
-        self.assertEqual( x[ 0 ].name, '0' )
+        self.assertEqual( x[ 0 ][ 'name' ], '0' )
 
         # Look for an item known to not be in the set.
         actualItemsFound = self.testSet.find( 'a' )

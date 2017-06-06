@@ -110,6 +110,6 @@ class ElementSet( OrderedSet ) :
 
         :return: List of Element.
         """
-        foundFromName = { x for x in self if x.name == name }
+        foundFromName = { x for x in self if x[ 'name' ] == name }
 
         return foundFromName
