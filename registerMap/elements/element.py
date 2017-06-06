@@ -20,24 +20,27 @@ import collections
 
 
 class ElementInterface :
-    @abc.abstractproperty
+    @property
+    @abc.abstractmethod
     def startAddress( self ) :
         pass
 
 
-    @abc.abstractproperty
+    @property
+    @abc.abstractmethod
     def endAddress( self ) :
         pass
 
 
-    @abc.abstractproperty
+    @property
+    @abc.abstractmethod
     def sizeMemoryUnits( self ) :
         pass
 
 
 class ElementList( collections.OrderedDict ) :
     def __init__( self, owner ) :
-        super( ).__init__( )
+        super().__init__()
         self.__owner = owner
 
 
@@ -49,10 +52,10 @@ class ElementList( collections.OrderedDict ) :
             # This is the first register added.
             previousElement = self.__owner.firstElement
 
-        super( ).__setitem__( key, value )
+        super().__setitem__( key, value )
 
         value.previousElement = previousElement
         value.sizeChangeNotifier.addObserver( self.__owner.sizeObserver )
         # Address change of an element implies a potential size change to its owner.
         value[ 'constraints' ].addressChangeNotifier.addObserver( self.__owner.sizeObserver )
-        value.reviewAddressChange( )
+        value.reviewAddressChange()
