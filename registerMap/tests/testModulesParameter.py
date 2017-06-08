@@ -18,13 +18,15 @@
 import unittest
 
 import registerMap.elements.memory.space as rmm
+import registerMap.elements.set.elementSet as rmese
 import registerMap.registerMap as rm
 
 
 class TestModulesParameter( unittest.TestCase ) :
     def setUp( self ) :
-        self.testMemory = rmm.MemorySpace( )
-        self.registerMap = rm.RegisterMap( )
+        self.testBitFieldSet = rmese.ElementSet()
+        self.testMemory = rmm.MemorySpace()
+        self.registerMap = rm.RegisterMap()
 
 
     def testInitialization( self ) :
@@ -37,8 +39,9 @@ class TestModulesParameter( unittest.TestCase ) :
     def testEmptyYamlLoadSave( self ) :
         p = rm.ModulesParameter( self.registerMap )
 
-        generatedYamlData = p.to_yamlData( )
-        decodedModules = rm.ModulesParameter.from_yamlData( generatedYamlData, self.registerMap, self.testMemory )
+        generatedYamlData = p.to_yamlData()
+        decodedModules = rm.ModulesParameter.from_yamlData(
+            generatedYamlData, self.registerMap, self.testMemory, self.testBitFieldSet )
 
         self.assertEqual( len( decodedModules.value ), 0 )
 
@@ -49,8 +52,9 @@ class TestModulesParameter( unittest.TestCase ) :
         p = rm.ModulesParameter( self.registerMap )
         p.value[ module[ 'name' ] ] = module
 
-        generatedYamlData = p.to_yamlData( )
-        decodedModules = rm.ModulesParameter.from_yamlData( generatedYamlData, self.registerMap, self.testMemory )
+        generatedYamlData = p.to_yamlData()
+        decodedModules = rm.ModulesParameter.from_yamlData(
+            generatedYamlData, self.registerMap, self.testMemory, self.testBitFieldSet )
 
         self.assertEqual( decodedModules.value[ 'm1' ][ 'description' ], p.value[ 'm1' ][ 'description' ] )
         self.assertEqual( decodedModules.value[ 'm1' ][ 'name' ], p.value[ 'm1' ][ 'name' ] )
@@ -58,7 +62,7 @@ class TestModulesParameter( unittest.TestCase ) :
 
 
     def createSampleModule( self, name ) :
-        module = rm.rmd.Module( self.testMemory )
+        module = rm.rmd.Module( self.testMemory, self.testBitFieldSet )
 
         module[ 'name' ] = name
 
@@ -72,11 +76,12 @@ class TestModulesParameter( unittest.TestCase ) :
 
     def testFromOptionalYamlData( self ) :
         yamlData = { 'mode' : 'ro' }
-        decodedModules = rm.ModulesParameter.from_yamlData( yamlData, self.registerMap, self.testMemory,
-                                                            optional = True )
+        decodedModules = rm.ModulesParameter.from_yamlData(
+            yamlData, self.registerMap, self.testMemory, self.testBitFieldSet,
+            optional = True )
 
         self.assertEqual( len( decodedModules.value ), 0 )
 
 
 if __name__ == '__main__' :
-    unittest.main( )
+    unittest.main()

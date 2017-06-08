@@ -24,6 +24,7 @@ import unittest
 
 import registerMap.elements.memory.space as rmm
 import registerMap.elements.register as rmr
+import registerMap.elements.set.elementSet as rmese
 import registerMap.utility.observer as rmo
 from registerMap.elements.tests.mockObserver import MockObserver
 
@@ -36,8 +37,8 @@ class MockPreviousRegister :
                   startAddress = None,
                   endAddress = None,
                   sizeMemoryUnits = None ) :
-        self.sizeChangeNotifier = rmo.Observable( )
-        self.addressChangeNotifier = rmo.Observable( )
+        self.sizeChangeNotifier = rmo.Observable()
+        self.addressChangeNotifier = rmo.Observable()
 
         self.__address = startAddress
         if (endAddress is not None) and (startAddress is not None) :
@@ -72,7 +73,7 @@ class MockPreviousRegister :
             self.__address = value
             self.__endAddress = self.__address + self.__sizeMemoryUnits - 1
 
-        self.addressChangeNotifier.notifyObservers( )
+        self.addressChangeNotifier.notifyObservers()
 
 
     @property
@@ -85,7 +86,7 @@ class MockPreviousRegister :
         self.__endAddress = value
         # For the purpose of testing, assume that a change in end address always signals a size change.
         self.__sizeMemoryUnits = self.__endAddress - self.__address + 1
-        self.sizeChangeNotifier.notifyObservers( )
+        self.sizeChangeNotifier.notifyObservers()
 
 
     @property
@@ -97,7 +98,7 @@ class MockPreviousRegister :
     def sizeMemoryUnits( self, value ) :
         self.__sizeMemoryUnits = value
         self.__endAddress = self.__address + self.__sizeMemoryUnits - 1
-        self.sizeChangeNotifier.notifyObservers( )
+        self.sizeChangeNotifier.notifyObservers()
 
 
 class TestRegisterAddressPreviousNoneAddress( unittest.TestCase ) :
@@ -107,10 +108,11 @@ class TestRegisterAddressPreviousNoneAddress( unittest.TestCase ) :
 
 
     def setUp( self ) :
-        self.observer = MockObserver( )
-        self.previousRegister = MockPreviousRegister( )
-        self.testSpace = rmm.MemorySpace( )
-        self.testRegister = rmr.Register( self.testSpace )
+        self.observer = MockObserver()
+        self.previousRegister = MockPreviousRegister()
+        self.testBitFieldSet = rmese.ElementSet()
+        self.testSpace = rmm.MemorySpace()
+        self.testRegister = rmr.Register( self.testSpace, self.testBitFieldSet )
 
         self.testRegister.previousElement = self.previousRegister
 
@@ -152,11 +154,12 @@ class TestRegisterAddressPreviousConcreteAddress( unittest.TestCase ) :
 
 
     def setUp( self ) :
-        self.observer = MockObserver( )
+        self.observer = MockObserver()
         self.previousRegister = MockPreviousRegister( startAddress = 0x10,
                                                       sizeMemoryUnits = 5 )
-        self.testSpace = rmm.MemorySpace( )
-        self.testRegister = rmr.Register( self.testSpace )
+        self.testBitFieldSet = rmese.ElementSet()
+        self.testSpace = rmm.MemorySpace()
+        self.testRegister = rmr.Register( self.testSpace, self.testBitFieldSet )
 
         self.testRegister.previousElement = self.previousRegister
 
@@ -197,15 +200,16 @@ class TestRegisterAddressPreviousConcreteAddress( unittest.TestCase ) :
 
 class TestRegisterBitFields( unittest.TestCase ) :
     def setUp( self ) :
-        self.observer = MockObserver( )
-        self.testSpace = rmm.MemorySpace( )
-        self.testRegister = rmr.Register( self.testSpace )
+        self.observer = MockObserver()
+        self.testBitFieldSet = rmese.ElementSet()
+        self.testSpace = rmm.MemorySpace()
+        self.testRegister = rmr.Register( self.testSpace, self.testBitFieldSet )
 
         self.testRegister.sizeChangeNotifier.addObserver( self.observer )
 
 
     def testDefaultValue( self ) :
-        self.assertEqual( self.testRegister[ 'bitFields' ], collections.OrderedDict( ) )
+        self.assertEqual( self.testRegister[ 'bitFields' ], collections.OrderedDict() )
 
 
     def testAddSmallBitField( self ) :
@@ -253,12 +257,12 @@ class TestRegisterBitFields( unittest.TestCase ) :
                                     'field2' : [ 3, 6 ],
                                     'field3' : [ 7, 7 ] }
 
-        for name, bitRange in expectedFieldParameters.items( ) :
+        for name, bitRange in expectedFieldParameters.items() :
             self.testRegister.addBitField( name, bitRange )
 
         self.assertEqual( len( self.testRegister[ 'bitFields' ] ), len( expectedFieldParameters ) )
 
-        for name, bitRange in expectedFieldParameters.items( ) :
+        for name, bitRange in expectedFieldParameters.items() :
             self.assertEqual( self.testRegister[ 'bitFields' ][ name ][ 'name' ],
                               name )
             self.assertEqual( self.testRegister[ 'bitFields' ][ name ][ 'bitRange' ],
@@ -299,9 +303,10 @@ class TestRegisterBitFields( unittest.TestCase ) :
 
 class TestRegisterSize( unittest.TestCase ) :
     def setUp( self ) :
-        self.observer = MockObserver( )
-        self.testSpace = rmm.MemorySpace( )
-        self.testRegister = rmr.Register( self.testSpace )
+        self.observer = MockObserver()
+        self.testBitFieldSet = rmese.ElementSet()
+        self.testSpace = rmm.MemorySpace()
+        self.testRegister = rmr.Register( self.testSpace, self.testBitFieldSet )
 
         self.testRegister.sizeChangeNotifier.addObserver( self.observer )
 
@@ -367,9 +372,10 @@ class TestRegisterSize( unittest.TestCase ) :
 
 class TestRegisterDescription( unittest.TestCase ) :
     def setUp( self ) :
-        self.observer = MockObserver( )
-        self.testSpace = rmm.MemorySpace( )
-        self.testRegister = rmr.Register( self.testSpace )
+        self.observer = MockObserver()
+        self.testBitFieldSet = rmese.ElementSet()
+        self.testSpace = rmm.MemorySpace()
+        self.testRegister = rmr.Register( self.testSpace, self.testBitFieldSet )
 
         self.testRegister.sizeChangeNotifier.addObserver( self.observer )
 
@@ -392,9 +398,10 @@ class TestRegisterDescription( unittest.TestCase ) :
 
 class TestRegisterMode( unittest.TestCase ) :
     def setUp( self ) :
-        self.observer = MockObserver( )
-        self.testSpace = rmm.MemorySpace( )
-        self.testRegister = rmr.Register( self.testSpace )
+        self.observer = MockObserver()
+        self.testBitFieldSet = rmese.ElementSet()
+        self.testSpace = rmm.MemorySpace()
+        self.testRegister = rmr.Register( self.testSpace, self.testBitFieldSet )
 
         self.testRegister.sizeChangeNotifier.addObserver( self.observer )
 
@@ -421,9 +428,10 @@ class TestRegisterMode( unittest.TestCase ) :
 
 class TestRegisterName( unittest.TestCase ) :
     def setUp( self ) :
-        self.observer = MockObserver( )
-        self.testSpace = rmm.MemorySpace( )
-        self.testRegister = rmr.Register( self.testSpace )
+        self.observer = MockObserver()
+        self.testBitFieldSet = rmese.ElementSet()
+        self.testSpace = rmm.MemorySpace()
+        self.testRegister = rmr.Register( self.testSpace, self.testBitFieldSet )
 
         self.testRegister.sizeChangeNotifier.addObserver( self.observer )
 
@@ -444,8 +452,9 @@ class TestRegisterName( unittest.TestCase ) :
 
 class TestRegisterPageRegisterInteraction( unittest.TestCase ) :
     def setUp( self ) :
-        self.testSpace = rmm.MemorySpace( )
-        self.testRegister = rmr.Register( self.testSpace )
+        self.testBitFieldSet = rmese.ElementSet()
+        self.testSpace = rmm.MemorySpace()
+        self.testRegister = rmr.Register( self.testSpace, self.testBitFieldSet )
 
         self.previousRegister = MockPreviousRegister( startAddress = 0,
                                                       sizeMemoryUnits = 4 )
@@ -477,9 +486,10 @@ class TestRegisterPageRegisterInteraction( unittest.TestCase ) :
 
 class TestRegisterPreviousRegister( unittest.TestCase ) :
     def setUp( self ) :
-        self.observer = MockObserver( )
-        self.testSpace = rmm.MemorySpace( )
-        self.testRegister = rmr.Register( self.testSpace )
+        self.observer = MockObserver()
+        self.testBitFieldSet = rmese.ElementSet()
+        self.testSpace = rmm.MemorySpace()
+        self.testRegister = rmr.Register( self.testSpace, self.testBitFieldSet )
 
         self.testRegister.sizeChangeNotifier.addObserver( self.observer )
 
@@ -504,7 +514,7 @@ class TestRegisterPreviousRegister( unittest.TestCase ) :
 
 
     def testUnassignedEndAddress( self ) :
-        self.testRegister.previousElement = MockPreviousRegister( )
+        self.testRegister.previousElement = MockPreviousRegister()
 
         actualAddress = self.testRegister.address
         self.assertIsNone( actualAddress )
@@ -524,9 +534,10 @@ class TestRegisterPreviousRegister( unittest.TestCase ) :
 
 class TestRegisterPublic( unittest.TestCase ) :
     def setUp( self ) :
-        self.observer = MockObserver( )
-        self.testSpace = rmm.MemorySpace( )
-        self.testRegister = rmr.Register( self.testSpace )
+        self.observer = MockObserver()
+        self.testBitFieldSet = rmese.ElementSet()
+        self.testSpace = rmm.MemorySpace()
+        self.testRegister = rmr.Register( self.testSpace, self.testBitFieldSet )
 
         self.testRegister.sizeChangeNotifier.addObserver( self.observer )
 
@@ -552,9 +563,10 @@ class TestRegisterPublic( unittest.TestCase ) :
 
 class TestRegisterSummary( unittest.TestCase ) :
     def setUp( self ) :
-        self.observer = MockObserver( )
-        self.testSpace = rmm.MemorySpace( )
-        self.testRegister = rmr.Register( self.testSpace )
+        self.observer = MockObserver()
+        self.testBitFieldSet = rmese.ElementSet()
+        self.testSpace = rmm.MemorySpace()
+        self.testRegister = rmr.Register( self.testSpace, self.testBitFieldSet )
 
         self.testRegister.sizeChangeNotifier.addObserver( self.observer )
 
@@ -576,10 +588,11 @@ class TestRegisterSummary( unittest.TestCase ) :
 
 class TestRegisterYamlLoadSave( unittest.TestCase ) :
     def setUp( self ) :
-        self.testSpace = rmm.MemorySpace( )
-        self.testRegister = rmr.Register( self.testSpace )
+        self.testBitFieldSet = rmese.ElementSet()
+        self.testSpace = rmm.MemorySpace()
+        self.testRegister = rmr.Register( self.testSpace, self.testBitFieldSet )
 
-        self.observer = MockObserver( )
+        self.observer = MockObserver()
         self.testRegister.sizeChangeNotifier.addObserver( self.observer )
 
 
@@ -594,9 +607,9 @@ class TestRegisterYamlLoadSave( unittest.TestCase ) :
         self.testRegister.addBitField( 'f1', [ 3, 5 ] )
         self.testRegister.addBitField( 'f2', [ 7, 7 ] )
 
-        encodedYamlData = self.testRegister.to_yamlData( )
+        encodedYamlData = self.testRegister.to_yamlData()
         log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
-        decodedRegister = rmr.Register.from_yamlData( encodedYamlData, self.testSpace )
+        decodedRegister = rmr.Register.from_yamlData( encodedYamlData, self.testSpace, self.testBitFieldSet )
 
         self.assertEqual( decodedRegister[ 'bitFields' ][ 'f1' ][ 'name' ],
                           self.testRegister[ 'bitFields' ][ 'f1' ][ 'name' ] )
@@ -616,9 +629,9 @@ class TestRegisterYamlLoadSave( unittest.TestCase ) :
 
 
     def testDefaultEncodeDecode( self ) :
-        encodedYamlData = self.testRegister.to_yamlData( )
+        encodedYamlData = self.testRegister.to_yamlData()
         log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
-        decodedRegister = rmr.Register.from_yamlData( encodedYamlData, self.testSpace )
+        decodedRegister = rmr.Register.from_yamlData( encodedYamlData, self.testSpace, self.testBitFieldSet )
 
         self.assertEqual( len( decodedRegister[ 'bitFields' ] ), 0 )
         self.assertEqual( len( decodedRegister[ 'constraints' ] ), 0 )
@@ -632,13 +645,13 @@ class TestRegisterYamlLoadSave( unittest.TestCase ) :
     def testVadYamlDataRaises( self ) :
         yamlData = { 'mode' : 'ro' }
         with self.assertRaisesRegex( rmr.ConfigurationError, '^Register is not defined in yaml data' ) :
-            rmr.Register.from_yamlData( yamlData, self.testSpace,
+            rmr.Register.from_yamlData( yamlData, self.testSpace, self.testBitFieldSet,
                                         optional = False )
 
 
     def testOptionalYamlData( self ) :
         yamlData = { 'mode' : 'ro' }
-        decodedRegister = rmr.Register.from_yamlData( yamlData, self.testSpace,
+        decodedRegister = rmr.Register.from_yamlData( yamlData, self.testSpace, self.testSpace,
                                                       optional = True )
         self.assertEqual( len( decodedRegister[ 'bitFields' ] ), 0 )
         self.assertEqual( len( decodedRegister[ 'constraints' ] ), 0 )
@@ -651,14 +664,15 @@ class TestRegisterYamlLoadSave( unittest.TestCase ) :
 
 class TestRegisterYamlParameters( unittest.TestCase ) :
     def setUp( self ) :
-        self.testSpace = rmm.MemorySpace( )
-        self.testRegister = rmr.Register( self.testSpace )
+        self.testBitFieldSet = rmese.ElementSet()
+        self.testSpace = rmm.MemorySpace()
+        self.testRegister = rmr.Register( self.testSpace, self.testBitFieldSet )
 
         self.previousRegister = MockPreviousRegister( endAddress = 0x3e7,
                                                       sizeMemoryUnits = 4 )
         self.testRegister.previousElement = self.previousRegister
 
-        self.observer = MockObserver( )
+        self.observer = MockObserver()
         self.testRegister.sizeChangeNotifier.addObserver( self.observer )
 
 
@@ -671,7 +685,7 @@ class TestRegisterYamlParameters( unittest.TestCase ) :
 
         self.assertEqual( self.testRegister.address, expectedValue )
 
-        yamlData = self.testRegister.to_yamlData( )
+        yamlData = self.testRegister.to_yamlData()
         self.assertEqual( yamlData[ 'register' ][ expectedName ], expectedValue )
 
 
@@ -682,9 +696,9 @@ class TestRegisterYamlParameters( unittest.TestCase ) :
 
         self.assertEqual( self.testRegister.sizeMemoryUnits, expectedValue )
 
-        yamlData = self.testRegister.to_yamlData( )
+        yamlData = self.testRegister.to_yamlData()
         self.assertEqual( yamlData[ 'register' ][ expectedName ], expectedValue )
 
 
 if __name__ == '__main__' :
-    unittest.main( )
+    unittest.main()

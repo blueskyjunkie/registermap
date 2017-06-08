@@ -17,7 +17,9 @@ Definition of RegisterMap
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
+
 import registerMap.elements.memory.element
+import registerMap.elements.set.elementSet as rmese
 import registerMap.elements.memory.space as rmm
 import registerMap.elements.module as rmd
 
@@ -38,14 +40,15 @@ class RegisterMap :
 
 
         def update( self, source, arguments ) :
-            self.__owner.reviewAddressChange( )
+            self.__owner.reviewAddressChange()
 
 
     def __init__( self ) :
         self.__addressObserver = RegisterMap.AddressChangeObserver( self )
 
-        self.__initializeMemorySpace( )
-        self.__initializeElement( )
+        self.__initializeBitFieldSet()
+        self.__initializeMemorySpace()
+        self.__initializeElement()
 
         self.__data = {
             'description' : rmp.Parameter( 'description', '' ),
@@ -56,6 +59,10 @@ class RegisterMap :
         self.__memorySpace.sizeChangeNotifier.addObserver( self.__sizeObserver )
 
 
+    def __initializeBitFieldSet( self ) :
+        self.__bitFieldSet = rmese.ElementSet()
+
+
     def __initializeElement( self ) :
         self.__element = registerMap.elements.memory.element.MemoryElement()
         self.__element.startAddress = self.__memorySpace.baseAddress
@@ -63,7 +70,7 @@ class RegisterMap :
 
 
     def __initializeMemorySpace( self ) :
-        self.__memorySpace = rmm.MemorySpace( )
+        self.__memorySpace = rmm.MemorySpace()
         self.__memorySpace.addressChangeNotifier.addObserver( self.__addressObserver )
 
 
@@ -73,7 +80,7 @@ class RegisterMap :
         :return: Total number of memory units assigned a definition via a register.
         """
         totalSize = 0
-        for thisModule in self.__data[ 'modules' ].value.values( ) :
+        for thisModule in self.__data[ 'modules' ].value.values() :
             totalSize += thisModule.assignedMemoryUnits
 
         return totalSize
@@ -102,20 +109,20 @@ class RegisterMap :
 
         :return: The created module.
         """
-        thisModule = rmd.Module( self.__memorySpace )
+        thisModule = rmd.Module( self.__memorySpace, self.__bitFieldSet )
         thisModule[ 'name' ] = name
         self.__validateAddedModule( thisModule )
 
         self.__data[ 'modules' ].value[ thisModule[ 'name' ] ] = thisModule
 
         log.debug( 'Notifying on module change in register map' )
-        self.reviewSizeChange( )
+        self.reviewSizeChange()
 
         return thisModule
 
 
     def __validateAddedModule( self, module ) :
-        foundModules = [ x[ 'name' ] for x in self.__data[ 'modules' ].value.values( ) if
+        foundModules = [ x[ 'name' ] for x in self.__data[ 'modules' ].value.values() if
                          x[ 'name' ] == module[ 'name' ] ]
 
         if len( foundModules ) != 0 :
@@ -135,7 +142,7 @@ class RegisterMap :
         startAddress = self.__memorySpace.baseAddress
         endAddress = startAddress
         registersCreated = False
-        for thisModule in self.__data[ 'modules' ].value.values( ) :
+        for thisModule in self.__data[ 'modules' ].value.values() :
             if thisModule.endAddress > endAddress :
                 endAddress = thisModule.endAddress
 
@@ -176,8 +183,9 @@ class RegisterMap :
 
         def acquireModules( thisData ) :
             nonlocal thisMap
-            thisMap.__data[ 'modules' ] = ModulesParameter.from_yamlData( thisData, thisMap, thisMap.__memorySpace,
-                                                                          optional = True )
+            thisMap.__data[ 'modules' ] = ModulesParameter.from_yamlData(
+                thisData, thisMap, thisMap.__memorySpace, thisMap.__bitFieldSet,
+                optional = True )
 
 
         def acquireSummary( thisData ) :
@@ -186,10 +194,10 @@ class RegisterMap :
                                                                        optional = True )
 
 
-        thisMap = cls( )
-        if (not optional) and (cls.__yamlName not in yamlData.keys( )) :
+        thisMap = cls()
+        if (not optional) and (cls.__yamlName not in yamlData.keys()) :
             raise ParseError( 'RegisterMap is not defined in yaml data' )
-        elif cls.__yamlName in yamlData.keys( ) :
+        elif cls.__yamlName in yamlData.keys() :
             # Memory space acquisition must occur first because it is used by module acquisition
             acquireMemorySpace( yamlData[ cls.__yamlName ] )
 
@@ -198,8 +206,8 @@ class RegisterMap :
 
             acquireModules( yamlData[ cls.__yamlName ] )
 
-            thisMap.reviewAddressChange( )
-            thisMap.reviewSizeChange( )
+            thisMap.reviewAddressChange()
+            thisMap.reviewSizeChange()
 
         return thisMap
 
@@ -207,12 +215,12 @@ class RegisterMap :
     def to_yamlData( self ) :
         yamlData = { self.__yamlName : { } }
 
-        parameters = list( )
-        for parameterData in self.__data.values( ) :
-            parameterYamlData = parameterData.to_yamlData( )
+        parameters = list()
+        for parameterData in self.__data.values() :
+            parameterYamlData = parameterData.to_yamlData()
             parameters.append( parameterYamlData )
 
-        yamlData[ self.__yamlName ].update( self.__memorySpace.to_yamlData( ) )
+        yamlData[ self.__yamlName ].update( self.__memorySpace.to_yamlData() )
         for thisParameter in parameters :
             yamlData[ self.__yamlName ].update( thisParameter )
 
@@ -226,8 +234,8 @@ class ModulesParameter( rmp.Parameter ) :
     class FirstModule :
         def __init__( self,
                       endAddress = None ) :
-            self.addressChangeNotifier = rmo.Observable( )
-            self.sizeChangeNotifier = rmo.Observable( )
+            self.addressChangeNotifier = rmo.Observable()
+            self.sizeChangeNotifier = rmo.Observable()
 
             self.__endAddress = endAddress
 
@@ -240,7 +248,7 @@ class ModulesParameter( rmp.Parameter ) :
         @endAddress.setter
         def endAddress( self, value ) :
             self.__endAddress = value
-            self.sizeChangeNotifier.notifyObservers( )
+            self.sizeChangeNotifier.notifyObservers()
 
 
     class SizeChangeObserver( rmo.Observer ) :
@@ -249,18 +257,18 @@ class ModulesParameter( rmp.Parameter ) :
 
 
         def update( self, source, arguments ) :
-            self.__owner.reviewSizeChange( )
+            self.__owner.reviewSizeChange()
 
 
     def __init__( self, owner ) :
-        super( ).__init__( self.__parameterName, rml.ElementList( self ) )
+        super().__init__( self.__parameterName, rml.ElementList( self ) )
 
         self.__owner = owner
 
         self.firstElement = None
         self.sizeObserver = ModulesParameter.SizeChangeObserver( self.__owner )
 
-        self.__createFirstModulePrevious( )
+        self.__createFirstModulePrevious()
 
 
     def __createFirstModulePrevious( self ) :
@@ -271,23 +279,23 @@ class ModulesParameter( rmp.Parameter ) :
 
 
     @classmethod
-    def from_yamlData( cls, yamlData, owner, memorySpace,
+    def from_yamlData( cls, yamlData, owner, memorySpace, bitFieldSet,
                        optional = False ) :
         parameter = cls( owner )
-        if (not optional) and (cls.__parameterName not in yamlData.keys( )) :
+        if (not optional) and (cls.__parameterName not in yamlData.keys()) :
             raise ParseError( 'Modules not defined in yaml data' )
-        elif cls.__parameterName in yamlData.keys( ) :
+        elif cls.__parameterName in yamlData.keys() :
             for moduleYamlData in yamlData[ cls.__parameterName ] :
-                module = rmd.Module.from_yamlData( moduleYamlData, memorySpace )
+                module = rmd.Module.from_yamlData( moduleYamlData, memorySpace, bitFieldSet )
                 parameter.value[ module[ 'name' ] ] = module
 
         return parameter
 
 
     def to_yamlData( self ) :
-        yamlData = { self.__parameterName : list( ) }
+        yamlData = { self.__parameterName : list() }
 
-        for register in self.value.values( ) :
-            yamlData[ self.__parameterName ].append( register.to_yamlData( ) )
+        for register in self.value.values() :
+            yamlData[ self.__parameterName ].append( register.to_yamlData() )
 
         return yamlData

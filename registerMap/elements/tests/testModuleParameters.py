@@ -17,14 +17,16 @@
 
 import unittest
 
+import registerMap.elements.set.elementSet as rmese
 import registerMap.elements.memory.space as rmms
 import registerMap.elements.module as rmd
 
 
 class TestModuleRegistersParameter( unittest.TestCase ) :
     def setUp( self ) :
+        self.testBitFieldSet = rmese.ElementSet()
         self.memorySpace = rmms.MemorySpace( )
-        self.module = rmd.Module( self.memorySpace )
+        self.module = rmd.Module( self.memorySpace, self.testBitFieldSet )
 
 
     def testInitialization( self ) :
@@ -71,7 +73,7 @@ class TestModuleRegistersParameter( unittest.TestCase ) :
 
     def createRegister( self, name,
                         fixedAddress = 0x10 ) :
-        register = rmd.rmr.Register( self.memorySpace )
+        register = rmd.rmr.Register( self.memorySpace, self.testBitFieldSet )
         register[ 'constraints' ][ 'fixedAddress' ] = fixedAddress
         register[ 'description' ] = 'some description'
         register[ 'mode' ] = 'ro'
@@ -91,7 +93,7 @@ class TestModuleRegistersParameter( unittest.TestCase ) :
         p.value[ 'r2' ] = self.createRegister( 'r2', 0x12 )
 
         yamlData = p.to_yamlData( )
-        gp = rmd.RegistersParameter.from_yamlData( yamlData, self.module, self.memorySpace )
+        gp = rmd.RegistersParameter.from_yamlData( yamlData, self.module, self.memorySpace, self.testBitFieldSet )
 
         self.assertEqual( gp.value[ 'r1' ][ 'bitFields' ][ 'f1' ][ 'name' ], 'f1' )
         self.assertEqual( gp.value[ 'r1' ][ 'bitFields' ][ 'f1' ][ 'bitRange' ].value, [ 3, 5 ] )
@@ -107,12 +109,12 @@ class TestModuleRegistersParameter( unittest.TestCase ) :
     def testFromBadYamlData( self ) :
         yamlData = { 'mode' : 'ro' }
         with self.assertRaisesRegex( rmd.ParseError, '^Registers not defined in yaml data' ) :
-            rmd.RegistersParameter.from_yamlData( yamlData, self.module, self.memorySpace )
+            rmd.RegistersParameter.from_yamlData( yamlData, self.module, self.memorySpace, self.testBitFieldSet )
 
 
     def testOptionalYamlData( self ) :
         yamlData = { 'mode' : 'ro' }
-        gp = rmd.RegistersParameter.from_yamlData( yamlData, self.module, self.memorySpace,
+        gp = rmd.RegistersParameter.from_yamlData( yamlData, self.module, self.memorySpace, self.testBitFieldSet,
                                                    optional = True )
 
 

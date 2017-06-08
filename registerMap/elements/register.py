@@ -49,7 +49,7 @@ class Register :
 
 
         def update( self, observable, arguments ) :
-            self.__owner.reviewSizeChange( )
+            self.__owner.reviewSizeChange()
 
 
     class AddressChangeObserver( rmo.Observer ) :
@@ -63,21 +63,22 @@ class Register :
             # For constraints, Register is only interested in fixed address and alignment.
             # Ignore base address change which will be propagated from the previous register notification.
             if arguments not in [ 'baseAddress' ] :
-                self.__owner.reviewAddressChange( )
+                self.__owner.reviewAddressChange()
 
 
-    def __init__( self, memorySpace ) :
-        self.addressChangeNotifier = rmo.Observable( )
-        self.sizeChangeNotifier = rmo.Observable( )
+    def __init__( self, memorySpace, bitFieldSet ) :
+        self.addressChangeNotifier = rmo.Observable()
+        self.sizeChangeNotifier = rmo.Observable()
 
         self.__addressObserver = Register.AddressChangeObserver( self )
+        self.__bitFieldSet = bitFieldSet
         self.__element = registerMap.elements.memory.element.MemoryElement()
         self.__memory = memorySpace
         self.__previousRegister = None
         self.__sizeObserver = Register.SizeChangeObserver( self )
 
         self.__data = {
-            'bitFields' : BitFieldsParameter( ),
+            'bitFields' : BitFieldsParameter(),
             'constraints' : rmp.ConstraintsParameter( self.__memory ),
             'description' : rmp.Parameter( 'description', '' ),
             'mode' : ModeParameter( 'rw' ),
@@ -87,7 +88,7 @@ class Register :
         }
 
         self.__element.sizeMemoryUnits = 1
-        self.__registerConstraintNotifiers( )
+        self.__registerConstraintNotifiers()
 
 
     def __registerConstraintNotifiers( self ) :
@@ -97,17 +98,17 @@ class Register :
 
 
     def reviewSizeChange( self ) :
-        newSize = self.__calculateSize( )
+        newSize = self.__calculateSize()
         if newSize != self.__element.sizeMemoryUnits :
             self.__element.sizeMemoryUnits = newSize
-            self.sizeChangeNotifier.notifyObservers( )
+            self.sizeChangeNotifier.notifyObservers()
 
 
     def reviewAddressChange( self ) :
-        newStartAddress = self.__calculateStartAddress( )
+        newStartAddress = self.__calculateStartAddress()
         if newStartAddress != self.__element.startAddress :
             self.__element.startAddress = newStartAddress
-            self.addressChangeNotifier.notifyObservers( )
+            self.addressChangeNotifier.notifyObservers()
 
 
     @property
@@ -148,7 +149,7 @@ class Register :
         # An address or size change in the previous register can affect the address of the current register, but the
         # previous register should have no effect on the size of the current register which is determined by
         # constraints and bit fields.
-        self.reviewAddressChange( )
+        self.reviewAddressChange()
 
 
     @property
@@ -167,7 +168,7 @@ class Register :
         :return:
         """
         log.debug( "Add bit field, " + repr( name ) + ', ' + repr( bitRangeList ) )
-        field = rmf.BitField( )
+        field = rmf.BitField()
 
         field[ 'name' ] = name
         field[ 'bitRange' ].value = bitRangeList
@@ -181,7 +182,7 @@ class Register :
                    + repr( self ) )
         self.__data[ 'bitFields' ].value[ field[ 'name' ] ].sizeChangeNotifier.addObserver( self.__sizeObserver )
         log.debug( 'Notifying on field change in register' )
-        self.reviewSizeChange( )
+        self.reviewSizeChange()
 
         return self.__data[ 'bitFields' ].value[ field[ 'name' ] ]
 
@@ -201,7 +202,7 @@ class Register :
 
     def __calculateSize( self ) :
         allBits = [ ]
-        for thisField in self.__data[ 'bitFields' ].value.values( ) :
+        for thisField in self.__data[ 'bitFields' ].value.values() :
             if thisField[ 'bitRange' ].value is not None :
                 allBits += thisField[ 'bitRange' ].value
         if len( allBits ) == 0 :
@@ -229,7 +230,7 @@ class Register :
 
         overlap = False
         rangeValue = bitRange.value
-        for field in self.__data[ 'bitFields' ].value.values( ) :
+        for field in self.__data[ 'bitFields' ].value.values() :
             if (rangeValue is not None) \
                     and ((inClosedInterval( min( rangeValue ), field[ 'bitRange' ].value ))
                          or (inClosedInterval( max( rangeValue ), field[ 'bitRange' ].value ))) :
@@ -257,7 +258,7 @@ class Register :
 
 
     @classmethod
-    def from_yamlData( cls, yamlData, memorySpace,
+    def from_yamlData( cls, yamlData, memorySpace, bitFieldSet,
                        optional = False ) :
         def acquireBitFields( thisData ) :
             nonlocal register
@@ -269,7 +270,7 @@ class Register :
             nonlocal cls, memorySpace, register
             register.__data[ 'constraints' ] = rmp.ConstraintsParameter.from_yamlData( thisData, memorySpace,
                                                                                        optional = True )
-            register.__registerConstraintNotifiers( )
+            register.__registerConstraintNotifiers()
 
 
         def acquireDescription( thisData ) :
@@ -302,10 +303,10 @@ class Register :
                                                                         optional = True )
 
 
-        register = cls( memorySpace )
-        if (not optional) and (cls.__yamlName not in yamlData.keys( )) :
+        register = cls( memorySpace, bitFieldSet )
+        if (not optional) and (cls.__yamlName not in yamlData.keys()) :
             raise ConfigurationError( 'Register is not defined in yaml data' )
-        elif cls.__yamlName in yamlData.keys( ) :
+        elif cls.__yamlName in yamlData.keys() :
             acquireBitFields( yamlData[ cls.__yamlName ] )
             acquireConstraints( yamlData[ cls.__yamlName ] )
             acquireDescription( yamlData[ cls.__yamlName ] )
@@ -320,12 +321,12 @@ class Register :
     def to_yamlData( self ) :
         yamlData = { self.__yamlName : { } }
 
-        parameters = list( )
+        parameters = list()
         parameters.append( rye.parameter( '_address', self.address ) )
         parameters.append( rye.parameter( '_sizeMemoryUnits', self.sizeMemoryUnits ) )
 
-        for parameterData in self.__data.values( ) :
-            parameterYamlData = parameterData.to_yamlData( )
+        for parameterData in self.__data.values() :
+            parameterYamlData = parameterData.to_yamlData()
             parameters.append( parameterYamlData )
 
         for thisParameter in parameters :
@@ -339,16 +340,16 @@ class BitFieldsParameter( rmp.Parameter ) :
 
 
     def __init__( self ) :
-        super( ).__init__( self.__parameterName, collections.OrderedDict( ) )
+        super().__init__( self.__parameterName, collections.OrderedDict() )
 
 
     @classmethod
     def from_yamlData( cls, yamlData,
                        optional = False ) :
-        parameter = cls( )
-        if (not optional) and (cls.__parameterName not in yamlData.keys( )) :
+        parameter = cls()
+        if (not optional) and (cls.__parameterName not in yamlData.keys()) :
             raise ConfigurationError( 'Bitfields not defined in yaml data' )
-        elif cls.__parameterName in yamlData.keys( ) :
+        elif cls.__parameterName in yamlData.keys() :
             for bitFieldYamlData in yamlData[ cls.__parameterName ] :
                 bitField = rmf.BitField.from_yamlData( bitFieldYamlData )
                 parameter.value[ bitField[ 'name' ] ] = bitField
@@ -357,10 +358,10 @@ class BitFieldsParameter( rmp.Parameter ) :
 
 
     def to_yamlData( self ) :
-        yamlData = { self.__parameterName : list( ) }
+        yamlData = { self.__parameterName : list() }
 
-        for bitField in self.value.values( ) :
-            yamlData[ self.__parameterName ].append( bitField.to_yamlData( ) )
+        for bitField in self.value.values() :
+            yamlData[ self.__parameterName ].append( bitField.to_yamlData() )
 
         return yamlData
 
@@ -374,7 +375,7 @@ class ModeParameter( rmp.Parameter ) :
 
     def __init__( self,
                   value = 'rw' ) :
-        super( ).__init__( self.__parameterName, value )
+        super().__init__( self.__parameterName, value )
         self.validate( value )
 
 
@@ -404,7 +405,7 @@ class PublicParameter( rmp.Parameter ) :
 
     def __init__( self,
                   value = True ) :
-        super( ).__init__( self.__parameterName, value )
+        super().__init__( self.__parameterName, value )
         self.validate( value )
 
 
