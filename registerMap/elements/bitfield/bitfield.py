@@ -68,13 +68,13 @@ class BitField( ryb.Export, ryb.Import ) :
             'bitRange' : bitRange,
             'description' : rmbp.StringParameter( value = '' ),
             'name' : rmbp.StringParameter( value = self.__defaultName ),
-            'public' : rmbp.PublicParameter(),
+            'public' : rmbp.BooleanParameter( value = True ),
             'resetValue' : rmbp.IntParameter( value = 0 ),
-            'summary' : rmbp.StringParameter( value = '' )
+            'summary' : rmbp.StringParameter( value = '' ),
         }
         self.__validationMethods = {
             'bitRange' : self.__validateBitRange,
-            'resetValue' : self.__validateResetValue
+            'resetValue' : self.__validateResetValue,
         }
 
 

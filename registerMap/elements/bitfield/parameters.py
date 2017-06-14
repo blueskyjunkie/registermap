@@ -20,7 +20,7 @@
 from registerMap.exceptions import ConfigurationError
 
 
-class BitfieldParameter :
+class BitfieldParameter( object ) :
     def __init__( self, value = None ) :
         self.validate( value )
         self.__value = value
@@ -37,6 +37,17 @@ class BitfieldParameter :
         self.__value = v
 
 
+class BooleanParameter( BitfieldParameter ) :
+    def __init__( self, value = True ) :
+        super().__init__( value )
+
+
+    @staticmethod
+    def validate( value ) :
+        if not isinstance( value, bool ) :
+            raise ConfigurationError( 'Must be specified as boolean' )
+
+
 class IntParameter( BitfieldParameter ) :
     def __init__( self, value = True ) :
         super().__init__( value )
@@ -46,17 +57,6 @@ class IntParameter( BitfieldParameter ) :
     def validate( value ) :
         if not isinstance( value, int ) :
             raise ConfigurationError( 'Must be an int' )
-
-
-class PublicParameter( BitfieldParameter ) :
-    def __init__( self, value = True ) :
-        super().__init__( value )
-
-
-    @staticmethod
-    def validate( value ) :
-        if not isinstance( value, bool ) :
-            raise ConfigurationError( 'Public must be specified as boolean' )
 
 
 class StringParameter( BitfieldParameter ) :

@@ -22,9 +22,9 @@ import unittest
 import registerMap.elements.bitfield.parameters as rmbp
 
 
-class TestPublicParameter( unittest.TestCase ) :
+class TestBooleanParameter( unittest.TestCase ) :
     def setUp( self ) :
-        self.p = rmbp.PublicParameter()
+        self.p = rmbp.BooleanParameter()
         self.assertTrue( self.p.value )
 
 
@@ -35,7 +35,7 @@ class TestPublicParameter( unittest.TestCase ) :
 
 
     def testNonBoolRaises( self ) :
-        with self.assertRaisesRegex( rmbp.ConfigurationError, '^Public must be specified as boolean' ) :
+        with self.assertRaisesRegex( rmbp.ConfigurationError, '^Must be specified as boolean' ) :
             self.p.value = 'true'
 
 

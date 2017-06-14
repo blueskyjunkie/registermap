@@ -131,7 +131,7 @@ class TestFieldPublic( unittest.TestCase ) :
 
 
     def testNonBoolRaises( self ) :
-        with self.assertRaisesRegex( rmf.ConfigurationError, '^Public must be specified as boolean' ) :
+        with self.assertRaisesRegex( rmf.ConfigurationError, '^Must be specified as boolean' ) :
             self.testField[ 'public' ] = 'true'
 
 
