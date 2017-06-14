@@ -84,6 +84,28 @@ class TestFieldDescription( unittest.TestCase ) :
         self.assertEqual( self.observer.updateCount, 0 )
 
 
+class TestFieldGlobal( unittest.TestCase ) :
+    def setUp( self ) :
+        self.observer = MockObserver()
+        self.testField = rmf.BitField()
+
+        self.testField.sizeChangeNotifier.addObserver( self.observer )
+
+
+    def testDefaultValue( self ) :
+        expectedValue = False
+        self.assertFalse( self.testField[ 'global' ] )
+
+
+    def testDataAssignment( self ) :
+        expectedValue = True
+        self.assertFalse( self.testField[ 'global' ] )
+
+        self.testField[ 'global' ] = expectedValue
+
+        self.assertTrue( self.testField[ 'global' ] )
+
+
 class TestFieldName( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()

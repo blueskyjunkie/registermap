@@ -67,6 +67,7 @@ class BitField( ryb.Export, ryb.Import ) :
         self.__data = {
             'bitRange' : bitRange,
             'description' : rmbp.StringParameter( value = '' ),
+            'global' : rmbp.BooleanParameter( value = False ),
             'name' : rmbp.StringParameter( value = self.__defaultName ),
             'public' : rmbp.BooleanParameter( value = True ),
             'resetValue' : rmbp.IntParameter( value = 0 ),
