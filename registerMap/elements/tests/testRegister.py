@@ -231,6 +231,10 @@ class TestRegisterBitFields( unittest.TestCase ) :
         # addBitField returns the created BitField object
         self.assertEqual( returnValue, self.testRegister[ 'bitFields' ][ expectedName ] )
 
+        self.assertEqual( len( self.testBitFieldSet ), 1 )
+        items = list( self.testBitFieldSet )
+        self.assertEqual( items[ 0 ][ 'name' ], expectedName )
+
 
     def testAddLargeBitField( self ) :
         self.assertEqual( self.testRegister.memory.memoryUnitBits, 8 )
@@ -300,6 +304,47 @@ class TestRegisterBitFields( unittest.TestCase ) :
 
         with self.assertRaisesRegex( rmr.ConfigurationError, '^Cannot have overlapping bit fields' ) :
             self.testRegister.addBitField( 'field2', [ 5, 6 ] )
+
+
+class TestBitFieldsMultipleRegisters( unittest.TestCase ) :
+    def setUp( self ) :
+        self.testBitFieldSet = rmese.ElementSet()
+        self.testSpace = rmm.MemorySpace()
+
+
+    def testAddLocalBitfieldsToRegisters( self ) :
+        self.assertEqual( len( self.testBitFieldSet ), 0 )
+
+        register1 = rmr.Register( self.testSpace, self.testBitFieldSet )
+        register1.addBitField( 'field1', [ 5, 6 ] )
+
+        self.assertEqual( len( self.testBitFieldSet ), 1 )
+        self.assertEqual( list( self.testBitFieldSet )[ 0 ][ 'name' ], 'field1' )
+
+        register2 = rmr.Register( self.testSpace, self.testBitFieldSet )
+        register2.addBitField( 'field1', [ 3, 5 ] )
+
+        self.assertEqual( len( self.testBitFieldSet ), 2 )
+        self.assertEqual( list( self.testBitFieldSet )[ 0 ][ 'name' ], 'field1' )
+        self.assertEqual( list( self.testBitFieldSet )[ 1 ][ 'name' ], 'field1' )
+
+
+    def testAddGlobalBitfieldToRegisters( self ) :
+        self.assertEqual( len( self.testBitFieldSet ), 0 )
+
+        register1 = rmr.Register( self.testSpace, self.testBitFieldSet )
+        register1.addBitField( 'field1', [ 5, 6 ],
+                               isGlobal = True )
+
+        self.assertEqual( len( self.testBitFieldSet ), 1 )
+        self.assertEqual( list( self.testBitFieldSet )[ 0 ][ 'name' ], 'field1' )
+
+        register2 = rmr.Register( self.testSpace, self.testBitFieldSet )
+        register2.addBitField( 'field1', [ 2, 4 ],
+                               isGlobal = True )
+
+        # The bit field set should not have changed since the initial bitfield was defined as global.
+        self.assertEqual( len( self.testBitFieldSet ), 1 )
 
 
 class TestRegisterSize( unittest.TestCase ) :

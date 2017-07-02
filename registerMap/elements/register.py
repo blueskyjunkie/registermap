@@ -23,13 +23,11 @@ import logging
 import math
 
 import registerMap.elements.bitfield.bitfield as rmf
-import registerMap.elements.element as rml
 import registerMap.elements.memory.element
 import registerMap.elements.parameter as rmp
 import registerMap.utility.io.yaml.parameters.encode as rye
 import registerMap.utility.observer as rmo
-# This is not used in this file, but should be retained to make BitRange accessible in this namespace
-# to reduce imports for the user.
+
 from registerMap.exceptions import ConfigurationError
 
 
@@ -158,31 +156,67 @@ class Register :
         return self.__element.sizeMemoryUnits
 
 
-    def addBitField( self, name, bitRangeList ) :
+    def addBitField( self, name, bitRangeList,
+                     isGlobal = False ) :
         """
         :param name: Name of new bit field. Must be unique to the register the field is a member of, except special
         names 'reserved' and 'unassigned'.
         :param bitRange: Range of bits allocated to the new bit field.
         :return:
         """
-        log.debug( "Add bit field, " + repr( name ) + ', ' + repr( bitRangeList ) )
-        field = rmf.BitField()
 
-        field[ 'name' ] = name
-        field[ 'bitRange' ].value = bitRangeList
-        self.__validateBitField( name, field[ 'bitRange' ] )
 
-        self.__data[ 'bitFields' ].value[ field[ 'name' ] ] = field
+        def createNewBitField() :
+            nonlocal name, bitRangeList
 
-        log.debug( 'Subscribing to bit field changes, '
-                   + repr( self.__data[ 'bitFields' ].value[ field[ 'name' ] ] )
-                   + ', for '
-                   + repr( self ) )
-        self.__data[ 'bitFields' ].value[ field[ 'name' ] ].sizeChangeNotifier.addObserver( self.__sizeObserver )
+            log.debug( 'Creating new bit field, {0}, {1}'.format( name, bitRangeList ) )
+            newField = rmf.BitField()
+
+            newField[ 'name' ] = name
+            newField[ 'bitRange' ].value = bitRangeList
+
+            if isGlobal :
+                newField[ 'global' ] = True
+
+            self.__validateBitField( name, newField[ 'bitRange' ] )
+
+            self.__bitFieldSet.add( newField )
+            self.__data[ 'bitFields' ].value[ newField[ 'name' ] ] = newField
+
+            return newField
+
+
+        def addToGlobal() :
+            nonlocal existingBitFields, name, bitRangeList
+
+            log.debug( 'Modifying the existing global bit field, {0}'.format( name ) )
+            globalBitField = [ x for x in existingBitFields if x[ 'global' ] ]
+
+            # If there's 0, or >1 then something has gone wrong in the function above.
+            assert len( globalBitField ) == 1
+
+            return globalBitField[ 0 ]
+
+
+        existingBitFields = self.__bitFieldSet.find( name )
+        if not existingBitFields :
+            # There are no existing bit fields with this name, so create one.
+            field = createNewBitField()
+        elif any( [ x[ 'global' ] for x in existingBitFields ] ) :
+            # An existing bit field is tagged as global.
+            field = addToGlobal()
+        else :
+            # bit fields with the same name exist, but they aren't tagged as global, so create a new bit field.
+            field = createNewBitField()
+
+        log.debug( 'Subscribing to bit field changes, {0}, for {1}'.format(
+            field[ 'name' ],
+            self.__data[ 'name' ] ) )
+        field.sizeChangeNotifier.addObserver( self.__sizeObserver )
         log.debug( 'Notifying on field change in register' )
         self.reviewSizeChange()
 
-        return self.__data[ 'bitFields' ].value[ field[ 'name' ] ]
+        return field
 
 
     def __calculateStartAddress( self ) :
