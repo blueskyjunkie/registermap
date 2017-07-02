@@ -23,24 +23,44 @@ import registerMap.elements.bitfield.parameters as rmbp
 
 
 class TestIntParameter( unittest.TestCase ) :
+    def typeUnderTest( self ) :
+        """
+        Children must implement this method to define the parameter type to apply testing to.
+
+        :return: Type of parameter for testing.
+        """
+        return rmbp.IntParameter
+
+
     def testDefaultConstructorOk( self ) :
-        rmbp.IntParameter()
+        self.typeUnderTest()()
 
 
     def testConstructorNoneRaises( self ) :
         with self.assertRaisesRegex( rmbp.ConfigurationError, '^Must be an int' ) :
-            rmbp.IntParameter( value = None )
+            self.typeUnderTest()( value = None )
 
 
     def testConstructorNonIntRaises( self ) :
         with self.assertRaisesRegex( rmbp.ConfigurationError, '^Must be an int' ) :
-            rmbp.IntParameter( value = '30' )
+            self.typeUnderTest()( value = '30' )
 
 
     def testValueNonIntRaises( self ) :
-        p = rmbp.IntParameter()
+        p = self.typeUnderTest()()
         with self.assertRaisesRegex( rmbp.ConfigurationError, '^Must be an int' ) :
             p.value = list()
+
+
+class TestPositiveIntParameter( TestIntParameter ) :
+    def typeUnderTest( self ) :
+        return rmbp.PositiveIntParameter
+
+
+    def testNegativeValueRaises( self ) :
+        p = self.typeUnderTest()()
+        with self.assertRaisesRegex( rmbp.ConfigurationError, '^Must be a positive int' ) :
+            p.value = -1
 
 
 if __name__ == '__main__' :

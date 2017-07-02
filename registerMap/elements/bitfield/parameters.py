@@ -59,6 +59,19 @@ class IntParameter( BitfieldParameter ) :
             raise ConfigurationError( 'Must be an int' )
 
 
+class PositiveIntParameter( BitfieldParameter ) :
+    def __init__( self, value = 0 ) :
+        super().__init__( value )
+
+
+    @staticmethod
+    def validate( value ) :
+        IntParameter.validate( value )
+
+        if value < 0 :
+            raise ConfigurationError( 'Must be a positive int' )
+
+
 class StringParameter( BitfieldParameter ) :
     def __init__( self, value = True ) :
         super().__init__( value )
