@@ -49,7 +49,7 @@ class BooleanParameter( BitfieldParameter ) :
 
 
 class IntParameter( BitfieldParameter ) :
-    def __init__( self, value = True ) :
+    def __init__( self, value = 0 ) :
         super().__init__( value )
 
 
