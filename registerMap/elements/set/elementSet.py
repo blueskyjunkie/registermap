@@ -108,7 +108,7 @@ class ElementSet( OrderedSet ) :
 
         :param name: Name of Element to find in set.
 
-        :return: List of Element.
+        :return: Set of Element.
         """
         foundFromName = { x for x in self if x[ 'name' ] == name }
 
