@@ -56,7 +56,7 @@ class IntParameter( BitfieldParameter ) :
     @staticmethod
     def validate( value ) :
         if not isinstance( value, int ) :
-            raise ConfigurationError( 'Must be an int' )
+            raise ConfigurationError( 'Must be an int, not {0}'.format( value ) )
 
 
 class PositiveIntParameter( BitfieldParameter ) :
@@ -69,7 +69,7 @@ class PositiveIntParameter( BitfieldParameter ) :
         IntParameter.validate( value )
 
         if value < 0 :
-            raise ConfigurationError( 'Must be a positive int' )
+            raise ConfigurationError( 'Must be a positive int, not {0}'.format( value ) )
 
 
 class StringParameter( BitfieldParameter ) :
@@ -80,4 +80,4 @@ class StringParameter( BitfieldParameter ) :
     @staticmethod
     def validate( value ) :
         if not isinstance( value, str ) :
-            raise ConfigurationError( 'Must be a string' )
+            raise ConfigurationError( 'Must be a string, not {0}'.format( type( value ) ) )
