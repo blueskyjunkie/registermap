@@ -51,6 +51,20 @@ class ElementSetTestBase( object ) :
         return rmese.ElementSet
 
 
+    def generateElement( self,
+                         name = None ) :
+        """
+        Children may override this method to deliver a set element for test.
+
+        :param name:
+        :return:
+        """
+        if name is None :
+            return MockElement()
+        else :
+            return MockElement( name = name )
+
+
 class TestElementSetAdd( unittest.TestCase,
                          ElementSetTestBase ) :
     def setUp( self ) :
@@ -60,7 +74,7 @@ class TestElementSetAdd( unittest.TestCase,
     def testAddElement( self ) :
         self.assertEqual( len( self.testSet ), 0 )
 
-        self.testSet.add( MockElement() )
+        self.testSet.add( self.generateElement() )
 
         self.assertEqual( len( self.testSet ), 1 )
 
@@ -68,7 +82,7 @@ class TestElementSetAdd( unittest.TestCase,
 class TestElementSetDiscard( unittest.TestCase,
                              ElementSetTestBase ) :
     def setUp( self ) :
-        self.element = MockElement()
+        self.element = self.generateElement()
 
         self.testSet = self.getTestType()()
 
@@ -86,7 +100,7 @@ class TestElementSetDiscard( unittest.TestCase,
     def testDiscardAbsentElement( self ) :
         self.assertEqual( len( self.testSet ), 1 )
 
-        self.testSet.discard( MockElement() )
+        self.testSet.discard( self.generateElement() )
 
         # The element in the set is not the same element being discarded, so the set doesn't change.
         self.assertEqual( len( self.testSet ), 1 )
@@ -95,7 +109,7 @@ class TestElementSetDiscard( unittest.TestCase,
 class TestElementSetRemove( unittest.TestCase,
                             ElementSetTestBase ) :
     def setUp( self ) :
-        self.element = MockElement()
+        self.element = self.generateElement()
 
         self.testSet = self.getTestType()()
 
@@ -114,7 +128,7 @@ class TestElementSetRemove( unittest.TestCase,
         self.assertEqual( len( self.testSet ), 1 )
 
         with self.assertRaises( KeyError ) :
-            self.testSet.remove( MockElement() )
+            self.testSet.remove( self.generateElement() )
 
 
 class TestElementSetOrder( unittest.TestCase,
@@ -129,7 +143,7 @@ class TestElementSetOrder( unittest.TestCase,
         # Add the elements in order
         for x in range( 0, numberElements ) :
             expectedOrderedNames.append( repr( x ) )
-            self.testSet.add( MockElement( name = expectedOrderedNames[ x ] ) )
+            self.testSet.add( self.generateElement( name = expectedOrderedNames[ x ] ) )
 
         elements = list( self.testSet )
 
@@ -148,7 +162,7 @@ class TestElementSetSingleElement( unittest.TestCase,
         for thisIndex in range( 0, numberElements ) :
             thisName = '{0}'.format( thisIndex )
 
-            self.testSet.add( MockElement( name = thisName ) )
+            self.testSet.add( self.generateElement( name = thisName ) )
 
 
     def testFindSingleItem( self ) :
@@ -185,11 +199,11 @@ class TestElementSetMultipleElements( unittest.TestCase,
         self.testSet = self.getTestType()()
 
         for i in range( 0, 4 ) :
-            self.testSet.add( MockElement( name = repr( i ) ) )
+            self.testSet.add( self.generateElement( name = repr( i ) ) )
 
         self.numberRepeatedElements = 3
         for i in range( 0, self.numberRepeatedElements ) :
-            self.testSet.add( MockElement( name = 'a' ) )
+            self.testSet.add( self.generateElement( name = 'a' ) )
 
 
     def testFindMultipleItems( self ) :
