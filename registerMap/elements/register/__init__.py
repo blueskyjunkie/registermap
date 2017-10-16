@@ -17,9 +17,10 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-import collections
 import logging
 import math
+
+from . import parameters as rmrp
 
 import registerMap.elements.bitfield as rmf
 import registerMap.elements.memory.element
@@ -73,12 +74,12 @@ class Register :
         self.__sizeObserver = Register.SizeChangeObserver( self )
 
         self.__data = {
-            'bitFields' : BitFieldsParameter(),
+            'bitFields' : rmrp.BitFieldsParameter(),
             'constraints' : rmp.ConstraintsParameter( self.__memory ),
             'description' : rmp.Parameter( 'description', '' ),
-            'mode' : ModeParameter( 'rw' ),
+            'mode' : rmrp.ModeParameter( 'rw' ),
             'name' : rmp.Parameter( 'name', None ),
-            'public' : PublicParameter( True ),
+            'public' : rmrp.PublicParameter( True ),
             'summary' : rmp.Parameter( 'summary', '' )
         }
 
@@ -293,7 +294,7 @@ class Register :
                        optional = False ) :
         def acquireBitFields( thisData ) :
             nonlocal register
-            register.__data[ 'bitFields' ] = BitFieldsParameter.from_yamlData( thisData,
+            register.__data[ 'bitFields' ] = rmrp.BitFieldsParameter.from_yamlData( thisData,
                                                                                optional = True )
 
 
@@ -312,7 +313,7 @@ class Register :
 
         def acquireMode( thisData ) :
             nonlocal register
-            register.__data[ 'mode' ] = ModeParameter.from_yamlData( thisData,
+            register.__data[ 'mode' ] = rmrp.ModeParameter.from_yamlData( thisData,
                                                                      optional = True )
 
 
@@ -324,7 +325,7 @@ class Register :
 
         def acquirePublic( thisData ) :
             nonlocal register
-            register.__data[ 'public' ] = PublicParameter.from_yamlData( thisData,
+            register.__data[ 'public' ] = rmrp.PublicParameter.from_yamlData( thisData,
                                                                          optional = True )
 
 
@@ -366,93 +367,4 @@ class Register :
         return yamlData
 
 
-class BitFieldsParameter( rmp.Parameter ) :
-    __parameterName = 'bitFields'
 
-
-    def __init__( self ) :
-        super().__init__( self.__parameterName, collections.OrderedDict() )
-
-
-    @classmethod
-    def from_yamlData( cls, yamlData,
-                       optional = False ) :
-        parameter = cls()
-        if (not optional) and (cls.__parameterName not in yamlData.keys()) :
-            raise ConfigurationError( 'Bitfields not defined in yaml data' )
-        elif cls.__parameterName in yamlData.keys() :
-            for bitFieldYamlData in yamlData[ cls.__parameterName ] :
-                bitField = rmf.BitField.from_yamlData( bitFieldYamlData )
-                parameter.value[ bitField[ 'name' ] ] = bitField
-
-        return parameter
-
-
-    def to_yamlData( self ) :
-        yamlData = { self.__parameterName : list() }
-
-        for bitField in self.value.values() :
-            yamlData[ self.__parameterName ].append( bitField.to_yamlData() )
-
-        return yamlData
-
-
-class ModeParameter( rmp.Parameter ) :
-    # The default to_yamlData method implemented in Parameter is adequate for this child.
-    validModes = [ 'ro', 'rw', 'wo', 'w1c', 'w0c' ]
-
-    __parameterName = 'mode'
-
-
-    def __init__( self,
-                  value = 'rw' ) :
-        super().__init__( self.__parameterName, value )
-        self.validate( value )
-
-
-    def validate( self, value ) :
-        if value not in self.validModes :
-            raise ConfigurationError(
-                'Invalid value, ' + repr( value ) + ' valid value are, ' + repr( self.validModes ) )
-
-
-    @classmethod
-    def from_yamlData( cls, yamlData,
-                       optional = False ) :
-        parameter = super( ModeParameter, cls ).from_yamlData( yamlData, cls.__parameterName,
-                                                               optional = optional )
-        if optional and (parameter.value is None) :
-            parameter.value = 'rw'
-        elif not optional :
-            parameter.validate( parameter.value )
-
-        return parameter
-
-
-class PublicParameter( rmp.Parameter ) :
-    # The default to_yamlData method implemented in Parameter is adequate for this child.
-    __parameterName = 'public'
-
-
-    def __init__( self,
-                  value = True ) :
-        super().__init__( self.__parameterName, value )
-        self.validate( value )
-
-
-    def validate( self, value ) :
-        if not isinstance( value, bool ) :
-            raise ConfigurationError( 'Public must be specified as boolean' )
-
-
-    @classmethod
-    def from_yamlData( cls, yamlData,
-                       optional = False ) :
-        parameter = super( PublicParameter, cls ).from_yamlData( yamlData, cls.__parameterName,
-                                                                 optional = optional )
-        if optional and (parameter.value is None) :
-            parameter.value = True
-        elif not optional :
-            parameter.validate( parameter.value )
-
-        return parameter

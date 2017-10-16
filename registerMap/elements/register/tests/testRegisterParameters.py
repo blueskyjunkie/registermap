@@ -18,19 +18,19 @@
 import unittest
 
 import registerMap.elements.bitfield as rmb
-import registerMap.elements.register as rmr
+import registerMap.elements.register.parameters as rmrp
 
 
 class TestBitFieldsParameter( unittest.TestCase ) :
     def testInitialization( self ) :
-        p = rmr.BitFieldsParameter( )
+        p = rmrp.BitFieldsParameter()
 
         self.assertEqual( p.name, 'bitFields' )
-        self.assertTrue( isinstance( p.value, rmr.collections.OrderedDict ) )
+        self.assertTrue( isinstance( p.value, rmrp.collections.OrderedDict ) )
 
 
     def testEmptyBitFieldsToYamlData( self ) :
-        p = rmr.BitFieldsParameter( )
+        p = rmrp.BitFieldsParameter()
 
         expectedYamlData = { 'bitFields' : list( ) }
         actualYamlData = p.to_yamlData( )
@@ -39,7 +39,7 @@ class TestBitFieldsParameter( unittest.TestCase ) :
 
 
     def testSingleBitFieldToYamlData( self ) :
-        p = rmr.BitFieldsParameter( )
+        p = rmrp.BitFieldsParameter()
         p.value[ 'f1' ] = self.createBitField( 'f1', [ 3, 5 ] )
 
         expectedYamlData = { 'bitFields' : [
@@ -51,7 +51,7 @@ class TestBitFieldsParameter( unittest.TestCase ) :
 
 
     def testMultipleBitFieldToYamlData( self ) :
-        p = rmr.BitFieldsParameter( )
+        p = rmrp.BitFieldsParameter()
         p.value[ 'f1' ] = self.createBitField( 'f1', [ 3, 5 ] )
         p.value[ 'f2' ] = self.createBitField( 'f2', [ 6, 6 ] )
 
@@ -73,12 +73,12 @@ class TestBitFieldsParameter( unittest.TestCase ) :
 
 
     def testFromGoodYamlData( self ) :
-        p = rmr.BitFieldsParameter( )
+        p = rmrp.BitFieldsParameter()
         p.value[ 'f1' ] = self.createBitField( 'f1', [ 3, 5 ] )
         p.value[ 'f2' ] = self.createBitField( 'f2', [ 6, 6 ] )
 
         yamlData = p.to_yamlData( )
-        gp = rmr.BitFieldsParameter.from_yamlData( yamlData )
+        gp = rmrp.BitFieldsParameter.from_yamlData( yamlData )
 
         self.assertEqual( gp.value[ 'f1' ][ 'name' ], 'f1' )
         self.assertEqual( gp.value[ 'f1' ][ 'bitRange' ].value, { 3, 5 } )
@@ -88,15 +88,15 @@ class TestBitFieldsParameter( unittest.TestCase ) :
 
     def testOptionalYamlData( self ) :
         yamlData = { 'mode' : 'ro' }
-        gp = rmr.BitFieldsParameter.from_yamlData( yamlData,
-                                                   optional = True )
+        gp = rmrp.BitFieldsParameter.from_yamlData( yamlData,
+                                                    optional = True )
 
 
 class TestModeParameter( unittest.TestCase ) :
     def testInitialization( self ) :
         expectedName = 'mode'
         expectedValue = 'rw'
-        p = rmr.ModeParameter( expectedValue )
+        p = rmrp.ModeParameter( expectedValue )
 
         self.assertEqual( p.name, expectedName )
         self.assertEqual( p.value, expectedValue )
@@ -104,26 +104,26 @@ class TestModeParameter( unittest.TestCase ) :
 
     def testInitializationBadValueRaises( self ) :
         badValue = 'badValue'
-        with self.assertRaisesRegex( rmr.ConfigurationError, '^Invalid value' ) :
-            rmr.ModeParameter( badValue )
+        with self.assertRaisesRegex( rmrp.ConfigurationError, '^Invalid value' ) :
+            rmrp.ModeParameter( badValue )
 
 
     def testGoodValueInitializationNoRaise( self ) :
-        for value in rmr.ModeParameter.validModes :
-            rmr.ModeParameter( value )
+        for value in rmrp.ModeParameter.validModes :
+            rmrp.ModeParameter( value )
 
 
     def testValidateBadValueRaises( self ) :
-        p = rmr.ModeParameter( 'rw' )
+        p = rmrp.ModeParameter( 'rw' )
 
         badValue = 'badValue'
-        with self.assertRaisesRegex( rmr.ConfigurationError, '^Invalid value' ) :
+        with self.assertRaisesRegex( rmrp.ConfigurationError, '^Invalid value' ) :
             p.validate( badValue )
 
 
     def testToYamlData( self ) :
         expectedValue = 'ro'
-        p = rmr.ModeParameter( expectedValue )
+        p = rmrp.ModeParameter( expectedValue )
 
         expectedYamlData = { 'mode' : expectedValue }
         actualYamlData = p.to_yamlData( )
@@ -135,7 +135,7 @@ class TestModeParameter( unittest.TestCase ) :
         expectedValue = 'ro'
         yamlData = { 'mode' : expectedValue }
 
-        p = rmr.ModeParameter.from_yamlData( yamlData )
+        p = rmrp.ModeParameter.from_yamlData( yamlData )
 
         self.assertEqual( p.name, 'mode' )
         self.assertEqual( p.value, expectedValue )
@@ -144,15 +144,15 @@ class TestModeParameter( unittest.TestCase ) :
     def testBadYamlDataRaises( self ) :
         yamlData = { 'mode' : 'badvalue' }
 
-        with self.assertRaisesRegex( rmr.ConfigurationError, '^Invalid value' ) :
-            rmr.ModeParameter.from_yamlData( yamlData )
+        with self.assertRaisesRegex( rmrp.ConfigurationError, '^Invalid value' ) :
+            rmrp.ModeParameter.from_yamlData( yamlData )
 
 
     def testOptionalYamlData( self ) :
         yamlData = { 'public' : True }
 
-        p = rmr.ModeParameter.from_yamlData( yamlData,
-                                             optional = True )
+        p = rmrp.ModeParameter.from_yamlData( yamlData,
+                                              optional = True )
 
         self.assertEqual( p.name, 'mode' )
         self.assertEqual( p.value, 'rw' )
@@ -162,7 +162,7 @@ class TestPublicParameter( unittest.TestCase ) :
     def testInitialization( self ) :
         expectedName = 'public'
         expectedValue = True
-        p = rmr.PublicParameter( expectedValue )
+        p = rmrp.PublicParameter( expectedValue )
 
         self.assertEqual( p.name, expectedName )
         self.assertEqual( p.value, expectedValue )
@@ -170,21 +170,21 @@ class TestPublicParameter( unittest.TestCase ) :
 
     def testInitializationBadValueRaises( self ) :
         badValue = 1
-        with self.assertRaisesRegex( rmr.ConfigurationError, '^Public must be specified as boolean' ) :
-            rmr.PublicParameter( badValue )
+        with self.assertRaisesRegex( rmrp.ConfigurationError, '^Public must be specified as boolean' ) :
+            rmrp.PublicParameter( badValue )
 
 
     def testValidateBadValueRaises( self ) :
-        p = rmr.PublicParameter( False )
+        p = rmrp.PublicParameter( False )
 
         badValue = 1
-        with self.assertRaisesRegex( rmr.ConfigurationError, '^Public must be specified as boolean' ) :
+        with self.assertRaisesRegex( rmrp.ConfigurationError, '^Public must be specified as boolean' ) :
             p.validate( badValue )
 
 
     def testToYamlData( self ) :
         expectedValue = True
-        p = rmr.PublicParameter( expectedValue )
+        p = rmrp.PublicParameter( expectedValue )
 
         expectedYamlData = { 'public' : expectedValue }
         actualYamlData = p.to_yamlData( )
@@ -198,7 +198,7 @@ class TestPublicParameter( unittest.TestCase ) :
         for expectedValue in expectedValues :
             yamlData = { 'public' : expectedValue }
 
-            p = rmr.PublicParameter.from_yamlData( yamlData )
+            p = rmrp.PublicParameter.from_yamlData( yamlData )
 
             self.assertEqual( p.name, 'public' )
             self.assertEqual( p.value, expectedValue )
@@ -207,8 +207,8 @@ class TestPublicParameter( unittest.TestCase ) :
     def testBadYamlDataRaises( self ) :
         yamlData = { 'public' : 'true' }
 
-        with self.assertRaisesRegex( rmr.ConfigurationError, '^Public must be specified as boolean' ) :
-            rmr.PublicParameter.from_yamlData( yamlData )
+        with self.assertRaisesRegex( rmrp.ConfigurationError, '^Public must be specified as boolean' ) :
+            rmrp.PublicParameter.from_yamlData( yamlData )
 
 
     def testOptionalYamlData( self ) :
@@ -216,8 +216,8 @@ class TestPublicParameter( unittest.TestCase ) :
 
         yamlData = { 'other' : 'somevalue' }
 
-        p = rmr.PublicParameter.from_yamlData( yamlData,
-                                               optional = True )
+        p = rmrp.PublicParameter.from_yamlData( yamlData,
+                                                optional = True )
 
         self.assertEqual( p.name, 'public' )
         self.assertEqual( p.value, expectedValue )
