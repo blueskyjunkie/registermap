@@ -22,7 +22,7 @@ import logging
 import unittest
 
 import registerMap.elements.bitfield.bitRange as rmbr
-import registerMap.elements.bitfield.bitfield as rmf
+import registerMap.elements.bitfield as rmf
 from registerMap.elements.tests.mockObserver import MockObserver
 
 

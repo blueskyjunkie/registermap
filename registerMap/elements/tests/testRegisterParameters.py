@@ -17,7 +17,7 @@
 
 import unittest
 
-import registerMap.elements.bitfield.bitfield as rmb
+import registerMap.elements.bitfield as rmb
 import registerMap.elements.register as rmr
 
 

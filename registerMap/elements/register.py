@@ -22,7 +22,7 @@ import collections
 import logging
 import math
 
-import registerMap.elements.bitfield.bitfield as rmf
+import registerMap.elements.bitfield as rmf
 import registerMap.elements.memory.element
 import registerMap.elements.parameter as rmp
 import registerMap.utility.io.yaml.parameters.encode as rye
