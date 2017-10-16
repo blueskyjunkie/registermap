@@ -93,10 +93,11 @@ setup(
     # for example:
     # $ pip install -e .[dev,test]
     extras_require = {
-        'dev' : [ 'zest.releaser[recommended]',
-                  'Sphinx',
+        'dev' : [ 'behave',
                   'setuptools',
-                  'setuptools-git' ],
+                  'setuptools-git',
+                  'Sphinx',
+                  'zest.releaser[recommended]', ],
         'test' : [ 'nose',
                    'nose-exclude', ],
     },
