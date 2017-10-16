@@ -20,7 +20,7 @@
 import unittest
 
 import registerMap.elements.bitfield.bitfield as rmbf
-import registerMap.elements.set.bitFieldSet as rmbs
+import registerMap.set.bitFieldSet as rmbs
 
 
 class TestRemoveBitField( unittest.TestCase ) :

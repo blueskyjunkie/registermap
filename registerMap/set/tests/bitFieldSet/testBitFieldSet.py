@@ -20,9 +20,9 @@
 import unittest
 
 import registerMap.elements.bitfield.bitfield as rmbf
-import registerMap.elements.set.bitFieldSet as rmesb
+import registerMap.set.bitFieldSet as rmesb
 
-from registerMap.elements.set.tests.elementSet import testElementSet as rmstes
+from registerMap.set.tests.elementSet import testElementSet as rmstes
 
 
 class TestConstructBitset( unittest.TestCase ) :

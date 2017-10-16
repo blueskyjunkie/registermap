@@ -19,7 +19,7 @@
 
 import unittest
 
-import registerMap.elements.set.elementSet as rmese
+import registerMap.set.elementSet as rmese
 
 
 class MockElement( object ) :

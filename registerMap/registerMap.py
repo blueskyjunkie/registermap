@@ -20,9 +20,9 @@ Definition of RegisterMap
 
 import registerMap.elements.element as rme
 import registerMap.elements.memory.element as rml
-import registerMap.elements.set.elementSet as rmese
 import registerMap.elements.memory.space as rmm
 import registerMap.elements.module as rmd
+import registerMap.set.elementSet as rmese
 
 # This is not used in this file, but should be retained to make these elements accessible in this namespace
 # to reduce imports for the user.

@@ -24,8 +24,8 @@ import unittest
 
 import registerMap.elements.memory.space as rmm
 import registerMap.elements.register as rmr
-import registerMap.elements.set.elementSet as rmese
 import registerMap.exceptions as rme
+import registerMap.set.elementSet as rmese
 import registerMap.utility.observer as rmo
 from registerMap.elements.tests.mockObserver import MockObserver
 

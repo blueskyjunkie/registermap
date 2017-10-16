@@ -17,7 +17,7 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-import registerMap.elements.set.elementSet as rmese
+import registerMap.set.elementSet as rmese
 
 from registerMap.exceptions import ConfigurationError
 
