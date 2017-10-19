@@ -22,7 +22,7 @@ import registerMap.set.elementSet as rmese
 from registerMap.exceptions import ConfigurationError
 
 
-class BitFieldSet( rmese.ElementSet ) :
+class FieldSet( rmese.ElementSet ) :
     def __init__( self ) :
         super().__init__()
 

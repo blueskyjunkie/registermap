@@ -20,21 +20,21 @@
 import unittest
 
 import registerMap.elements.field as rmbf
-import registerMap.set.bitFieldSet as rmesb
+import registerMap.set.fieldSet as rmesb
 
 from registerMap.set.tests.elementSet import testElementSet as rmstes
 
 
-class TestConstructBitset( unittest.TestCase ) :
+class TestConstructFieldSet( unittest.TestCase ) :
     def testDefaultConstructor( self ) :
-        b = rmesb.BitFieldSet()
+        b = rmesb.FieldSet()
 
         self.assertEqual( len( b ), 0 )
 
 
 class TestSetAdd( rmstes.TestElementSetAdd ) :
     def getTestType( self ) :
-        return rmesb.BitFieldSet
+        return rmesb.FieldSet
 
 
     def generateElement( self,
@@ -46,7 +46,7 @@ class TestSetAdd( rmstes.TestElementSetAdd ) :
 
 class TestSetDiscard( rmstes.TestElementSetDiscard ) :
     def getTestType( self ) :
-        return rmesb.BitFieldSet
+        return rmesb.FieldSet
 
 
     def generateElement( self,
@@ -58,7 +58,7 @@ class TestSetDiscard( rmstes.TestElementSetDiscard ) :
 
 class TestSetSingleElement( rmstes.TestElementSetSingleElement ) :
     def getTestType( self ) :
-        return rmesb.BitFieldSet
+        return rmesb.FieldSet
 
 
     def generateElement( self,
@@ -71,7 +71,7 @@ class TestSetSingleElement( rmstes.TestElementSetSingleElement ) :
 
 class TestSetMultipleElements( rmstes.TestElementSetMultipleElements ) :
     def getTestType( self ) :
-        return rmesb.BitFieldSet
+        return rmesb.FieldSet
 
 
     def generateElement( self,

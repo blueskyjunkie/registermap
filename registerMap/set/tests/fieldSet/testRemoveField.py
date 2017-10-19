@@ -20,15 +20,15 @@
 import unittest
 
 import registerMap.elements.field as rmbf
-import registerMap.set.bitFieldSet as rmbs
+import registerMap.set.fieldSet as rmbs
 
 
-class TestRemoveBitField( unittest.TestCase ) :
+class TestRemoveField( unittest.TestCase ) :
     def setUp( self ) :
-        self.setUnderTest = rmbs.BitFieldSet()
+        self.setUnderTest = rmbs.FieldSet()
 
 
-    def testNonexistentBitFieldRemoveRaises( self ) :
+    def testNonexistentFieldRemoveRaises( self ) :
         """
         When: a bit field is removed And: the bit field does not exist in the bit field set Then: an exception is raised
         """
@@ -40,7 +40,7 @@ class TestRemoveBitField( unittest.TestCase ) :
             self.setUnderTest.remove( bf )
 
 
-    def testSingleNonGlobalBitFieldRemove( self ) :
+    def testSingleNonGlobalFieldRemove( self ) :
         """
         When: a bit field is removed And: the bit field exists in the bit field set And: the bit field is defined as non-global Then: the size of the bit field set is reduced by 1
         """
@@ -73,7 +73,7 @@ class TestRemoveBitField( unittest.TestCase ) :
         self.assertEqual( len( self.setUnderTest ), 0 )
 
 
-    def testSingleGlobalBitFieldRemove( self ) :
+    def testSingleGlobalFieldRemove( self ) :
         """
         When: a bit field is removed And: there is a single bit field in the bit field set And: the bit field is defined as non-global Then: the size of the bit field set is reduced by 1
         """

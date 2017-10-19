@@ -20,15 +20,15 @@
 import unittest
 
 import registerMap.elements.field as rmbf
-import registerMap.set.bitFieldSet as rmbs
+import registerMap.set.fieldSet as rmbs
 
 
-class TestAddBitField( unittest.TestCase ) :
+class TestAddField( unittest.TestCase ) :
     def setUp( self ) :
-        self.setUnderTest = rmbs.BitFieldSet()
+        self.setUnderTest = rmbs.FieldSet()
 
 
-    def testAddSingleBitFieldOkay( self ) :
+    def testAddSingleFieldOkay( self ) :
         """
         When: a first bit field with the default name is added Then: the size of the bit field set is 1
         """
@@ -42,7 +42,7 @@ class TestAddBitField( unittest.TestCase ) :
         self.assertEqual( len( self.setUnderTest ), 1 )
 
 
-    def testAddNonGlobalBitFieldsOkay( self ) :
+    def testAddNonGlobalFieldsOkay( self ) :
         """
         When: a second bit field is added And: the new bit field has the same name as the first bit field And: the new bit field is defined as non-global And: the first bit field is defined as non-global Then: the size of the bit field set is 2
         """
@@ -57,7 +57,7 @@ class TestAddBitField( unittest.TestCase ) :
         self.assertEqual( len( self.setUnderTest ), 2 )
 
 
-    def testAddGlobalBitFieldsRaises( self ) :
+    def testAddGlobalFieldsRaises( self ) :
         """
         When: a second bit field is added And: the new bit field has the same name as the first bit field And: the new bit field is defined as global And: the first bit field is defined as global Then: an exception is raised
         """
@@ -75,7 +75,7 @@ class TestAddBitField( unittest.TestCase ) :
             self.setUnderTest.add( b2 )
 
 
-    def testAddGlobalBitFieldNonGlobalBitFieldOkay( self ) :
+    def testAddGlobalFieldNonGlobalBitFieldOkay( self ) :
         """
         When: a second bit field is added And: the new bit field has the same name as the first bit field And: the new bit field is defined as global And: the first bit field is defined as non-global Then: the size of the bit field set is 2
         """
@@ -93,7 +93,7 @@ class TestAddBitField( unittest.TestCase ) :
         self.assertEqual( len( self.setUnderTest ), 2 )
 
 
-    def testAddNonGlobalBitFieldGlobalBitFieldOkay( self ) :
+    def testAddNonGlobalFieldGlobalBitFieldOkay( self ) :
         """
         When: a second bit field is added And: the new bit field has the same name as the first bit field And: the new bit field is defined as non-global And: the first bit field is defined as global Then: the size of the bit field set is 2
         """
@@ -111,9 +111,9 @@ class TestAddBitField( unittest.TestCase ) :
         self.assertEqual( len( self.setUnderTest ), 2 )
 
 
-class TestBitFieldSetMultipleElements( unittest.TestCase ) :
+class TestFieldSetMultipleElements( unittest.TestCase ) :
     def setUp( self ) :
-        self.setUnderTest = rmbs.BitFieldSet()
+        self.setUnderTest = rmbs.FieldSet()
 
         self.numberUniqueElements = 4
         for i in range( 0, self.numberUniqueElements ) :
