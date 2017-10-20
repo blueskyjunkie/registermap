@@ -36,7 +36,7 @@ log = logging.getLogger( __name__ )
 
 class BitRange( ryb.Export, ryb.Import, rmbi.ClosedIntegerInterval ) :
     """
-    Manage BitRange concept
+    A representation of a closed interval of bit indices. The interval can be imported to, and exported from, a YAML file.
     """
 
 
