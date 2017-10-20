@@ -19,7 +19,7 @@
 
 import unittest
 
-import registerMap.elements.bitfield as rmbf
+import registerMap.elements.field as rmbf
 import registerMap.set.bitFieldSet as rmesb
 
 from registerMap.set.tests.elementSet import testElementSet as rmstes
@@ -39,7 +39,7 @@ class TestSetAdd( rmstes.TestElementSetAdd ) :
 
     def generateElement( self,
                          name = None ) :
-        f = rmbf.BitField()
+        f = rmbf.Field()
 
         return f
 
@@ -51,7 +51,7 @@ class TestSetDiscard( rmstes.TestElementSetDiscard ) :
 
     def generateElement( self,
                          name = None ) :
-        f = rmbf.BitField()
+        f = rmbf.Field()
 
         return f
 
@@ -63,7 +63,7 @@ class TestSetSingleElement( rmstes.TestElementSetSingleElement ) :
 
     def generateElement( self,
                          name = None ) :
-        f = rmbf.BitField()
+        f = rmbf.Field()
         f[ 'name' ] = name
 
         return f
@@ -76,7 +76,7 @@ class TestSetMultipleElements( rmstes.TestElementSetMultipleElements ) :
 
     def generateElement( self,
                          name = None ) :
-        f = rmbf.BitField()
+        f = rmbf.Field()
         f[ 'name' ] = name
 
         return f

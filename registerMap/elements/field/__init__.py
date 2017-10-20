@@ -33,7 +33,7 @@ from registerMap.exceptions import ConfigurationError, ParseError
 log = logging.getLogger( __name__ )
 
 
-class BitField( ryb.Export, ryb.Import ) :
+class Field( ryb.Export, ryb.Import ) :
     """
     Representation of a bit field in a register.
     """
@@ -60,7 +60,7 @@ class BitField( ryb.Export, ryb.Import ) :
 
         self.sizeChangeNotifier = rmo.Observable()
 
-        self.__sizeChangeObserver = BitField.SizeChangeObserver( self )
+        self.__sizeChangeObserver = Field.SizeChangeObserver( self )
 
         bitRange = self.__createBitRange()
 

@@ -19,7 +19,7 @@
 
 import unittest
 
-import registerMap.elements.bitfield.parameters as rmbp
+import registerMap.elements.field.parameters as rmbp
 
 
 class TestBooleanParameter( unittest.TestCase ) :

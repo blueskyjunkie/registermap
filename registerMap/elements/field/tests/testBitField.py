@@ -21,8 +21,8 @@ Test BitField.
 import logging
 import unittest
 
-import registerMap.elements.bitfield.bitRange as rmbr
-import registerMap.elements.bitfield as rmf
+import registerMap.elements.field.bitRange as rmbr
+import registerMap.elements.field as rmf
 from registerMap.elements.tests.mockObserver import MockObserver
 
 
@@ -32,7 +32,7 @@ log = logging.getLogger( __name__ )
 class TestFieldBitRange( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()
-        self.testField = rmf.BitField()
+        self.testField = rmf.Field()
 
         self.testField.sizeChangeNotifier.addObserver( self.observer )
 
@@ -64,7 +64,7 @@ class TestFieldBitRange( unittest.TestCase ) :
 class TestFieldDescription( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()
-        self.testField = rmf.BitField()
+        self.testField = rmf.Field()
 
         self.testField.sizeChangeNotifier.addObserver( self.observer )
 
@@ -87,7 +87,7 @@ class TestFieldDescription( unittest.TestCase ) :
 class TestFieldGlobal( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()
-        self.testField = rmf.BitField()
+        self.testField = rmf.Field()
 
         self.testField.sizeChangeNotifier.addObserver( self.observer )
 
@@ -109,7 +109,7 @@ class TestFieldGlobal( unittest.TestCase ) :
 class TestFieldName( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()
-        self.testField = rmf.BitField()
+        self.testField = rmf.Field()
 
         self.testField.sizeChangeNotifier.addObserver( self.observer )
 
@@ -132,7 +132,7 @@ class TestFieldName( unittest.TestCase ) :
 class TestFieldPublic( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()
-        self.testField = rmf.BitField()
+        self.testField = rmf.Field()
 
         self.testField.sizeChangeNotifier.addObserver( self.observer )
 
@@ -160,7 +160,7 @@ class TestFieldPublic( unittest.TestCase ) :
 class TestFieldResetValue( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()
-        self.testField = rmf.BitField()
+        self.testField = rmf.Field()
 
         self.testField.sizeChangeNotifier.addObserver( self.observer )
 
@@ -210,7 +210,7 @@ class TestFieldResetValue( unittest.TestCase ) :
 class TestFieldSummary( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()
-        self.testField = rmf.BitField()
+        self.testField = rmf.Field()
 
         self.testField.sizeChangeNotifier.addObserver( self.observer )
 
@@ -233,7 +233,7 @@ class TestFieldSummary( unittest.TestCase ) :
 class TestLoadSave( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()
-        self.testField = rmf.BitField()
+        self.testField = rmf.Field()
 
         self.testField.sizeChangeNotifier.addObserver( self.observer )
 
@@ -248,7 +248,7 @@ class TestLoadSave( unittest.TestCase ) :
 
         encodedYamlData = self.testField.to_yamlData()
         log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
-        decodedData = rmf.BitField.from_yamlData( encodedYamlData )
+        decodedData = rmf.Field.from_yamlData( encodedYamlData )
 
         self.assertEqual( decodedData[ 'bitRange' ], self.testField[ 'bitRange' ] )
         self.assertEqual( decodedData[ 'description' ], self.testField[ 'description' ] )
@@ -267,7 +267,7 @@ class TestLoadSave( unittest.TestCase ) :
 
         encodedYamlData = self.testField.to_yamlData()
         log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
-        decodedData = rmf.BitField.from_yamlData( encodedYamlData )
+        decodedData = rmf.Field.from_yamlData( encodedYamlData )
 
         self.assertEqual( decodedData[ 'description' ], '' )
 
@@ -281,7 +281,7 @@ class TestLoadSave( unittest.TestCase ) :
 
         encodedYamlData = self.testField.to_yamlData()
         log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
-        decodedData = rmf.BitField.from_yamlData( encodedYamlData )
+        decodedData = rmf.Field.from_yamlData( encodedYamlData )
 
         self.assertEqual( decodedData[ 'bitRange' ], self.testField[ 'bitRange' ] )
         self.assertEqual( decodedData[ 'description' ], self.testField[ 'description' ] )

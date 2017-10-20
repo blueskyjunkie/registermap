@@ -19,7 +19,7 @@
 
 import unittest
 
-import registerMap.elements.bitfield as rmbf
+import registerMap.elements.field as rmbf
 import registerMap.set.bitFieldSet as rmbs
 
 
@@ -32,7 +32,7 @@ class TestRemoveBitField( unittest.TestCase ) :
         """
         When: a bit field is removed And: the bit field does not exist in the bit field set Then: an exception is raised
         """
-        bf = rmbf.BitField()
+        bf = rmbf.Field()
 
         self.assertEqual( len( self.setUnderTest ), 0 )
 
@@ -60,7 +60,7 @@ class TestRemoveBitField( unittest.TestCase ) :
 
 
         expectedName = 'test'
-        bf = rmbf.BitField()
+        bf = rmbf.Field()
         bf[ 'name' ] = expectedName
         bf[ 'global' ] = False
 
@@ -93,7 +93,7 @@ class TestRemoveBitField( unittest.TestCase ) :
 
 
         expectedName = 'test'
-        bf = rmbf.BitField()
+        bf = rmbf.Field()
         bf[ 'name' ] = expectedName
         bf[ 'global' ] = True
 

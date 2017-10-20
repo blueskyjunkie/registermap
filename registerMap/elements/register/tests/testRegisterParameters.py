@@ -17,7 +17,7 @@
 
 import unittest
 
-import registerMap.elements.bitfield as rmb
+import registerMap.elements.field as rmb
 import registerMap.elements.register.parameters as rmrp
 
 
@@ -65,7 +65,7 @@ class TestBitFieldsParameter( unittest.TestCase ) :
 
 
     def createBitField( self, name, bitRange ) :
-        b = rmb.BitField( )
+        b = rmb.Field( )
         b[ 'name' ] = name
         b[ 'bitRange' ].value = bitRange
 

@@ -20,7 +20,7 @@
 import logging
 import math
 
-import registerMap.elements.bitfield as rmf
+import registerMap.elements.field as rmf
 import registerMap.elements.parameter as rmp
 import registerMap.structure.memory.element as rme
 import registerMap.utility.io.yaml.parameters.encode as rye
@@ -169,7 +169,7 @@ class Register :
             nonlocal name, bitRangeList
 
             log.debug( 'Creating new bit field, {0}, {1}'.format( name, bitRangeList ) )
-            newField = rmf.BitField()
+            newField = rmf.Field()
 
             newField[ 'name' ] = name
             newField[ 'bitRange' ].value = bitRangeList

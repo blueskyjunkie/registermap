@@ -18,7 +18,7 @@
 import logging
 import unittest
 
-import registerMap.elements.bitfield.bitRange as rmbr
+import registerMap.elements.field.bitRange as rmbr
 import registerMap.exceptions as rme
 from registerMap.elements.tests.mockObserver import MockObserver
 

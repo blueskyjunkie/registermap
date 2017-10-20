@@ -19,7 +19,7 @@
 
 import collections
 
-import registerMap.elements.bitfield as rmf
+import registerMap.elements.field as rmf
 import registerMap.elements.parameter as rmp
 
 from registerMap.exceptions import ConfigurationError
@@ -41,7 +41,7 @@ class BitFieldsParameter( rmp.Parameter ) :
             raise ConfigurationError( 'Bitfields not defined in yaml data' )
         elif cls.__parameterName in yamlData.keys() :
             for bitFieldYamlData in yamlData[ cls.__parameterName ] :
-                bitField = rmf.BitField.from_yamlData( bitFieldYamlData )
+                bitField = rmf.Field.from_yamlData( bitFieldYamlData )
                 parameter.value[ bitField[ 'name' ] ] = bitField
 
         return parameter
