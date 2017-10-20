@@ -21,14 +21,12 @@ Definition of BitRange
 import logging
 import re
 
-from . import interval as rmbi
-
 import registerMap.utility.io.yaml.base as ryb
 import registerMap.utility.io.yaml.parameters.encode as rye
 import registerMap.utility.io.yaml.parameters.parse as ryp
 import registerMap.utility.observer as rmo
-
 from registerMap.exceptions import ParseError
+from registerMap.structure import interval as rmbi
 
 
 log = logging.getLogger( __name__ )

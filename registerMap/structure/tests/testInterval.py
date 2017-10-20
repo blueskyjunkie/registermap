@@ -19,7 +19,7 @@
 
 import unittest
 
-import registerMap.elements.field.interval as rmbi
+import registerMap.structure.interval as rmbi
 
 
 class TestIntervalDefaultConstructor( unittest.TestCase ) :
