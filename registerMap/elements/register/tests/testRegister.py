@@ -22,11 +22,11 @@ import collections
 import logging
 import unittest
 
-import registerMap.elements.memory.space as rmm
 import registerMap.elements.register as rmr
 import registerMap.exceptions as rme
 import registerMap.set.elementSet as rmese
 import registerMap.utility.observer as rmo
+import registerMap.structure.memory.space as rmm
 from registerMap.elements.tests.mockObserver import MockObserver
 
 

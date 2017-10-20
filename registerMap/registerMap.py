@@ -18,16 +18,14 @@ Definition of RegisterMap
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-import registerMap.elements.element as rme
-import registerMap.elements.memory.element as rml
-import registerMap.elements.memory.space as rmm
+import registerMap.structure.memory.element as rml
+
 import registerMap.elements.module as rmd
 import registerMap.set.elementSet as rmese
-
+import registerMap.structure.memory.space as rmm
 # This is not used in this file, but should be retained to make these elements accessible in this namespace
 # to reduce imports for the user.
 from registerMap.elements.module import *
-
 from registerMap.exceptions import ConfigurationError
 
 

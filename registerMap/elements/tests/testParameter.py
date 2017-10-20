@@ -17,8 +17,8 @@
 
 import unittest
 
-import registerMap.elements.memory.space as rmm
 import registerMap.elements.parameter as rmp
+import registerMap.structure.memory.space as rmm
 
 
 class TestParameter( unittest.TestCase ) :

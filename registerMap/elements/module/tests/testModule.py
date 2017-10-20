@@ -21,11 +21,11 @@ Unit test Module class
 import logging
 import unittest
 
-import registerMap.elements.memory.space as rmm
 import registerMap.elements.module as rmd
 import registerMap.exceptions as rmx
 import registerMap.set.elementSet as rmese
 import registerMap.utility.observer as rmo
+import registerMap.structure.memory.space as rmm
 from registerMap.elements.tests.mockObserver import MockObserver
 
 

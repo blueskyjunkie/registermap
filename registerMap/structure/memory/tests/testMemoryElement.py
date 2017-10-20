@@ -18,9 +18,8 @@
 import logging
 import unittest
 
-import registerMap.elements.element as rml
 import registerMap.exceptions as rmx
-import registerMap.elements.memory.element as rmme
+import registerMap.structure.memory.element as rmme
 
 
 log = logging.getLogger( __name__ )

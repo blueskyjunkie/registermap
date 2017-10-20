@@ -21,7 +21,7 @@ Unit tests for MemorySpace.
 import logging
 import unittest
 
-import registerMap.elements.memory.space as rmm
+import registerMap.structure.memory.space as rmm
 from registerMap.elements.tests.mockObserver import MockObserver
 
 

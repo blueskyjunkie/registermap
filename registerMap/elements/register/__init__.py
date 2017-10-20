@@ -20,15 +20,14 @@
 import logging
 import math
 
-from . import parameters as rmrp
-
 import registerMap.elements.bitfield as rmf
-import registerMap.elements.memory.element
 import registerMap.elements.parameter as rmp
+import registerMap.structure.memory.element as rme
 import registerMap.utility.io.yaml.parameters.encode as rye
 import registerMap.utility.observer as rmo
 
 from registerMap.exceptions import ConfigurationError
+from . import parameters as rmrp
 
 
 log = logging.getLogger( __name__ )
@@ -68,7 +67,7 @@ class Register :
 
         self.__addressObserver = Register.AddressChangeObserver( self )
         self.__bitFieldSet = bitFieldSet
-        self.__element = registerMap.elements.memory.element.MemoryElement()
+        self.__element = rme.MemoryElement()
         self.__memory = memorySpace
         self.__previousRegister = None
         self.__sizeObserver = Register.SizeChangeObserver( self )
