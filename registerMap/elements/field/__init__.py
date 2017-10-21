@@ -69,6 +69,7 @@ class Field( ryb.Export, ryb.Import ) :
             'name' : rmbp.StringParameter( value = self.__defaultName ),
             'public' : rmbp.BooleanParameter( value = True ),
             'resetValue' : rmbp.IntParameter( value = 0 ),
+            'size' : rmbp.PositiveIntParameter( value = 0 ),
             'summary' : rmbp.StringParameter( value = '' ),
         }
         self.__validationMethods = {
@@ -108,7 +109,12 @@ class Field( ryb.Export, ryb.Import ) :
             self.__data[ key ] = value
 
         if key == 'bitRange' :
-            log.debug( 'Notifying on bit field value change, {0}'.format( self.__data[ 'name' ].value ) )
+            log.debug( 'Notifying on field bit range change, {0}'.format( self.__data[ 'name' ].value ) )
+            self.sizeChangeNotifier.notifyObservers()
+
+        if key == 'size' :
+            log.debug( 'Notifying on field size change, {0}: {1}'.format( self.__data[ 'name' ].value,
+                                                                          value ) )
             self.sizeChangeNotifier.notifyObservers()
 
 
@@ -132,6 +138,12 @@ class Field( ryb.Export, ryb.Import ) :
             raise ConfigurationError( 'Reset value cannot exceed number of bits of field, '
                                       + repr( maxValue ) + ' maximum, '
                                       + repr( value ) + ' specified' )
+
+
+    @property
+    def sizeBits( self ) :
+        return self.__data[ 'size' ].value
+
 
 
     @classmethod
