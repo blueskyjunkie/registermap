@@ -18,6 +18,13 @@
 #
 
 def isOverlap( interval1, interval2 ) :
+    """
+    Is there any overlap of the two specified intervals?
+
+    :param interval1:
+    :param interval2:
+    :return: True if the intervals overlap in any way.
+    """
     if (max( interval1.value ) >= min( interval2.value )) \
             and (max( interval1.value ) <= max( interval2.value )) :
         return True
@@ -26,6 +33,21 @@ def isOverlap( interval1, interval2 ) :
         return True
     elif (min( interval2.value ) <= max( interval1.value )) \
             and (min( interval2.value ) >= min( interval1.value )) :
+        return True
+
+    return False
+
+
+def isEncapsulated( interval1, interval2 ) :
+    """
+    Is interval1 encapsulated by interval2?
+
+    :param interval1:
+    :param interval2:
+    :return: True if interval1 is encapsulated by interval2 (including that they are equal).
+    """
+    if (max( interval1.value ) <= max( interval2.value )) \
+            and (min( interval1.value ) >= min( interval2.value )) :
         return True
 
     return False

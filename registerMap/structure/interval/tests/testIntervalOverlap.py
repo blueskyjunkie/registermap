@@ -21,7 +21,7 @@ import unittest
 
 import registerMap.structure.interval as rmi
 
-from registerMap.structure.interval.overlap import isOverlap
+from registerMap.structure.interval.overlap import isOverlap, isEncapsulated
 
 
 class TestIntervalOverlap( unittest.TestCase ) :
@@ -82,11 +82,36 @@ class TestIntervalOverlap( unittest.TestCase ) :
 
 
     def testEqualOverlap( self ) :
-        # The first interval is entirely inside the second interval.
+        # The first interval is equal to the second interval.
         i1 = rmi.ClosedIntegerInterval( (4, 6) )
         i2 = rmi.ClosedIntegerInterval( (4, 6) )
 
         self.assertTrue( isOverlap( i1, i2 ) )
+
+
+class TestIsEncapsulated( unittest.TestCase ) :
+    def testIsEncapsulated( self ) :
+        # The first interval is entirely inside the second interval.
+        i1 = rmi.ClosedIntegerInterval( (4, 6) )
+        i2 = rmi.ClosedIntegerInterval( (2, 9) )
+
+        self.assertTrue( isEncapsulated( i1, i2 ) )
+
+
+    def testIsNotEncapsulated( self ) :
+        # The second interval is entirely inside the first interval.
+        i1 = rmi.ClosedIntegerInterval( (2, 9) )
+        i2 = rmi.ClosedIntegerInterval( (4, 6) )
+
+        self.assertFalse( isEncapsulated( i1, i2 ) )
+
+
+    def testEqualOverlap( self ) :
+        # The first interval is equal to the second interval.
+        i1 = rmi.ClosedIntegerInterval( (4, 6) )
+        i2 = rmi.ClosedIntegerInterval( (4, 6) )
+
+        self.assertTrue( isEncapsulated( i1, i2 ) )
 
 
 if __name__ == '__main__' :
