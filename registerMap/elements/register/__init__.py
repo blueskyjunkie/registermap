@@ -148,6 +148,15 @@ class Register :
 
 
     @property
+    def sizeBits( self ) :
+        """
+        The number of bits in the memory units used by the register.
+        """
+        numberBits = self.__element.sizeMemoryUnits * self.__memory.memoryUnitBits
+        return numberBits
+
+
+    @property
     def sizeMemoryUnits( self ) :
         """
         The integer number of memory units used by the register.
@@ -294,7 +303,7 @@ class Register :
         def acquireBitFields( thisData ) :
             nonlocal register
             register.__data[ 'bitFields' ] = rmrp.BitFieldsParameter.from_yamlData( thisData,
-                                                                               optional = True )
+                                                                                    optional = True )
 
 
         def acquireConstraints( thisData ) :
@@ -313,7 +322,7 @@ class Register :
         def acquireMode( thisData ) :
             nonlocal register
             register.__data[ 'mode' ] = rmrp.ModeParameter.from_yamlData( thisData,
-                                                                     optional = True )
+                                                                          optional = True )
 
 
         def acquireName( thisData ) :
@@ -325,7 +334,7 @@ class Register :
         def acquirePublic( thisData ) :
             nonlocal register
             register.__data[ 'public' ] = rmrp.PublicParameter.from_yamlData( thisData,
-                                                                         optional = True )
+                                                                              optional = True )
 
 
         def acquireSummary( thisData ) :
@@ -364,6 +373,3 @@ class Register :
             yamlData[ self.__yamlName ].update( thisParameter )
 
         return yamlData
-
-
-
