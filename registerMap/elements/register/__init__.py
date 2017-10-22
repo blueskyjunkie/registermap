@@ -164,17 +164,17 @@ class Register :
         return self.__element.sizeMemoryUnits
 
 
-    def addBitField( self, name, bitRangeList,
-                     isGlobal = False ) :
+    def addField( self, name, bitRangeList,
+                  isGlobal = False ) :
         """
-        :param name: Name of new bit field. Must be unique to the register the field is a member of, except special
+        :param name: Name of new field. Must be unique to the register the field is a member of, except special
         names 'reserved' and 'unassigned'.
-        :param bitRange: Range of bits allocated to the new bit field.
+        :param bitRange: Range of bits allocated to the new field.
         :return:
         """
 
 
-        def createNewBitField() :
+        def createNewField() :
             nonlocal name, bitRangeList
 
             log.debug( 'Creating new bit field, {0}, {1}'.format( name, bitRangeList ) )
@@ -186,7 +186,7 @@ class Register :
             if isGlobal :
                 newField[ 'global' ] = True
 
-            self.__validateBitField( name, newField[ 'bitRange' ] )
+            self.__validateField( name, newField[ 'bitRange' ] )
 
             self.__bitFieldSet.add( newField )
             self.__data[ 'bitFields' ].value[ newField[ 'name' ] ] = newField
@@ -195,10 +195,10 @@ class Register :
 
 
         def addToGlobal() :
-            nonlocal existingBitFields, name, bitRangeList
+            nonlocal existingFields, name, bitRangeList
 
-            log.debug( 'Modifying the existing global bit field, {0}'.format( name ) )
-            globalBitField = [ x for x in existingBitFields if x[ 'global' ] ]
+            log.debug( 'Modifying the existing global field, {0}'.format( name ) )
+            globalBitField = [ x for x in existingFields if x[ 'global' ] ]
 
             # If there's 0, or >1 then something has gone wrong in the function above.
             assert len( globalBitField ) == 1
@@ -206,18 +206,18 @@ class Register :
             return globalBitField[ 0 ]
 
 
-        existingBitFields = self.__bitFieldSet.find( name )
-        if not existingBitFields :
+        existingFields = self.__bitFieldSet.find( name )
+        if not existingFields :
             # There are no existing bit fields with this name, so create one.
-            field = createNewBitField()
-        elif any( [ x[ 'global' ] for x in existingBitFields ] ) :
+            field = createNewField()
+        elif any( [ x[ 'global' ] for x in existingFields ] ) :
             # An existing bit field is tagged as global.
             field = addToGlobal()
         else :
             # bit fields with the same name exist, but they aren't tagged as global, so create a new bit field.
-            field = createNewBitField()
+            field = createNewField()
 
-        log.debug( 'Subscribing to bit field changes, {0}, for {1}'.format(
+        log.debug( 'Subscribing to field changes, {0}, for {1}'.format(
             field[ 'name' ],
             self.__data[ 'name' ] ) )
         field.sizeChangeNotifier.addObserver( self.__sizeObserver )
@@ -255,12 +255,12 @@ class Register :
         return finalSize
 
 
-    def __validateBitField( self, name, bitRange ) :
+    def __validateField( self, name, bitRange ) :
         if self.bitFieldExists( name ) :
-            raise ConfigurationError( 'Created bit field names must be unique, ' + name )
+            raise ConfigurationError( 'Created field names must be unique, ' + name )
 
         if self.__anyOverlap( bitRange ) :
-            raise ConfigurationError( 'Cannot have overlapping bit fields' )
+            raise ConfigurationError( 'Cannot have overlapping fields' )
 
 
     def __anyOverlap( self, bitRange ) :

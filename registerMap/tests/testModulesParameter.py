@@ -68,8 +68,8 @@ class TestModulesParameter( unittest.TestCase ) :
 
         register = module.addRegister( 'r1' )
 
-        register.addBitField( 'f1', [ 3, 5 ] )
-        register.addBitField( 'f2', [ 7, 7 ] )
+        register.addField( 'f1', [ 3, 5 ] )
+        register.addField( 'f2', [ 7, 7 ] )
 
         return module
 

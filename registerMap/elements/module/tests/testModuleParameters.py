@@ -81,8 +81,8 @@ class TestModuleRegistersParameter( unittest.TestCase ) :
         register[ 'public' ] = False
         register[ 'summary' ] = 'a summary'
 
-        register.addBitField( 'f1', [ 3, 5 ] )
-        register.addBitField( 'f2', [ 7, 7 ] )
+        register.addField( 'f1', [ 3, 5 ] )
+        register.addField( 'f2', [ 7, 7 ] )
 
         return register
 

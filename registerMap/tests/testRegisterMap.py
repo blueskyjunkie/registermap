@@ -231,7 +231,7 @@ class TestModuleAddresses( unittest.TestCase ) :
         r1 = m1.addRegister( 'r1' )
         m2 = self.thisMap.addModule( 'm2' )
         r2 = m2.addRegister( 'r2' )
-        r2.addBitField( 'f2', [ 3, 10 ] )
+        r2.addField( 'f2', [ 3, 10 ] )
         r2[ 'constraints' ][ 'fixedAddress' ] = 0x15
 
         log.debug( 'm1 address before base assigment: ' + hex( m1.baseAddress ) )
@@ -296,8 +296,8 @@ class TestYamlLoadSave( unittest.TestCase ) :
         sampleModule[ 'registers' ][ registerName ][ 'public' ] = False
         sampleModule[ 'registers' ][ registerName ][ 'summary' ] = 'a summary'
 
-        sampleModule[ 'registers' ][ registerName ].addBitField( 'f1', [ 3, 5 ] )
-        sampleModule[ 'registers' ][ registerName ].addBitField( 'f2', [ 7, 7 ] )
+        sampleModule[ 'registers' ][ registerName ].addField( 'f1', [ 3, 5 ] )
+        sampleModule[ 'registers' ][ registerName ].addField( 'f2', [ 7, 7 ] )
 
 
     def testFromBadYamlDataRaises( self ) :
@@ -333,7 +333,7 @@ class TestYamlLoadSave( unittest.TestCase ) :
         r1 = m1.addRegister( 'r1' )
         m2 = thisMap.addModule( 'm2' )
         r2 = m2.addRegister( 'r2' )
-        r2.addBitField( 'f2', [ 3, 10 ] )
+        r2.addField( 'f2', [ 3, 10 ] )
         r2[ 'constraints' ][ 'fixedAddress' ] = 0x15
 
         encodedYamlData = thisMap.to_yamlData( )

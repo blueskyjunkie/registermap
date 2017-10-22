@@ -41,10 +41,10 @@ class TestRegisterSizeBits( unittest.TestCase ) :
 
         memoryUnitsSizeBits = self.testSpace.memoryUnitBits
 
-        self.testRegister.addBitField( 'f1', [ 0, 7 ] )
+        self.testRegister.addField( 'f1', [ 0, 7 ] )
         self.assertEqual( self.testRegister.sizeBits, memoryUnitsSizeBits )
 
-        self.testRegister.addBitField( 'f2', [ 8, 10 ] )
+        self.testRegister.addField( 'f2', [ 8, 10 ] )
         self.assertEqual( self.testRegister.sizeBits, (2 * memoryUnitsSizeBits) )
 
 
