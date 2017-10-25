@@ -19,7 +19,7 @@
 
 import logging
 
-import registerMap.elements.element as rme
+import registerMap.elements.base as rmbs
 import registerMap.elements.parameter as rmp
 import registerMap.elements.register as rmr
 import registerMap.utility.io.yaml.parameters.encode as rye
@@ -360,7 +360,7 @@ class RegistersParameter( rmp.Parameter ) :
 
 
     def __init__( self, owner ) :
-        super().__init__( self.__parameterName, rme.ElementList( self ) )
+        super().__init__( self.__parameterName, rmbs.ElementList( self ) )
 
         self.__owner = owner
 

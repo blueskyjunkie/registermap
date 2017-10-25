@@ -16,7 +16,8 @@
 # You should have received a copy of the GNU General Public License
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
-from registerMap.elements.element import ElementInterface
+
+from registerMap.elements.base import ElementInterface
 from registerMap.exceptions import ConfigurationError
 
 

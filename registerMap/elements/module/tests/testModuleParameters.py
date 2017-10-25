@@ -17,6 +17,7 @@
 
 import unittest
 
+import registerMap.elements.base as rmbs
 import registerMap.elements.module as rmd
 import registerMap.set.elementSet as rmese
 import registerMap.structure.memory.space as rmms
@@ -33,7 +34,7 @@ class TestModuleRegistersParameter( unittest.TestCase ) :
         p = rmd.RegistersParameter( self.module )
 
         self.assertEqual( p.name, 'registers' )
-        self.assertTrue( isinstance( p.value, rmd.rme.ElementList ) )
+        self.assertTrue( isinstance( p.value, rmbs.ElementList ) )
 
 
     def testEmptyBitFieldsToYamlData( self ) :

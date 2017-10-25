@@ -17,8 +17,7 @@ Definition of RegisterMap
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
-
-import registerMap.structure.memory.element as rml
+import registerMap.elements.base as rmbs
 
 import registerMap.elements.module as rmd
 import registerMap.set.elementSet as rmese
@@ -260,7 +259,7 @@ class ModulesParameter( rmp.Parameter ) :
 
 
     def __init__( self, owner ) :
-        super().__init__( self.__parameterName, rme.ElementList( self ) )
+        super().__init__( self.__parameterName, rmbs.ElementList( self ) )
 
         self.__owner = owner
 

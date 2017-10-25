@@ -17,6 +17,7 @@
 
 import unittest
 
+import registerMap.elements.base as rmbs
 import registerMap.registerMap as rm
 import registerMap.set.elementSet as rmese
 import registerMap.structure.memory.space as rmm
@@ -33,7 +34,7 @@ class TestModulesParameter( unittest.TestCase ) :
         p = rm.ModulesParameter( self.registerMap )
 
         self.assertEqual( p.name, 'modules' )
-        self.assertTrue( isinstance( p.value, rm.rme.ElementList ) )
+        self.assertTrue( isinstance( p.value, rmbs.ElementList ) )
 
 
     def testEmptyYamlLoadSave( self ) :
