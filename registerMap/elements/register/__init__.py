@@ -27,6 +27,7 @@ import registerMap.utility.io.yaml.parameters.encode as rye
 import registerMap.utility.observer as rmo
 
 from registerMap.exceptions import ConfigurationError
+
 from . import parameters as rmrp
 
 
@@ -67,7 +68,7 @@ class Register :
 
         self.__addressObserver = Register.AddressChangeObserver( self )
         self.__bitFieldSet = bitFieldSet
-        self.__element = rme.MemoryElement()
+        self.__element = rme.AddressableMemoryElement()
         self.__memory = memorySpace
         self.__previousRegister = None
         self.__sizeObserver = Register.SizeChangeObserver( self )

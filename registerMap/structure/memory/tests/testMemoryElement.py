@@ -27,7 +27,7 @@ log = logging.getLogger( __name__ )
 
 class TestDefaultConstructor( unittest.TestCase ) :
     def testDefaultArguments( self ) :
-        testElement = rmme.MemoryElement()
+        testElement = rmme.AddressableMemoryElement()
 
         self.assertIsNone( testElement.startAddress )
         self.assertIsNone( testElement.endAddress )
@@ -35,7 +35,7 @@ class TestDefaultConstructor( unittest.TestCase ) :
 
 
     def testAssignStartAddressWithNoneSizeEnd( self ) :
-        testElement = rmme.MemoryElement()
+        testElement = rmme.AddressableMemoryElement()
 
         testElement.startAddress = 2
         testElement.sizeMemoryUnits = None
@@ -46,7 +46,7 @@ class TestDefaultConstructor( unittest.TestCase ) :
 
 
     def testNoneSizeEndThenAssignStartAddress( self ) :
-        testElement = rmme.MemoryElement()
+        testElement = rmme.AddressableMemoryElement()
 
         testElement.sizeMemoryUnits = None
         testElement.startAddress = 2
@@ -58,7 +58,7 @@ class TestDefaultConstructor( unittest.TestCase ) :
 
     def testValidStartAddressArgument( self ) :
         expectedValue = 0x10
-        testElement = rmme.MemoryElement( startAddress = expectedValue )
+        testElement = rmme.AddressableMemoryElement( startAddress = expectedValue )
 
         self.assertEqual( testElement.startAddress, expectedValue )
         self.assertEqual( testElement.endAddress, expectedValue )
@@ -68,8 +68,8 @@ class TestDefaultConstructor( unittest.TestCase ) :
     def testValidStartEndAddressArguments( self ) :
         expectedStartAddress = 0x10
         expectedEndAddress = 0x15
-        testElement = rmme.MemoryElement( startAddress = expectedStartAddress,
-                                          endAddress = expectedEndAddress )
+        testElement = rmme.AddressableMemoryElement( startAddress = expectedStartAddress,
+                                                     endAddress = expectedEndAddress )
 
         self.assertEqual( testElement.startAddress, expectedStartAddress )
         self.assertEqual( testElement.endAddress, expectedEndAddress )
@@ -79,8 +79,8 @@ class TestDefaultConstructor( unittest.TestCase ) :
     def testValidStartAddressSizeArguments( self ) :
         expectedStartAddress = 0x10
         expectedSize = 5
-        testElement = rmme.MemoryElement( startAddress = expectedStartAddress,
-                                          sizeMemoryUnits = expectedSize )
+        testElement = rmme.AddressableMemoryElement( startAddress = expectedStartAddress,
+                                                     sizeMemoryUnits = expectedSize )
 
         self.assertEqual( testElement.startAddress, expectedStartAddress )
         self.assertEqual( testElement.sizeMemoryUnits, expectedSize )
@@ -89,13 +89,13 @@ class TestDefaultConstructor( unittest.TestCase ) :
 
     def testSpecifyBothEndAddressAndSizeRaises( self ) :
         with self.assertRaisesRegex( rmx.ConfigurationError, '^Cannot specify both endAddress and sizeMemoryUnits' ) :
-            rmme.MemoryElement( endAddress = 4,
-                                sizeMemoryUnits = 6 )
+            rmme.AddressableMemoryElement( endAddress = 4,
+                                           sizeMemoryUnits = 6 )
 
 
 class TestMemoryElementStartAddress( unittest.TestCase ) :
     def setUp( self ) :
-        self.testElement = rmme.MemoryElement()
+        self.testElement = rmme.AddressableMemoryElement()
 
 
     def testDefaultValue( self ) :
@@ -143,7 +143,7 @@ class TestMemoryElementStartAddress( unittest.TestCase ) :
 
 
     def testUnassignedStartAddressRaises( self ) :
-        testElement = rmme.MemoryElement()
+        testElement = rmme.AddressableMemoryElement()
         with self.assertRaisesRegex( rmx.ConfigurationError,
                                      '^Must define start address before attempting to define end address' ) :
             testElement.endAddress = 0x5
@@ -162,7 +162,7 @@ class TestMemoryElementStartAddress( unittest.TestCase ) :
 
 class TestMemoryElementEndAddress( unittest.TestCase ) :
     def setUp( self ) :
-        self.testElement = rmme.MemoryElement()
+        self.testElement = rmme.AddressableMemoryElement()
 
 
     def testDefaultValue( self ) :
@@ -182,7 +182,7 @@ class TestMemoryElementEndAddress( unittest.TestCase ) :
 
 class TestMemoryElementSize( unittest.TestCase ) :
     def setUp( self ) :
-        self.testElement = rmme.MemoryElement()
+        self.testElement = rmme.AddressableMemoryElement()
 
 
     def testDefaultValue( self ) :

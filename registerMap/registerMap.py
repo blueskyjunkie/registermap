@@ -62,7 +62,7 @@ class RegisterMap :
 
 
     def __initializeElement( self ) :
-        self.__element = rml.MemoryElement()
+        self.__element = rml.AddressableMemoryElement()
         self.__element.startAddress = self.__memorySpace.baseAddress
         self.__element.sizeMemoryUnits = None
 

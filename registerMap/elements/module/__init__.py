@@ -52,7 +52,7 @@ class Module :
         self.__addressObserver = Module.AddressChangeObserver( self )
         self.__bitFieldSet = bitFieldSet
 
-        self.__element = rml.MemoryElement()
+        self.__element = rml.AddressableMemoryElement()
         self.__element.sizeMemoryUnits = 0
 
         self.__memory = memorySpace

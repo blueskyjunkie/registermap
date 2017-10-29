@@ -23,8 +23,11 @@ import registerMap.utility.io.yaml.base as ryb
 import registerMap.utility.io.yaml.parameters.encode as rye
 import registerMap.utility.io.yaml.parameters.parse as ryp
 import registerMap.utility.observer as rmo
-from registerMap.exceptions import ConfigurationError, ParseError
+
 from registerMap.structure.bitrange import BitRange
+
+from registerMap.exceptions import ConfigurationError, ParseError
+
 from . import parameters as rmbp
 
 
@@ -143,7 +146,6 @@ class Field( ryb.Export, ryb.Import ) :
     @property
     def sizeBits( self ) :
         return self.__data[ 'size' ].value
-
 
 
     @classmethod

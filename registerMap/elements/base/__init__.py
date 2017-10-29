@@ -21,7 +21,7 @@ import abc
 import collections
 
 
-class ElementInterface( metaclass = abc.ABCMeta ) :
+class AddressableElementInterface( metaclass = abc.ABCMeta ) :
     @property
     @abc.abstractmethod
     def startAddress( self ) :

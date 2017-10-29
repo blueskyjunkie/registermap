@@ -17,11 +17,11 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from registerMap.elements.base import ElementInterface
+from registerMap.elements.base import AddressableElementInterface
 from registerMap.exceptions import ConfigurationError
 
 
-class MemoryElement( ElementInterface ) :
+class AddressableMemoryElement( AddressableElementInterface ) :
     """
     Basic address and size properties of a memory element.
     """
