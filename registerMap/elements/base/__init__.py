@@ -21,6 +21,26 @@ import abc
 import collections
 
 
+class IdentityElement( object ) :
+    __idCounter = 0
+
+
+    def __init__( self ) :
+        self.__id = IdentityElement.assignId()
+
+
+    @property
+    def id( self ) :
+        return self.__id
+
+
+    @staticmethod
+    def assignId() :
+        IdentityElement.__idCounter += 1
+
+        return IdentityElement.__idCounter
+
+
 class AddressableElementInterface( metaclass = abc.ABCMeta ) :
     @property
     @abc.abstractmethod
