@@ -40,6 +40,25 @@ class ElementInterface( metaclass = abc.ABCMeta ) :
         pass
 
 
+class BitStoreInterface( metaclass = abc.ABCMeta ) :
+    @property
+    @abc.abstractmethod
+    def bitMap( self ) :
+        pass
+
+
+    @property
+    @abc.abstractmethod
+    def id( self ) :
+        pass
+
+
+    @property
+    @abc.abstractmethod
+    def sizeBits( self ) :
+        pass
+
+
 class ElementList( collections.OrderedDict ) :
     def __init__( self, owner ) :
         super().__init__()
