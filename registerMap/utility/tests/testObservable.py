@@ -22,22 +22,23 @@ import registerMap.utility.observer as rmo
 
 class TestObservable( unittest.TestCase ) :
     def testConstruct( self ) :
-        thisObservable = rmo.Observable( )
+        thisObservable = rmo.Observable()
 
         self.assertEqual( thisObservable.observers, [ ] )
 
 
 class TestAddRemoveObservers( unittest.TestCase ) :
     class MockObserver( rmo.Observer ) :
-        pass
+        def update( self, observable, arguments ) :
+            pass
 
 
     def setUp( self ) :
-        self.testObservable = rmo.Observable( )
+        self.testObservable = rmo.Observable()
 
 
     def testAddObserver( self ) :
-        expectedObserver = TestAddRemoveObservers.MockObserver( )
+        expectedObserver = TestAddRemoveObservers.MockObserver()
 
         self.testObservable.addObserver( expectedObserver )
 
@@ -46,7 +47,7 @@ class TestAddRemoveObservers( unittest.TestCase ) :
 
 
     def testRemoveObserver( self ) :
-        expectedObserver = TestAddRemoveObservers.MockObserver( )
+        expectedObserver = TestAddRemoveObservers.MockObserver()
 
         self.testObservable.addObserver( expectedObserver )
 
@@ -61,11 +62,11 @@ class TestAddRemoveObservers( unittest.TestCase ) :
     def testRemoveObservers( self ) :
         expectedNumberObservers = 4
         for i in range( 0, expectedNumberObservers ) :
-            self.testObservable.addObserver( TestAddRemoveObservers.MockObserver( ) )
+            self.testObservable.addObserver( TestAddRemoveObservers.MockObserver() )
 
         self.assertEqual( len( self.testObservable.observers ), expectedNumberObservers )
 
-        self.testObservable.removeObservers( )
+        self.testObservable.removeObservers()
 
         self.assertEqual( len( self.testObservable.observers ), 0 )
 
@@ -90,21 +91,21 @@ class TestNotifyObservers( unittest.TestCase ) :
 
 
     def setUp( self ) :
-        self.testObservable = rmo.Observable( )
+        self.testObservable = rmo.Observable()
 
 
     def testSingleNotification( self ) :
-        expectedObserver = TestNotifyObservers.MockObserver( )
+        expectedObserver = TestNotifyObservers.MockObserver()
 
         self.testObservable.addObserver( expectedObserver )
 
         self.assertEqual( len( self.testObservable.observers ), 1 )
         self.assertEqual( self.testObservable.observers[ 0 ], expectedObserver )
 
-        self.testObservable.notifyObservers( )
+        self.testObservable.notifyObservers()
 
         self.assertTrue( expectedObserver.updated )
 
 
 if __name__ == '__main__' :
-    unittest.main( )
+    unittest.main()

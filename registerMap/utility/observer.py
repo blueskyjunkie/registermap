@@ -18,7 +18,7 @@
 import abc
 
 
-class Observer :
+class Observer( metaclass = abc.ABCMeta ) :
     """
     Abstract interface of a class that wants to observe events from other classes.
     """
@@ -29,15 +29,17 @@ class Observer :
         pass
 
 
-class Observable :
+class Observable( object ) :
     """
     Parent interface of a class that wants other classes to observe its generated events.
     """
+
+
     # http://python-3-patterns-idioms-test.readthedocs.io/en/latest/Observer.html
 
 
     def __init__( self ) :
-        self.observers = list( )
+        self.observers = list()
         self.changed = False
 
 
@@ -56,4 +58,4 @@ class Observable :
 
 
     def removeObservers( self ) :
-        self.observers = list( )
+        self.observers = list()
