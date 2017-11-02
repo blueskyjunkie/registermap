@@ -24,7 +24,8 @@ import registerMap.utility.io.yaml.parameters.encode as rye
 import registerMap.utility.io.yaml.parameters.parse as ryp
 import registerMap.utility.observer as rmo
 
-from registerMap.structure.bitrange import BitRange
+from registerMap.elements.base import BitStoreInterface, IdentityElement
+from registerMap.structure.bitmap import BitMap
 
 from registerMap.exceptions import ConfigurationError, ParseError
 
@@ -34,12 +35,26 @@ from . import parameters as rmbp
 log = logging.getLogger( __name__ )
 
 
-class Field( ryb.Export, ryb.Import ) :
+class Field( IdentityElement, BitStoreInterface, ryb.Export, ryb.Import ) :
     """
     Representation of a bit field in a register.
+
+    The following parameters are available for every BitField:
+
+    # description (str) - Expanded description of the BitField object.
+    # global (bool) - Assert whether or not the BitField object is global.
+    # name (str) - Alphanumeric name of the BitField object.
+    # public (bool) - Assert whether or not the BitField object is public.
+    # resetValue (int) - Reset (default) value of the BitField object.
+    # size (int) - The number of bits in the BitField object.
+    # summary (str) - Short description of the BitField object.
     """
     __defaultName = 'unassigned'
-    __nonParameters = [ 'bitRange' ]
+
+    """
+    __nonParameters do not conform to the registerMap.elements.bitfield.parameters.BitFieldParameter interface.
+    """
+    __nonParameters = list()
 
 
     class SizeChangeObserver( rmo.Observer ) :
@@ -48,46 +63,28 @@ class Field( ryb.Export, ryb.Import ) :
 
 
         def update( self, observable, arguments ) :
-            # Just cascade the size change
+            # Cascade the size change
             self.__owner.sizeChangeNotifier.notifyObservers()
 
 
     def __init__( self ) :
-        """
-
-        :param eventService: The event service used to notify subscribers of a change.
-        """
         super().__init__()
 
         self.sizeChangeNotifier = rmo.Observable()
 
+        self.__bitMap = BitMap( self )
         self.__sizeChangeObserver = Field.SizeChangeObserver( self )
 
-        bitRange = self.__createBitRange()
-
         self.__data = {
-            'bitRange' : bitRange,
             'description' : rmbp.StringParameter( value = '' ),
             'global' : rmbp.BooleanParameter( value = False ),
             'name' : rmbp.StringParameter( value = self.__defaultName ),
             'public' : rmbp.BooleanParameter( value = True ),
-            'resetValue' : rmbp.IntParameter( value = 0 ),
-            'size' : rmbp.PositiveIntParameter( value = 0 ),
+            'resetValue' : rmbp.ResetValueParameter( value = 0,
+                                                     size = 0 ),
             'summary' : rmbp.StringParameter( value = '' ),
         }
-        self.__validationMethods = {
-            'bitRange' : self.__validateBitRange,
-            'resetValue' : self.__validateResetValue,
-        }
-
-
-    def __createBitRange( self ) :
-        bitRange = BitRange()
-
-        log.debug( 'Subscribing to bit range changes, ' + repr( bitRange ) + ', for ' + repr( self ) )
-        bitRange.sizeChangeNotifier.addObserver( self.__sizeChangeObserver )
-
-        return bitRange
+        self.__data[ 'size' ] = rmbp.SizeParameter( self.__data[ 'resetValue' ] )
 
 
     def __getitem__( self, item ) :
@@ -100,20 +97,10 @@ class Field( ryb.Export, ryb.Import ) :
 
 
     def __setitem__( self, key, value ) :
-        try :
-            self.__validationMethods[ key ]( value )
-        except KeyError :
-            # key is not in self.__validationMethods so just apply the user specified key without validation
-            pass
-
         if key not in self.__nonParameters :
             self.__data[ key ].value = value
         else :
             self.__data[ key ] = value
-
-        if key == 'bitRange' :
-            log.debug( 'Notifying on field bit range change, {0}'.format( self.__data[ 'name' ].value ) )
-            self.sizeChangeNotifier.notifyObservers()
 
         if key == 'size' :
             log.debug( 'Notifying on field size change, {0}: {1}'.format( self.__data[ 'name' ].value,
@@ -121,26 +108,9 @@ class Field( ryb.Export, ryb.Import ) :
             self.sizeChangeNotifier.notifyObservers()
 
 
-    def __validateBitRange( self, value ) :
-        maxValue = value.maxValue
-        if self.__data[ 'resetValue' ].value > maxValue :
-            raise ConfigurationError( 'Reset value cannot exceed number of bits of field, '
-                                      + repr( maxValue ) + ' specified maximum, '
-                                      + repr( self.__data[ 'resetValue' ].value ) + ' current reset value' )
-
-
-    def __validateResetValue( self, value ) :
-        if not isinstance( value, int ) or (value < 0) :
-            raise ConfigurationError( 'Reset value must be specified as non-negative integer' )
-
-        if self.__data[ 'bitRange' ].value is None :
-            raise ConfigurationError( 'Bit range not defined' )
-
-        maxValue = self.__data[ 'bitRange' ].maxValue
-        if value > maxValue :
-            raise ConfigurationError( 'Reset value cannot exceed number of bits of field, '
-                                      + repr( maxValue ) + ' maximum, '
-                                      + repr( value ) + ' specified' )
+    @property
+    def bitMap( self ) :
+        return self.__bitMap
 
 
     @property
@@ -180,6 +150,11 @@ class Field( ryb.Export, ryb.Import ) :
             self.__data[ 'resetValue' ].value = value
 
 
+        def recordSize( value ) :
+            nonlocal self
+            self.__data[ 'size' ].value = value
+
+
         def recordSummary( value ) :
             nonlocal self
             self.__data[ 'summary' ].value = value
@@ -187,13 +162,14 @@ class Field( ryb.Export, ryb.Import ) :
 
         def getParameters( thisData ) :
             nonlocal self
-            self.__data[ 'bitRange' ] = BitRange.from_yamlData( thisData )
-            # Make sure that we subscribe to notification of bit range size changes.
-            self.__data[ 'bitRange' ].sizeChangeNotifier.addObserver( self.__sizeChangeObserver )
 
             thisGoodResult = ryp.stringParameter( thisData, 'name', recordName )
             thisGoodResult &= ryp.booleanParameter( thisData, 'public', recordPublic )
+            thisGoodResult &= ryp.integerParameter( thisData, 'size', recordSize )
             thisGoodResult &= ryp.integerParameter( thisData, 'resetValue', recordResetValue )
+            # Make sure that we subscribe to notification of bit range size changes.
+            self.__data[ 'size' ].sizeChangeNotifier.addObserver( self.__sizeChangeObserver )
+
             ryp.stringParameter( thisData, 'description', recordDescription,
                                  optional = True )
             ryp.stringParameter( thisData, 'summary', recordSummary,
@@ -208,7 +184,7 @@ class Field( ryb.Export, ryb.Import ) :
 
 
     def to_yamlData( self ) :
-        parameters = [ self.__data[ 'bitRange' ].to_yamlData(),
+        parameters = [ rye.parameter( 'size', self.__data[ 'size' ].value ),
                        rye.parameter( 'name', self.__data[ 'name' ].value ),
                        rye.parameter( 'public', self.__data[ 'public' ].value ),
                        rye.parameter( 'resetValue', rye.HexInt( self.__data[ 'resetValue' ].value ) ) ]

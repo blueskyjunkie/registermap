@@ -290,7 +290,7 @@ class TestModuleConstraints( unittest.TestCase ) :
         self.testModule[ 'constraints' ][ 'fixedSizeMemoryUnits' ] = 3
 
         r1 = self.testModule.addRegister( 'r1' )
-        r1.addField( 'f1', [ 0, 10 ] )
+        r1.addField( 'f1', [ 0, 10 ], (0, 10) )
         self.testModule.addRegister( 'r2' )
 
         self.assertEqual( self.testModule.spanMemoryUnits, 3 )
@@ -423,7 +423,7 @@ class TestModuleSizePreviousConcreteAddresses( unittest.TestCase ) :
         self.assertEqual( self.testSpace.memoryUnitBits, 8 )
 
         r1 = self.testModule.addRegister( 'r1' )
-        r1.addField( 'f1', [ 0, 10 ] )
+        r1.addField( 'f1', [ 0, 10 ], [ 0, 10 ] )
         self.assertEqual( self.testModule.spanMemoryUnits, 2 )
         self.assertEqual( self.testModule.assignedMemoryUnits, 2 )
 
@@ -440,7 +440,7 @@ class TestModuleSizePreviousConcreteAddresses( unittest.TestCase ) :
         self.assertEqual( self.testModule.baseAddress, (self.previousModule.endAddress + 1) )
 
         r1 = self.testModule.addRegister( 'r1' )
-        r1.addField( 'f1', [ 0, 10 ] )
+        r1.addField( 'f1', [ 0, 10 ], (0, 10) )
         self.assertEqual( self.testModule.spanMemoryUnits, 2 )
         self.assertEqual( self.testModule.assignedMemoryUnits, 2 )
 
@@ -467,7 +467,7 @@ class TestModuleSizePreviousConcreteAddresses( unittest.TestCase ) :
         self.assertEqual( self.testModule.spanMemoryUnits, 1 )
 
         r2 = self.testModule.addRegister( 'r2' )
-        r2.addField( 'f1', [ 0, 10 ] )
+        r2.addField( 'f1', [ 0, 10 ], (0, 10) )
         self.assertEqual( r2.sizeMemoryUnits, 2 )
         self.assertEqual( self.testModule.spanMemoryUnits, 3 )
         self.assertEqual( self.testModule.assignedMemoryUnits, 3 )
@@ -501,7 +501,7 @@ class TestModuleSizePreviousNoneAddresses( unittest.TestCase ) :
         self.assertIsNone( self.testModule.baseAddress )
 
         r1 = self.testModule.addRegister( 'r1' )
-        r1.addField( 'f1', [ 0, 10 ] )
+        r1.addField( 'f1', [ 0, 10 ], (0, 10) )
         self.assertIsNone( self.testModule.spanMemoryUnits )
         self.assertEqual( self.testModule.assignedMemoryUnits, 2 )
 
@@ -583,8 +583,8 @@ class TestModuleYamlLoadSave( unittest.TestCase ) :
         self.testModule[ 'registers' ][ name ][ 'public' ] = False
         self.testModule[ 'registers' ][ name ][ 'summary' ] = 'a summary'
 
-        self.testModule[ 'registers' ][ name ].addField( 'f1', [ 3, 5 ] )
-        self.testModule[ 'registers' ][ name ].addField( 'f2', [ 7, 7 ] )
+        self.testModule[ 'registers' ][ name ].addField( 'f1', [ 3, 5 ], (3, 5) )
+        self.testModule[ 'registers' ][ name ].addField( 'f2', [ 7, 7 ], (7, 7) )
 
 
     def testFromBadYamlData( self ) :

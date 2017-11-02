@@ -213,97 +213,33 @@ class TestRegisterBitFields( unittest.TestCase ) :
         self.assertEqual( self.testRegister[ 'bitFields' ], collections.OrderedDict() )
 
 
-    def testAddSmallBitField( self ) :
-        self.assertEqual( self.testRegister.memory.memoryUnitBits, 8 )
-        expectedName = 'bitFieldName'
-        expectedBitRange = [ 0, 4 ]
-        self.assertEqual( len( self.testRegister[ 'bitFields' ] ), 0 )
-
-        returnValue = self.testRegister.addField( expectedName, expectedBitRange )
-
-        self.assertEqual( len( self.testRegister[ 'bitFields' ] ), 1 )
-        self.assertEqual( self.testRegister[ 'bitFields' ][ expectedName ][ 'name' ], expectedName )
-        self.assertEqual( self.testRegister[ 'bitFields' ][ expectedName ][ 'bitRange' ], expectedBitRange )
-
-        # The expected notifications is zero because the register initially has size 1 and the bit range doesn't change that.
-        self.assertEqual( self.observer.updateCount, 0 )
-
-        # addBitField returns the created BitField object
-        self.assertEqual( returnValue, self.testRegister[ 'bitFields' ][ expectedName ] )
-
-        self.assertEqual( len( self.testBitFieldSet ), 1 )
-        items = list( self.testBitFieldSet )
-        self.assertEqual( items[ 0 ][ 'name' ], expectedName )
-
-
-    def testAddLargeBitField( self ) :
-        self.assertEqual( self.testRegister.memory.memoryUnitBits, 8 )
-        expectedName = 'bitFieldName'
-        expectedBitRange = [ 0, 10 ]
-        self.assertEqual( len( self.testRegister[ 'bitFields' ] ), 0 )
-
-        returnValue = self.testRegister.addField( expectedName, expectedBitRange )
-
-        self.assertEqual( len( self.testRegister[ 'bitFields' ] ), 1 )
-        self.assertEqual( self.testRegister[ 'bitFields' ][ expectedName ][ 'name' ], expectedName )
-        self.assertEqual( self.testRegister[ 'bitFields' ][ expectedName ][ 'bitRange' ], expectedBitRange )
-
-        # The expected notifications is one because the bit range assignment changes the number of memory units to two.
-        self.assertEqual( self.observer.updateCount, 1 )
-
-        # addBitField returns the created BitField object
-        self.assertEqual( returnValue, self.testRegister[ 'bitFields' ][ expectedName ] )
-
-
-    def testMultipleBitFields( self ) :
-        self.assertEqual( self.testRegister.memory.memoryUnitBits, 8 )
-
-        expectedFieldParameters = { 'field1' : [ 0, 2 ],
-                                    'field2' : [ 3, 6 ],
-                                    'field3' : [ 7, 7 ] }
-
-        for name, bitRange in expectedFieldParameters.items() :
-            self.testRegister.addField( name, bitRange )
-
-        self.assertEqual( len( self.testRegister[ 'bitFields' ] ), len( expectedFieldParameters ) )
-
-        for name, bitRange in expectedFieldParameters.items() :
-            self.assertEqual( self.testRegister[ 'bitFields' ][ name ][ 'name' ],
-                              name )
-            self.assertEqual( self.testRegister[ 'bitFields' ][ name ][ 'bitRange' ],
-                              bitRange )
-
-
-    def testAddDuplicateNameRaises( self ) :
-        expectedName = 'bitFieldName'
-        expectedBitRange = [ 0, 4 ]
-        self.testRegister.addField( expectedName, expectedBitRange )
-
-        self.assertEqual( len( self.testRegister[ 'bitFields' ] ), 1 )
-        self.assertEqual( self.testRegister[ 'bitFields' ][ expectedName ][ 'name' ], expectedName )
-        self.assertEqual( self.testRegister[ 'bitFields' ][ expectedName ][ 'bitRange' ], expectedBitRange )
-
-        with self.assertRaisesRegex( rmr.ConfigurationError, '^Created field names must be unique' ) :
-            self.testRegister.addField( expectedName, [ 5, 7 ] )
-
-
     def testMultipleBitFieldsAddedToArbitrarySizeWithoutConstraint( self ) :
         self.assertEqual( self.testRegister.memory.memoryUnitBits, 8 )
         self.assertEqual( len( self.testRegister[ 'bitFields' ] ), 0 )
 
-        self.testRegister.addField( 'testField1', [ 0, 3 ] )
-        self.testRegister.addField( 'testField2', [ 4, 10 ] )
-        self.testRegister.addField( 'testField3', [ 11, 25 ] )
+        self.testRegister.addField( 'testField1', [ 0, 3 ], (0, 3) )
+        self.testRegister.addField( 'testField2', [ 4, 10 ], (0, 6) )
+        self.testRegister.addField( 'testField3', [ 11, 25 ], (0, 14) )
 
         self.assertEqual( self.testRegister.sizeMemoryUnits, 4 )
 
 
-    def testOverlappingBitRangeRaises( self ) :
-        self.testRegister.addField( 'field1', [ 0, 5 ] )
+    def testOverlappingRegisterIntervalRaises( self ) :
+        self.testRegister.addField( 'field1', [ 0, 5 ], (0, 5) )
         self.assertEqual( len( self.testRegister[ 'bitFields' ] ), 1 )
 
-        with self.assertRaisesRegex( rmr.ConfigurationError, '^Cannot have overlapping fields' ) :
-            self.testRegister.addField( 'field2', [ 5, 6 ] )
+        with self.assertRaisesRegex( rmr.ConfigurationError,
+                                     '^Specifed source interval overlaps existing source intervals' ) :
+            self.testRegister.addField( 'field2', [ 5, 6 ], (0, 1) )
+
+
+    def testOverlappingFieldIntervalRaises( self ) :
+        self.testRegister.addField( 'field1', [ 0, 5 ], (0, 5) )
+        self.assertEqual( len( self.testRegister[ 'bitFields' ] ), 1 )
+
+        with self.assertRaisesRegex( rmr.ConfigurationError,
+                                     '^Specifed destination interval overlaps existing destination intervals' ) :
+            self.testRegister.addField( 'field1', [ 6, 7 ], (5, 6) )
 
 
 class TestBitFieldsMultipleRegisters( unittest.TestCase ) :
@@ -312,108 +248,54 @@ class TestBitFieldsMultipleRegisters( unittest.TestCase ) :
         self.testSpace = rmm.MemorySpace()
 
 
-    def testAddLocalBitfieldsToRegisters( self ) :
+    def testAddLocalBitfieldsToDifferentRegisters( self ) :
         self.assertEqual( len( self.testBitFieldSet ), 0 )
 
         register1 = rmr.Register( self.testSpace, self.testBitFieldSet )
-        register1.addField( 'field1', [ 5, 6 ] )
+        register1.addField( 'field1', [ 5, 6 ], (0, 1) )
 
         self.assertEqual( len( self.testBitFieldSet ), 1 )
         self.assertEqual( list( self.testBitFieldSet )[ 0 ][ 'name' ], 'field1' )
 
         register2 = rmr.Register( self.testSpace, self.testBitFieldSet )
-        register2.addField( 'field1', [ 3, 5 ] )
+        register2.addField( 'field1', [ 3, 5 ], (4, 6) )
 
         self.assertEqual( len( self.testBitFieldSet ), 2 )
         self.assertEqual( list( self.testBitFieldSet )[ 0 ][ 'name' ], 'field1' )
         self.assertEqual( list( self.testBitFieldSet )[ 1 ][ 'name' ], 'field1' )
 
 
+    def testAddLocalBitfieldsToSameRegisters( self ) :
+        self.assertEqual( len( self.testBitFieldSet ), 0 )
+
+        register1 = rmr.Register( self.testSpace, self.testBitFieldSet )
+        register1.addField( 'field1', [ 5, 6 ], (0, 1) )
+
+        self.assertEqual( len( self.testBitFieldSet ), 1 )
+        self.assertEqual( list( self.testBitFieldSet )[ 0 ][ 'name' ], 'field1' )
+
+        register1.addField( 'field1', [ 2, 4 ], (4, 6) )
+
+        self.assertEqual( len( self.testBitFieldSet ), 1 )
+        self.assertEqual( list( self.testBitFieldSet )[ 0 ][ 'name' ], 'field1' )
+
+
     def testAddGlobalBitfieldToRegisters( self ) :
         self.assertEqual( len( self.testBitFieldSet ), 0 )
 
         register1 = rmr.Register( self.testSpace, self.testBitFieldSet )
-        register1.addField( 'field1', [ 5, 6 ],
+        register1.addField( 'field1', [ 5, 6 ], (0, 1),
                             isGlobal = True )
 
         self.assertEqual( len( self.testBitFieldSet ), 1 )
         self.assertEqual( list( self.testBitFieldSet )[ 0 ][ 'name' ], 'field1' )
 
         register2 = rmr.Register( self.testSpace, self.testBitFieldSet )
-        register2.addField( 'field1', [ 2, 4 ],
+        register2.addField( 'field1', [ 2, 4 ], (2, 4),
                             isGlobal = True )
 
         # The bit field set should not have changed since the initial bitfield was defined as global.
         self.assertEqual( len( self.testBitFieldSet ), 1 )
-
-
-class TestRegisterSize( unittest.TestCase ) :
-    def setUp( self ) :
-        self.observer = MockObserver()
-        self.testBitFieldSet = rmese.ElementSet()
-        self.testSpace = rmm.MemorySpace()
-        self.testRegister = rmr.Register( self.testSpace, self.testBitFieldSet )
-
-        self.testRegister.sizeChangeNotifier.addObserver( self.observer )
-
-
-    def testDefaultValue( self ) :
-        # A register with no bit fields must allocate one memory unit for itself.
-        self.assertEqual( self.testRegister.sizeMemoryUnits, 1 )
-
-
-    def testCorrectSizeForBitFieldsAdded( self ) :
-        self.assertEqual( self.testSpace.memoryUnitBits, 8 )
-        self.assertEqual( self.observer.updateCount, 0 )
-
-        self.testRegister.addField( 'f1', [ 0, 7 ] )
-        self.assertEqual( self.testRegister.sizeMemoryUnits, 1 )
-        # No notifications because the bit range assignment didn't change the register size.
-        self.assertEqual( self.observer.updateCount, 0 )
-        self.testRegister.addField( 'f2', [ 8, 10 ] )
-
-        self.assertEqual( self.testRegister.sizeMemoryUnits, 2 )
-        self.assertEqual( self.observer.updateCount, 1 )
-
-
-    def testCorrectSizeForNonContiguousBitFieldsAdded( self ) :
-        self.assertEqual( self.testSpace.memoryUnitBits, 8 )
-
-        self.testRegister.addField( 'f1', [ 0, 3 ] )
-        self.assertEqual( self.testRegister.sizeMemoryUnits, 1 )
-        self.assertEqual( self.observer.updateCount, 0 )
-        self.testRegister.addField( 'f2', [ 9, 10 ] )
-
-        self.assertEqual( self.testRegister.sizeMemoryUnits, 2 )
-        self.assertEqual( self.observer.updateCount, 1 )
-
-
-    def testFixedSizeExceededAddBitfieldRaises( self ) :
-        self.assertEqual( self.testSpace.memoryUnitBits, 8 )
-
-        self.testRegister[ 'constraints' ][ 'fixedSizeMemoryUnits' ] = 1
-        self.testRegister.addField( 'f1', [ 0, 6 ] )
-        with self.assertRaisesRegex( rme.ConstraintError, '^Fixed size exceeded' ) :
-            self.testRegister.addField( 'f2', [ 8, 10 ] )
-
-
-    def testChangedBitFieldRangeOverSizeRaises( self ) :
-        self.assertEqual( self.testSpace.memoryUnitBits, 8 )
-        self.testRegister[ 'constraints' ][ 'fixedSizeMemoryUnits' ] = 1
-        self.testRegister.addField( 'f1', [ 0, 6 ] )
-
-        with self.assertRaisesRegex( rme.ConstraintError, '^Fixed size exceeded' ) :
-            self.testRegister[ 'bitFields' ][ 'f1' ][ 'bitRange' ].value = [ 0, 10 ]
-
-
-    def testFixedSizeConstraintReportsAsSize( self ) :
-        self.assertEqual( self.testSpace.memoryUnitBits, 8 )
-
-        expectedSize = 2
-        self.testRegister[ 'constraints' ][ 'fixedSizeMemoryUnits' ] = expectedSize
-
-        self.assertEqual( self.testRegister.sizeMemoryUnits, expectedSize )
-        self.assertEqual( self.observer.updateCount, 1 )
 
 
 class TestRegisterDescription( unittest.TestCase ) :
@@ -650,8 +532,8 @@ class TestRegisterYamlLoadSave( unittest.TestCase ) :
         self.testRegister[ 'public' ] = False
         self.testRegister[ 'summary' ] = 'a summary'
 
-        self.testRegister.addField( 'f1', [ 3, 5 ] )
-        self.testRegister.addField( 'f2', [ 7, 7 ] )
+        self.testRegister.addField( 'f1', [ 3, 5 ], (0, 2) )
+        self.testRegister.addField( 'f2', [ 7, 7 ], (0, 0) )
 
         encodedYamlData = self.testRegister.to_yamlData()
         log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
@@ -659,12 +541,12 @@ class TestRegisterYamlLoadSave( unittest.TestCase ) :
 
         self.assertEqual( decodedRegister[ 'bitFields' ][ 'f1' ][ 'name' ],
                           self.testRegister[ 'bitFields' ][ 'f1' ][ 'name' ] )
-        self.assertEqual( decodedRegister[ 'bitFields' ][ 'f1' ][ 'bitRange' ],
-                          self.testRegister[ 'bitFields' ][ 'f1' ][ 'bitRange' ] )
+        self.assertEqual( decodedRegister[ 'bitFields' ][ 'f1' ][ 'size' ],
+                          self.testRegister[ 'bitFields' ][ 'f1' ][ 'size' ] )
         self.assertEqual( decodedRegister[ 'bitFields' ][ 'f2' ][ 'name' ],
                           self.testRegister[ 'bitFields' ][ 'f2' ][ 'name' ] )
-        self.assertEqual( decodedRegister[ 'bitFields' ][ 'f2' ][ 'bitRange' ],
-                          self.testRegister[ 'bitFields' ][ 'f2' ][ 'bitRange' ] )
+        self.assertEqual( decodedRegister[ 'bitFields' ][ 'f2' ][ 'size' ],
+                          self.testRegister[ 'bitFields' ][ 'f2' ][ 'size' ] )
         self.assertEqual( decodedRegister[ 'constraints' ][ 'fixedAddress' ],
                           self.testRegister[ 'constraints' ][ 'fixedAddress' ] )
         self.assertEqual( decodedRegister[ 'description' ], self.testRegister[ 'description' ] )

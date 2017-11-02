@@ -32,58 +32,58 @@ class TestBitFieldsParameter( unittest.TestCase ) :
     def testEmptyBitFieldsToYamlData( self ) :
         p = rmrp.BitFieldsParameter()
 
-        expectedYamlData = { 'bitFields' : list( ) }
-        actualYamlData = p.to_yamlData( )
+        expectedYamlData = { 'bitFields' : list() }
+        actualYamlData = p.to_yamlData()
 
         self.assertEqual( actualYamlData, expectedYamlData )
 
 
     def testSingleBitFieldToYamlData( self ) :
         p = rmrp.BitFieldsParameter()
-        p.value[ 'f1' ] = self.createBitField( 'f1', [ 3, 5 ] )
+        p.value[ 'f1' ] = self.createBitField( 'f1', 3 )
 
         expectedYamlData = { 'bitFields' : [
-            p.value[ 'f1' ].to_yamlData( )
+            p.value[ 'f1' ].to_yamlData()
         ] }
-        actualYamlData = p.to_yamlData( )
+        actualYamlData = p.to_yamlData()
 
         self.assertEqual( actualYamlData, expectedYamlData )
 
 
     def testMultipleBitFieldToYamlData( self ) :
         p = rmrp.BitFieldsParameter()
-        p.value[ 'f1' ] = self.createBitField( 'f1', [ 3, 5 ] )
-        p.value[ 'f2' ] = self.createBitField( 'f2', [ 6, 6 ] )
+        p.value[ 'f1' ] = self.createBitField( 'f1', 3 )
+        p.value[ 'f2' ] = self.createBitField( 'f2', 1 )
 
         expectedYamlData = { 'bitFields' : [
-            p.value[ 'f1' ].to_yamlData( ),
-            p.value[ 'f2' ].to_yamlData( )
+            p.value[ 'f1' ].to_yamlData(),
+            p.value[ 'f2' ].to_yamlData()
         ] }
-        actualYamlData = p.to_yamlData( )
+        actualYamlData = p.to_yamlData()
 
         self.assertEqual( actualYamlData, expectedYamlData )
 
 
-    def createBitField( self, name, bitRange ) :
-        b = rmb.Field( )
+    def createBitField( self, name, size ) :
+        b = rmb.Field()
         b[ 'name' ] = name
-        b[ 'bitRange' ].value = bitRange
+        b[ 'size' ] = size
 
         return b
 
 
     def testFromGoodYamlData( self ) :
         p = rmrp.BitFieldsParameter()
-        p.value[ 'f1' ] = self.createBitField( 'f1', [ 3, 5 ] )
-        p.value[ 'f2' ] = self.createBitField( 'f2', [ 6, 6 ] )
+        p.value[ 'f1' ] = self.createBitField( 'f1', 3 )
+        p.value[ 'f2' ] = self.createBitField( 'f2', 1 )
 
-        yamlData = p.to_yamlData( )
+        yamlData = p.to_yamlData()
         gp = rmrp.BitFieldsParameter.from_yamlData( yamlData )
 
         self.assertEqual( gp.value[ 'f1' ][ 'name' ], 'f1' )
-        self.assertEqual( gp.value[ 'f1' ][ 'bitRange' ].value, { 3, 5 } )
+        self.assertEqual( gp.value[ 'f1' ][ 'size' ], 3 )
         self.assertEqual( gp.value[ 'f2' ][ 'name' ], 'f2' )
-        self.assertEqual( gp.value[ 'f2' ][ 'bitRange' ].value, { 6, 6 } )
+        self.assertEqual( gp.value[ 'f2' ][ 'size' ], 1 )
 
 
     def testOptionalYamlData( self ) :
@@ -126,7 +126,7 @@ class TestModeParameter( unittest.TestCase ) :
         p = rmrp.ModeParameter( expectedValue )
 
         expectedYamlData = { 'mode' : expectedValue }
-        actualYamlData = p.to_yamlData( )
+        actualYamlData = p.to_yamlData()
 
         self.assertEqual( actualYamlData, expectedYamlData )
 
@@ -187,7 +187,7 @@ class TestPublicParameter( unittest.TestCase ) :
         p = rmrp.PublicParameter( expectedValue )
 
         expectedYamlData = { 'public' : expectedValue }
-        actualYamlData = p.to_yamlData( )
+        actualYamlData = p.to_yamlData()
 
         self.assertEqual( actualYamlData, expectedYamlData )
 
@@ -224,4 +224,4 @@ class TestPublicParameter( unittest.TestCase ) :
 
 
 if __name__ == '__main__' :
-    unittest.main( )
+    unittest.main()

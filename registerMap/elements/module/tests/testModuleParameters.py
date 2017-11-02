@@ -26,7 +26,7 @@ import registerMap.structure.memory.space as rmms
 class TestModuleRegistersParameter( unittest.TestCase ) :
     def setUp( self ) :
         self.testBitFieldSet = rmese.ElementSet()
-        self.memorySpace = rmms.MemorySpace( )
+        self.memorySpace = rmms.MemorySpace()
         self.module = rmd.Module( self.memorySpace, self.testBitFieldSet )
 
 
@@ -40,8 +40,8 @@ class TestModuleRegistersParameter( unittest.TestCase ) :
     def testEmptyBitFieldsToYamlData( self ) :
         p = rmd.RegistersParameter( self.module )
 
-        expectedYamlData = { 'registers' : list( ) }
-        actualYamlData = p.to_yamlData( )
+        expectedYamlData = { 'registers' : list() }
+        actualYamlData = p.to_yamlData()
 
         self.assertEqual( actualYamlData, expectedYamlData )
 
@@ -51,9 +51,9 @@ class TestModuleRegistersParameter( unittest.TestCase ) :
         p.value[ 'r1' ] = self.createRegister( 'r1' )
 
         expectedYamlData = { 'registers' : [
-            p.value[ 'r1' ].to_yamlData( )
+            p.value[ 'r1' ].to_yamlData()
         ] }
-        actualYamlData = p.to_yamlData( )
+        actualYamlData = p.to_yamlData()
 
         self.assertEqual( actualYamlData, expectedYamlData )
 
@@ -64,10 +64,10 @@ class TestModuleRegistersParameter( unittest.TestCase ) :
         p.value[ 'r2' ] = self.createRegister( 'r2', 0x12 )
 
         expectedYamlData = { 'registers' : [
-            p.value[ 'r1' ].to_yamlData( ),
-            p.value[ 'r2' ].to_yamlData( )
+            p.value[ 'r1' ].to_yamlData(),
+            p.value[ 'r2' ].to_yamlData()
         ] }
-        actualYamlData = p.to_yamlData( )
+        actualYamlData = p.to_yamlData()
 
         self.assertEqual( actualYamlData, expectedYamlData )
 
@@ -82,8 +82,8 @@ class TestModuleRegistersParameter( unittest.TestCase ) :
         register[ 'public' ] = False
         register[ 'summary' ] = 'a summary'
 
-        register.addField( 'f1', [ 3, 5 ] )
-        register.addField( 'f2', [ 7, 7 ] )
+        register.addField( 'f1', [ 3, 5 ], (0, 2) )
+        register.addField( 'f2', [ 7, 7 ], (0, 0) )
 
         return register
 
@@ -93,18 +93,18 @@ class TestModuleRegistersParameter( unittest.TestCase ) :
         p.value[ 'r1' ] = self.createRegister( 'r1' )
         p.value[ 'r2' ] = self.createRegister( 'r2', 0x12 )
 
-        yamlData = p.to_yamlData( )
+        yamlData = p.to_yamlData()
         gp = rmd.RegistersParameter.from_yamlData( yamlData, self.module, self.memorySpace, self.testBitFieldSet )
 
         self.assertEqual( gp.value[ 'r1' ][ 'bitFields' ][ 'f1' ][ 'name' ], 'f1' )
-        self.assertEqual( gp.value[ 'r1' ][ 'bitFields' ][ 'f1' ][ 'bitRange' ].value, { 3, 5 } )
+        self.assertEqual( gp.value[ 'r1' ][ 'bitFields' ][ 'f1' ][ 'size' ], 3 )
         self.assertEqual( gp.value[ 'r1' ][ 'bitFields' ][ 'f2' ][ 'name' ], 'f2' )
-        self.assertEqual( gp.value[ 'r1' ][ 'bitFields' ][ 'f2' ][ 'bitRange' ].value, { 7, 7 } )
+        self.assertEqual( gp.value[ 'r1' ][ 'bitFields' ][ 'f2' ][ 'size' ], 1 )
 
         self.assertEqual( gp.value[ 'r2' ][ 'bitFields' ][ 'f1' ][ 'name' ], 'f1' )
-        self.assertEqual( gp.value[ 'r2' ][ 'bitFields' ][ 'f1' ][ 'bitRange' ].value, { 3, 5 } )
+        self.assertEqual( gp.value[ 'r2' ][ 'bitFields' ][ 'f1' ][ 'size' ], 3 )
         self.assertEqual( gp.value[ 'r2' ][ 'bitFields' ][ 'f2' ][ 'name' ], 'f2' )
-        self.assertEqual( gp.value[ 'r2' ][ 'bitFields' ][ 'f2' ][ 'bitRange' ].value, { 7, 7 } )
+        self.assertEqual( gp.value[ 'r2' ][ 'bitFields' ][ 'f2' ][ 'size' ], 1 )
 
 
     def testFromBadYamlData( self ) :
@@ -120,4 +120,4 @@ class TestModuleRegistersParameter( unittest.TestCase ) :
 
 
 if __name__ == '__main__' :
-    unittest.main( )
+    unittest.main()

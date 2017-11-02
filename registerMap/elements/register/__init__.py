@@ -17,6 +17,7 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+import abc
 import logging
 import math
 
@@ -26,6 +27,15 @@ import registerMap.structure.memory.element as rme
 import registerMap.utility.io.yaml.parameters.encode as rye
 import registerMap.utility.observer as rmo
 
+from registerMap.elements.base import \
+    BitStoreInterface, \
+    IdentityElement, \
+    AddressObservableInterface, \
+    SizeObservableInterface
+
+from registerMap.structure.bitmap import BitMap
+from registerMap.structure.bitrange import BitRange
+
 from registerMap.exceptions import ConfigurationError
 
 from . import parameters as rmrp
@@ -34,7 +44,10 @@ from . import parameters as rmrp
 log = logging.getLogger( __name__ )
 
 
-class Register :
+class Register( IdentityElement,
+                BitStoreInterface,
+                AddressObservableInterface,
+                SizeObservableInterface ) :
     __defaultSize = 1
     __yamlName = 'register'
 
@@ -63,11 +76,14 @@ class Register :
 
 
     def __init__( self, memorySpace, bitFieldSet ) :
+        super().__init__()
+
         self.addressChangeNotifier = rmo.Observable()
         self.sizeChangeNotifier = rmo.Observable()
 
         self.__addressObserver = Register.AddressChangeObserver( self )
-        self.__bitFieldSet = bitFieldSet
+        self.__fieldSet = bitFieldSet
+        self.__bitMap = BitMap( self )
         self.__element = rme.AddressableMemoryElement()
         self.__memory = memorySpace
         self.__previousRegister = None
@@ -94,7 +110,7 @@ class Register :
 
 
     def reviewSizeChange( self ) :
-        newSize = self.__calculateSize()
+        newSize = self.__calculateExtentMemoryUnits()
         if newSize != self.__element.sizeMemoryUnits :
             self.__element.sizeMemoryUnits = newSize
             self.sizeChangeNotifier.notifyObservers()
@@ -113,6 +129,11 @@ class Register :
         The first memory unit (the smallest numerical address value) used by the register.
         """
         return self.__element.startAddress
+
+
+    @property
+    def bitMap( self ) :
+        return self.__bitMap
 
 
     @property
@@ -149,6 +170,18 @@ class Register :
 
 
     @property
+    def sizeAllocatedFields( self ) :
+        """
+        The total number of bits in the field intervals allocated to this register.
+        """
+        allocatedBits = 0
+        for thisInterval in self.__bitMap.sourceIntervals :
+            allocatedBits += thisInterval.numberBits
+
+        return allocatedBits
+
+
+    @property
     def sizeBits( self ) :
         """
         The number of bits in the memory units used by the register.
@@ -165,67 +198,142 @@ class Register :
         return self.__element.sizeMemoryUnits
 
 
-    def addField( self, name, bitRangeList,
+    def addField( self, name, registerBitInterval, fieldBitInterval,
                   isGlobal = False ) :
         """
         :param name: Name of new field. Must be unique to the register the field is a member of, except special
-        names 'reserved' and 'unassigned'.
-        :param bitRange: Range of bits allocated to the new field.
+        names 'reserved' and 'unassigned'. If isGlobal is True then the name must be unique in the set of global
+        fields, otherwise the specified ranges will be added to the existing global field definition.
+        :param registerBitInterval: Range of register bits allocated to the new field.
+        :param fieldBitInterval: Range of field bits allocated to the register.
+        :param isGlobal: Is the new field referencing a global field definition?
         :return:
         """
 
 
         def createNewField() :
-            nonlocal name, bitRangeList
+            nonlocal fieldBitInterval, isGlobal, name, registerBitInterval, self
 
-            log.debug( 'Creating new bit field, {0}, {1}'.format( name, bitRangeList ) )
+            log.debug(
+                'Creating new bit field, {0}.{1}, {2}<=>{3}'.format( self[ 'name' ],
+                                                                     name,
+                                                                     registerBitInterval,
+                                                                     fieldBitInterval ) )
             newField = rmf.Field()
 
             newField[ 'name' ] = name
-            newField[ 'bitRange' ].value = bitRangeList
+            newField[ 'size' ] = max( fieldBitInterval ) + 1
+
+            # Need to consider the impact of the new field on register size now, otherwise mapping bits can raise.
+            self.__reviewRegisterSize( registerBitInterval )
+
+            self.__bitMap.mapBits( BitRange( registerBitInterval ), BitRange( fieldBitInterval ), newField )
 
             if isGlobal :
                 newField[ 'global' ] = True
 
-            self.__validateField( name, newField[ 'bitRange' ] )
-
-            self.__bitFieldSet.add( newField )
+            self.__fieldSet.add( newField )
             self.__data[ 'bitFields' ].value[ newField[ 'name' ] ] = newField
 
             return newField
 
 
         def addToGlobal() :
-            nonlocal existingFields, name, bitRangeList
+            nonlocal existingFields, fieldBitInterval, name, registerBitInterval, self
 
             log.debug( 'Modifying the existing global field, {0}'.format( name ) )
-            globalBitField = [ x for x in existingFields if x[ 'global' ] ]
+            globalField = [ x for x in existingFields if x[ 'global' ] ]
 
             # If there's 0, or >1 then something has gone wrong in the function above.
-            assert len( globalBitField ) == 1
+            assert len( globalField ) == 1
 
-            return globalBitField[ 0 ]
+            revisedField = addToField( globalField[ 0 ] )
+
+            return revisedField
 
 
-        existingFields = self.__bitFieldSet.find( name )
-        if not existingFields :
-            # There are no existing bit fields with this name, so create one.
-            field = createNewField()
-        elif any( [ x[ 'global' ] for x in existingFields ] ) :
-            # An existing bit field is tagged as global.
+        def addToField( thisField ) :
+            nonlocal fieldBitInterval, registerBitInterval, self
+
+            # Need to consider the impact of the new field on register and field size now, otherwise mapping bits can raise.
+            self.__reviewRegisterSize( registerBitInterval )
+            self.__reviewFieldSize( thisField, fieldBitInterval )
+
+            self.__bitMap.mapBits( BitRange( registerBitInterval ), BitRange( fieldBitInterval ), thisField )
+
+            return thisField
+
+
+        def addToLocal( localField ) :
+            nonlocal name, self
+
+            log.debug( 'Modifying the existing local field, {0}'.format( name ) )
+
+            revisedField = addToField( localField )
+
+            return revisedField
+
+
+        existingFields = self.__fieldSet.find( name )
+        existingFieldsThisRegister = [ x for x in existingFields if
+                                       (not x[ 'global' ]) and all( [ y == self for y in x.bitMap.destinations ] ) ]
+        if existingFields \
+                and (not isGlobal) \
+                and any( existingFieldsThisRegister ) :
+            # User has requested a local field
+
+            # If there's 0, or >1 then something has gone wrong; there can be only one local field with a given name
+            # in a register.
+            assert len( existingFieldsThisRegister ) == 1
+
+            field = addToLocal( existingFieldsThisRegister[ 0 ] )
+        elif existingFields \
+                and isGlobal \
+                and any( [ x[ 'global' ] for x in existingFields ] ) :
+            # User has requested a global field and one already exists.
             field = addToGlobal()
         else :
-            # bit fields with the same name exist, but they aren't tagged as global, so create a new bit field.
+            # Create a new field.
             field = createNewField()
 
         log.debug( 'Subscribing to field changes, {0}, for {1}'.format(
             field[ 'name' ],
             self.__data[ 'name' ] ) )
         field.sizeChangeNotifier.addObserver( self.__sizeObserver )
-        log.debug( 'Notifying on field change in register' )
-        self.reviewSizeChange()
 
         return field
+
+
+    def __reviewRegisterSize( self, registerInterval ) :
+        # Register size only needs to be increased by the size of the interval being allocated to the register.
+        # The field size could be larger even though it is new, for various reasons.
+        #   eg. register[2:4] <=> field[5:7] => field size = 8, interval size = 3
+        #       therefore the register potentially only needs to increase by 3 bits (interval size)
+        proposedRegisterExtent = max( registerInterval ) + 1
+
+        if proposedRegisterExtent > self.sizeBits :
+            # Increase the size of the register to accomodate.
+            log.debug( 'Register size increasing from adding new field, {0}'.format( self[ 'name' ] ) )
+
+            newSizeChangeMemoryUnits = math.ceil(
+                float( proposedRegisterExtent - self.sizeBits ) / self.__memory.memoryUnitBits )
+            newSizeMemoryUnits = self.__element.sizeMemoryUnits + newSizeChangeMemoryUnits
+            finalSize = self.__data[ 'constraints' ].value.applySizeConstraints( newSizeMemoryUnits )
+            self.__element.sizeMemoryUnits = finalSize
+
+            self.sizeChangeNotifier.notifyObservers()
+
+
+    def __reviewFieldSize( self, existingField, fieldInterval ) :
+        # A field interval defines the bits in the field being assigned.
+        # The max of the interval indicates the extent of the field.
+        # If the extent from the interval is greater than the current field size (extent) then the field must be resized.
+        proposedFieldExtent = max( fieldInterval ) + 1
+        if proposedFieldExtent > existingField.sizeBits :
+            log.debug( 'Existing field size increasing with new interval, {0}'.format( existingField[ 'name' ] ) )
+            existingField[ 'size' ] = proposedFieldExtent
+
+            existingField.sizeChangeNotifier.notifyObservers()
 
 
     def __calculateStartAddress( self ) :
@@ -238,46 +346,26 @@ class Register :
             initialAddress = None
 
         newAddress = self.__data[ 'constraints' ].value.applyAddressConstraints( initialAddress )
+
         return newAddress
 
 
-    def __calculateSize( self ) :
-        allBits = [ ]
-        for thisField in self.__data[ 'bitFields' ].value.values() :
-            if thisField[ 'bitRange' ].value is not None :
-                allBits += thisField[ 'bitRange' ].value
-        if len( allBits ) == 0 :
-            size = self.__defaultSize
-        else :
-            size = math.ceil( max( allBits ) / self.__memory.memoryUnitBits )
+    def __calculateExtentMemoryUnits( self ) :
+        """
+        The total number of memory units in the register after any constraints have been applied.
 
-        finalSize = self.__data[ 'constraints' ].value.applySizeConstraints( size )
+        Since the number of memory units is quantized to the memory unit size, then the result of this function
+        implicitly includes both assigned and unassigned bits.
+        """
+        allBits = self.sizeAllocatedFields
+
+        sizeMemoryUnits = math.ceil( float( allBits ) / self.__memory.memoryUnitBits )
+
+        finalSize = self.__data[ 'constraints' ].value.applySizeConstraints( sizeMemoryUnits )
+        if finalSize != sizeMemoryUnits :
+            log.info( 'Constraint applied in calculating register size, {0}'.format( self[ 'name' ] ) )
 
         return finalSize
-
-
-    def __validateField( self, name, bitRange ) :
-        if self.bitFieldExists( name ) :
-            raise ConfigurationError( 'Created field names must be unique, ' + name )
-
-        if self.__anyOverlap( bitRange ) :
-            raise ConfigurationError( 'Cannot have overlapping fields' )
-
-
-    def __anyOverlap( self, bitRange ) :
-        def inClosedInterval( value, interval ) :
-            return (value >= min( interval )) and (value <= max( interval ))
-
-
-        overlap = False
-        rangeValue = bitRange.value
-        for field in self.__data[ 'bitFields' ].value.values() :
-            if (rangeValue is not None) \
-                    and ((inClosedInterval( min( rangeValue ), field[ 'bitRange' ].value ))
-                         or (inClosedInterval( max( rangeValue ), field[ 'bitRange' ].value ))) :
-                overlap = True
-
-        return overlap
 
 
     def bitFieldExists( self, name ) :

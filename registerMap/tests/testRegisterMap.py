@@ -29,7 +29,7 @@ log = logging.getLogger( __name__ )
 
 class TestDefaultModuleInstantiation( unittest.TestCase ) :
     def setUp( self ) :
-        self.thisMap = rm.RegisterMap( )
+        self.thisMap = rm.RegisterMap()
 
 
     def testDefaultValues( self ) :
@@ -39,7 +39,7 @@ class TestDefaultModuleInstantiation( unittest.TestCase ) :
 
 class TestBaseAddress( unittest.TestCase ) :
     def setUp( self ) :
-        self.thisMap = rm.RegisterMap( )
+        self.thisMap = rm.RegisterMap()
 
 
     def testDefaultBaseAddress( self ) :
@@ -64,7 +64,7 @@ class TestBaseAddress( unittest.TestCase ) :
 
 class TestMemoryAddress( unittest.TestCase ) :
     def setUp( self ) :
-        self.thisMap = rm.RegisterMap( )
+        self.thisMap = rm.RegisterMap()
 
 
     def testDefaultMemoryAddressBits( self ) :
@@ -88,7 +88,7 @@ class TestMemoryAddress( unittest.TestCase ) :
 
 class TestMemoryUnit( unittest.TestCase ) :
     def setUp( self ) :
-        self.thisMap = rm.RegisterMap( )
+        self.thisMap = rm.RegisterMap()
 
 
     def testDefaultMemoryUnitBits( self ) :
@@ -101,7 +101,7 @@ class TestMemoryUnit( unittest.TestCase ) :
 
 class TestPageSize( unittest.TestCase ) :
     def setUp( self ) :
-        self.thisMap = rm.RegisterMap( )
+        self.thisMap = rm.RegisterMap()
 
 
     def testDefaultPageSize( self ) :
@@ -123,7 +123,7 @@ class TestPageSize( unittest.TestCase ) :
 
 class TestRegisterMapModules( unittest.TestCase ) :
     def setUp( self ) :
-        self.thisMap = rm.RegisterMap( )
+        self.thisMap = rm.RegisterMap()
 
 
     def testDefaultModules( self ) :
@@ -133,7 +133,7 @@ class TestRegisterMapModules( unittest.TestCase ) :
 
 class TestAddModule( unittest.TestCase ) :
     def setUp( self ) :
-        self.thisMap = rm.RegisterMap( )
+        self.thisMap = rm.RegisterMap()
 
 
     def testAddSingleModule( self ) :
@@ -165,7 +165,7 @@ class TestAddModule( unittest.TestCase ) :
 
 class TestModuleAddresses( unittest.TestCase ) :
     def setUp( self ) :
-        self.thisMap = rm.RegisterMap( )
+        self.thisMap = rm.RegisterMap()
 
 
     def testBaseAddressUpdate( self ) :
@@ -231,7 +231,7 @@ class TestModuleAddresses( unittest.TestCase ) :
         r1 = m1.addRegister( 'r1' )
         m2 = self.thisMap.addModule( 'm2' )
         r2 = m2.addRegister( 'r2' )
-        r2.addField( 'f2', [ 3, 10 ] )
+        r2.addField( 'f2', [ 3, 10 ], (3, 10) )
         r2[ 'constraints' ][ 'fixedAddress' ] = 0x15
 
         log.debug( 'm1 address before base assigment: ' + hex( m1.baseAddress ) )
@@ -259,7 +259,7 @@ class TestModuleAddresses( unittest.TestCase ) :
 
 class TestYamlLoadSave( unittest.TestCase ) :
     def testEncodeDecode( self ) :
-        m = rm.RegisterMap( )
+        m = rm.RegisterMap()
 
         m.memory.addressBits = 48
         m.memory.baseAddress = 0x1000
@@ -269,7 +269,7 @@ class TestYamlLoadSave( unittest.TestCase ) :
         m[ 'summary' ] = 'a summary'
         self.createSampleModule( m, 'm1' )
 
-        encodedYamlData = m.to_yamlData( )
+        encodedYamlData = m.to_yamlData()
         log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
         decodedMap = rm.RegisterMap.from_yamlData( encodedYamlData )
 
@@ -296,8 +296,8 @@ class TestYamlLoadSave( unittest.TestCase ) :
         sampleModule[ 'registers' ][ registerName ][ 'public' ] = False
         sampleModule[ 'registers' ][ registerName ][ 'summary' ] = 'a summary'
 
-        sampleModule[ 'registers' ][ registerName ].addField( 'f1', [ 3, 5 ] )
-        sampleModule[ 'registers' ][ registerName ].addField( 'f2', [ 7, 7 ] )
+        sampleModule[ 'registers' ][ registerName ].addField( 'f1', [ 3, 5 ], (3, 5) )
+        sampleModule[ 'registers' ][ registerName ].addField( 'f2', [ 7, 7 ], (7, 7) )
 
 
     def testFromBadYamlDataRaises( self ) :
@@ -322,7 +322,7 @@ class TestYamlLoadSave( unittest.TestCase ) :
 
 
     def testSynchronization( self ) :
-        thisMap = rm.RegisterMap( )
+        thisMap = rm.RegisterMap()
 
         thisMap.memory.addressBits = 48
         thisMap.memory.baseAddress = 0
@@ -333,10 +333,10 @@ class TestYamlLoadSave( unittest.TestCase ) :
         r1 = m1.addRegister( 'r1' )
         m2 = thisMap.addModule( 'm2' )
         r2 = m2.addRegister( 'r2' )
-        r2.addField( 'f2', [ 3, 10 ] )
+        r2.addField( 'f2', [ 3, 10 ], (3, 10) )
         r2[ 'constraints' ][ 'fixedAddress' ] = 0x15
 
-        encodedYamlData = thisMap.to_yamlData( )
+        encodedYamlData = thisMap.to_yamlData()
         log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
         decodedMap = rm.RegisterMap.from_yamlData( encodedYamlData )
 
@@ -351,4 +351,4 @@ class TestYamlLoadSave( unittest.TestCase ) :
         self.assertEqual( decodedMap[ 'modules' ][ 'm2' ][ 'registers' ][ 'r2' ].address, r2.address )
 
         if __name__ == '__main__' :
-            unittest.main( )
+            unittest.main()

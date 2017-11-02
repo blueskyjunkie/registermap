@@ -100,3 +100,15 @@ class ElementList( collections.OrderedDict ) :
         # Address change of an element implies a potential size change to its owner.
         value[ 'constraints' ].addressChangeNotifier.addObserver( self.__owner.sizeObserver )
         value.reviewAddressChange()
+
+
+class SizeObservableInterface( metaclass = abc.ABCMeta ) :
+    @abc.abstractmethod
+    def reviewSizeChange( self ) :
+        pass
+
+
+class AddressObservableInterface( metaclass = abc.ABCMeta ) :
+    @abc.abstractmethod
+    def reviewAddressChange( self ) :
+        pass
