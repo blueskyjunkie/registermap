@@ -31,7 +31,7 @@ class DestinationIntervalError( ConfigurationError ) :
     pass
 
 
-class BitMap( object ) :
+class BitMap :
     """
     Map bits from a source to a destination.
 
