@@ -23,10 +23,10 @@ import logging
 import unittest
 
 import registerMap.elements.register as rmr
-import registerMap.exceptions as rme
-import registerMap.set.elementSet as rmese
 import registerMap.utility.observer as rmo
+import registerMap.set.elementSet as rmese
 import registerMap.structure.memory.space as rmm
+
 from registerMap.elements.tests.mockObserver import MockObserver
 
 
@@ -100,103 +100,6 @@ class MockPreviousRegister :
         self.__sizeMemoryUnits = value
         self.__endAddress = self.__address + self.__sizeMemoryUnits - 1
         self.sizeChangeNotifier.notifyObservers()
-
-
-class TestRegisterAddressPreviousNoneAddress( unittest.TestCase ) :
-    """
-    Test register address when the previous address has no defined address or size.
-    """
-
-
-    def setUp( self ) :
-        self.observer = MockObserver()
-        self.previousRegister = MockPreviousRegister()
-        self.testBitFieldSet = rmese.ElementSet()
-        self.testSpace = rmm.MemorySpace()
-        self.testRegister = rmr.Register( self.testSpace, self.testBitFieldSet )
-
-        self.testRegister.previousElement = self.previousRegister
-
-        self.testRegister.sizeChangeNotifier.addObserver( self.observer )
-        self.testRegister.addressChangeNotifier.addObserver( self.observer )
-
-
-    def testDefaultValue( self ) :
-        self.assertIsNone( self.testRegister.address )
-        self.assertIsNone( self.testRegister.endAddress )
-
-
-    def testFixedAddress( self ) :
-        expectedValue = 0x15
-
-        self.assertNotEqual( self.testRegister.address, expectedValue )
-
-        self.testRegister[ 'constraints' ][ 'fixedAddress' ] = expectedValue
-
-        self.assertEqual( self.testRegister.address, expectedValue )
-        self.assertEqual( self.observer.updateCount, 1 )
-
-
-    def testAlignedAddress( self ) :
-        alignmentValue = 2
-
-        self.testRegister[ 'constraints' ][ 'alignmentMemoryUnits' ] = alignmentValue
-
-        # Attempt to constrain alignment with no concrete addresses does nothing
-        self.assertIsNone( self.testRegister.address )
-        self.assertIsNone( self.testRegister.endAddress )
-        self.assertEqual( self.observer.updateCount, 0 )
-
-
-class TestRegisterAddressPreviousConcreteAddress( unittest.TestCase ) :
-    """
-    Test register address when the previous register has concrete address and size.
-    """
-
-
-    def setUp( self ) :
-        self.observer = MockObserver()
-        self.previousRegister = MockPreviousRegister( startAddress = 0x10,
-                                                      sizeMemoryUnits = 5 )
-        self.testBitFieldSet = rmese.ElementSet()
-        self.testSpace = rmm.MemorySpace()
-        self.testRegister = rmr.Register( self.testSpace, self.testBitFieldSet )
-
-        self.testRegister.previousElement = self.previousRegister
-
-        self.testRegister.sizeChangeNotifier.addObserver( self.observer )
-        self.testRegister.addressChangeNotifier.addObserver( self.observer )
-
-
-    def testFixedAddress( self ) :
-        expectedValue = 0x16
-
-        self.assertNotEqual( self.testRegister.address, expectedValue )
-
-        self.testRegister[ 'constraints' ][ 'fixedAddress' ] = expectedValue
-
-        self.assertEqual( self.testRegister.address, expectedValue )
-        self.assertEqual( self.observer.updateCount, 1 )
-
-
-    def testFixedAddressOnPreviousRaises( self ) :
-        expectedValue = self.previousRegister.endAddress
-
-        with self.assertRaisesRegex( rme.ConstraintError, '^Fixed address exceeded' ) :
-            self.testRegister[ 'constraints' ][ 'fixedAddress' ] = expectedValue
-
-
-    def testAlignedAddress( self ) :
-        alignmentValue = 2
-        expectedValue = self.previousRegister.endAddress + 2
-
-        self.assertEqual( (expectedValue % alignmentValue), 0 )
-        self.assertLess( self.testRegister.address, expectedValue )
-
-        self.testRegister[ 'constraints' ][ 'alignmentMemoryUnits' ] = alignmentValue
-
-        self.assertEqual( self.testRegister.address, expectedValue )
-        self.assertEqual( self.observer.updateCount, 1 )
 
 
 class TestRegisterBitFields( unittest.TestCase ) :
@@ -378,88 +281,6 @@ class TestRegisterName( unittest.TestCase ) :
         self.assertEqual( self.observer.updateCount, 0 )
 
 
-class TestRegisterPageRegisterInteraction( unittest.TestCase ) :
-    def setUp( self ) :
-        self.testBitFieldSet = rmese.ElementSet()
-        self.testSpace = rmm.MemorySpace()
-        self.testRegister = rmr.Register( self.testSpace, self.testBitFieldSet )
-
-        self.previousRegister = MockPreviousRegister( startAddress = 0,
-                                                      sizeMemoryUnits = 4 )
-        self.testRegister.previousElement = self.previousRegister
-
-
-    def testPageSize( self ) :
-        self.assertEqual( self.testSpace.addressBits, 32 )
-        self.assertEqual( self.testSpace.memoryUnitBits, 8 )
-
-        self.previousRegister.address = 0x278
-
-        log.debug( 'Mock previous register start address: ' + hex( self.previousRegister.address ) )
-        log.debug( 'Mock previous register end address: ' + hex( self.previousRegister.endAddress ) )
-        self.assertEqual( self.previousRegister.address, 0x278 )
-        log.debug( 'Test register start address no page size: ' + hex( self.testRegister.address ) )
-        log.debug( 'Test register end address no page size: ' + hex( self.testRegister.endAddress ) )
-        self.assertEqual( self.testRegister.address, 0x27c )
-
-        self.testSpace.pageSize = 0x80
-        log.debug( 'Test register start address page size '
-                   + hex( self.testSpace.pageSize ) + ': '
-                   + hex( self.testRegister.address ) )
-        log.debug( 'Test register end address page size '
-                   + hex( self.testSpace.pageSize ) + ': '
-                   + hex( self.testRegister.endAddress ) )
-        self.assertEqual( self.testRegister.address, 0x280 )
-
-
-class TestRegisterPreviousRegister( unittest.TestCase ) :
-    def setUp( self ) :
-        self.observer = MockObserver()
-        self.testBitFieldSet = rmese.ElementSet()
-        self.testSpace = rmm.MemorySpace()
-        self.testRegister = rmr.Register( self.testSpace, self.testBitFieldSet )
-
-        self.testRegister.sizeChangeNotifier.addObserver( self.observer )
-
-
-    def testDefaultValue( self ) :
-        self.assertIsNone( self.testRegister.previousElement )
-
-
-    def testPreviousRegisterAssign( self ) :
-        expectedValue = 0x10
-        self.testRegister.previousElement = MockPreviousRegister( startAddress = 0x5,
-                                                                  endAddress = (expectedValue - 1) )
-
-        self.assertEqual( self.testRegister.address, expectedValue )
-
-
-    def testUnassignedPreviousRegisterNoneAddress( self ) :
-        fixedAddress = 0x10
-        self.testRegister[ 'constraints' ][ 'fixedAddress' ] = fixedAddress
-
-        self.assertEqual( self.testRegister.address, fixedAddress )
-
-
-    def testUnassignedEndAddress( self ) :
-        self.testRegister.previousElement = MockPreviousRegister()
-
-        actualAddress = self.testRegister.address
-        self.assertIsNone( actualAddress )
-
-
-    def testAssignPreviousRegisterEndAddress( self ) :
-        self.testRegister.previousElement = MockPreviousRegister( startAddress = 0x5 )
-
-        self.assertIsNone( self.testRegister.address )
-
-        expectedAddress = 0x10
-        self.testRegister.previousElement.endAddress = expectedAddress - 1
-
-        actualAddress = self.testRegister.address
-        self.assertEqual( actualAddress, expectedAddress )
-
-
 class TestRegisterPublic( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()
@@ -514,118 +335,7 @@ class TestRegisterSummary( unittest.TestCase ) :
         self.assertEqual( self.observer.updateCount, 0 )
 
 
-class TestRegisterYamlLoadSave( unittest.TestCase ) :
-    def setUp( self ) :
-        self.testBitFieldSet = rmese.ElementSet()
-        self.testSpace = rmm.MemorySpace()
-        self.testRegister = rmr.Register( self.testSpace, self.testBitFieldSet )
 
-        self.observer = MockObserver()
-        self.testRegister.sizeChangeNotifier.addObserver( self.observer )
-
-
-    def testEncodeDecode( self ) :
-        self.testRegister[ 'constraints' ][ 'fixedAddress' ] = 0x10
-        self.testRegister[ 'description' ] = 'some description'
-        self.testRegister[ 'mode' ] = 'ro'
-        self.testRegister[ 'name' ] = 'registerName'
-        self.testRegister[ 'public' ] = False
-        self.testRegister[ 'summary' ] = 'a summary'
-
-        self.testRegister.addField( 'f1', [ 3, 5 ], (0, 2) )
-        self.testRegister.addField( 'f2', [ 7, 7 ], (0, 0) )
-
-        encodedYamlData = self.testRegister.to_yamlData()
-        log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
-        decodedRegister = rmr.Register.from_yamlData( encodedYamlData, self.testSpace, self.testBitFieldSet )
-
-        self.assertEqual( decodedRegister[ 'bitFields' ][ 'f1' ][ 'name' ],
-                          self.testRegister[ 'bitFields' ][ 'f1' ][ 'name' ] )
-        self.assertEqual( decodedRegister[ 'bitFields' ][ 'f1' ][ 'size' ],
-                          self.testRegister[ 'bitFields' ][ 'f1' ][ 'size' ] )
-        self.assertEqual( decodedRegister[ 'bitFields' ][ 'f2' ][ 'name' ],
-                          self.testRegister[ 'bitFields' ][ 'f2' ][ 'name' ] )
-        self.assertEqual( decodedRegister[ 'bitFields' ][ 'f2' ][ 'size' ],
-                          self.testRegister[ 'bitFields' ][ 'f2' ][ 'size' ] )
-        self.assertEqual( decodedRegister[ 'constraints' ][ 'fixedAddress' ],
-                          self.testRegister[ 'constraints' ][ 'fixedAddress' ] )
-        self.assertEqual( decodedRegister[ 'description' ], self.testRegister[ 'description' ] )
-        self.assertEqual( decodedRegister[ 'mode' ], self.testRegister[ 'mode' ] )
-        self.assertEqual( decodedRegister[ 'name' ], self.testRegister[ 'name' ] )
-        self.assertEqual( decodedRegister[ 'public' ], self.testRegister[ 'public' ] )
-        self.assertEqual( decodedRegister[ 'summary' ], self.testRegister[ 'summary' ] )
-
-
-    def testDefaultEncodeDecode( self ) :
-        encodedYamlData = self.testRegister.to_yamlData()
-        log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
-        decodedRegister = rmr.Register.from_yamlData( encodedYamlData, self.testSpace, self.testBitFieldSet )
-
-        self.assertEqual( len( decodedRegister[ 'bitFields' ] ), 0 )
-        self.assertEqual( len( decodedRegister[ 'constraints' ] ), 0 )
-        self.assertEqual( decodedRegister[ 'description' ], '' )
-        self.assertEqual( decodedRegister[ 'mode' ], 'rw' )
-        self.assertIsNone( decodedRegister[ 'name' ] )
-        self.assertEqual( decodedRegister[ 'public' ], True )
-        self.assertEqual( decodedRegister[ 'summary' ], '' )
-
-
-    def testVadYamlDataRaises( self ) :
-        yamlData = { 'mode' : 'ro' }
-        with self.assertRaisesRegex( rmr.ConfigurationError, '^Register is not defined in yaml data' ) :
-            rmr.Register.from_yamlData( yamlData, self.testSpace, self.testBitFieldSet,
-                                        optional = False )
-
-
-    def testOptionalYamlData( self ) :
-        yamlData = { 'mode' : 'ro' }
-        decodedRegister = rmr.Register.from_yamlData( yamlData, self.testSpace, self.testSpace,
-                                                      optional = True )
-        self.assertEqual( len( decodedRegister[ 'bitFields' ] ), 0 )
-        self.assertEqual( len( decodedRegister[ 'constraints' ] ), 0 )
-        self.assertEqual( decodedRegister[ 'description' ], '' )
-        self.assertEqual( decodedRegister[ 'mode' ], 'rw' )
-        self.assertIsNone( decodedRegister[ 'name' ] )
-        self.assertEqual( decodedRegister[ 'public' ], True )
-        self.assertEqual( decodedRegister[ 'summary' ], '' )
-
-
-class TestRegisterYamlParameters( unittest.TestCase ) :
-    def setUp( self ) :
-        self.testBitFieldSet = rmese.ElementSet()
-        self.testSpace = rmm.MemorySpace()
-        self.testRegister = rmr.Register( self.testSpace, self.testBitFieldSet )
-
-        self.previousRegister = MockPreviousRegister( endAddress = 0x3e7,
-                                                      sizeMemoryUnits = 4 )
-        self.testRegister.previousElement = self.previousRegister
-
-        self.observer = MockObserver()
-        self.testRegister.sizeChangeNotifier.addObserver( self.observer )
-
-
-    def testYamlDataAddress( self ) :
-        # The address data is automatically generated so it is prefixed by '_'.
-        self.assertEqual( self.previousRegister.endAddress, 0x3e7 )
-
-        expectedName = '_address'
-        expectedValue = 0x3e8
-
-        self.assertEqual( self.testRegister.address, expectedValue )
-
-        yamlData = self.testRegister.to_yamlData()
-        self.assertEqual( yamlData[ 'register' ][ expectedName ], expectedValue )
-
-
-    def testYamlDataSpan( self ) :
-        # The address data is automatically generated so it is prefixed by '_'.
-        expectedName = '_sizeMemoryUnits'
-        expectedValue = 1
-
-        self.assertEqual( self.testRegister.sizeMemoryUnits, expectedValue )
-
-        yamlData = self.testRegister.to_yamlData()
-        self.assertEqual( yamlData[ 'register' ][ expectedName ], expectedValue )
 
 
 if __name__ == '__main__' :

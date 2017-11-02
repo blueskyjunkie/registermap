@@ -1,0 +1,149 @@
+#
+# Copyright 2017 Russell Smiley
+#
+# This file is part of registerMap.
+#
+# registerMap is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# registerMap is distributed in the hope that it will be useful
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
+#
+
+import logging
+import unittest
+
+import registerMap.elements.register as rmr
+import registerMap.set.elementSet as rmese
+import registerMap.structure.memory.space as rmm
+
+from registerMap.elements.tests.mockObserver import MockObserver
+from .testRegister import MockPreviousRegister
+
+
+log = logging.getLogger( __name__ )
+
+
+class TestRegisterYamlLoadSave( unittest.TestCase ) :
+    def setUp( self ) :
+        self.testBitFieldSet = rmese.ElementSet()
+        self.testSpace = rmm.MemorySpace()
+        self.testRegister = rmr.Register( self.testSpace, self.testBitFieldSet )
+
+        self.observer = MockObserver()
+        self.testRegister.sizeChangeNotifier.addObserver( self.observer )
+
+
+    def testEncodeDecode( self ) :
+        self.testRegister[ 'constraints' ][ 'fixedAddress' ] = 0x10
+        self.testRegister[ 'description' ] = 'some description'
+        self.testRegister[ 'mode' ] = 'ro'
+        self.testRegister[ 'name' ] = 'registerName'
+        self.testRegister[ 'public' ] = False
+        self.testRegister[ 'summary' ] = 'a summary'
+
+        self.testRegister.addField( 'f1', [ 3, 5 ], (0, 2) )
+        self.testRegister.addField( 'f2', [ 7, 7 ], (0, 0) )
+
+        encodedYamlData = self.testRegister.to_yamlData()
+        log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
+        decodedRegister = rmr.Register.from_yamlData( encodedYamlData, self.testSpace, self.testBitFieldSet )
+
+        self.assertEqual( decodedRegister[ 'bitFields' ][ 'f1' ][ 'name' ],
+                          self.testRegister[ 'bitFields' ][ 'f1' ][ 'name' ] )
+        self.assertEqual( decodedRegister[ 'bitFields' ][ 'f1' ][ 'size' ],
+                          self.testRegister[ 'bitFields' ][ 'f1' ][ 'size' ] )
+        self.assertEqual( decodedRegister[ 'bitFields' ][ 'f2' ][ 'name' ],
+                          self.testRegister[ 'bitFields' ][ 'f2' ][ 'name' ] )
+        self.assertEqual( decodedRegister[ 'bitFields' ][ 'f2' ][ 'size' ],
+                          self.testRegister[ 'bitFields' ][ 'f2' ][ 'size' ] )
+        self.assertEqual( decodedRegister[ 'constraints' ][ 'fixedAddress' ],
+                          self.testRegister[ 'constraints' ][ 'fixedAddress' ] )
+        self.assertEqual( decodedRegister[ 'description' ], self.testRegister[ 'description' ] )
+        self.assertEqual( decodedRegister[ 'mode' ], self.testRegister[ 'mode' ] )
+        self.assertEqual( decodedRegister[ 'name' ], self.testRegister[ 'name' ] )
+        self.assertEqual( decodedRegister[ 'public' ], self.testRegister[ 'public' ] )
+        self.assertEqual( decodedRegister[ 'summary' ], self.testRegister[ 'summary' ] )
+
+
+    def testDefaultEncodeDecode( self ) :
+        encodedYamlData = self.testRegister.to_yamlData()
+        log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
+        decodedRegister = rmr.Register.from_yamlData( encodedYamlData, self.testSpace, self.testBitFieldSet )
+
+        self.assertEqual( len( decodedRegister[ 'bitFields' ] ), 0 )
+        self.assertEqual( len( decodedRegister[ 'constraints' ] ), 0 )
+        self.assertEqual( decodedRegister[ 'description' ], '' )
+        self.assertEqual( decodedRegister[ 'mode' ], 'rw' )
+        self.assertIsNone( decodedRegister[ 'name' ] )
+        self.assertEqual( decodedRegister[ 'public' ], True )
+        self.assertEqual( decodedRegister[ 'summary' ], '' )
+
+
+    def testVadYamlDataRaises( self ) :
+        yamlData = { 'mode' : 'ro' }
+        with self.assertRaisesRegex( rmr.ConfigurationError, '^Register is not defined in yaml data' ) :
+            rmr.Register.from_yamlData( yamlData, self.testSpace, self.testBitFieldSet,
+                                        optional = False )
+
+
+    def testOptionalYamlData( self ) :
+        yamlData = { 'mode' : 'ro' }
+        decodedRegister = rmr.Register.from_yamlData( yamlData, self.testSpace, self.testSpace,
+                                                      optional = True )
+        self.assertEqual( len( decodedRegister[ 'bitFields' ] ), 0 )
+        self.assertEqual( len( decodedRegister[ 'constraints' ] ), 0 )
+        self.assertEqual( decodedRegister[ 'description' ], '' )
+        self.assertEqual( decodedRegister[ 'mode' ], 'rw' )
+        self.assertIsNone( decodedRegister[ 'name' ] )
+        self.assertEqual( decodedRegister[ 'public' ], True )
+        self.assertEqual( decodedRegister[ 'summary' ], '' )
+
+
+class TestRegisterYamlParameters( unittest.TestCase ) :
+    def setUp( self ) :
+        self.testBitFieldSet = rmese.ElementSet()
+        self.testSpace = rmm.MemorySpace()
+        self.testRegister = rmr.Register( self.testSpace, self.testBitFieldSet )
+
+        self.previousRegister = MockPreviousRegister( endAddress = 0x3e7,
+                                                      sizeMemoryUnits = 4 )
+        self.testRegister.previousElement = self.previousRegister
+
+        self.observer = MockObserver()
+        self.testRegister.sizeChangeNotifier.addObserver( self.observer )
+
+
+    def testYamlDataAddress( self ) :
+        # The address data is automatically generated so it is prefixed by '_'.
+        self.assertEqual( self.previousRegister.endAddress, 0x3e7 )
+
+        expectedName = '_address'
+        expectedValue = 0x3e8
+
+        self.assertEqual( self.testRegister.address, expectedValue )
+
+        yamlData = self.testRegister.to_yamlData()
+        self.assertEqual( yamlData[ 'register' ][ expectedName ], expectedValue )
+
+
+    def testYamlDataSpan( self ) :
+        # The address data is automatically generated so it is prefixed by '_'.
+        expectedName = '_sizeMemoryUnits'
+        expectedValue = 1
+
+        self.assertEqual( self.testRegister.sizeMemoryUnits, expectedValue )
+
+        yamlData = self.testRegister.to_yamlData()
+        self.assertEqual( yamlData[ 'register' ][ expectedName ], expectedValue )
+
+
+if __name__ == '__main__' :
+    unittest.main()
