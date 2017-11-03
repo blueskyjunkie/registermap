@@ -50,6 +50,7 @@ class Field( IdentityElement, BitStoreInterface, ryb.Export, ryb.Import ) :
     # summary (str) - Short description of the BitField object.
     """
     __defaultName = 'unassigned'
+    __keyName = 'field'
 
     """
     __nonParameters do not conform to the registerMap.elements.bitfield.parameters.BitFieldParameter interface.
@@ -79,7 +80,6 @@ class Field( IdentityElement, BitStoreInterface, ryb.Export, ryb.Import ) :
             'description' : rmbp.StringParameter( value = '' ),
             'global' : rmbp.BooleanParameter( value = False ),
             'name' : rmbp.StringParameter( value = self.__defaultName ),
-            'public' : rmbp.BooleanParameter( value = True ),
             'resetValue' : rmbp.ResetValueParameter( value = 0,
                                                      size = 0 ),
             'summary' : rmbp.StringParameter( value = '' ),
@@ -140,11 +140,6 @@ class Field( IdentityElement, BitStoreInterface, ryb.Export, ryb.Import ) :
             self.__data[ 'name' ].value = value
 
 
-        def recordPublic( value ) :
-            nonlocal self
-            self.__data[ 'public' ].value = value
-
-
         def recordResetValue( value ) :
             nonlocal self
             self.__data[ 'resetValue' ].value = value
@@ -164,7 +159,6 @@ class Field( IdentityElement, BitStoreInterface, ryb.Export, ryb.Import ) :
             nonlocal self
 
             thisGoodResult = ryp.stringParameter( thisData, 'name', recordName )
-            thisGoodResult &= ryp.booleanParameter( thisData, 'public', recordPublic )
             thisGoodResult &= ryp.integerParameter( thisData, 'size', recordSize )
             thisGoodResult &= ryp.integerParameter( thisData, 'resetValue', recordResetValue )
             # Make sure that we subscribe to notification of bit range size changes.
@@ -178,15 +172,12 @@ class Field( IdentityElement, BitStoreInterface, ryb.Export, ryb.Import ) :
             return thisGoodResult
 
 
-        keyName = 'bitField'
-
-        return ryp.complexParameter( yamlData, keyName, getParameters )
+        return ryp.complexParameter( yamlData, Field.__keyName, getParameters )
 
 
     def to_yamlData( self ) :
         parameters = [ rye.parameter( 'size', self.__data[ 'size' ].value ),
                        rye.parameter( 'name', self.__data[ 'name' ].value ),
-                       rye.parameter( 'public', self.__data[ 'public' ].value ),
                        rye.parameter( 'resetValue', rye.HexInt( self.__data[ 'resetValue' ].value ) ) ]
 
         if self.__data[ 'description' ] != '' :
@@ -194,10 +185,9 @@ class Field( IdentityElement, BitStoreInterface, ryb.Export, ryb.Import ) :
         if self.__data[ 'summary' ] != '' :
             parameters.append( rye.parameter( 'summary', self.__data[ 'summary' ].value ) )
 
-        keyName = 'bitField'
-        yamlData = { keyName : { } }
+        yamlData = { Field.__keyName : { } }
 
         for thisParameter in parameters :
-            yamlData[ keyName ].update( thisParameter )
+            yamlData[ Field.__keyName ].update( thisParameter )
 
         return yamlData

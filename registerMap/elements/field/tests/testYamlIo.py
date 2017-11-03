@@ -21,6 +21,7 @@ import logging
 import unittest
 
 import registerMap.elements.field as rmf
+
 from registerMap.elements.tests.mockObserver import MockObserver
 
 
@@ -38,7 +39,6 @@ class TestLoadSave( unittest.TestCase ) :
     def testEncodeDecode( self ) :
         self.testField[ 'description' ] = 'some description'
         self.testField[ 'name' ] = 'f1'
-        self.testField[ 'public' ] = False
         self.testField[ 'size' ] = 8
         self.testField[ 'resetValue' ] = 0x5a
         self.testField[ 'summary' ] = 'a summary'
@@ -49,14 +49,12 @@ class TestLoadSave( unittest.TestCase ) :
 
         self.assertEqual( decodedData[ 'description' ], self.testField[ 'description' ] )
         self.assertEqual( decodedData[ 'name' ], self.testField[ 'name' ] )
-        self.assertEqual( decodedData[ 'public' ], self.testField[ 'public' ] )
         self.assertEqual( decodedData[ 'resetValue' ], self.testField[ 'resetValue' ] )
         self.assertEqual( decodedData[ 'summary' ], self.testField[ 'summary' ] )
 
 
     def testOptionalDescription( self ) :
         self.testField[ 'name' ] = 'f1'
-        self.testField[ 'public' ] = False
         self.testField[ 'size' ] = 8
         self.testField[ 'resetValue' ] = 0x5a
         self.testField[ 'summary' ] = 'a summary'
@@ -71,7 +69,6 @@ class TestLoadSave( unittest.TestCase ) :
     def testOptionalSummary( self ) :
         self.testField[ 'description' ] = 'some description'
         self.testField[ 'name' ] = 'f1'
-        self.testField[ 'public' ] = False
         self.testField[ 'size' ] = 8
         self.testField[ 'resetValue' ] = 0x5a
 
@@ -81,7 +78,6 @@ class TestLoadSave( unittest.TestCase ) :
 
         self.assertEqual( decodedData[ 'description' ], self.testField[ 'description' ] )
         self.assertEqual( decodedData[ 'name' ], self.testField[ 'name' ] )
-        self.assertEqual( decodedData[ 'public' ], self.testField[ 'public' ] )
         self.assertEqual( decodedData[ 'resetValue' ], self.testField[ 'resetValue' ] )
         self.assertEqual( decodedData[ 'summary' ], '' )
 

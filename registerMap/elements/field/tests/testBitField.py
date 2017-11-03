@@ -22,6 +22,9 @@ import logging
 import unittest
 
 import registerMap.elements.field as rmf
+
+from registerMap.exceptions import ConfigurationError
+
 from registerMap.elements.tests.mockObserver import MockObserver
 
 
@@ -96,34 +99,6 @@ class TestFieldName( unittest.TestCase ) :
         self.assertEqual( self.observer.updateCount, 0 )
 
 
-class TestFieldPublic( unittest.TestCase ) :
-    def setUp( self ) :
-        self.observer = MockObserver()
-        self.testField = rmf.Field()
-
-        self.testField.sizeChangeNotifier.addObserver( self.observer )
-
-
-    def testDefaultValue( self ) :
-        expectedValue = True
-        actualValue = self.testField[ 'public' ]
-        self.assertEqual( actualValue, expectedValue )
-
-
-    def testDataAssignment( self ) :
-        self.assertTrue( self.testField[ 'public' ] )
-
-        self.testField[ 'public' ] = False
-
-        self.assertFalse( self.testField[ 'public' ] )
-        self.assertEqual( self.observer.updateCount, 0 )
-
-
-    def testNonBoolRaises( self ) :
-        with self.assertRaisesRegex( rmf.ConfigurationError, '^Must be specified as boolean' ) :
-            self.testField[ 'public' ] = 'true'
-
-
 class TestFieldResetValue( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()
@@ -150,27 +125,27 @@ class TestFieldResetValue( unittest.TestCase ) :
 
 
     def testNonIntRaises( self ) :
-        with self.assertRaisesRegex( rmf.ConfigurationError,
+        with self.assertRaisesRegex( ConfigurationError,
                                      '^Must be an int' ) :
             self.testField[ 'resetValue' ] = '5'
 
 
     def testNegativeIntRaises( self ) :
-        with self.assertRaisesRegex( rmf.ConfigurationError,
+        with self.assertRaisesRegex( ConfigurationError,
                                      '^Must be a positive int' ) :
             self.testField[ 'resetValue' ] = -5
 
 
     def testResetValueGreaterThanBitRangeRaises( self ) :
         self.testField[ 'size' ] = 2
-        with self.assertRaisesRegex( rmf.ConfigurationError,
+        with self.assertRaisesRegex( ConfigurationError,
                                      '^Reset value cannot exceed number of bits of field' ) :
             self.testField[ 'resetValue' ] = 8
 
 
     def testResetValueAssignBitRangeUndefinedRaises( self ) :
         self.assertEqual( self.testField[ 'size' ], 0 )
-        with self.assertRaisesRegex( rmf.ConfigurationError, '^Reset value cannot exceed number of bits of field' ) :
+        with self.assertRaisesRegex( ConfigurationError, '^Reset value cannot exceed number of bits of field' ) :
             self.testField[ 'resetValue' ] = 8
 
 
