@@ -124,7 +124,7 @@ class Field( IdentityElement, BitStoreInterface, ryb.Export, ryb.Import ) :
         goodResult = bitField.__decodeBitField( yamlData )
 
         if not goodResult :
-            raise ParseError( 'Processing memory space data failed. Check log for details. ' + repr( yamlData ) )
+            raise ParseError( 'Processing field data failed. Check log for details. ' + repr( yamlData ) )
 
         return bitField
 
