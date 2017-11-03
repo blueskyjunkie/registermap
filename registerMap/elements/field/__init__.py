@@ -27,7 +27,7 @@ import registerMap.utility.observer as rmo
 from registerMap.elements.base import BitStoreInterface, IdentityElement
 from registerMap.structure.bitmap import BitMap
 
-from registerMap.exceptions import ConfigurationError, ParseError
+from registerMap.exceptions import ParseError
 
 from . import parameters as rmbp
 
