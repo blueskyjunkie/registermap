@@ -42,6 +42,37 @@ class TestRegisterYamlLoadSave( unittest.TestCase ) :
 
 
     def testEncodeDecode( self ) :
+        def checkFields() :
+            """
+            Test the register fields have been recovered correctly.
+            """
+            nonlocal self, decodedRegister
+
+            self.assertEqual( decodedRegister[ 'fields' ][ 'f1' ][ 'name' ],
+                              self.testRegister[ 'fields' ][ 'f1' ][ 'name' ] )
+            self.assertEqual( decodedRegister[ 'fields' ][ 'f1' ][ 'size' ],
+                              self.testRegister[ 'fields' ][ 'f1' ][ 'size' ] )
+            self.assertEqual( decodedRegister[ 'fields' ][ 'f2' ][ 'name' ],
+                              self.testRegister[ 'fields' ][ 'f2' ][ 'name' ] )
+            self.assertEqual( decodedRegister[ 'fields' ][ 'f2' ][ 'size' ],
+                              self.testRegister[ 'fields' ][ 'f2' ][ 'size' ] )
+
+
+        def checkParameters() :
+            """
+            Test the register parameters, other than 'fields', have been recovered correctly.
+            """
+            nonlocal self, decodedRegister
+
+            self.assertEqual( decodedRegister[ 'constraints' ][ 'fixedAddress' ],
+                              self.testRegister[ 'constraints' ][ 'fixedAddress' ] )
+            self.assertEqual( decodedRegister[ 'description' ], self.testRegister[ 'description' ] )
+            self.assertEqual( decodedRegister[ 'mode' ], self.testRegister[ 'mode' ] )
+            self.assertEqual( decodedRegister[ 'name' ], self.testRegister[ 'name' ] )
+            self.assertEqual( decodedRegister[ 'public' ], self.testRegister[ 'public' ] )
+            self.assertEqual( decodedRegister[ 'summary' ], self.testRegister[ 'summary' ] )
+
+
         self.testRegister[ 'constraints' ][ 'fixedAddress' ] = 0x10
         self.testRegister[ 'description' ] = 'some description'
         self.testRegister[ 'mode' ] = 'ro'
@@ -56,21 +87,8 @@ class TestRegisterYamlLoadSave( unittest.TestCase ) :
         log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
         decodedRegister = rmr.Register.from_yamlData( encodedYamlData, self.testSpace, self.testBitFieldSet )
 
-        self.assertEqual( decodedRegister[ 'fields' ][ 'f1' ][ 'name' ],
-                          self.testRegister[ 'fields' ][ 'f1' ][ 'name' ] )
-        self.assertEqual( decodedRegister[ 'fields' ][ 'f1' ][ 'size' ],
-                          self.testRegister[ 'fields' ][ 'f1' ][ 'size' ] )
-        self.assertEqual( decodedRegister[ 'fields' ][ 'f2' ][ 'name' ],
-                          self.testRegister[ 'fields' ][ 'f2' ][ 'name' ] )
-        self.assertEqual( decodedRegister[ 'fields' ][ 'f2' ][ 'size' ],
-                          self.testRegister[ 'fields' ][ 'f2' ][ 'size' ] )
-        self.assertEqual( decodedRegister[ 'constraints' ][ 'fixedAddress' ],
-                          self.testRegister[ 'constraints' ][ 'fixedAddress' ] )
-        self.assertEqual( decodedRegister[ 'description' ], self.testRegister[ 'description' ] )
-        self.assertEqual( decodedRegister[ 'mode' ], self.testRegister[ 'mode' ] )
-        self.assertEqual( decodedRegister[ 'name' ], self.testRegister[ 'name' ] )
-        self.assertEqual( decodedRegister[ 'public' ], self.testRegister[ 'public' ] )
-        self.assertEqual( decodedRegister[ 'summary' ], self.testRegister[ 'summary' ] )
+        checkFields()
+        checkParameters()
 
 
     def testDefaultEncodeDecode( self ) :
