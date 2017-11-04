@@ -42,12 +42,12 @@ class TestRegisterFields( unittest.TestCase ) :
 
 
     def testDefaultValue( self ) :
-        self.assertEqual( self.testRegister[ 'bitFields' ], collections.OrderedDict() )
+        self.assertEqual( self.testRegister[ 'fields' ], collections.OrderedDict() )
 
 
     def testMultipleFieldsAddedToArbitrarySizeWithoutConstraint( self ) :
         self.assertEqual( self.testRegister.memory.memoryUnitBits, 8 )
-        self.assertEqual( len( self.testRegister[ 'bitFields' ] ), 0 )
+        self.assertEqual( len( self.testRegister[ 'fields' ] ), 0 )
 
         self.testRegister.addField( 'testField1', [ 0, 3 ], (0, 3) )
         self.testRegister.addField( 'testField2', [ 4, 10 ], (0, 6) )
@@ -58,7 +58,7 @@ class TestRegisterFields( unittest.TestCase ) :
 
     def testOverlappingRegisterIntervalRaises( self ) :
         self.testRegister.addField( 'field1', [ 0, 5 ], (0, 5) )
-        self.assertEqual( len( self.testRegister[ 'bitFields' ] ), 1 )
+        self.assertEqual( len( self.testRegister[ 'fields' ] ), 1 )
 
         with self.assertRaisesRegex( rmr.ConfigurationError,
                                      '^Specifed source interval overlaps existing source intervals' ) :
@@ -67,7 +67,7 @@ class TestRegisterFields( unittest.TestCase ) :
 
     def testOverlappingFieldIntervalRaises( self ) :
         self.testRegister.addField( 'field1', [ 0, 5 ], (0, 5) )
-        self.assertEqual( len( self.testRegister[ 'bitFields' ] ), 1 )
+        self.assertEqual( len( self.testRegister[ 'fields' ] ), 1 )
 
         with self.assertRaisesRegex( rmr.ConfigurationError,
                                      '^Specifed destination interval overlaps existing destination intervals' ) :

@@ -90,7 +90,7 @@ class Register( IdentityElement,
         self.__sizeObserver = Register.SizeChangeObserver( self )
 
         self.__data = {
-            'bitFields' : rmrp.BitFieldsParameter(),
+            'fields' : rmrp.BitFieldsParameter(),
             'constraints' : rmp.ConstraintsParameter( self.__memory ),
             'description' : rmp.Parameter( 'description', '' ),
             'mode' : rmrp.ModeParameter( 'rw' ),
@@ -233,7 +233,7 @@ class Register( IdentityElement,
                 newField[ 'global' ] = True
 
             self.__fieldSet.add( newField )
-            self.__data[ 'bitFields' ].value[ newField[ 'name' ] ] = newField
+            self.__data[ 'fields' ].value[ newField[ 'name' ] ] = newField
 
             return newField
 
@@ -368,10 +368,10 @@ class Register( IdentityElement,
         return finalSize
 
 
-    def bitFieldExists( self, name ) :
-        bitFieldInData = name in self.__data[ 'bitFields' ].value
+    def fieldExists( self, name ) :
+        fieldInData = name in self.__data[ 'fields' ].value
 
-        return bitFieldInData
+        return fieldInData
 
 
     def __getitem__( self, item ) :
@@ -391,7 +391,7 @@ class Register( IdentityElement,
                        optional = False ) :
         def acquireBitFields( thisData ) :
             nonlocal register
-            register.__data[ 'bitFields' ] = rmrp.BitFieldsParameter.from_yamlData( thisData,
+            register.__data[ 'fields' ] = rmrp.BitFieldsParameter.from_yamlData( thisData,
                                                                                     optional = True )
 
 

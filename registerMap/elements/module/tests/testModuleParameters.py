@@ -96,15 +96,15 @@ class TestModuleRegistersParameter( unittest.TestCase ) :
         yamlData = p.to_yamlData()
         gp = rmd.RegistersParameter.from_yamlData( yamlData, self.module, self.memorySpace, self.testBitFieldSet )
 
-        self.assertEqual( gp.value[ 'r1' ][ 'bitFields' ][ 'f1' ][ 'name' ], 'f1' )
-        self.assertEqual( gp.value[ 'r1' ][ 'bitFields' ][ 'f1' ][ 'size' ], 3 )
-        self.assertEqual( gp.value[ 'r1' ][ 'bitFields' ][ 'f2' ][ 'name' ], 'f2' )
-        self.assertEqual( gp.value[ 'r1' ][ 'bitFields' ][ 'f2' ][ 'size' ], 1 )
+        self.assertEqual( gp.value[ 'r1' ][ 'fields' ][ 'f1' ][ 'name' ], 'f1' )
+        self.assertEqual( gp.value[ 'r1' ][ 'fields' ][ 'f1' ][ 'size' ], 3 )
+        self.assertEqual( gp.value[ 'r1' ][ 'fields' ][ 'f2' ][ 'name' ], 'f2' )
+        self.assertEqual( gp.value[ 'r1' ][ 'fields' ][ 'f2' ][ 'size' ], 1 )
 
-        self.assertEqual( gp.value[ 'r2' ][ 'bitFields' ][ 'f1' ][ 'name' ], 'f1' )
-        self.assertEqual( gp.value[ 'r2' ][ 'bitFields' ][ 'f1' ][ 'size' ], 3 )
-        self.assertEqual( gp.value[ 'r2' ][ 'bitFields' ][ 'f2' ][ 'name' ], 'f2' )
-        self.assertEqual( gp.value[ 'r2' ][ 'bitFields' ][ 'f2' ][ 'size' ], 1 )
+        self.assertEqual( gp.value[ 'r2' ][ 'fields' ][ 'f1' ][ 'name' ], 'f1' )
+        self.assertEqual( gp.value[ 'r2' ][ 'fields' ][ 'f1' ][ 'size' ], 3 )
+        self.assertEqual( gp.value[ 'r2' ][ 'fields' ][ 'f2' ][ 'name' ], 'f2' )
+        self.assertEqual( gp.value[ 'r2' ][ 'fields' ][ 'f2' ][ 'size' ], 1 )
 
 
     def testFromBadYamlData( self ) :

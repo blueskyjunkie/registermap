@@ -79,8 +79,8 @@ class TestRegisterSize( unittest.TestCase ) :
         self.testRegister.addField( 'f2', [ 8, 10 ], (0, 2) )
         self.assertEqual( self.testRegister.sizeMemoryUnits, 2 )
         self.assertEqual( self.observer.updateCount, 1 )
-        self.assertEqual( self.testRegister[ 'bitFields' ][ 'f1' ][ 'size' ], 8 )
-        self.assertEqual( self.testRegister[ 'bitFields' ][ 'f2' ][ 'size' ], 3 )
+        self.assertEqual( self.testRegister[ 'fields' ][ 'f1' ][ 'size' ], 8 )
+        self.assertEqual( self.testRegister[ 'fields' ][ 'f2' ][ 'size' ], 3 )
 
 
     def testCorrectSizeForBitFieldsAdded2( self ) :
@@ -97,8 +97,8 @@ class TestRegisterSize( unittest.TestCase ) :
         self.testRegister.addField( 'f2', [ 8, 10 ], (0, 2) )
         self.assertEqual( self.testRegister.sizeMemoryUnits, 2 )
         self.assertEqual( self.observer.updateCount, 1 )
-        self.assertEqual( self.testRegister[ 'bitFields' ][ 'f1' ][ 'size' ], 4 )
-        self.assertEqual( self.testRegister[ 'bitFields' ][ 'f2' ][ 'size' ], 3 )
+        self.assertEqual( self.testRegister[ 'fields' ][ 'f1' ][ 'size' ], 4 )
+        self.assertEqual( self.testRegister[ 'fields' ][ 'f2' ][ 'size' ], 3 )
 
 
     def testCorrectSizeForBitFieldsAdded3( self ) :
@@ -112,14 +112,14 @@ class TestRegisterSize( unittest.TestCase ) :
 
         self.testRegister.addField( 'f1', [ 0, 3 ], (0, 3) )
         self.assertEqual( self.testRegister.sizeMemoryUnits, 1 )
-        self.assertEqual( self.testRegister[ 'bitFields' ][ 'f1' ][ 'size' ], 4 )
+        self.assertEqual( self.testRegister[ 'fields' ][ 'f1' ][ 'size' ], 4 )
         # No notifications because the field addition didn't change the register size.
         self.assertEqual( self.observer.updateCount, 0 )
         self.testRegister.addField( 'f1', [ 6, 7 ], (5, 6) )
 
         self.assertEqual( self.testRegister.sizeMemoryUnits, 1 )
         self.assertEqual( self.observer.updateCount, 0 )
-        self.assertEqual( self.testRegister[ 'bitFields' ][ 'f1' ][ 'size' ], 7 )
+        self.assertEqual( self.testRegister[ 'fields' ][ 'f1' ][ 'size' ], 7 )
         self.assertEqual( len( self.testBitFieldSet ), 1 )
         self.assertEqual( len( self.testRegister.bitMap.sourceIntervals ), 2 )
 

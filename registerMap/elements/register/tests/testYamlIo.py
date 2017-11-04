@@ -56,14 +56,14 @@ class TestRegisterYamlLoadSave( unittest.TestCase ) :
         log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
         decodedRegister = rmr.Register.from_yamlData( encodedYamlData, self.testSpace, self.testBitFieldSet )
 
-        self.assertEqual( decodedRegister[ 'bitFields' ][ 'f1' ][ 'name' ],
-                          self.testRegister[ 'bitFields' ][ 'f1' ][ 'name' ] )
-        self.assertEqual( decodedRegister[ 'bitFields' ][ 'f1' ][ 'size' ],
-                          self.testRegister[ 'bitFields' ][ 'f1' ][ 'size' ] )
-        self.assertEqual( decodedRegister[ 'bitFields' ][ 'f2' ][ 'name' ],
-                          self.testRegister[ 'bitFields' ][ 'f2' ][ 'name' ] )
-        self.assertEqual( decodedRegister[ 'bitFields' ][ 'f2' ][ 'size' ],
-                          self.testRegister[ 'bitFields' ][ 'f2' ][ 'size' ] )
+        self.assertEqual( decodedRegister[ 'fields' ][ 'f1' ][ 'name' ],
+                          self.testRegister[ 'fields' ][ 'f1' ][ 'name' ] )
+        self.assertEqual( decodedRegister[ 'fields' ][ 'f1' ][ 'size' ],
+                          self.testRegister[ 'fields' ][ 'f1' ][ 'size' ] )
+        self.assertEqual( decodedRegister[ 'fields' ][ 'f2' ][ 'name' ],
+                          self.testRegister[ 'fields' ][ 'f2' ][ 'name' ] )
+        self.assertEqual( decodedRegister[ 'fields' ][ 'f2' ][ 'size' ],
+                          self.testRegister[ 'fields' ][ 'f2' ][ 'size' ] )
         self.assertEqual( decodedRegister[ 'constraints' ][ 'fixedAddress' ],
                           self.testRegister[ 'constraints' ][ 'fixedAddress' ] )
         self.assertEqual( decodedRegister[ 'description' ], self.testRegister[ 'description' ] )
@@ -78,7 +78,7 @@ class TestRegisterYamlLoadSave( unittest.TestCase ) :
         log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
         decodedRegister = rmr.Register.from_yamlData( encodedYamlData, self.testSpace, self.testBitFieldSet )
 
-        self.assertEqual( len( decodedRegister[ 'bitFields' ] ), 0 )
+        self.assertEqual( len( decodedRegister[ 'fields' ] ), 0 )
         self.assertEqual( len( decodedRegister[ 'constraints' ] ), 0 )
         self.assertEqual( decodedRegister[ 'description' ], '' )
         self.assertEqual( decodedRegister[ 'mode' ], 'rw' )
@@ -98,7 +98,7 @@ class TestRegisterYamlLoadSave( unittest.TestCase ) :
         yamlData = { 'mode' : 'ro' }
         decodedRegister = rmr.Register.from_yamlData( yamlData, self.testSpace, self.testSpace,
                                                       optional = True )
-        self.assertEqual( len( decodedRegister[ 'bitFields' ] ), 0 )
+        self.assertEqual( len( decodedRegister[ 'fields' ] ), 0 )
         self.assertEqual( len( decodedRegister[ 'constraints' ] ), 0 )
         self.assertEqual( decodedRegister[ 'description' ], '' )
         self.assertEqual( decodedRegister[ 'mode' ], 'rw' )
