@@ -25,8 +25,9 @@ class Parameter :
     def __init__( self,
                   name = None,
                   value = None ) :
+        self.validate( value )
         self.name = name
-        self.value = value
+        self.__value = value
 
 
     def validate( self, value ) :
@@ -34,17 +35,28 @@ class Parameter :
         pass
 
 
+    @property
+    def value( self ) :
+        return self.__value
+
+
+    @value.setter
+    def value( self, v ) :
+        self.validate( v )
+        self.__value = v
+
+
     @classmethod
     def from_yamlData( cls, yamlData, name,
                        optional = False ) :
-        parameter = cls( )
+        parameter = cls()
         parameter.name = name
 
-        if name in yamlData.keys( ) :
+        if name in yamlData.keys() :
             # Don't modify the data type discovered by yaml parsing.
-            parameter.value = yamlData[ name ]
+            parameter.__value = yamlData[ name ]
         elif optional :
-            parameter.value = None
+            parameter.__value = None
         elif not optional :
             raise ParseError( 'Parameter is not in yaml data, ' + repr( name ) )
 
@@ -62,7 +74,7 @@ class ConstraintsParameter( Parameter ) :
 
 
     def __init__( self, memorySpace ) :
-        super( ).__init__( self.__parameterName, rmc.ConstraintTable( memorySpace ) )
+        super().__init__( self.__parameterName, rmc.ConstraintTable( memorySpace ) )
 
 
     @classmethod
@@ -75,4 +87,4 @@ class ConstraintsParameter( Parameter ) :
 
 
     def to_yamlData( self ) :
-        return self.value.to_yamlData( )
+        return self.value.to_yamlData()
