@@ -20,8 +20,7 @@
 import unittest
 
 import registerMap.elements.field.parameters as rmfp
-
-from registerMap.elements.field.tests.testIntParameter import TestPositiveIntParameter
+from registerMap.elements.field.tests.parameters.testIntParameter import TestPositiveIntParameter
 
 
 class TestResetValueParameter( TestPositiveIntParameter ) :
