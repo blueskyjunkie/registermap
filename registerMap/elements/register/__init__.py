@@ -17,7 +17,6 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-import abc
 import logging
 import math
 
@@ -75,7 +74,8 @@ class Register( IdentityElement,
                 self.__owner.reviewAddressChange()
 
 
-    def __init__( self, memorySpace, bitFieldSet ) :
+    def __init__( self, memorySpace, bitFieldSet,
+                  parent = None ) :
         super().__init__()
 
         self.addressChangeNotifier = rmo.Observable()
@@ -86,6 +86,7 @@ class Register( IdentityElement,
         self.__bitMap = BitMap( self )
         self.__element = rme.AddressableMemoryElement()
         self.__memory = memorySpace
+        self.__parentModule = parent
         self.__previousRegister = None
         self.__sizeObserver = Register.SizeChangeObserver( self )
 
@@ -93,6 +94,7 @@ class Register( IdentityElement,
             'fields' : rmrp.BitFieldsParameter(),
             'constraints' : rmp.ConstraintsParameter( self.__memory ),
             'description' : rmp.Parameter( 'description', '' ),
+            'global' : rmrp.GlobalParameter( self ),
             'mode' : rmrp.ModeParameter( 'rw' ),
             'name' : rmp.Parameter( 'name', None ),
             'public' : rmrp.PublicParameter( True ),
@@ -137,6 +139,16 @@ class Register( IdentityElement,
 
 
     @property
+    def canonicalId( self ) :
+        if self.__parentModule is not None :
+            canonicalName = '{0}.{1}'.format( self.__parentModule[ 'name' ],
+                                              self.__data[ 'name' ].value )
+        else :
+            canonicalName = '{0}'.format( self.__data[ 'name' ].value )
+        return canonicalName
+
+
+    @property
     def endAddress( self ) :
         """
         The last memory unit (the largest numerical address value) used by the register.
@@ -147,6 +159,11 @@ class Register( IdentityElement,
     @property
     def memory( self ) :
         return self.__memory
+
+
+    @property
+    def parent( self ) :
+        return self.__parentModule
 
 
     @property
@@ -219,7 +236,11 @@ class Register( IdentityElement,
                                                                      name,
                                                                      registerBitInterval,
                                                                      fieldBitInterval ) )
-            newField = rmf.Field()
+
+            if not isGlobal :
+                newField = rmf.Field( parent = self )
+            else :
+                newField = rmf.Field()
 
             newField[ 'name' ] = name
             newField[ 'size' ] = max( fieldBitInterval ) + 1
@@ -228,9 +249,6 @@ class Register( IdentityElement,
             self.__reviewRegisterSize( registerBitInterval )
 
             self.__bitMap.mapBits( BitRange( registerBitInterval ), BitRange( fieldBitInterval ), newField )
-
-            if isGlobal :
-                newField[ 'global' ] = True
 
             self.__fieldSet.add( newField )
             self.__data[ 'fields' ].value[ newField[ 'name' ] ] = newField
@@ -392,7 +410,7 @@ class Register( IdentityElement,
         def acquireBitFields( thisData ) :
             nonlocal register
             register.__data[ 'fields' ] = rmrp.BitFieldsParameter.from_yamlData( thisData,
-                                                                                    optional = True )
+                                                                                 optional = True )
 
 
         def acquireConstraints( thisData ) :

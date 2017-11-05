@@ -68,18 +68,20 @@ class Field( IdentityElement, BitStoreInterface, ryb.Export, ryb.Import ) :
             self.__owner.sizeChangeNotifier.notifyObservers()
 
 
-    def __init__( self ) :
+    def __init__( self,
+                  parent = None ) :
         super().__init__()
 
         self.sizeChangeNotifier = rmo.Observable()
 
         self.__bitMap = BitMap( self )
+        self.__parentRegister = parent
         self.__sizeChangeObserver = Field.SizeChangeObserver( self )
 
         self.__data = {
             'description' : rmbp.StringParameter( value = '' ),
-            'global' : rmbp.BooleanParameter( value = False ),
-            'name' : rmbp.StringParameter( value = self.__defaultName ),
+            'global' : rmbp.GlobalParameter( self ),
+            'name' : rmbp.NameParameter( value = self.__defaultName ),
             'resetValue' : rmbp.ResetValueParameter( value = 0,
                                                      size = 0 ),
             'summary' : rmbp.StringParameter( value = '' ),
@@ -111,6 +113,22 @@ class Field( IdentityElement, BitStoreInterface, ryb.Export, ryb.Import ) :
     @property
     def bitMap( self ) :
         return self.__bitMap
+
+
+    @property
+    def canonicalId( self ) :
+        if self.__parentRegister is not None :
+            canonicalName = '{0}.{1}'.format( self.__parentRegister.canonicalId,
+                                              self.__data[ 'name' ].value )
+        else :
+            canonicalName = '{0}'.format( self.__data[ 'name' ].value )
+
+        return canonicalName
+
+
+    @property
+    def parent( self ) :
+        return self.__parentRegister
 
 
     @property

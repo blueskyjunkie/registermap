@@ -20,12 +20,18 @@
 import unittest
 
 import registerMap.elements.field as rmbf
+import registerMap.elements.register as rmbr
 import registerMap.set.fieldSet as rmbs
+import registerMap.structure.memory.space as rmm
 
 
 class TestRemoveField( unittest.TestCase ) :
     def setUp( self ) :
+        self.memory = rmm.MemorySpace()
+
         self.setUnderTest = rmbs.FieldSet()
+
+        self.register = rmbr.Register( self.memory, self.setUnderTest )
 
 
     def testNonexistentFieldRemoveRaises( self ) :
@@ -36,7 +42,7 @@ class TestRemoveField( unittest.TestCase ) :
 
         self.assertEqual( len( self.setUnderTest ), 0 )
 
-        with self.assertRaisesRegex( rmbs.ConfigurationError, '^BitField does not exist in set' ) :
+        with self.assertRaisesRegex( rmbs.ConfigurationError, '^Field does not exist in set' ) :
             self.setUnderTest.remove( bf )
 
 
@@ -60,9 +66,8 @@ class TestRemoveField( unittest.TestCase ) :
 
 
         expectedName = 'test'
-        bf = rmbf.Field()
+        bf = rmbf.Field( parent = self.register )
         bf[ 'name' ] = expectedName
-        bf[ 'global' ] = False
 
         self.setUnderTest.add( bf )
 
@@ -95,7 +100,7 @@ class TestRemoveField( unittest.TestCase ) :
         expectedName = 'test'
         bf = rmbf.Field()
         bf[ 'name' ] = expectedName
-        bf[ 'global' ] = True
+        self.assertTrue( bf[ 'global' ] )
 
         self.setUnderTest.add( bf )
 

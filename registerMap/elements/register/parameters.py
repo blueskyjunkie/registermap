@@ -18,6 +18,7 @@
 #
 
 import collections
+import re
 
 import registerMap.elements.field as rmf
 import registerMap.elements.parameter as rmp
@@ -86,6 +87,41 @@ class ModeParameter( rmp.Parameter ) :
             parameter.validate( parameter.value )
 
         return parameter
+
+
+class GlobalParameter( rmp.Parameter ) :
+    __parameterName = 'global'
+
+
+    def __init__( self, element ) :
+        super().__init__( self.__parameterName, element )
+
+        self.__element = element
+
+
+    def validate( self, value ) :
+        pass
+
+
+    @property
+    def value( self ) :
+        isGlobal = False
+        if self.__element.parent is None :
+            isGlobal = True
+
+        return isGlobal
+
+
+    @value.setter
+    def value( self, v ) :
+        # This method cannot be used, but need to override the behaviour from parent class.
+        assert False
+
+
+    @classmethod
+    def from_yamlData( cls, yamlData,
+                       optional = True ) :
+        pass
 
 
 class PublicParameter( rmp.Parameter ) :

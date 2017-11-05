@@ -21,12 +21,18 @@ import abc
 import collections
 
 
-class IdentityElement( object ) :
+class IdentityElement( metaclass = abc.ABCMeta ) :
     __idCounter = 0
 
 
     def __init__( self ) :
         self.__id = IdentityElement.assignId()
+
+
+    @property
+    @abc.abstractmethod
+    def canonicalId( self ) :
+        pass
 
 
     @property

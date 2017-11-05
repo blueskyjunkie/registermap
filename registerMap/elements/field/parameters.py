@@ -17,12 +17,15 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+
+import re
+
 import registerMap.utility.observer as rmo
 
 from registerMap.exceptions import ConfigurationError
 
 
-class BitfieldParameter( object ) :
+class BitfieldParameter :
     def __init__( self, value = None ) :
         self.validate( value )
         self.__value = value
@@ -50,6 +53,33 @@ class BooleanParameter( BitfieldParameter ) :
             raise ConfigurationError( 'Must be specified as boolean' )
 
 
+class GlobalParameter( BitfieldParameter ) :
+    def __init__( self, element ) :
+        super().__init__( element )
+
+        self.__element = element
+
+
+    @staticmethod
+    def validate( value ) :
+        pass
+
+
+    @property
+    def value( self ) :
+        isGlobal = False
+        if self.__element.parent is None :
+            isGlobal = True
+
+        return isGlobal
+
+
+    @value.setter
+    def value( self, v ) :
+        # This method cannot be used, but need to override the behaviour from parent class.
+        assert False
+
+
 class IntParameter( BitfieldParameter ) :
     def __init__( self, value = 0 ) :
         super().__init__( value )
@@ -59,6 +89,18 @@ class IntParameter( BitfieldParameter ) :
     def validate( value ) :
         if not isinstance( value, int ) :
             raise ConfigurationError( 'Must be an int, not {0}'.format( value ) )
+
+
+class NameParameter( BitfieldParameter ) :
+    def __init__( self,
+                  value = 'unassigned' ) :
+        super().__init__( value )
+
+
+    @staticmethod
+    def validate( value ) :
+        if not isinstance( value, str ) :
+            raise ConfigurationError( 'Must be a string, not {0}'.format( type( value ) ) )
 
 
 class PositiveIntParameter( BitfieldParameter ) :
@@ -75,7 +117,7 @@ class PositiveIntParameter( BitfieldParameter ) :
 
 
 class StringParameter( BitfieldParameter ) :
-    def __init__( self, value = True ) :
+    def __init__( self, value = '' ) :
         super().__init__( value )
 
 

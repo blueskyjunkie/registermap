@@ -22,10 +22,21 @@ import unittest
 from registerMap.elements.base import IdentityElement
 
 
+class MockIdentityElement( IdentityElement ) :
+    """
+    Implement abstract methods to enable testing.
+    """
+
+
+    @property
+    def canonicalId( self ) :
+        return None
+
+
 class TestIdentityElement( unittest.TestCase ) :
     def setUp( self ) :
-        self.firstId = IdentityElement()
-        self.secondId = IdentityElement()
+        self.firstId = MockIdentityElement()
+        self.secondId = MockIdentityElement()
 
 
     def testInitialId( self ) :
@@ -38,7 +49,7 @@ class TestIdentityElement( unittest.TestCase ) :
     def testIdConsistency( self ) :
         firstIdRead = self.firstId.id
 
-        newId = IdentityElement()
+        newId = MockIdentityElement()
 
         secondIdRead = self.firstId.id
 

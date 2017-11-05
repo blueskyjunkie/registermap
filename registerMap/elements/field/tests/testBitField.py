@@ -63,17 +63,20 @@ class TestFieldGlobal( unittest.TestCase ) :
 
 
     def testDefaultValue( self ) :
-        expectedValue = False
-        self.assertFalse( self.testField[ 'global' ] )
+        self.assertTrue( self.testField[ 'global' ] )
 
 
     def testDataAssignment( self ) :
-        expectedValue = True
-        self.assertFalse( self.testField[ 'global' ] )
+        class MockRegister :
+            def __init__( self ) :
+                self.canonicalId = 'someName'
 
-        self.testField[ 'global' ] = expectedValue
 
-        self.assertTrue( self.testField[ 'global' ] )
+        register = MockRegister()
+
+        testField = rmf.Field( parent = register )
+
+        self.assertFalse( testField[ 'global' ] )
 
 
 class TestFieldName( unittest.TestCase ) :
@@ -205,9 +208,6 @@ class TestFieldSummary( unittest.TestCase ) :
 
         self.assertEqual( self.testField[ 'summary' ], expectedValue )
         self.assertEqual( self.observer.updateCount, 0 )
-
-
-
 
 
 if __name__ == '__main__' :

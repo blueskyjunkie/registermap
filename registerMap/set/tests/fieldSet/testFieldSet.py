@@ -20,7 +20,10 @@
 import unittest
 
 import registerMap.elements.field as rmbf
+import registerMap.elements.register as rmbr
 import registerMap.set.fieldSet as rmesb
+
+from registerMap.structure.memory.space import MemorySpace
 
 from registerMap.set.tests.elementSet import testElementSet as rmstes
 
@@ -70,13 +73,19 @@ class TestSetSingleElement( rmstes.TestElementSetSingleElement ) :
 
 
 class TestSetMultipleElements( rmstes.TestElementSetMultipleElements ) :
+    memory = MemorySpace()
+    registers = list()
+    fieldSet = rmesb.FieldSet()
+
+
     def getTestType( self ) :
         return rmesb.FieldSet
 
 
     def generateElement( self,
                          name = None ) :
-        f = rmbf.Field()
+        self.registers.append( rmbr.Register( self.memory, self.fieldSet ) )
+        f = rmbf.Field( parent = self.registers[ -1 ] )
         f[ 'name' ] = name
 
         return f

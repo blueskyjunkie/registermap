@@ -43,7 +43,7 @@ class FieldSet( rmese.ElementSet ) :
             super().add( bitField )
         else :
             raise ConfigurationError(
-                'Only one global bit field of a name can exist, {0}'.format( bitField[ 'name' ] ) )
+                'Only one global field of a name can exist, {0}'.format( bitField[ 'name' ] ) )
 
 
     def remove( self, bitField ) :
@@ -56,7 +56,7 @@ class FieldSet( rmese.ElementSet ) :
         try :
             super().remove( bitField )
         except KeyError as e :
-            raise ConfigurationError( 'BitField does not exist in set, {0}'.format( bitField[ 'name' ] ) )
+            raise ConfigurationError( 'Field does not exist in set, {0}'.format( bitField[ 'name' ] ) )
 
 
     def findGlobalStateSameName( self, name ) :

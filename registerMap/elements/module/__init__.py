@@ -25,13 +25,22 @@ import registerMap.elements.register as rmr
 import registerMap.utility.io.yaml.parameters.encode as rye
 import registerMap.utility.observer as rmo
 import registerMap.structure.memory.element as rml
+
+from registerMap.elements.base import \
+    BitStoreInterface, \
+    IdentityElement, \
+    AddressObservableInterface, \
+    SizeObservableInterface
+
 from registerMap.exceptions import ConfigurationError, ParseError
 
 
 log = logging.getLogger( __name__ )
 
 
-class Module :
+class Module( IdentityElement,
+              AddressObservableInterface,
+              SizeObservableInterface ) :
     __defaultSize = 0
     __yamlName = 'module'
 
@@ -96,6 +105,13 @@ class Module :
         'fixedAddress' constraint is applied.
         """
         return self.__element.startAddress
+
+
+    @property
+    def canonicalId( self ) :
+        canonicalName = self.__data[ 'name' ].value
+
+        return canonicalName
 
 
     @property
