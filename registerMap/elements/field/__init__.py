@@ -24,11 +24,11 @@ import registerMap.utility.io.yaml.parameters.encode as rye
 import registerMap.utility.io.yaml.parameters.parse as ryp
 import registerMap.utility.observer as rmo
 
-from registerMap.elements.base import BitStoreInterface, IdentityElement
 from registerMap.structure.bitmap import BitMap
 
 from registerMap.exceptions import ParseError
 
+from ..base import BitStoreInterface, IdentityElement
 from . import parameters as rmbp
 
 
