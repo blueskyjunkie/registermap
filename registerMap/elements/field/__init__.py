@@ -138,16 +138,16 @@ class Field( IdentityElement, BitStoreInterface, ryb.Export, ryb.Import ) :
 
     @classmethod
     def from_yamlData( cls, yamlData ) :
-        bitField = cls()
-        goodResult = bitField.__decodeBitField( yamlData )
+        field = cls()
+        goodResult = field.__decodeField( yamlData )
 
         if not goodResult :
             raise ParseError( 'Processing field data failed. Check log for details. ' + repr( yamlData ) )
 
-        return bitField
+        return field
 
 
-    def __decodeBitField( self, yamlData ) :
+    def __decodeField( self, yamlData ) :
         def recordDescription( value ) :
             nonlocal self
             self.__data[ 'description' ].value = value
