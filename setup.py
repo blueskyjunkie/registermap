@@ -97,6 +97,7 @@ setup(
                   'setuptools',
                   'setuptools-git',
                   'Sphinx',
+                  'sphinx_rtd_theme',
                   'zest.releaser[recommended]', ],
         'test' : [ 'nose',
                    'nose-exclude', ],
