@@ -48,6 +48,8 @@ class BitMap :
         self.__source = source
         self.__destinations = set()
 
+        # Indexed by source bit ranges.
+        # Each source bit range entry contains the destination object and destination bit range it is mapped to.
         self.__map = dict()
 
 
@@ -189,3 +191,118 @@ class BitMap :
                     self.__source.id,
                     sourceBitRange.value,
                     overlapsIntervals ) )
+
+
+    def removeDestination( self,
+                           destination = None,
+                           interval = None ) :
+        """
+        Remove a mapping related to a destination.
+
+        :param destination: (optional) Destination object to be removed. All interval mappings to the destination object
+        will be removed.
+        :param interval: (optional) Interval to be removed.
+
+        :return:
+        """
+        assert not ((destination is None)
+                    and (interval is None))
+
+        if interval is None :
+            self.__removeDestinationObject( destination )
+
+            # The source is a destination on the other side of the mapping so make sure the other end is cleaned up.
+            destination.bitMap._removeReciprocalMap( self.__source )
+        else :
+            assert (destination is not None) \
+                   and (interval is not None)
+
+            sourceInterval = self.__removeDestinationInterval( destination, interval )
+
+            # The source is a destination on the other side of the mapping so make sure the other end is cleaned up.
+            destination.bitMap._removeReciprocalMap( self.__source, sourceInterval )
+
+
+    def __removeDestinationObject( self, destination ) :
+        # destination is not None
+        assert destination is not None
+
+        try :
+            self.__destinations.remove( destination )
+
+            # find every source interval mapped to destination and remove it from the mapping.
+            mappedSourceIntervals = [ k for k, v in self.__map.items() if v[ 'destination' ] == destination ]
+            for sourceBitRange in mappedSourceIntervals :
+                del self.__map[ sourceBitRange ]
+        except KeyError as e :
+            raise ConfigurationError(
+                'Specified destination does not exist in bit map and cannot be removed, {0}'.format(
+                    destination.id ) ) from e
+
+
+    def __removeDestinationInterval( self, destination, interval ) :
+        if destination not in self.__destinations :
+            raise ConfigurationError(
+                'Specified destination does not exist in bit map so cannot remove interval, {0}'.format(
+                    destination.id ) )
+
+        mappedSourceIntervals = [ k for k, v in self.__map.items()
+                                  if (v[ 'destination' ] == destination) and (v[ 'interval' ] == interval) ]
+
+        if len( mappedSourceIntervals ) != 0 :
+            assert len( mappedSourceIntervals ) == 1
+
+            for sourceBitRange in mappedSourceIntervals :
+                del self.__map[ sourceBitRange ]
+        else :
+            raise ConfigurationError(
+                'Specified destination interval does not exist in bit map and cannot be removed, {0}, {1}'.format(
+                    destination.id,
+                    interval ) )
+
+        return mappedSourceIntervals[ 0 ]
+
+
+    def _removeReciprocalMap( self,
+                              destination = None,
+                              interval = None ) :
+        """
+        Remove the specified object or range from the reciprocal mapping.
+
+        Should only be used BitMap to BitMap, not publicly by users.
+
+        :param destination:
+        :param interval:
+        :return:
+        """
+        assert not ((destination is None)
+                    and (interval is None))
+
+        if interval is None :
+            self.__removeDestinationObject( destination )
+        else :
+            assert (destination is not None) \
+                   and (interval is not None)
+
+            self.__removeDestinationInterval( destination, interval )
+
+
+    def removeSource( self, interval ) :
+        assert interval is not None
+
+        if interval == self.__source :
+            raise ConfigurationError( 'Cannot remove source from bit map, {0}'.format( self.__source.id ) )
+
+        destination = self.__removeSourceInterval( interval )
+
+        # The source is a destination on the other side of the mapping so make sure the other end is cleaned up.
+        destination.bitMap._removeReciprocalMap( self.__source, interval )
+
+
+    def __removeSourceInterval( self, interval ) :
+        range = BitRange( interval )
+        destinationObject = self.__map[ range ][ 'destination' ]
+
+        del self.__map[ range ]
+
+        return destinationObject
