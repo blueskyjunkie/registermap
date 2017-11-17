@@ -26,7 +26,7 @@ import registerMap.utility.observer as rmo
 
 from registerMap.structure.bitmap import BitMap
 
-from registerMap.exceptions import ParseError
+from registerMap.exceptions import ConfigurationError, ParseError
 
 from ..base import BitStoreInterface, IdentityElement
 from . import parameters as rmbp
@@ -191,6 +191,43 @@ class Field( IdentityElement, BitStoreInterface, ryb.Export, ryb.Import ) :
 
 
         return ryp.complexParameter( yamlData, Field.__keyName, getParameters )
+
+
+    def convertToLocal( self, parentRegister,
+                        removeOthers = False ) :
+        """
+        Convert field to non-global, that is, dedicated bit maps to a single register.
+        """
+
+
+        def removeOtherRegisters() :
+            nonlocal parentRegister
+
+            otherRegisters = [ x for x in self.__bitMap.destinations if x != parentRegister ]
+
+            assert len( otherRegisters ) == (len( self.__bitMap.destinations ) - 1)
+
+            for thisRegister in otherRegisters :
+                self.__bitMap.removeDestination( thisRegister )
+
+
+        if parentRegister not in self.__bitMap.destinations :
+            raise ConfigurationError( 'Field does not map to the register selected for parent' )
+        if not removeOthers :
+            if (parentRegister in self.__bitMap.destinations) \
+                    and (len( self.__bitMap.destinations ) > 1) :
+                raise ConfigurationError( 'Field maps to multiple registers' )
+        else :
+            removeOtherRegisters()
+
+        self.__parentRegister = parentRegister
+
+
+    def convertToGlobal( self ) :
+        """
+        Convert field to global, that is, allowing bit maps to multiple registers.
+        """
+        self.__parentRegister = None
 
 
     def to_yamlData( self ) :
