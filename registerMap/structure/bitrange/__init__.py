@@ -41,6 +41,8 @@ class BitRange( yaml.Export,
     A representation of a closed interval of bit indices. The interval can be imported to, and exported from, a YAML file.
     """
 
+    __yamlName = 'range'
+
 
     def __init__( self, value = None ) :
         super().__init__( value = value )
@@ -107,14 +109,11 @@ class BitRange( yaml.Export,
                     log.error( 'Range must be integers: ' + rangeData )
 
 
-        keyName = 'range'
-
-        return ryp.stringParameter( yamlData, keyName, recordValue,
+        return ryp.stringParameter( yamlData, self.__yamlName, recordValue,
                                     optional = False )
 
 
     def to_yamlData( self ) :
-        keyName = 'range'
         value = '[' + str( min( super().value ) ) + ':' + str( max( super().value ) ) + ']'
 
-        return rye.parameter( keyName, value )
+        return rye.parameter( self.__yamlName, value )
