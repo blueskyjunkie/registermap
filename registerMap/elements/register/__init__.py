@@ -34,6 +34,7 @@ from registerMap.elements.base import \
 
 from registerMap.structure.bitmap import BitMap
 from registerMap.structure.bitrange import BitRange
+from registerMap.utility.io import yaml
 
 from registerMap.exceptions import ConfigurationError
 
@@ -46,7 +47,9 @@ log = logging.getLogger( __name__ )
 class Register( IdentityElement,
                 BitStoreInterface,
                 AddressObservableInterface,
-                SizeObservableInterface ) :
+                SizeObservableInterface,
+                yaml.Export,
+                yaml.Import ) :
     __defaultSize = 1
     __yamlName = 'register'
 

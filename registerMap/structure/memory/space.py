@@ -20,14 +20,16 @@ Define register map memory space parameters. These parameters typically relate t
 
 import math
 
-import registerMap.utility.io.yaml.base as ryb
 import registerMap.utility.io.yaml.parameters.encode as rye
 import registerMap.utility.io.yaml.parameters.parse as ryp
 import registerMap.utility.observer as rmo
+
+from registerMap.utility.io import yaml
+
 from registerMap.exceptions import ConfigurationError, ParseError
 
 
-class MemorySpace( ryb.Export, ryb.Import ) :
+class MemorySpace( yaml.Export, yaml.Import ) :
     def __init__( self ) :
         super().__init__()
 

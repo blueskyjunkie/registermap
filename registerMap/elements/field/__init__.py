@@ -19,12 +19,12 @@
 
 import logging
 
-import registerMap.utility.io.yaml.base as ryb
 import registerMap.utility.io.yaml.parameters.encode as rye
 import registerMap.utility.io.yaml.parameters.parse as ryp
 import registerMap.utility.observer as rmo
 
 from registerMap.structure.bitmap import BitMap
+from registerMap.utility.io import yaml
 
 from registerMap.exceptions import ConfigurationError, ParseError
 
@@ -35,7 +35,10 @@ from . import parameters as rmbp
 log = logging.getLogger( __name__ )
 
 
-class Field( IdentityElement, BitStoreInterface, ryb.Export, ryb.Import ) :
+class Field( IdentityElement,
+             BitStoreInterface,
+             yaml.Export,
+             yaml.Import ) :
     """
     Representation of a bit field in a register.
 

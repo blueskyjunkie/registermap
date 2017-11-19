@@ -22,8 +22,10 @@ import abc
 import logging
 import math
 
-import registerMap.utility.io.yaml.base as ryb
 import registerMap.utility.io.yaml.parameters.parse as ryp
+
+from registerMap.utility.io import yaml
+
 from registerMap.exceptions import ConstraintError, ParseError
 
 
@@ -70,7 +72,9 @@ class ConstraintObserver :
             self.__owner.value = currentConstraint
 
 
-class AlignmentMemoryUnits( AbstractConstraint, ryb.Import, ryb.Export ) :
+class AlignmentMemoryUnits( AbstractConstraint,
+                            yaml.Import,
+                            yaml.Export ) :
     """
     Alignment memory units means that the address will be aligned to the next highest multiple of the specified number
     of memory units.

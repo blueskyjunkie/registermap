@@ -21,16 +21,18 @@ import collections
 import logging
 
 import registerMap.constraints.constraints as rmc
-import registerMap.utility.io.yaml.base as ryb
 import registerMap.utility.io.yaml.parameters.parse as ryp
 import registerMap.utility.observer as rmo
+
+from registerMap.utility.io import yaml
+
 from registerMap.exceptions import ConstraintError, ParseError
 
 
 log = logging.getLogger( __name__ )
 
 
-class ConstraintTable( ryb.Import, ryb.Export ) :
+class ConstraintTable( yaml.Import, yaml.Export ) :
     """
     Express constraints to be applied to RegisterMap, Module, Register or BitField.
 

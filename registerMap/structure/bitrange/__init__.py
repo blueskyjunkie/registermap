@@ -21,18 +21,22 @@ Definition of BitRange
 import logging
 import re
 
-import registerMap.utility.io.yaml.base as ryb
 import registerMap.utility.io.yaml.parameters.encode as rye
 import registerMap.utility.io.yaml.parameters.parse as ryp
 import registerMap.utility.observer as rmo
-from registerMap.exceptions import ParseError
+
 from registerMap.structure import interval as rmbi
+from registerMap.utility.io import yaml
+
+from registerMap.exceptions import ParseError
 
 
 log = logging.getLogger( __name__ )
 
 
-class BitRange( ryb.Export, ryb.Import, rmbi.ClosedIntegerInterval ) :
+class BitRange( yaml.Export,
+                yaml.Import,
+                rmbi.ClosedIntegerInterval ) :
     """
     A representation of a closed interval of bit indices. The interval can be imported to, and exported from, a YAML file.
     """
