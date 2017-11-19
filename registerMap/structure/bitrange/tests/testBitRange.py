@@ -147,26 +147,5 @@ class TestNotEqualOperator( unittest.TestCase ) :
         self.assertTrue( self.testBitRange != rmbr.BitRange( value = [ 0, 4 ] ) )
 
 
-class TestBitRangeLoadSave( unittest.TestCase ) :
-    def setUp( self ) :
-        self.expectedValue = [ 3, 7 ]
-        self.testBitRange = rmbr.BitRange( value = self.expectedValue )
-
-
-    def testLoadSave( self ) :
-        encodedYamlData = self.testBitRange.to_yamlData()
-        log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
-        decodedData = rmbr.BitRange.from_yamlData( encodedYamlData )
-
-        self.assertEqual( decodedData.value, self.testBitRange.value )
-
-
-    def testNoneValueDecode( self ) :
-        yamlData = { 'range' : None }
-        decodedData = rmbr.BitRange.from_yamlData( yamlData )
-
-        self.assertIsNone( decodedData.value )
-
-
 if __name__ == '__main__' :
     unittest.main()
