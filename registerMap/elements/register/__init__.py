@@ -215,7 +215,8 @@ class Register( IdentityElement,
         return self.__element.sizeMemoryUnits
 
 
-    def addField( self, name, registerBitInterval, fieldBitInterval,
+    def addField( self, name, registerBitInterval,
+                  fieldBitInterval = None,
                   isGlobal = False ) :
         """
         :param name: Name of new field. Must be unique to the register the field is a member of, except special
@@ -236,6 +237,8 @@ class Register( IdentityElement,
                                                                      name,
                                                                      registerBitInterval,
                                                                      fieldBitInterval ) )
+            if fieldBitInterval is None :
+                fieldBitInterval = ((max( registerBitInterval ) - min( registerBitInterval )), 0)
 
             if not isGlobal :
                 newField = rmf.Field( parent = self )
@@ -272,6 +275,8 @@ class Register( IdentityElement,
 
         def addToField( thisField ) :
             nonlocal fieldBitInterval, registerBitInterval, self
+
+            assert fieldBitInterval is not None
 
             # Need to consider the impact of the new field on register and field size now, otherwise mapping bits can raise.
             self.__reviewRegisterSize( registerBitInterval )
