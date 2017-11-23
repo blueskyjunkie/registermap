@@ -17,10 +17,10 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from registerMap.elements.base import BitStoreInterface
+from registerMap.elements.base import IdentityElement
 
 
-class MockBitStore( BitStoreInterface ) :
+class MockBitStore( IdentityElement ) :
     def __init__( self, id, sizeBits,
                   bitMap = None ) :
         self.__bitMap = bitMap
@@ -39,7 +39,7 @@ class MockBitStore( BitStoreInterface ) :
 
 
     @property
-    def id( self ) :
+    def canonicalId( self ) :
         return self.__id
 
 

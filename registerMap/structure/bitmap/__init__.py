@@ -17,10 +17,17 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from registerMap.exceptions import ConfigurationError
+import collections
+
+import registerMap.utility.io.yaml.parameters.encode as rye
+
+from registerMap.exceptions import \
+    ConfigurationError, \
+    ParseError
 
 from registerMap.structure.bitrange import BitRange
 from registerMap.structure.interval.overlap import isOverlap
+from registerMap.utility.io import yaml
 
 
 class SourceIntervalError( ConfigurationError ) :
@@ -31,7 +38,7 @@ class DestinationIntervalError( ConfigurationError ) :
     pass
 
 
-class BitMap :
+class BitMap( yaml.Export, yaml.Import ) :
     """
     Map bits from a source to a destination.
 
@@ -39,6 +46,8 @@ class BitMap :
     eg. A register (source) maps its bits to multiple bit fields (destinations).
         A bit field (source) maps its bits to multiple registers (destinations).
     """
+
+    __yamlName = 'bitmap'
 
 
     def __init__( self, source ) :
@@ -50,7 +59,7 @@ class BitMap :
 
         # Indexed by source bit ranges.
         # Each source bit range entry contains the destination object and destination bit range it is mapped to.
-        self.__map = dict()
+        self.__map = collections.OrderedDict()
 
 
     @property
@@ -111,7 +120,7 @@ class BitMap :
         except SourceIntervalError as e :
             raise DestinationIntervalError(
                 'Specifed destination interval overlaps existing destination intervals, {0}: {1}'.format(
-                    self.__source.id,
+                    self.__source.canonicalId,
                     sourceBitRange.value ) ) from e
 
         # Assume that length checking of source & destination ranges has been done by mapBits.
@@ -188,7 +197,7 @@ class BitMap :
         if anyOverlaps :
             raise SourceIntervalError(
                 'Specifed source interval overlaps existing source intervals, {0}: {1}, {2}'.format(
-                    self.__source.id,
+                    self.__source.canonicalId,
                     sourceBitRange.value,
                     overlapsIntervals ) )
 
@@ -306,3 +315,89 @@ class BitMap :
         del self.__map[ range ]
 
         return destinationObject
+
+
+    @classmethod
+    def from_yamlData( cls, yamlData, sourceElementSet, destinationElementSet ) :
+
+        def acquireMapping() :
+            nonlocal cls, destinationElementSet, thisBitMap
+
+            try :
+                for thisIntervalData in yamlData[ cls.__yamlName ][ 'mapping' ] :
+                    sourceRangeData = thisIntervalData[ 'source' ]
+                    destinationRangeData = thisIntervalData[ 'destination' ]
+                    destinationId = thisIntervalData[ 'destinationId' ]
+
+                    foundObjects = [ x for x in destinationElementSet if x.canonicalId == destinationId ]
+
+                    if len( foundObjects ) == 0 :
+                        raise ParseError(
+                            'Destination element not found in destination set, {0}'.format( destinationId ) )
+
+                    assert len( foundObjects ) == 1
+
+                    sourceRange = BitRange.from_yamlData( { 'range' : sourceRangeData } )
+                    destinationRange = BitRange.from_yamlData( { 'range' : destinationRangeData } )
+
+                    thisBitMap.mapBits( sourceRange, destinationRange, foundObjects[ 0 ] )
+
+
+            except KeyError as e :
+                raise ParseError( 'Mapping not specified in YAML' ) from e
+
+
+        sourceObject = None
+        try :
+            sourceId = yamlData[ cls.__yamlName ][ 'source' ][ 'id' ]
+
+            foundObjects = [ x for x in sourceElementSet if x.canonicalId == sourceId ]
+
+            if len( foundObjects ) != 1 :
+                raise ConfigurationError( 'Source object not found in element set, id: {0}'.format( sourceId ) )
+
+            sourceObject = foundObjects[ 0 ]
+        except KeyError as e :
+            raise ParseError( 'Source id not specified in YAML' ) from e
+
+        assert sourceObject is not None
+
+        thisBitMap = cls( sourceObject )
+
+        acquireMapping()
+
+        return thisBitMap
+
+
+    def to_yamlData( self ) :
+        def constructSourceParameter() :
+            nonlocal self, yamlData
+
+            sourceData = { 'id' : self.__source.canonicalId }
+
+            yamlData[ self.__yamlName ][ 'source' ] = sourceData
+
+
+        def constructDestinationIntervalsMapping() :
+            nonlocal self, yamlData
+
+            mappingData = list()
+            for sourceRange, destinationData in self.__map.items() :
+                sourceRangeData = sourceRange.to_yamlData()
+                destinationRangeData = destinationData[ 'interval' ].to_yamlData()
+                intervalData = {
+                    'source' : sourceRangeData[ 'range' ],
+                    'destination' : destinationRangeData[ 'range' ],
+                    'destinationId' : destinationData[ 'destination' ].canonicalId,
+                }
+                mappingData.append( intervalData )
+
+            yamlData[ self.__yamlName ][ 'mapping' ] = mappingData
+
+
+        yamlData = rye.parameter( self.__yamlName, dict() )
+
+        constructSourceParameter()
+        constructDestinationIntervalsMapping()
+
+        return yamlData
