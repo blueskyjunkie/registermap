@@ -36,13 +36,15 @@ class BitFieldsParameter( rmp.Parameter ) :
 
     @classmethod
     def from_yamlData( cls, yamlData,
-                       optional = False ) :
+                       optional = False,
+                       parent = None ) :
         parameter = cls()
         if (not optional) and (cls.__parameterName not in yamlData.keys()) :
             raise ConfigurationError( 'Bitfields not defined in yaml data' )
         elif cls.__parameterName in yamlData.keys() :
             for bitFieldYamlData in yamlData[ cls.__parameterName ] :
-                bitField = rmf.Field.from_yamlData( bitFieldYamlData )
+                bitField = rmf.Field.from_yamlData( bitFieldYamlData,
+                                                    parentRegister = parent )
                 parameter.value[ bitField[ 'name' ] ] = bitField
 
         return parameter

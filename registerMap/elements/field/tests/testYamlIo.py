@@ -18,9 +18,11 @@
 #
 
 import logging
-import unittest
+import unittest.mock
 
-import registerMap.elements.field as rmf
+from registerMap.elements.register import Register
+
+from .. import Field, ParseError
 
 from registerMap.elements.tests.mockObserver import MockObserver
 
@@ -28,29 +30,52 @@ from registerMap.elements.tests.mockObserver import MockObserver
 log = logging.getLogger( __name__ )
 
 
-class TestLoadSave( unittest.TestCase ) :
+class TestLoadSaveGlobalField( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()
-        self.testField = rmf.Field()
+        self.testField = Field()
 
         self.testField.sizeChangeNotifier.addObserver( self.observer )
 
 
-    def testEncodeDecode( self ) :
+    def testEncodeDecodeGlobalField( self ) :
         self.testField[ 'description' ] = 'some description'
         self.testField[ 'name' ] = 'f1'
         self.testField[ 'size' ] = 8
         self.testField[ 'resetValue' ] = 0x5a
         self.testField[ 'summary' ] = 'a summary'
 
+        self.assertTrue( self.testField[ 'global' ] )
+
         encodedYamlData = self.testField.to_yamlData()
         log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
-        decodedData = rmf.Field.from_yamlData( encodedYamlData )
+        decodedData = Field.from_yamlData( encodedYamlData )
 
         self.assertEqual( decodedData[ 'description' ], self.testField[ 'description' ] )
         self.assertEqual( decodedData[ 'name' ], self.testField[ 'name' ] )
         self.assertEqual( decodedData[ 'resetValue' ], self.testField[ 'resetValue' ] )
         self.assertEqual( decodedData[ 'summary' ], self.testField[ 'summary' ] )
+        self.assertTrue( decodedData[ 'global' ] )
+
+
+    def testEncodeDecodeLocalField( self ) :
+        self.testField[ 'description' ] = 'some description'
+        self.testField[ 'name' ] = 'f1'
+        self.testField[ 'size' ] = 8
+        self.testField[ 'resetValue' ] = 0x5a
+        self.testField[ 'summary' ] = 'a summary'
+
+        self.assertTrue( self.testField[ 'global' ] )
+
+        encodedYamlData = self.testField.to_yamlData()
+        log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
+        decodedData = Field.from_yamlData( encodedYamlData )
+
+        self.assertEqual( decodedData[ 'description' ], self.testField[ 'description' ] )
+        self.assertEqual( decodedData[ 'name' ], self.testField[ 'name' ] )
+        self.assertEqual( decodedData[ 'resetValue' ], self.testField[ 'resetValue' ] )
+        self.assertEqual( decodedData[ 'summary' ], self.testField[ 'summary' ] )
+        self.assertTrue( decodedData[ 'global' ] )
 
 
     def testOptionalDescription( self ) :
@@ -61,7 +86,7 @@ class TestLoadSave( unittest.TestCase ) :
 
         encodedYamlData = self.testField.to_yamlData()
         log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
-        decodedData = rmf.Field.from_yamlData( encodedYamlData )
+        decodedData = Field.from_yamlData( encodedYamlData )
 
         self.assertEqual( decodedData[ 'description' ], '' )
 
@@ -74,12 +99,85 @@ class TestLoadSave( unittest.TestCase ) :
 
         encodedYamlData = self.testField.to_yamlData()
         log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
-        decodedData = rmf.Field.from_yamlData( encodedYamlData )
+        decodedData = Field.from_yamlData( encodedYamlData )
 
         self.assertEqual( decodedData[ 'description' ], self.testField[ 'description' ] )
         self.assertEqual( decodedData[ 'name' ], self.testField[ 'name' ] )
         self.assertEqual( decodedData[ 'resetValue' ], self.testField[ 'resetValue' ] )
         self.assertEqual( decodedData[ 'summary' ], '' )
+
+
+class TestLoadSaveLocalField( unittest.TestCase ) :
+    def setUp( self ) :
+        self.parentRegister = self.generateRegister( 'registerName' )
+        self.sourceField = Field( parent = self.parentRegister )
+
+
+    @staticmethod
+    def generateRegister( name ) :
+        """
+        Generate mock parent register for the test.
+
+        :param name:
+        :return:
+        """
+        thisRegister = unittest.mock.create_autospec( Register )
+
+        pn = unittest.mock.PropertyMock( return_value = name )
+        type( thisRegister ).name = pn
+
+        pci = unittest.mock.PropertyMock( return_value = name )
+        type( thisRegister ).canonicalId = pci
+
+        return thisRegister
+
+
+    def testEncodeDecodeLocalField( self ) :
+        self.sourceField[ 'name' ] = 'f1'
+        self.sourceField[ 'size' ] = 8
+        self.sourceField[ 'resetValue' ] = 0x5a
+
+        self.assertFalse( self.sourceField[ 'global' ] )
+        self.assertEqual( self.sourceField.canonicalId, 'registerName.f1' )
+
+        encodedYamlData = self.sourceField.to_yamlData()
+        log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
+        decodedData = Field.from_yamlData( encodedYamlData,
+                                           parentRegister = self.parentRegister )
+
+        self.assertFalse( decodedData[ 'global' ] )
+        self.assertEqual( decodedData.canonicalId, 'registerName.f1' )
+
+
+    def testDecodeMissingParentRaises( self ) :
+        self.sourceField[ 'name' ] = 'f1'
+        self.sourceField[ 'size' ] = 8
+        self.sourceField[ 'resetValue' ] = 0x5a
+
+        self.assertFalse( self.sourceField[ 'global' ] )
+        self.assertEqual( self.sourceField.canonicalId, 'registerName.f1' )
+
+        encodedYamlData = self.sourceField.to_yamlData()
+        with self.assertRaisesRegex( ParseError,
+                                     '^Parent register not specified for YAML acquisition of a local field' ) :
+            Field.from_yamlData( encodedYamlData )
+
+
+    def testDecodeWrongParentRaises( self ) :
+        self.sourceField[ 'name' ] = 'f1'
+        self.sourceField[ 'size' ] = 8
+        self.sourceField[ 'resetValue' ] = 0x5a
+
+        self.assertFalse( self.sourceField[ 'global' ] )
+        self.assertEqual( self.sourceField.canonicalId, 'registerName.f1' )
+
+        otherRegister = self.generateRegister( 'otherRegister' )
+
+        encodedYamlData = self.sourceField.to_yamlData()
+        with self.assertRaisesRegex( ParseError,
+                                     '^Parent register does not match YAML specification' ) :
+            Field.from_yamlData( encodedYamlData,
+                                 parentRegister = otherRegister )
 
 
 if __name__ == '__main__' :

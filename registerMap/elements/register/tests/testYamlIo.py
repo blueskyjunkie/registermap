@@ -33,12 +33,14 @@ log = logging.getLogger( __name__ )
 
 class TestRegisterYamlLoadSave( unittest.TestCase ) :
     def setUp( self ) :
-        self.testBitFieldSet = rmese.ElementSet()
+        self.sourceFieldSet = rmese.ElementSet()
         self.testSpace = rmm.MemorySpace()
-        self.testRegister = rmr.Register( self.testSpace, self.testBitFieldSet )
+        self.testRegister = rmr.Register( self.testSpace, self.sourceFieldSet )
 
         self.observer = MockObserver()
         self.testRegister.sizeChangeNotifier.addObserver( self.observer )
+
+        self.acquiredFieldSet = rmese.ElementSet()
 
 
     def testEncodeDecode( self ) :
@@ -85,7 +87,7 @@ class TestRegisterYamlLoadSave( unittest.TestCase ) :
 
         encodedYamlData = self.testRegister.to_yamlData()
         log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
-        decodedRegister = rmr.Register.from_yamlData( encodedYamlData, self.testSpace, self.testBitFieldSet )
+        decodedRegister = rmr.Register.from_yamlData( encodedYamlData, self.testSpace, self.acquiredFieldSet )
 
         checkFields()
         checkParameters()
@@ -94,7 +96,7 @@ class TestRegisterYamlLoadSave( unittest.TestCase ) :
     def testDefaultEncodeDecode( self ) :
         encodedYamlData = self.testRegister.to_yamlData()
         log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
-        decodedRegister = rmr.Register.from_yamlData( encodedYamlData, self.testSpace, self.testBitFieldSet )
+        decodedRegister = rmr.Register.from_yamlData( encodedYamlData, self.testSpace, self.sourceFieldSet )
 
         self.assertEqual( len( decodedRegister[ 'fields' ] ), 0 )
         self.assertEqual( len( decodedRegister[ 'constraints' ] ), 0 )
@@ -108,7 +110,7 @@ class TestRegisterYamlLoadSave( unittest.TestCase ) :
     def testVadYamlDataRaises( self ) :
         yamlData = { 'mode' : 'ro' }
         with self.assertRaisesRegex( rmr.ConfigurationError, '^Register is not defined in yaml data' ) :
-            rmr.Register.from_yamlData( yamlData, self.testSpace, self.testBitFieldSet,
+            rmr.Register.from_yamlData( yamlData, self.testSpace, self.sourceFieldSet,
                                         optional = False )
 
 

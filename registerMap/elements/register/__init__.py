@@ -415,10 +415,11 @@ class Register( IdentityElement,
     @classmethod
     def from_yamlData( cls, yamlData, memorySpace, bitFieldSet,
                        optional = False ) :
-        def acquireBitFields( thisData ) :
+        def acquireFields( thisData ) :
             nonlocal register
             register.__data[ 'fields' ] = rmrp.BitFieldsParameter.from_yamlData( thisData,
-                                                                                 optional = True )
+                                                                                 optional = True,
+                                                                                 parent = register )
 
 
         def acquireConstraints( thisData ) :
@@ -462,13 +463,15 @@ class Register( IdentityElement,
         if (not optional) and (cls.__yamlName not in yamlData.keys()) :
             raise ConfigurationError( 'Register is not defined in yaml data' )
         elif cls.__yamlName in yamlData.keys() :
-            acquireBitFields( yamlData[ cls.__yamlName ] )
             acquireConstraints( yamlData[ cls.__yamlName ] )
             acquireDescription( yamlData[ cls.__yamlName ] )
             acquireMode( yamlData[ cls.__yamlName ] )
             acquireName( yamlData[ cls.__yamlName ] )
             acquirePublic( yamlData[ cls.__yamlName ] )
             acquireSummary( yamlData[ cls.__yamlName ] )
+
+            # Field acquisition must be done after the basic register data is acquired.
+            acquireFields( yamlData[ cls.__yamlName ] )
 
         return register
 

@@ -140,9 +140,10 @@ class Field( IdentityElement,
 
 
     @classmethod
-    def from_yamlData( cls, yamlData ) :
+    def from_yamlData( cls, yamlData,
+                       parentRegister = None ) :
         field = cls()
-        goodResult = field.__decodeField( yamlData )
+        goodResult = field.__decodeField( yamlData, parentRegister )
 
         if not goodResult :
             raise ParseError( 'Processing field data failed. Check log for details. ' + repr( yamlData ) )
@@ -150,10 +151,26 @@ class Field( IdentityElement,
         return field
 
 
-    def __decodeField( self, yamlData ) :
+    def __decodeField( self, yamlData, parentRegister ) :
         def recordDescription( value ) :
             nonlocal self
             self.__data[ 'description' ].value = value
+
+
+        def recordParent( value ) :
+            nonlocal parentRegister
+
+            assert value is not None
+
+            if parentRegister is None :
+                # Must specify a parent register for local fields.
+                raise ParseError( 'Parent register not specified for YAML acquisition of a local field' )
+            elif parentRegister.canonicalId != value :
+                raise ParseError( 'Parent register does not match YAML specification, spec({0}), yaml({1})'.format(
+                    parentRegister.canonicalId,
+                    value ) )
+
+            self.__parentRegister = parentRegister
 
 
         def recordName( value ) :
@@ -188,6 +205,9 @@ class Field( IdentityElement,
             ryp.stringParameter( thisData, 'description', recordDescription,
                                  optional = True )
             ryp.stringParameter( thisData, 'summary', recordSummary,
+                                 optional = True )
+
+            ryp.stringParameter( thisData, 'parent', recordParent,
                                  optional = True )
 
             return thisGoodResult
@@ -242,6 +262,11 @@ class Field( IdentityElement,
             parameters.append( rye.parameter( 'description', self.__data[ 'description' ].value ) )
         if self.__data[ 'summary' ] != '' :
             parameters.append( rye.parameter( 'summary', self.__data[ 'summary' ].value ) )
+
+        if not self.__data[ 'global' ].value :
+            assert self.__parentRegister.canonicalId is not None
+
+            parameters.append( rye.parameter( 'parent', self.__parentRegister.canonicalId ) )
 
         yamlData = { Field.__keyName : { } }
 
