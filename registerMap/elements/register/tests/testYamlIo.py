@@ -59,6 +59,12 @@ class TestRegisterYamlLoadSave( unittest.TestCase ) :
             self.assertEqual( decodedRegister[ 'fields' ][ 'f2' ][ 'size' ],
                               self.testRegister[ 'fields' ][ 'f2' ][ 'size' ] )
 
+            # Ensure that acquired fields have been added to the field set.
+            self.assertEqual( len( self.sourceFieldSet ), len( self.testRegister[ 'fields' ] ) )
+            fieldSetIds = [ x.canonicalId for x in self.sourceFieldSet ]
+            for thisField in decodedRegister[ 'fields' ].values() :
+                self.assertIn( thisField.canonicalId, fieldSetIds )
+
 
         def checkParameters() :
             """
@@ -75,6 +81,18 @@ class TestRegisterYamlLoadSave( unittest.TestCase ) :
             self.assertEqual( decodedRegister[ 'summary' ], self.testRegister[ 'summary' ] )
 
 
+        def checkBitMap() :
+            nonlocal self, decodedRegister
+
+            for thisField in self.acquiredFieldSet :
+                # Assume that this test indicates the bitmap has acquired itself from YAML correctly;
+                # other bit map specific tests will exhaustively test bit map YAML acquisition.
+                self.assertIn( thisField, decodedRegister.bitMap.destinations )
+
+                # Check that the reciprocal map has been established.
+                self.assertIn( decodedRegister, thisField.bitMap.destinations )
+
+
         self.testRegister[ 'constraints' ][ 'fixedAddress' ] = 0x10
         self.testRegister[ 'description' ] = 'some description'
         self.testRegister[ 'mode' ] = 'ro'
@@ -85,12 +103,15 @@ class TestRegisterYamlLoadSave( unittest.TestCase ) :
         self.testRegister.addField( 'f1', [ 3, 5 ], (0, 2) )
         self.testRegister.addField( 'f2', [ 7, 7 ], (0, 0) )
 
+        self.assertEqual( self.testRegister.canonicalId, self.testRegister[ 'name' ] )
+
         encodedYamlData = self.testRegister.to_yamlData()
         log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
         decodedRegister = rmr.Register.from_yamlData( encodedYamlData, self.testSpace, self.acquiredFieldSet )
 
         checkFields()
         checkParameters()
+        checkBitMap()
 
 
     def testDefaultEncodeDecode( self ) :
@@ -107,7 +128,7 @@ class TestRegisterYamlLoadSave( unittest.TestCase ) :
         self.assertEqual( decodedRegister[ 'summary' ], '' )
 
 
-    def testVadYamlDataRaises( self ) :
+    def testBadYamlDataRaises( self ) :
         yamlData = { 'mode' : 'ro' }
         with self.assertRaisesRegex( rmr.ConfigurationError, '^Register is not defined in yaml data' ) :
             rmr.Register.from_yamlData( yamlData, self.testSpace, self.sourceFieldSet,

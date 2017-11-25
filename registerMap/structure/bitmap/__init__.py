@@ -353,8 +353,10 @@ class BitMap( yaml.Export, yaml.Import ) :
 
             foundObjects = [ x for x in sourceElementSet if x.canonicalId == sourceId ]
 
-            if len( foundObjects ) != 1 :
+            if len( foundObjects ) == 0 :
                 raise ConfigurationError( 'Source object not found in element set, id: {0}'.format( sourceId ) )
+
+            assert len( foundObjects ) == 1
 
             sourceObject = foundObjects[ 0 ]
         except KeyError as e :

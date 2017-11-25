@@ -547,13 +547,15 @@ class TestModuleYamlLoadSave( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()
         self.previousModule = MockPreviousModule( endAddress = 0x0 )
-        self.testBitFieldSet = rmese.ElementSet()
+        self.sourceFieldSet = rmese.ElementSet()
         self.testSpace = rmm.MemorySpace()
-        self.testModule = rmd.Module( self.testSpace, self.testBitFieldSet )
+        self.testModule = rmd.Module( self.testSpace, self.sourceFieldSet )
 
         self.testModule.previousElement = self.previousModule
 
         self.testModule.sizeChangeNotifier.addObserver( self.observer )
+
+        self.acquiredFieldSet = rmese.ElementSet()
 
 
     def testEncodeDecode( self ) :
@@ -562,7 +564,7 @@ class TestModuleYamlLoadSave( unittest.TestCase ) :
 
         encodedYamlData = self.testModule.to_yamlData()
         log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
-        decodedModule = rmd.Module.from_yamlData( encodedYamlData, self.testSpace, self.testBitFieldSet )
+        decodedModule = rmd.Module.from_yamlData( encodedYamlData, self.testSpace, self.acquiredFieldSet )
 
         self.assertEqual( decodedModule[ 'constraints' ][ 'fixedAddress' ],
                           self.testModule[ 'constraints' ][ 'fixedAddress' ] )
@@ -591,13 +593,13 @@ class TestModuleYamlLoadSave( unittest.TestCase ) :
         yamlData = { 'mode' : 'ro' }
 
         with self.assertRaisesRegex( rmd.ParseError, '^Module is not defined in yaml data' ) :
-            rmd.Module.from_yamlData( yamlData, self.testSpace, self.testBitFieldSet )
+            rmd.Module.from_yamlData( yamlData, self.testSpace, self.acquiredFieldSet )
 
 
     def testFromOptionalYamlData( self ) :
         yamlData = { 'mode' : 'ro' }
 
-        decodedModule = rmd.Module.from_yamlData( yamlData, self.testSpace, self.testBitFieldSet,
+        decodedModule = rmd.Module.from_yamlData( yamlData, self.testSpace, self.acquiredFieldSet,
                                                   optional = True )
 
         self.assertEqual( len( decodedModule[ 'constraints' ] ), 0 )

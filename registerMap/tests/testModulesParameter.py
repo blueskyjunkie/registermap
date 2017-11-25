@@ -25,9 +25,12 @@ import registerMap.structure.memory.space as rmm
 
 class TestModulesParameter( unittest.TestCase ) :
     def setUp( self ) :
-        self.testBitFieldSet = rmese.ElementSet()
+        self.sourceFieldSet = rmese.ElementSet()
         self.testMemory = rmm.MemorySpace()
         self.registerMap = rm.RegisterMap()
+
+
+        self.acquiredFieldSet = rmese.ElementSet()
 
 
     def testInitialization( self ) :
@@ -42,7 +45,7 @@ class TestModulesParameter( unittest.TestCase ) :
 
         generatedYamlData = p.to_yamlData()
         decodedModules = rm.ModulesParameter.from_yamlData(
-            generatedYamlData, self.registerMap, self.testMemory, self.testBitFieldSet )
+            generatedYamlData, self.registerMap, self.testMemory, self.acquiredFieldSet )
 
         self.assertEqual( len( decodedModules.value ), 0 )
 
@@ -55,7 +58,7 @@ class TestModulesParameter( unittest.TestCase ) :
 
         generatedYamlData = p.to_yamlData()
         decodedModules = rm.ModulesParameter.from_yamlData(
-            generatedYamlData, self.registerMap, self.testMemory, self.testBitFieldSet )
+            generatedYamlData, self.registerMap, self.testMemory, self.acquiredFieldSet )
 
         self.assertEqual( decodedModules.value[ 'm1' ][ 'description' ], p.value[ 'm1' ][ 'description' ] )
         self.assertEqual( decodedModules.value[ 'm1' ][ 'name' ], p.value[ 'm1' ][ 'name' ] )
@@ -63,7 +66,7 @@ class TestModulesParameter( unittest.TestCase ) :
 
 
     def createSampleModule( self, name ) :
-        module = rm.rmd.Module( self.testMemory, self.testBitFieldSet )
+        module = rm.rmd.Module( self.testMemory, self.sourceFieldSet )
 
         module[ 'name' ] = name
 
@@ -78,7 +81,7 @@ class TestModulesParameter( unittest.TestCase ) :
     def testFromOptionalYamlData( self ) :
         yamlData = { 'mode' : 'ro' }
         decodedModules = rm.ModulesParameter.from_yamlData(
-            yamlData, self.registerMap, self.testMemory, self.testBitFieldSet,
+            yamlData, self.registerMap, self.testMemory, self.acquiredFieldSet,
             optional = True )
 
         self.assertEqual( len( decodedModules.value ), 0 )

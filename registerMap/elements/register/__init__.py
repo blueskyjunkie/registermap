@@ -32,6 +32,7 @@ from registerMap.elements.base import \
     AddressObservableInterface, \
     SizeObservableInterface
 
+from registerMap.set.elementSet import ElementSet
 from registerMap.structure.bitmap import BitMap
 from registerMap.structure.bitrange import BitRange
 from registerMap.utility.io import yaml
@@ -413,13 +414,24 @@ class Register( IdentityElement,
 
 
     @classmethod
-    def from_yamlData( cls, yamlData, memorySpace, bitFieldSet,
+    def from_yamlData( cls, yamlData, memorySpace, fieldSet,
                        optional = False ) :
         def acquireFields( thisData ) :
             nonlocal register
             register.__data[ 'fields' ] = rmrp.BitFieldsParameter.from_yamlData( thisData,
                                                                                  optional = True,
                                                                                  parent = register )
+
+            for field in register.__data[ 'fields' ].value.values() :
+                fieldSet.add( field )
+
+
+        def acquireBitMap( thisData ) :
+            nonlocal fieldSet, register
+
+            registerSet = ElementSet()
+            registerSet.add( register )
+            register.__bitMap = BitMap.from_yamlData( thisData, registerSet, fieldSet )
 
 
         def acquireConstraints( thisData ) :
@@ -459,7 +471,7 @@ class Register( IdentityElement,
                                                                         optional = True )
 
 
-        register = cls( memorySpace, bitFieldSet )
+        register = cls( memorySpace, fieldSet )
         if (not optional) and (cls.__yamlName not in yamlData.keys()) :
             raise ConfigurationError( 'Register is not defined in yaml data' )
         elif cls.__yamlName in yamlData.keys() :
@@ -472,6 +484,9 @@ class Register( IdentityElement,
 
             # Field acquisition must be done after the basic register data is acquired.
             acquireFields( yamlData[ cls.__yamlName ] )
+
+            # BitMap acquisition must come after the other parameters because it uses those parameters as part of the set up.
+            acquireBitMap( yamlData[ cls.__yamlName ] )
 
         return register
 
@@ -486,6 +501,8 @@ class Register( IdentityElement,
         for parameterData in self.__data.values() :
             parameterYamlData = parameterData.to_yamlData()
             parameters.append( parameterYamlData )
+
+        parameters.append( self.__bitMap.to_yamlData() )
 
         for thisParameter in parameters :
             yamlData[ self.__yamlName ].update( thisParameter )
