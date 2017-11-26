@@ -23,8 +23,9 @@ import unittest
 
 import registerMap.elements.register as rmr
 import registerMap.utility.observer as rmo
-import registerMap.set.elementSet as rmese
 import registerMap.structure.memory.space as rmm
+
+from registerMap.set import SetCollection
 
 from registerMap.elements.tests.mockObserver import MockObserver
 
@@ -104,9 +105,9 @@ class MockPreviousRegister :
 class TestRegisterDescription( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()
-        self.testBitFieldSet = rmese.ElementSet()
+        self.setCollection = SetCollection()
         self.testSpace = rmm.MemorySpace()
-        self.testRegister = rmr.Register( self.testSpace, self.testBitFieldSet )
+        self.testRegister = rmr.Register( self.testSpace, self.setCollection )
 
         self.testRegister.sizeChangeNotifier.addObserver( self.observer )
 
@@ -130,9 +131,9 @@ class TestRegisterDescription( unittest.TestCase ) :
 class TestRegisterMode( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()
-        self.testBitFieldSet = rmese.ElementSet()
+        self.setCollection = SetCollection()
         self.testSpace = rmm.MemorySpace()
-        self.testRegister = rmr.Register( self.testSpace, self.testBitFieldSet )
+        self.testRegister = rmr.Register( self.testSpace, self.setCollection )
 
         self.testRegister.sizeChangeNotifier.addObserver( self.observer )
 
@@ -160,9 +161,9 @@ class TestRegisterMode( unittest.TestCase ) :
 class TestRegisterName( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()
-        self.testBitFieldSet = rmese.ElementSet()
+        self.setCollection = SetCollection()
         self.testSpace = rmm.MemorySpace()
-        self.testRegister = rmr.Register( self.testSpace, self.testBitFieldSet )
+        self.testRegister = rmr.Register( self.testSpace, self.setCollection )
 
         self.testRegister.sizeChangeNotifier.addObserver( self.observer )
 
@@ -184,9 +185,9 @@ class TestRegisterName( unittest.TestCase ) :
 class TestRegisterPublic( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()
-        self.testBitFieldSet = rmese.ElementSet()
+        self.setCollection = SetCollection()
         self.testSpace = rmm.MemorySpace()
-        self.testRegister = rmr.Register( self.testSpace, self.testBitFieldSet )
+        self.testRegister = rmr.Register( self.testSpace, self.setCollection )
 
         self.testRegister.sizeChangeNotifier.addObserver( self.observer )
 
@@ -213,9 +214,9 @@ class TestRegisterPublic( unittest.TestCase ) :
 class TestRegisterSummary( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()
-        self.testBitFieldSet = rmese.ElementSet()
+        self.setCollection = SetCollection()
         self.testSpace = rmm.MemorySpace()
-        self.testRegister = rmr.Register( self.testSpace, self.testBitFieldSet )
+        self.testRegister = rmr.Register( self.testSpace, self.setCollection )
 
         self.testRegister.sizeChangeNotifier.addObserver( self.observer )
 
@@ -233,9 +234,6 @@ class TestRegisterSummary( unittest.TestCase ) :
 
         self.assertEqual( self.testRegister[ 'summary' ], expectedValue )
         self.assertEqual( self.observer.updateCount, 0 )
-
-
-
 
 
 if __name__ == '__main__' :
