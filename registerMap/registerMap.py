@@ -17,11 +17,11 @@ Definition of RegisterMap
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
-import registerMap.elements.base as rmbs
 
 import registerMap.elements.module as rmd
-import registerMap.set.elementSet as rmese
 import registerMap.structure.memory.space as rmm
+
+from .set import SetCollection
 # This is not used in this file, but should be retained to make these elements accessible in this namespace
 # to reduce imports for the user.
 from registerMap.elements.module import *
@@ -44,7 +44,7 @@ class RegisterMap :
     def __init__( self ) :
         self.__addressObserver = RegisterMap.AddressChangeObserver( self )
 
-        self.__initializeFieldSet()
+        self.__setCollection = SetCollection()
         self.__initializeMemorySpace()
         self.__initializeElement()
 
@@ -55,10 +55,6 @@ class RegisterMap :
         }
         self.__sizeObserver = self.__data[ 'modules' ].sizeObserver
         self.__memorySpace.sizeChangeNotifier.addObserver( self.__sizeObserver )
-
-
-    def __initializeFieldSet( self ) :
-        self.__fieldSet = rmese.ElementSet()
 
 
     def __initializeElement( self ) :
@@ -107,7 +103,7 @@ class RegisterMap :
 
         :return: The created module.
         """
-        thisModule = rmd.Module( self.__memorySpace, self.__fieldSet )
+        thisModule = rmd.Module( self.__memorySpace, self.__setCollection.fieldSet )
         thisModule[ 'name' ] = name
         self.__validateAddedModule( thisModule )
 
@@ -182,7 +178,7 @@ class RegisterMap :
         def acquireModules( thisData ) :
             nonlocal thisMap
             thisMap.__data[ 'modules' ] = ModulesParameter.from_yamlData(
-                thisData, thisMap, thisMap.__memorySpace, thisMap.__fieldSet,
+                thisData, thisMap, thisMap.__memorySpace, thisMap.__setCollection.fieldSet,
                 optional = True )
 
 

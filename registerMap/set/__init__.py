@@ -16,3 +16,12 @@
 # You should have received a copy of the GNU General Public License
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
+
+from .elementSet import ElementSet
+
+
+class SetCollection :
+    def __init__( self ) :
+        self.fieldSet = ElementSet()
+        self.moduleSet = ElementSet()
+        self.registerSet = ElementSet()
