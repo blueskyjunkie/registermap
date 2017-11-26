@@ -19,18 +19,18 @@ import unittest
 
 import registerMap.elements.base as rmbs
 import registerMap.registerMap as rm
-import registerMap.set.elementSet as rmese
 import registerMap.structure.memory.space as rmm
+
+from registerMap.set import SetCollection
 
 
 class TestModulesParameter( unittest.TestCase ) :
     def setUp( self ) :
-        self.sourceFieldSet = rmese.ElementSet()
+        self.sourceFieldSet = SetCollection()
         self.testMemory = rmm.MemorySpace()
         self.registerMap = rm.RegisterMap()
 
-
-        self.acquiredFieldSet = rmese.ElementSet()
+        self.acquiredFieldSet = SetCollection()
 
 
     def testInitialization( self ) :

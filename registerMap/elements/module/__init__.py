@@ -54,12 +54,12 @@ class Module( IdentityElement,
             self.__owner.reviewAddressChange()
 
 
-    def __init__( self, memorySpace, bitFieldSet ) :
+    def __init__( self, memorySpace, setCollection ) :
         self.addressChangeNotifier = rmo.Observable()
         self.sizeChangeNotifier = rmo.Observable()
 
         self.__addressObserver = Module.AddressChangeObserver( self )
-        self.__bitFieldSet = bitFieldSet
+        self.__setCollection = setCollection
 
         self.__element = rml.AddressableMemoryElement()
         self.__element.sizeMemoryUnits = 0
@@ -166,7 +166,7 @@ class Module( IdentityElement,
         :param name: Name of the register.
         :return: The added register.
         """
-        register = rmr.Register( self.__memory, self.__bitFieldSet )
+        register = rmr.Register( self.__memory, self.__setCollection )
         register[ 'name' ] = name
         self.__validateAddedRegister( register )
 
@@ -302,7 +302,7 @@ class Module( IdentityElement,
         def acquireRegisters( thisData ) :
             nonlocal module
             module.__data[ 'registers' ] = RegistersParameter.from_yamlData(
-                thisData, module, module.__memory, module.__bitFieldSet,
+                thisData, module, module.__memory, module.__setCollection,
                 optional = True )
 
 
@@ -397,14 +397,14 @@ class RegistersParameter( rmp.Parameter ) :
 
 
     @classmethod
-    def from_yamlData( cls, yamlData, owner, memorySpace, bitFieldSet,
+    def from_yamlData( cls, yamlData, owner, memorySpace, setCollection,
                        optional = False ) :
         parameter = cls( owner )
         if (not optional) and (cls.__parameterName not in yamlData.keys()) :
             raise ParseError( 'Registers not defined in yaml data' )
         elif cls.__parameterName in yamlData.keys() :
             for registerYamlData in yamlData[ cls.__parameterName ] :
-                register = rmr.Register.from_yamlData( registerYamlData, memorySpace, bitFieldSet )
+                register = rmr.Register.from_yamlData( registerYamlData, memorySpace, setCollection )
                 parameter.value[ register[ 'name' ] ] = register
 
         return parameter

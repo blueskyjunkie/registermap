@@ -20,26 +20,26 @@
 import unittest
 
 from registerMap.structure.memory.space import MemorySpace
-from registerMap.set.fieldSet import FieldSet
+from registerMap.set import SetCollection
 
 from .. import Register
 
 
 class TestRegisterDefaultFieldInterval( unittest.TestCase ) :
     def setUp( self ) :
-        self.bitFieldSet = FieldSet()
+        self.setCollection = SetCollection()
         self.memorySpace = MemorySpace()
 
-        self.registerUnderTest = Register( self.memorySpace, self.bitFieldSet )
+        self.registerUnderTest = Register( self.memorySpace, self.setCollection )
 
 
     def testDefaultFieldInterval( self ) :
         # When creating a new field, only specifying the register interval assume the field is the size of the register.
-        self.assertEqual( len( self.bitFieldSet ), 0 )
+        self.assertEqual( len( self.setCollection.fieldSet ), 0 )
 
         self.registerUnderTest.addField( 'newField', [ 5, 8 ] )
 
-        newFields = self.bitFieldSet.find( 'newField' )
+        newFields = self.setCollection.fieldSet.find( 'newField' )
         self.assertEqual( len( newFields ), 1 )
 
         newField = newFields.pop()
@@ -50,7 +50,7 @@ class TestRegisterDefaultFieldInterval( unittest.TestCase ) :
         # Not specifying the field interval when changing an existing field asserts
 
         self.registerUnderTest.addField( 'newField', [ 5, 8 ] )
-        self.assertEqual( len( self.bitFieldSet ), 1 )
+        self.assertEqual( len( self.setCollection.fieldSet ), 1 )
 
         with self.assertRaises( AssertionError ) :
             self.registerUnderTest.addField( 'newField', [ 9, 10 ] )

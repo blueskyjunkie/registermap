@@ -19,17 +19,18 @@ import unittest
 
 import registerMap.elements.base as rmbs
 import registerMap.elements.module as rmd
-import registerMap.set.elementSet as rmese
 import registerMap.structure.memory.space as rmms
+
+from registerMap.set import SetCollection
 
 
 class TestModuleRegistersParameter( unittest.TestCase ) :
     def setUp( self ) :
-        self.sourceFieldSet = rmese.ElementSet()
+        self.sourceCollection = SetCollection()
         self.memorySpace = rmms.MemorySpace()
-        self.module = rmd.Module( self.memorySpace, self.sourceFieldSet )
+        self.module = rmd.Module( self.memorySpace, self.sourceCollection )
 
-        self.acquiredFieldSet = rmese.ElementSet()
+        self.acquiredCollection = SetCollection()
 
 
     def testInitialization( self ) :
@@ -76,7 +77,7 @@ class TestModuleRegistersParameter( unittest.TestCase ) :
 
     def createRegister( self, name,
                         fixedAddress = 0x10 ) :
-        register = rmd.rmr.Register( self.memorySpace, self.sourceFieldSet )
+        register = rmd.rmr.Register( self.memorySpace, self.sourceCollection )
         register[ 'constraints' ][ 'fixedAddress' ] = fixedAddress
         register[ 'description' ] = 'some description'
         register[ 'mode' ] = 'ro'
@@ -96,7 +97,7 @@ class TestModuleRegistersParameter( unittest.TestCase ) :
         p.value[ 'r2' ] = self.createRegister( 'r2', 0x12 )
 
         yamlData = p.to_yamlData()
-        gp = rmd.RegistersParameter.from_yamlData( yamlData, self.module, self.memorySpace, self.acquiredFieldSet )
+        gp = rmd.RegistersParameter.from_yamlData( yamlData, self.module, self.memorySpace, self.acquiredCollection )
 
         self.assertEqual( gp.value[ 'r1' ][ 'fields' ][ 'f1' ][ 'name' ], 'f1' )
         self.assertEqual( gp.value[ 'r1' ][ 'fields' ][ 'f1' ][ 'size' ], 3 )
@@ -112,12 +113,12 @@ class TestModuleRegistersParameter( unittest.TestCase ) :
     def testFromBadYamlData( self ) :
         yamlData = { 'mode' : 'ro' }
         with self.assertRaisesRegex( rmd.ParseError, '^Registers not defined in yaml data' ) :
-            rmd.RegistersParameter.from_yamlData( yamlData, self.module, self.memorySpace, self.acquiredFieldSet )
+            rmd.RegistersParameter.from_yamlData( yamlData, self.module, self.memorySpace, self.acquiredCollection )
 
 
     def testOptionalYamlData( self ) :
         yamlData = { 'mode' : 'ro' }
-        gp = rmd.RegistersParameter.from_yamlData( yamlData, self.module, self.memorySpace, self.sourceFieldSet,
+        gp = rmd.RegistersParameter.from_yamlData( yamlData, self.module, self.memorySpace, self.sourceCollection,
                                                    optional = True )
 
 

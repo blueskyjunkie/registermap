@@ -21,8 +21,9 @@ import unittest
 
 import registerMap.elements.register as rmr
 import registerMap.exceptions as rme
-import registerMap.set.elementSet as rmese
 import registerMap.structure.memory.space as rmm
+
+from registerMap.set import SetCollection
 
 from registerMap.elements.tests.mockObserver import MockObserver
 
@@ -30,9 +31,9 @@ from registerMap.elements.tests.mockObserver import MockObserver
 class TestRegisterSizeBits( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()
-        self.testFieldSet = rmese.ElementSet()
+        self.setCollection = SetCollection()
         self.testSpace = rmm.MemorySpace()
-        self.testRegister = rmr.Register( self.testSpace, self.testFieldSet )
+        self.testRegister = rmr.Register( self.testSpace, self.setCollection )
 
         self.testRegister.sizeChangeNotifier.addObserver( self.observer )
 
@@ -52,9 +53,9 @@ class TestRegisterSizeBits( unittest.TestCase ) :
 class TestRegisterSize( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()
-        self.testBitFieldSet = rmese.ElementSet()
+        self.setCollection = SetCollection()
         self.testSpace = rmm.MemorySpace()
-        self.testRegister = rmr.Register( self.testSpace, self.testBitFieldSet )
+        self.testRegister = rmr.Register( self.testSpace, self.setCollection )
 
         self.testRegister.sizeChangeNotifier.addObserver( self.observer )
 
@@ -120,7 +121,7 @@ class TestRegisterSize( unittest.TestCase ) :
         self.assertEqual( self.testRegister.sizeMemoryUnits, 1 )
         self.assertEqual( self.observer.updateCount, 0 )
         self.assertEqual( self.testRegister[ 'fields' ][ 'f1' ][ 'size' ], 7 )
-        self.assertEqual( len( self.testBitFieldSet ), 1 )
+        self.assertEqual( len( self.setCollection.fieldSet ), 1 )
         self.assertEqual( len( self.testRegister.bitMap.sourceIntervals ), 2 )
 
 

@@ -21,8 +21,9 @@ import logging
 import unittest
 
 import registerMap.elements.register as rmr
-import registerMap.set.elementSet as rmese
 import registerMap.structure.memory.space as rmm
+
+from registerMap.set import SetCollection
 
 from registerMap.elements.tests.mockObserver import MockObserver
 from .testRegister import MockPreviousRegister
@@ -33,14 +34,14 @@ log = logging.getLogger( __name__ )
 
 class TestRegisterYamlLoadSave( unittest.TestCase ) :
     def setUp( self ) :
-        self.sourceFieldSet = rmese.ElementSet()
+        self.sourceCollection = SetCollection()
         self.testSpace = rmm.MemorySpace()
-        self.testRegister = rmr.Register( self.testSpace, self.sourceFieldSet )
+        self.testRegister = rmr.Register( self.testSpace, self.sourceCollection )
 
         self.observer = MockObserver()
         self.testRegister.sizeChangeNotifier.addObserver( self.observer )
 
-        self.acquiredFieldSet = rmese.ElementSet()
+        self.acquiredCollection = SetCollection()
 
 
     def testEncodeDecode( self ) :
@@ -60,8 +61,8 @@ class TestRegisterYamlLoadSave( unittest.TestCase ) :
                               self.testRegister[ 'fields' ][ 'f2' ][ 'size' ] )
 
             # Ensure that acquired fields have been added to the field set.
-            self.assertEqual( len( self.sourceFieldSet ), len( self.testRegister[ 'fields' ] ) )
-            fieldSetIds = [ x.canonicalId for x in self.sourceFieldSet ]
+            self.assertEqual( len( self.sourceCollection.fieldSet ), len( self.testRegister[ 'fields' ] ) )
+            fieldSetIds = [ x.canonicalId for x in self.sourceCollection.fieldSet ]
             for thisField in decodedRegister[ 'fields' ].values() :
                 self.assertIn( thisField.canonicalId, fieldSetIds )
 
@@ -84,7 +85,7 @@ class TestRegisterYamlLoadSave( unittest.TestCase ) :
         def checkBitMap() :
             nonlocal self, decodedRegister
 
-            for thisField in self.acquiredFieldSet :
+            for thisField in self.acquiredCollection.fieldSet :
                 # Assume that this test indicates the bitmap has acquired itself from YAML correctly;
                 # other bit map specific tests will exhaustively test bit map YAML acquisition.
                 self.assertIn( thisField, decodedRegister.bitMap.destinations )
@@ -107,7 +108,7 @@ class TestRegisterYamlLoadSave( unittest.TestCase ) :
 
         encodedYamlData = self.testRegister.to_yamlData()
         log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
-        decodedRegister = rmr.Register.from_yamlData( encodedYamlData, self.testSpace, self.acquiredFieldSet )
+        decodedRegister = rmr.Register.from_yamlData( encodedYamlData, self.testSpace, self.acquiredCollection )
 
         checkFields()
         checkParameters()
@@ -117,7 +118,7 @@ class TestRegisterYamlLoadSave( unittest.TestCase ) :
     def testDefaultEncodeDecode( self ) :
         encodedYamlData = self.testRegister.to_yamlData()
         log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
-        decodedRegister = rmr.Register.from_yamlData( encodedYamlData, self.testSpace, self.sourceFieldSet )
+        decodedRegister = rmr.Register.from_yamlData( encodedYamlData, self.testSpace, self.sourceCollection )
 
         self.assertEqual( len( decodedRegister[ 'fields' ] ), 0 )
         self.assertEqual( len( decodedRegister[ 'constraints' ] ), 0 )
@@ -131,7 +132,7 @@ class TestRegisterYamlLoadSave( unittest.TestCase ) :
     def testBadYamlDataRaises( self ) :
         yamlData = { 'mode' : 'ro' }
         with self.assertRaisesRegex( rmr.ConfigurationError, '^Register is not defined in yaml data' ) :
-            rmr.Register.from_yamlData( yamlData, self.testSpace, self.sourceFieldSet,
+            rmr.Register.from_yamlData( yamlData, self.testSpace, self.sourceCollection,
                                         optional = False )
 
 
@@ -150,9 +151,9 @@ class TestRegisterYamlLoadSave( unittest.TestCase ) :
 
 class TestRegisterYamlParameters( unittest.TestCase ) :
     def setUp( self ) :
-        self.testBitFieldSet = rmese.ElementSet()
+        self.setCollection = SetCollection()
         self.testSpace = rmm.MemorySpace()
-        self.testRegister = rmr.Register( self.testSpace, self.testBitFieldSet )
+        self.testRegister = rmr.Register( self.testSpace, self.setCollection )
 
         self.previousRegister = MockPreviousRegister( endAddress = 0x3e7,
                                                       sizeMemoryUnits = 4 )

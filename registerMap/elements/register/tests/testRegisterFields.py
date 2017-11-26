@@ -25,6 +25,8 @@ import registerMap.elements.register as rmr
 import registerMap.set.elementSet as rmese
 import registerMap.structure.memory.space as rmm
 
+from registerMap.set import SetCollection
+
 from registerMap.elements.tests.mockObserver import MockObserver
 
 
@@ -34,9 +36,9 @@ log = logging.getLogger( __name__ )
 class TestRegisterFields( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()
-        self.testFieldSet = rmese.ElementSet()
+        self.setCollection = SetCollection()
         self.testSpace = rmm.MemorySpace()
-        self.testRegister = rmr.Register( self.testSpace, self.testFieldSet )
+        self.testRegister = rmr.Register( self.testSpace, self.setCollection )
 
         self.testRegister.sizeChangeNotifier.addObserver( self.observer )
 
@@ -76,58 +78,58 @@ class TestRegisterFields( unittest.TestCase ) :
 
 class TestFieldsMultipleRegisters( unittest.TestCase ) :
     def setUp( self ) :
-        self.testFieldSet = rmese.ElementSet()
+        self.setCollection = SetCollection()
         self.testSpace = rmm.MemorySpace()
 
 
     def testAddLocalFieldsToDifferentRegisters( self ) :
-        self.assertEqual( len( self.testFieldSet ), 0 )
+        self.assertEqual( len( self.setCollection.fieldSet ), 0 )
 
-        register1 = rmr.Register( self.testSpace, self.testFieldSet )
+        register1 = rmr.Register( self.testSpace, self.setCollection )
         register1.addField( 'field1', [ 5, 6 ], (0, 1) )
 
-        self.assertEqual( len( self.testFieldSet ), 1 )
-        self.assertEqual( list( self.testFieldSet )[ 0 ][ 'name' ], 'field1' )
+        self.assertEqual( len( self.setCollection.fieldSet ), 1 )
+        self.assertEqual( list( self.setCollection.fieldSet )[ 0 ][ 'name' ], 'field1' )
 
-        register2 = rmr.Register( self.testSpace, self.testFieldSet )
+        register2 = rmr.Register( self.testSpace, self.setCollection )
         register2.addField( 'field1', [ 3, 5 ], (4, 6) )
 
-        self.assertEqual( len( self.testFieldSet ), 2 )
-        self.assertEqual( list( self.testFieldSet )[ 0 ][ 'name' ], 'field1' )
-        self.assertEqual( list( self.testFieldSet )[ 1 ][ 'name' ], 'field1' )
+        self.assertEqual( len( self.setCollection.fieldSet ), 2 )
+        self.assertEqual( list( self.setCollection.fieldSet )[ 0 ][ 'name' ], 'field1' )
+        self.assertEqual( list( self.setCollection.fieldSet )[ 1 ][ 'name' ], 'field1' )
 
 
     def testAddLocalFieldsToSameRegisters( self ) :
-        self.assertEqual( len( self.testFieldSet ), 0 )
+        self.assertEqual( len( self.setCollection.fieldSet ), 0 )
 
-        register1 = rmr.Register( self.testSpace, self.testFieldSet )
+        register1 = rmr.Register( self.testSpace, self.setCollection )
         register1.addField( 'field1', [ 5, 6 ], (0, 1) )
 
-        self.assertEqual( len( self.testFieldSet ), 1 )
-        self.assertEqual( list( self.testFieldSet )[ 0 ][ 'name' ], 'field1' )
+        self.assertEqual( len( self.setCollection.fieldSet ), 1 )
+        self.assertEqual( list( self.setCollection.fieldSet )[ 0 ][ 'name' ], 'field1' )
 
         register1.addField( 'field1', [ 2, 4 ], (4, 6) )
 
-        self.assertEqual( len( self.testFieldSet ), 1 )
-        self.assertEqual( list( self.testFieldSet )[ 0 ][ 'name' ], 'field1' )
+        self.assertEqual( len( self.setCollection.fieldSet ), 1 )
+        self.assertEqual( list( self.setCollection.fieldSet )[ 0 ][ 'name' ], 'field1' )
 
 
     def testAddGlobalFieldToRegisters( self ) :
-        self.assertEqual( len( self.testFieldSet ), 0 )
+        self.assertEqual( len( self.setCollection.fieldSet ), 0 )
 
-        register1 = rmr.Register( self.testSpace, self.testFieldSet )
+        register1 = rmr.Register( self.testSpace, self.setCollection )
         register1.addField( 'field1', [ 5, 6 ], (0, 1),
                             isGlobal = True )
 
-        self.assertEqual( len( self.testFieldSet ), 1 )
-        self.assertEqual( list( self.testFieldSet )[ 0 ][ 'name' ], 'field1' )
+        self.assertEqual( len( self.setCollection.fieldSet ), 1 )
+        self.assertEqual( list( self.setCollection.fieldSet )[ 0 ][ 'name' ], 'field1' )
 
-        register2 = rmr.Register( self.testSpace, self.testFieldSet )
+        register2 = rmr.Register( self.testSpace, self.setCollection )
         register2.addField( 'field1', [ 2, 4 ], (2, 4),
                             isGlobal = True )
 
         # The bit field set should not have changed since the initial bitfield was defined as global.
-        self.assertEqual( len( self.testFieldSet ), 1 )
+        self.assertEqual( len( self.setCollection.fieldSet ), 1 )
 
 
 if __name__ == '__main__' :

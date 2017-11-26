@@ -103,7 +103,7 @@ class RegisterMap :
 
         :return: The created module.
         """
-        thisModule = rmd.Module( self.__memorySpace, self.__setCollection.fieldSet )
+        thisModule = rmd.Module( self.__memorySpace, self.__setCollection )
         thisModule[ 'name' ] = name
         self.__validateAddedModule( thisModule )
 
@@ -178,7 +178,7 @@ class RegisterMap :
         def acquireModules( thisData ) :
             nonlocal thisMap
             thisMap.__data[ 'modules' ] = ModulesParameter.from_yamlData(
-                thisData, thisMap, thisMap.__memorySpace, thisMap.__setCollection.fieldSet,
+                thisData, thisMap, thisMap.__memorySpace, thisMap.__setCollection,
                 optional = True )
 
 

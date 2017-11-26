@@ -23,9 +23,11 @@ import unittest
 
 import registerMap.elements.module as rmd
 import registerMap.exceptions as rmx
-import registerMap.set.elementSet as rmese
 import registerMap.utility.observer as rmo
 import registerMap.structure.memory.space as rmm
+
+from registerMap.set import SetCollection
+
 from registerMap.elements.tests.mockObserver import MockObserver
 
 
@@ -76,9 +78,9 @@ class TestFirstRegister( unittest.TestCase ) :
 class TestModule( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()
-        self.testBitFieldSet = rmese.ElementSet()
+        self.setCollection = SetCollection()
         self.testSpace = rmm.MemorySpace()
-        self.testModule = rmd.Module( self.testSpace, self.testBitFieldSet )
+        self.testModule = rmd.Module( self.testSpace, self.setCollection )
 
         self.testModule.sizeChangeNotifier.addObserver( self.observer )
         self.testModule.addressChangeNotifier.addObserver( self.observer )
@@ -105,7 +107,7 @@ class TestModule( unittest.TestCase ) :
 
 
     def testReviewAddressChangeEmptyModule( self ) :
-        testModule = rmd.Module( self.testSpace, self.testBitFieldSet )
+        testModule = rmd.Module( self.testSpace, self.setCollection )
 
         self.assertEqual( len( testModule[ 'registers' ] ), 0 )
 
@@ -116,12 +118,12 @@ class TestModule( unittest.TestCase ) :
 
 
     def testReviewAddressChangeEmptyModuleFromYaml( self ) :
-        testModule = rmd.Module( self.testSpace, self.testBitFieldSet )
+        testModule = rmd.Module( self.testSpace, self.setCollection )
 
         self.assertEqual( len( testModule[ 'registers' ] ), 0 )
 
         yamlData = testModule.to_yamlData()
-        generatedModule = rmd.Module.from_yamlData( yamlData, self.testSpace, self.testBitFieldSet )
+        generatedModule = rmd.Module.from_yamlData( yamlData, self.testSpace, self.setCollection )
 
         # No exceptions should be thrown
         generatedModule.reviewAddressChange()
@@ -133,9 +135,9 @@ class TestModuleWithPreviousModule( unittest.TestCase ) :
     def setUp( self ) :
         self.previousModule = MockPreviousModule( endAddress = 0x10 )
         self.observer = MockObserver()
-        self.testBitFieldSet = rmese.ElementSet()
+        self.setCollection = SetCollection()
         self.testSpace = rmm.MemorySpace()
-        self.testModule = rmd.Module( self.testSpace, self.testBitFieldSet )
+        self.testModule = rmd.Module( self.testSpace, self.setCollection )
 
         self.testModule.previousElement = self.previousModule
 
@@ -165,9 +167,9 @@ class TestModuleAddRegisterNoneAddresses( unittest.TestCase ) :
     def setUp( self ) :
         self.previousModule = MockPreviousModule( endAddress = None )
         self.observer = MockObserver()
-        self.testBitFieldSet = rmese.ElementSet()
+        self.setCollection = SetCollection()
         self.testSpace = rmm.MemorySpace()
-        self.testModule = rmd.Module( self.testSpace, self.testBitFieldSet )
+        self.testModule = rmd.Module( self.testSpace, self.setCollection )
 
         self.testModule.previousElement = self.previousModule
 
@@ -218,9 +220,9 @@ class TestModuleAddRegisterConcreteAddresses( unittest.TestCase ) :
     def setUp( self ) :
         self.previousModule = MockPreviousModule( endAddress = 0x10 )
         self.observer = MockObserver()
-        self.testBitFieldSet = rmese.ElementSet()
+        self.setCollection = SetCollection()
         self.testSpace = rmm.MemorySpace()
-        self.testModule = rmd.Module( self.testSpace, self.testBitFieldSet )
+        self.testModule = rmd.Module( self.testSpace, self.setCollection )
 
         self.testModule.previousElement = self.previousModule
 
@@ -247,9 +249,9 @@ class TestModuleConstraints( unittest.TestCase ) :
     def setUp( self ) :
         self.previousModule = MockPreviousModule( endAddress = 0x10 )
         self.observer = MockObserver()
-        self.testBitFieldSet = rmese.ElementSet()
+        self.setCollection = SetCollection()
         self.testSpace = rmm.MemorySpace()
-        self.testModule = rmd.Module( self.testSpace, self.testBitFieldSet )
+        self.testModule = rmd.Module( self.testSpace, self.setCollection )
 
         self.testModule.previousElement = self.previousModule
 
@@ -304,9 +306,9 @@ class TestModuleConstraints( unittest.TestCase ) :
 class TestModuleDescription( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()
-        self.testBitFieldSet = rmese.ElementSet()
+        self.setCollection = SetCollection()
         self.testSpace = rmm.MemorySpace()
-        self.testModule = rmd.Module( self.testSpace, self.testBitFieldSet )
+        self.testModule = rmd.Module( self.testSpace, self.setCollection )
 
         self.testModule.sizeChangeNotifier.addObserver( self.observer )
         self.testModule.addressChangeNotifier.addObserver( self.observer )
@@ -319,9 +321,9 @@ class TestModuleDescription( unittest.TestCase ) :
 class TestModuleName( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()
-        self.testBitFieldSet = rmese.ElementSet()
+        self.setCollection = SetCollection()
         self.testSpace = rmm.MemorySpace()
-        self.testModule = rmd.Module( self.testSpace, self.testBitFieldSet )
+        self.testModule = rmd.Module( self.testSpace, self.setCollection )
 
         self.testModule.sizeChangeNotifier.addObserver( self.observer )
         self.testModule.addressChangeNotifier.addObserver( self.observer )
@@ -333,9 +335,9 @@ class TestModuleName( unittest.TestCase ) :
 
 class TestModulePageRegisterInteraction( unittest.TestCase ) :
     def setUp( self ) :
-        self.testBitFieldSet = rmese.ElementSet()
+        self.setCollection = SetCollection()
         self.testSpace = rmm.MemorySpace()
-        self.testModule = rmd.Module( self.testSpace, self.testBitFieldSet )
+        self.testModule = rmd.Module( self.testSpace, self.setCollection )
 
         self.previousModule = MockPreviousModule( endAddress = 0 )
         self.testModule.previousElement = self.previousModule
@@ -366,9 +368,9 @@ class TestModulePageRegisterInteraction( unittest.TestCase ) :
 class TestModulePreviousModule( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()
-        self.testBitFieldSet = rmese.ElementSet()
+        self.setCollection = SetCollection()
         self.testSpace = rmm.MemorySpace()
-        self.testModule = rmd.Module( self.testSpace, self.testBitFieldSet )
+        self.testModule = rmd.Module( self.testSpace, self.setCollection )
 
         self.testModule.sizeChangeNotifier.addObserver( self.observer )
         self.testModule.addressChangeNotifier.addObserver( self.observer )
@@ -402,9 +404,9 @@ class TestModuleSizePreviousConcreteAddresses( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()
         self.previousModule = MockPreviousModule( endAddress = 0x10 )
-        self.testBitFieldSet = rmese.ElementSet()
+        self.setCollection = SetCollection()
         self.testSpace = rmm.MemorySpace()
-        self.testModule = rmd.Module( self.testSpace, self.testBitFieldSet )
+        self.testModule = rmd.Module( self.testSpace, self.setCollection )
 
         self.testModule.previousElement = self.previousModule
 
@@ -484,9 +486,9 @@ class TestModuleSizePreviousNoneAddresses( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()
         self.previousModule = MockPreviousModule( endAddress = None )
-        self.testBitFieldSet = rmese.ElementSet()
+        self.setCollection = SetCollection()
         self.testSpace = rmm.MemorySpace()
-        self.testModule = rmd.Module( self.testSpace, self.testBitFieldSet )
+        self.testModule = rmd.Module( self.testSpace, self.setCollection )
 
         self.testModule.previousElement = self.previousModule
 
@@ -521,9 +523,9 @@ class TestModuleSizePreviousNoneAddresses( unittest.TestCase ) :
 class TestModuleSpanPreviousAddressChange( unittest.TestCase ) :
     def setUp( self ) :
         self.previousModule = MockPreviousModule( endAddress = 0x0 )
-        self.testBitFieldSet = rmese.ElementSet()
+        self.setCollection = SetCollection()
         self.testSpace = rmm.MemorySpace()
-        self.testModule = rmd.Module( self.testSpace, self.testBitFieldSet )
+        self.testModule = rmd.Module( self.testSpace, self.setCollection )
 
         self.testModule.previousElement = self.previousModule
 
@@ -547,15 +549,15 @@ class TestModuleYamlLoadSave( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()
         self.previousModule = MockPreviousModule( endAddress = 0x0 )
-        self.sourceFieldSet = rmese.ElementSet()
+        self.setCollection = SetCollection()
         self.testSpace = rmm.MemorySpace()
-        self.testModule = rmd.Module( self.testSpace, self.sourceFieldSet )
+        self.testModule = rmd.Module( self.testSpace, self.setCollection )
 
         self.testModule.previousElement = self.previousModule
 
         self.testModule.sizeChangeNotifier.addObserver( self.observer )
 
-        self.acquiredFieldSet = rmese.ElementSet()
+        self.acquiredSetCollection = SetCollection()
 
 
     def testEncodeDecode( self ) :
@@ -564,7 +566,7 @@ class TestModuleYamlLoadSave( unittest.TestCase ) :
 
         encodedYamlData = self.testModule.to_yamlData()
         log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
-        decodedModule = rmd.Module.from_yamlData( encodedYamlData, self.testSpace, self.acquiredFieldSet )
+        decodedModule = rmd.Module.from_yamlData( encodedYamlData, self.testSpace, self.acquiredSetCollection )
 
         self.assertEqual( decodedModule[ 'constraints' ][ 'fixedAddress' ],
                           self.testModule[ 'constraints' ][ 'fixedAddress' ] )
@@ -593,13 +595,13 @@ class TestModuleYamlLoadSave( unittest.TestCase ) :
         yamlData = { 'mode' : 'ro' }
 
         with self.assertRaisesRegex( rmd.ParseError, '^Module is not defined in yaml data' ) :
-            rmd.Module.from_yamlData( yamlData, self.testSpace, self.acquiredFieldSet )
+            rmd.Module.from_yamlData( yamlData, self.testSpace, self.acquiredSetCollection )
 
 
     def testFromOptionalYamlData( self ) :
         yamlData = { 'mode' : 'ro' }
 
-        decodedModule = rmd.Module.from_yamlData( yamlData, self.testSpace, self.acquiredFieldSet,
+        decodedModule = rmd.Module.from_yamlData( yamlData, self.testSpace, self.acquiredSetCollection,
                                                   optional = True )
 
         self.assertEqual( len( decodedModule[ 'constraints' ] ), 0 )
@@ -612,9 +614,9 @@ class TestModuleYamlLoadSave( unittest.TestCase ) :
 class TestModuleYamlParameters( unittest.TestCase ) :
     def setUp( self ) :
         self.previousModule = MockPreviousModule( endAddress = 0x215 )
-        self.testBitFieldSet = rmese.ElementSet()
+        self.setCollection = SetCollection()
         self.testSpace = rmm.MemorySpace()
-        self.testModule = rmd.Module( self.testSpace, self.testBitFieldSet )
+        self.testModule = rmd.Module( self.testSpace, self.setCollection )
 
         self.testModule.previousElement = self.previousModule
 
@@ -644,7 +646,7 @@ class TestModuleYamlParameters( unittest.TestCase ) :
 
 
     def testYamlDataNoneAddress( self ) :
-        testModule = rmd.Module( self.testSpace, self.testBitFieldSet )
+        testModule = rmd.Module( self.testSpace, self.setCollection )
 
         yamlData = testModule.to_yamlData()
         self.assertIsNone( yamlData[ 'module' ][ '_address' ] )

@@ -78,7 +78,7 @@ class Register( IdentityElement,
                 self.__owner.reviewAddressChange()
 
 
-    def __init__( self, memorySpace, bitFieldSet,
+    def __init__( self, memorySpace, setCollection,
                   parent = None ) :
         super().__init__()
 
@@ -86,7 +86,7 @@ class Register( IdentityElement,
         self.sizeChangeNotifier = rmo.Observable()
 
         self.__addressObserver = Register.AddressChangeObserver( self )
-        self.__fieldSet = bitFieldSet
+        self.__setCollection = setCollection
         self.__bitMap = BitMap( self )
         self.__element = rme.AddressableMemoryElement()
         self.__memory = memorySpace
@@ -257,7 +257,7 @@ class Register( IdentityElement,
 
             self.__bitMap.mapBits( BitRange( registerBitInterval ), BitRange( fieldBitInterval ), newField )
 
-            self.__fieldSet.add( newField )
+            self.__setCollection.fieldSet.add( newField )
             self.__data[ 'fields' ].value[ newField[ 'name' ] ] = newField
 
             return newField
@@ -301,7 +301,7 @@ class Register( IdentityElement,
             return revisedField
 
 
-        existingFields = self.__fieldSet.find( name )
+        existingFields = self.__setCollection.fieldSet.find( name )
         existingFieldsThisRegister = [ x for x in existingFields if
                                        (not x[ 'global' ]) and all( [ y == self for y in x.bitMap.destinations ] ) ]
         if existingFields \
@@ -414,7 +414,7 @@ class Register( IdentityElement,
 
 
     @classmethod
-    def from_yamlData( cls, yamlData, memorySpace, fieldSet,
+    def from_yamlData( cls, yamlData, memorySpace, setCollection,
                        optional = False ) :
         def acquireFields( thisData ) :
             nonlocal register
@@ -423,15 +423,16 @@ class Register( IdentityElement,
                                                                                  parent = register )
 
             for field in register.__data[ 'fields' ].value.values() :
-                fieldSet.add( field )
+                setCollection.fieldSet.add( field )
 
 
         def acquireBitMap( thisData ) :
-            nonlocal fieldSet, register
+            nonlocal setCollection, register
 
-            registerSet = ElementSet()
-            registerSet.add( register )
-            register.__bitMap = BitMap.from_yamlData( thisData, registerSet, fieldSet )
+            setCollection.registerSet.add( register )
+            register.__bitMap = BitMap.from_yamlData( thisData,
+                                                      setCollection.registerSet,
+                                                      setCollection.fieldSet )
 
 
         def acquireConstraints( thisData ) :
@@ -471,7 +472,7 @@ class Register( IdentityElement,
                                                                         optional = True )
 
 
-        register = cls( memorySpace, fieldSet )
+        register = cls( memorySpace, setCollection )
         if (not optional) and (cls.__yamlName not in yamlData.keys()) :
             raise ConfigurationError( 'Register is not defined in yaml data' )
         elif cls.__yamlName in yamlData.keys() :
