@@ -60,6 +60,8 @@ class TestRegisterYamlLoadSave( unittest.TestCase ) :
             self.assertEqual( decodedRegister[ 'fields' ][ 'f2' ][ 'size' ],
                               self.testRegister[ 'fields' ][ 'f2' ][ 'size' ] )
 
+            self.assertEqual( len( self.acquiredCollection.registerSet ), 1 )
+
             # Ensure that acquired fields have been added to the field set.
             self.assertEqual( len( self.sourceCollection.fieldSet ), len( self.testRegister[ 'fields' ] ) )
             fieldSetIds = [ x.canonicalId for x in self.sourceCollection.fieldSet ]
@@ -138,7 +140,7 @@ class TestRegisterYamlLoadSave( unittest.TestCase ) :
 
     def testOptionalYamlData( self ) :
         yamlData = { 'mode' : 'ro' }
-        decodedRegister = rmr.Register.from_yamlData( yamlData, self.testSpace, self.testSpace,
+        decodedRegister = rmr.Register.from_yamlData( yamlData, self.testSpace, self.acquiredCollection,
                                                       optional = True )
         self.assertEqual( len( decodedRegister[ 'fields' ] ), 0 )
         self.assertEqual( len( decodedRegister[ 'constraints' ] ), 0 )

@@ -429,7 +429,6 @@ class Register( IdentityElement,
         def acquireBitMap( thisData ) :
             nonlocal setCollection, register
 
-            setCollection.registerSet.add( register )
             register.__bitMap = BitMap.from_yamlData( thisData,
                                                       setCollection.registerSet,
                                                       setCollection.fieldSet )
@@ -473,6 +472,8 @@ class Register( IdentityElement,
 
 
         register = cls( memorySpace, setCollection )
+        setCollection.registerSet.add( register )
+
         if (not optional) and (cls.__yamlName not in yamlData.keys()) :
             raise ConfigurationError( 'Register is not defined in yaml data' )
         elif cls.__yamlName in yamlData.keys() :
