@@ -277,7 +277,7 @@ class Module( IdentityElement,
 
 
     @classmethod
-    def from_yamlData( cls, yamlData, memorySpace, bitFieldSet,
+    def from_yamlData( cls, yamlData, memorySpace, setCollection,
                        optional = False ) :
 
         def acquireConstraints( thisData ) :
@@ -312,10 +312,12 @@ class Module( IdentityElement,
                                                                       optional = True )
 
 
-        module = cls( memorySpace, bitFieldSet )
+        module = cls( memorySpace, setCollection )
         if (not optional) and (cls.__yamlName not in yamlData.keys()) :
             raise ParseError( 'Module is not defined in yaml data' )
         elif cls.__yamlName in yamlData.keys() :
+            setCollection.moduleSet.add( module )
+
             acquireConstraints( yamlData[ cls.__yamlName ] )
             acquireDescription( yamlData[ cls.__yamlName ] )
             acquireName( yamlData[ cls.__yamlName ] )

@@ -62,6 +62,8 @@ class TestModuleYamlLoadSave( unittest.TestCase ) :
         self.assertEqual( decodedModule[ 'description' ], self.testModule[ 'description' ] )
         self.assertEqual( decodedModule[ 'summary' ], self.testModule[ 'summary' ] )
 
+        self.assertEqual( len( self.acquiredSetCollection.moduleSet ), 1 )
+
         decodedModule.previousElement = self.previousModule
         # No exceptions should be thrown
         decodedModule.reviewAddressChange()
@@ -91,7 +93,7 @@ class TestModuleYamlLoadSave( unittest.TestCase ) :
         yamlData = { 'mode' : 'ro' }
 
         decodedModule = Module.from_yamlData( yamlData, self.testSpace, self.acquiredSetCollection,
-                                                  optional = True )
+                                              optional = True )
 
         self.assertEqual( len( decodedModule[ 'constraints' ] ), 0 )
         self.assertEqual( decodedModule[ 'description' ], '' )
