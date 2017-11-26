@@ -22,7 +22,6 @@ import logging
 import unittest
 
 import registerMap.elements.register as rmr
-import registerMap.set.elementSet as rmese
 import registerMap.structure.memory.space as rmm
 
 from registerMap.set import SetCollection
