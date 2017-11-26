@@ -44,7 +44,7 @@ class RegisterMap :
     def __init__( self ) :
         self.__addressObserver = RegisterMap.AddressChangeObserver( self )
 
-        self.__initializeBitFieldSet()
+        self.__initializeFieldSet()
         self.__initializeMemorySpace()
         self.__initializeElement()
 
@@ -57,8 +57,8 @@ class RegisterMap :
         self.__memorySpace.sizeChangeNotifier.addObserver( self.__sizeObserver )
 
 
-    def __initializeBitFieldSet( self ) :
-        self.__bitFieldSet = rmese.ElementSet()
+    def __initializeFieldSet( self ) :
+        self.__fieldSet = rmese.ElementSet()
 
 
     def __initializeElement( self ) :
@@ -107,7 +107,7 @@ class RegisterMap :
 
         :return: The created module.
         """
-        thisModule = rmd.Module( self.__memorySpace, self.__bitFieldSet )
+        thisModule = rmd.Module( self.__memorySpace, self.__fieldSet )
         thisModule[ 'name' ] = name
         self.__validateAddedModule( thisModule )
 
@@ -182,7 +182,7 @@ class RegisterMap :
         def acquireModules( thisData ) :
             nonlocal thisMap
             thisMap.__data[ 'modules' ] = ModulesParameter.from_yamlData(
-                thisData, thisMap, thisMap.__memorySpace, thisMap.__bitFieldSet,
+                thisData, thisMap, thisMap.__memorySpace, thisMap.__fieldSet,
                 optional = True )
 
 
