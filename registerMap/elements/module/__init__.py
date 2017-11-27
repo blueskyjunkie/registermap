@@ -168,6 +168,7 @@ class Module( IdentityElement,
         """
         register = rmr.Register( self.__memory, self.__setCollection )
         register[ 'name' ] = name
+        self.__setCollection.registerSet.add( register )
         self.__validateAddedRegister( register )
 
         self.__data[ 'registers' ].value[ register[ 'name' ] ] = register

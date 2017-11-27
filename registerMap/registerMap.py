@@ -104,6 +104,7 @@ class RegisterMap :
         :return: The created module.
         """
         thisModule = rmd.Module( self.__memorySpace, self.__setCollection )
+        self.__setCollection.moduleSet.add( thisModule )
         thisModule[ 'name' ] = name
         self.__validateAddedModule( thisModule )
 
@@ -219,6 +220,14 @@ class RegisterMap :
             yamlData[ self.__yamlName ].update( thisParameter )
 
         return yamlData
+
+
+    def __len__( self ) :
+        thisLength = len( self.__setCollection.moduleSet ) \
+                     + len( self.__setCollection.registerSet ) \
+                     + len( self.__setCollection.fieldSet )
+
+        return thisLength
 
 
 class ModulesParameter( rmp.Parameter ) :
