@@ -16,4 +16,11 @@
 #
 import pkg_resources
 
-__version__ = pkg_resources.get_distribution("registerMap").version
+
+__version__ = pkg_resources.get_distribution( "registerMap" ).version
+
+from .exceptions import \
+    ConfigurationError, \
+    ParseError
+
+from .registerMap import RegisterMap
