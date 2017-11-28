@@ -66,7 +66,7 @@ class TestModulesParameter( unittest.TestCase ) :
 
 
     def createSampleModule( self, name ) :
-        module = rm.rmd.Module( self.testMemory, self.sourceFieldSet )
+        module = rm.Module( self.testMemory, self.sourceFieldSet )
 
         module[ 'name' ] = name
 
