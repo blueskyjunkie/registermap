@@ -166,7 +166,8 @@ class Module( IdentityElement,
         :param name: Name of the register.
         :return: The added register.
         """
-        register = rmr.Register( self.__memory, self.__setCollection )
+        register = rmr.Register( self.__memory, self.__setCollection,
+                                 parent = self )
         register[ 'name' ] = name
         self.__setCollection.registerSet.add( register )
         self.__validateAddedRegister( register )
@@ -304,7 +305,8 @@ class Module( IdentityElement,
             nonlocal module
             module.__data[ 'registers' ] = RegistersParameter.from_yamlData(
                 thisData, module, module.__memory, module.__setCollection,
-                optional = True )
+                optional = True,
+                parent = module )
 
 
         def acquireSummary( thisData ) :
@@ -401,13 +403,15 @@ class RegistersParameter( rmp.Parameter ) :
 
     @classmethod
     def from_yamlData( cls, yamlData, owner, memorySpace, setCollection,
-                       optional = False ) :
+                       optional = False,
+                       parent = None ) :
         parameter = cls( owner )
         if (not optional) and (cls.__parameterName not in yamlData.keys()) :
             raise ParseError( 'Registers not defined in yaml data' )
         elif cls.__parameterName in yamlData.keys() :
             for registerYamlData in yamlData[ cls.__parameterName ] :
-                register = rmr.Register.from_yamlData( registerYamlData, memorySpace, setCollection )
+                register = rmr.Register.from_yamlData( registerYamlData, memorySpace, setCollection,
+                                                       parent = parent )
                 parameter.value[ register[ 'name' ] ] = register
 
         return parameter

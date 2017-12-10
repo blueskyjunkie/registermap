@@ -43,8 +43,10 @@ class TestModuleYamlLoadSave( unittest.TestCase ) :
         self.testModule = Module( self.testSpace, self.setCollection )
 
         self.testModule.previousElement = self.previousModule
-
+        self.testModule[ 'name' ] = 'module'
         self.testModule.sizeChangeNotifier.addObserver( self.observer )
+
+        self.setCollection.moduleSet.add( self.testModule )
 
         self.acquiredSetCollection = SetCollection()
 

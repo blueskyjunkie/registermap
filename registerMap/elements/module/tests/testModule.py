@@ -65,6 +65,7 @@ class TestModule( unittest.TestCase ) :
         self.setCollection = SetCollection()
         self.testSpace = MemorySpace()
         self.testModule = Module( self.testSpace, self.setCollection )
+        self.testModule[ 'name' ] = 'module'
 
         self.testModule.sizeChangeNotifier.addObserver( self.observer )
         self.testModule.addressChangeNotifier.addObserver( self.observer )
@@ -82,12 +83,13 @@ class TestModule( unittest.TestCase ) :
     def testAddSingleRegister( self ) :
         self.assertEqual( self.testModule.memory.memoryUnitBits, 8 )
 
-        self.testModule.addRegister( 'r1' )
+        r = self.testModule.addRegister( 'r1' )
 
         self.assertIsNone( self.testModule.baseAddress )
         self.assertIsNone( self.testModule.previousElement )
         self.assertIsNone( self.testModule.spanMemoryUnits )
         self.assertEqual( self.testModule.assignedMemoryUnits, 1 )
+        self.assertEqual( 'module.r1', r.canonicalId )
 
 
     def testReviewAddressChangeEmptyModule( self ) :
