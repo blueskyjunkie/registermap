@@ -20,7 +20,9 @@ Definition of RegisterMap
 
 import logging
 
-from .base.parameters import ModulesParameter
+from .base.parameters import \
+    ElementsParameter, \
+    ModulesParameter
 
 from .elements.module import Module
 from .elements.parameter import Parameter
@@ -56,12 +58,13 @@ class RegisterMap :
     def __init__( self ) :
         self.__addressObserver = RegisterMap.AddressChangeObserver( self )
 
-        self.__setCollection = SetCollection()
+        self.setCollection = SetCollection()
         self.__initializeMemorySpace()
         self.__initializeElement()
 
         self.__data = {
             'description' : Parameter( 'description', '' ),
+            'element' : ElementsParameter( self ),
             'modules' : ModulesParameter( self ),
             'summary' : Parameter( 'summary', '' )
         }
@@ -115,8 +118,8 @@ class RegisterMap :
 
         :return: The created module.
         """
-        thisModule = Module( self.__memorySpace, self.__setCollection )
-        self.__setCollection.moduleSet.add( thisModule )
+        thisModule = Module( self.__memorySpace, self.setCollection )
+        self.setCollection.moduleSet.add( thisModule )
         thisModule[ 'name' ] = name
         self.__validateAddedModule( thisModule )
 
@@ -185,20 +188,20 @@ class RegisterMap :
         def acquireDescription( thisData ) :
             nonlocal thisMap
             thisMap.__data[ 'description' ] = Parameter.from_yamlData( thisData, 'description',
-                                                                           optional = True )
+                                                                       optional = True )
 
 
         def acquireModules( thisData ) :
             nonlocal thisMap
             thisMap.__data[ 'modules' ] = ModulesParameter.from_yamlData(
-                thisData, thisMap, thisMap.__memorySpace, thisMap.__setCollection,
+                thisData, thisMap, thisMap.__memorySpace, thisMap.setCollection,
                 optional = True )
 
 
         def acquireSummary( thisData ) :
             nonlocal thisMap
             thisMap.__data[ 'summary' ] = Parameter.from_yamlData( thisData, 'summary',
-                                                                       optional = True )
+                                                                   optional = True )
 
 
         thisMap = cls()
@@ -225,7 +228,9 @@ class RegisterMap :
         parameters = list()
         for parameterData in self.__data.values() :
             parameterYamlData = parameterData.to_yamlData()
-            parameters.append( parameterYamlData )
+
+            if parameterYamlData is not None:
+                parameters.append( parameterYamlData )
 
         yamlData[ self.__yamlName ].update( self.__memorySpace.to_yamlData() )
         for thisParameter in parameters :
@@ -235,8 +240,8 @@ class RegisterMap :
 
 
     def __len__( self ) :
-        thisLength = len( self.__setCollection.moduleSet ) \
-                     + len( self.__setCollection.registerSet ) \
-                     + len( self.__setCollection.fieldSet )
+        thisLength = len( self.setCollection.moduleSet ) \
+                     + len( self.setCollection.registerSet ) \
+                     + len( self.setCollection.fieldSet )
 
         return thisLength

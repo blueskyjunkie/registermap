@@ -28,6 +28,43 @@ from ..utility.observer import \
     Observer
 
 
+class ElementsParameter( Parameter ) :
+    def __init__( self, setCollection ) :
+        self.__setCollection = setCollection
+
+
+    def __getitem__( self, item ) :
+        fields = [ x for x in self.__setCollection.fieldSet if x.canonicalId == item ]
+        if len( fields ) == 0 :
+            registers = [ x for x in self.__setCollection.registerSet if x.canonicalId == item ]
+
+            if len( registers ) == 0 :
+                modules = [ x for x in self.__setCollection.moduleSet if x.canonicalId == item ]
+
+                if len( modules ) == 0 :
+                    foundItem = None
+                else :
+                    assert len( modules ) == 1
+
+                    foundItem = modules[ 0 ]
+            else :
+                assert len( registers ) == 1
+
+                foundItem = registers[ 0 ]
+
+        else :
+            # Canonical ID is supposed to be unique so there should be only one result.
+            assert len( fields ) == 1
+
+            foundItem = fields[ 0 ]
+
+        return foundItem
+
+    def to_yamlData( self ) :
+        # ElementParameter should not be stored in YAML. It should be built in situ when acquired from YAML.
+        return None
+
+
 class ModulesParameter( Parameter ) :
     __parameterName = 'modules'
 
