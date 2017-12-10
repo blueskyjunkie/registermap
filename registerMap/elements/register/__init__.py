@@ -415,7 +415,8 @@ class Register( IdentityElement,
 
     @classmethod
     def from_yamlData( cls, yamlData, memorySpace, setCollection,
-                       optional = False ) :
+                       optional = False,
+                       parent = None ) :
         def acquireFields( thisData ) :
             nonlocal register
             register.__data[ 'fields' ] = rmrp.BitFieldsParameter.from_yamlData( thisData,
@@ -471,7 +472,8 @@ class Register( IdentityElement,
                                                                         optional = True )
 
 
-        register = cls( memorySpace, setCollection )
+        register = cls( memorySpace, setCollection,
+                        parent = parent )
         setCollection.registerSet.add( register )
 
         if (not optional) and (cls.__yamlName not in yamlData.keys()) :

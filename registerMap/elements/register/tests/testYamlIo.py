@@ -189,5 +189,48 @@ class TestRegisterYamlParameters( unittest.TestCase ) :
         self.assertEqual( yamlData[ 'register' ][ expectedName ], expectedValue )
 
 
+class MockModule :
+    def __init__( self, name ) :
+        self.__name = name
+
+
+    def __getitem__( self, item ) :
+        assert item == 'name'
+
+        return self.__name
+
+
+class TestRegisterYamlLoadSaveCanonicalId( unittest.TestCase ) :
+    def setUp( self ) :
+        self.sourceCollection = SetCollection()
+        self.space = rmm.MemorySpace()
+        self.module = MockModule( 'module' )
+
+        self.acquiredCollection = SetCollection()
+
+
+    def testEncodeDecode( self ) :
+        """
+        The canonical ID of the decoded register much match that of the encoded register and is expected to include the
+        module canonical ID.
+        :return:
+        """
+        testRegister = rmr.Register( self.space, self.sourceCollection,
+                                     parent = self.module )
+        testRegister[ 'name' ] = 'register'
+
+        self.sourceCollection.registerSet.add( testRegister )
+
+        self.assertEqual( 'module.register', testRegister.canonicalId )
+
+        encodedYamlData = testRegister.to_yamlData()
+        log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
+        decodedRegister = rmr.Register.from_yamlData( encodedYamlData, self.space, self.acquiredCollection,
+                                                      parent = self.module )
+
+        self.assertEqual( testRegister.canonicalId, decodedRegister.canonicalId )
+        self.assertEqual( 'module.register', testRegister.canonicalId )
+
+
 if __name__ == '__main__' :
     unittest.main()
