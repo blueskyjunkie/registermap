@@ -2,6 +2,7 @@
 [![coverage report](https://gitlab.com/registerMap/registerMap/badges/master/coverage.svg)](https://gitlab.com/registerMap/registerMap/commits/master)
 [![Documentation Status](https://readthedocs.org/projects/registermap/badge/?version=latest)](http://registermap.readthedocs.io/en/latest/?badge=latest)
 
+[![PyPI version](https://badge.fury.io/py/registerMap.svg)](https://badge.fury.io/py/registerMap)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.322502.svg)](https://doi.org/10.5281/zenodo.322502)
 
 # registerMap
