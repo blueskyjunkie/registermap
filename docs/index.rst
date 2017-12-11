@@ -10,7 +10,10 @@ Welcome to registerMap's documentation!
    :maxdepth: 2
    :caption: Contents:
 
-
+   introduction
+   getting-started-using-yaml
+   getting-started-using-python
+   canonical-names
 
 Indices and tables
 ==================

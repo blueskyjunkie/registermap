@@ -25,16 +25,8 @@ from setuptools import setup, find_packages
 
 here = path.abspath( path.dirname( __file__ ) )
 
-try :
-    import pypandoc
-
-
-    long_description = pypandoc.convert( 'README.rst', 'rst' )
-except OSError :
-    print( "Pypandoc not found. Long_description conversion failure." )
-    # pandoc is not installed, fallback to using raw contents
-    with open( 'README.md', encoding = "utf-8" ) as f :
-        long_description = f.read( )
+with open( 'README.md', encoding = "utf-8" ) as f :
+    long_description = f.read( )
 
 setup(
     name = 'registerMap',
