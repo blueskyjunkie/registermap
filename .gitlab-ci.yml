@@ -1,5 +1,9 @@
 image: registry.gitlab.com/blueskyjunkie/gitlabci-python-build:5
 
+variables:
+  PYPI_PASS: SECURE
+  PYPI_USER: SECURE
+
 stages:
   - build
   - test
