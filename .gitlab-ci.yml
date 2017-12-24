@@ -23,9 +23,6 @@ build-wheel-package:
       - build/lib/registerMap/*
       - dist/*.whl
       - registerMap.egg-info/*
-  except:
-    - master
-    - tags
 
 
 build-source-package:
@@ -39,9 +36,6 @@ build-source-package:
       - build/lib/registerMap/*
       - dist/*.tar.gz
       - registerMap.egg-info/*
-  except:
-    - master
-    - tags
 
 
 unittests:
