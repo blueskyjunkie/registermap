@@ -1,36 +1,127 @@
-image: registry.gitlab.com/blueskyjunkie/gitlabci-python-build:5
+image: registry.gitlab.com/blueskyjunkie/gitlabci-python-build:V6.0.1
 
 variables:
-  PYPI_PASS: SECURE
+  PYPI_PASSWORD: SECURE
   PYPI_USER: SECURE
-
+    
+    
 stages:
   - build
   - test
   - deploy
+  - cleanup
 
 
-buildPackage:
+build-wheel-package:
   stage: build
+  
   script:
-    - /bin/sh -c "/venv/bin/python3 setup.py bdist_wheel"
+    - '/venv/bin/python3 setup.py bdist_wheel'
+    
   artifacts:
     paths:
-      - build/*
+      - build/lib/registerMap/*
       - dist/*.whl
+      - registerMap.egg-info/*
+  except:
+    - master
+    - tags
 
 
-unitTests:
-  stage: test
-  before_script:
-    - /bin/sh -c "/venv/bin/python setup.py develop"
+build-source-package:
+  stage: build
+  
   script:
-    - /bin/sh -c "/venv/bin/nosetests --with-cov --logging-level=INFO --cov-report term-missing --cov registerMap"
+    - '/venv/bin/python3 setup.py sdist'
+    
+  artifacts:
+    paths:
+      - build/lib/registerMap/*
+      - dist/*.tar.gz
+      - registerMap.egg-info/*
+  except:
+    - master
+    - tags
 
 
-packageInstallTest:
+unittests:
+  stage: test
+  
+  before_script:
+    - '/venv/bin/python3 setup.py develop'
+  script:
+    - '/venv/bin/nosetests 
+         --with-cov 
+         --logging-level=INFO 
+         --cov-report term-missing 
+         --cov registerMap'
+
+
+wheel-install-test:
   stage: test
   dependencies:
-    - buildPackage
+    - build-wheel-package
+    
   script:
-    - /bin/sh -c "/venv/bin/pip3 install dist/registerMap*.whl"
+    - '/venv/bin/pip3 install dist/registerMap*.whl'
+
+
+source-install-test:
+  stage: test
+  dependencies:
+    - build-source-package
+    
+  script:
+    - '/venv/bin/pip3 install dist/registerMap*.tar.gz'
+
+
+test-release-tag:
+  # Need to test that the package version and the tag version are consistent.
+  stage: test
+  dependencies:
+    - build-wheel-package
+    - build-source-package
+    
+  script:
+    - 'echo "Not implemented yet"'
+    
+  only:
+    # Semantic version tags https://semver.org
+    - /^v\d+\.\d+\.\d+$/  
+  except:
+    - branches
+
+
+# http://samb.io/blog/2016/devops/python/gitlab/continuous-deployment/continuous-deployment-to-python-packaging
+deploy-pypi:
+  stage: deploy
+  dependencies:
+    - build-wheel-package
+    - build-source-package
+  
+  before_script:
+    - '/venv/bin/python3 scripts/generatePypirc.py 
+         ${PYPI_USER} 
+         ${PYPI_PASSWORD}'
+  script:
+    - '/venv/bin/python3 setup.py 
+         check 
+         sdist
+         upload --show-response'
+  after_script:
+    - 'rm -f ~/.pypirc'
+  
+  only:
+    # Semantic version tags https://semver.org
+    - /^v\d+\.\d+\.\d+$/  
+  except:
+    - branches
+
+
+cleanup-pypirc:
+  stage: cleanup
+  # This is important; run even if preceding stages failed.
+  when: always
+  script:
+    # Don't want to leave this around, but GitLab may clean up anyway.
+    - rm -vf ~/.pypirc  
