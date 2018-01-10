@@ -14,10 +14,17 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
-import pkg_resources
+
+import os.path
 
 
-__version__ = pkg_resources.get_distribution( "registerMap" ).version
+here = os.path.abspath( os.path.dirname( __file__ ) )
+versionFilePath = os.path.abspath( os.path.join( here, '..', 'VERSION' ) )
+
+with open( versionFilePath ) as version_file :
+    version = version_file.read().strip()
+
+__version__ = version
 
 from .exceptions import \
     ConfigurationError, \
