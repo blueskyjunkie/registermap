@@ -15,6 +15,11 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+"""
+A Python 3 framework for creating and maintaining register maps for integrated circuit design and embedded
+software development.
+"""
+
 import os.path
 
 
