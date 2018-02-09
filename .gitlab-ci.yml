@@ -22,7 +22,6 @@ stages:
 
   artifacts:
     paths:
-      - build/lib/${PACKAGE_NAME}/*
       - dist/*.whl
       - ${PACKAGE_NAME}.egg-info/*
 
@@ -33,7 +32,6 @@ stages:
 
   artifacts:
     paths:
-      - build/lib/${PACKAGE_NAME}/*
       - dist/*.tar.gz
       - ${PACKAGE_NAME}.egg-info/*
 
