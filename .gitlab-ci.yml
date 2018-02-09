@@ -1,121 +1,146 @@
-image: registry.gitlab.com/blueskyjunkie/gitlabci-python-build:V6.0.1
+image: registry.gitlab.com/blueskyjunkie/gitlabci-python-build:463ca9245530a2fe32f2a1991838d85a4ab32179
+#image: registry.gitlab.com/blueskyjunkie/gitlabci-python-build:7.0.0
 
 variables:
-  PYPI_PASSWORD: SECURE
-  PYPI_USER: SECURE
+  FLIT_ROOT_INSTALL: 1
+
+  PACKAGE_NAME: registerMap
+
+  FLIT_USERNAME: SECURE
+  FLIT_PASSWORD: SECURE
     
     
 stages:
   - build
   - test
   - deploy
-  - cleanup
+
+
+.wheel-build: &build-wheel
+  script:
+    - '/venv/bin/flit build --format wheel'
+
+  artifacts:
+    paths:
+      - build/lib/${PACKAGE_NAME}/*
+      - dist/*.whl
+      - ${PACKAGE_NAME}.egg-info/*
+
+
+.sdist-build: &build-sdist
+  script:
+    - '/venv/bin/flit build --format sdist'
+
+  artifacts:
+    paths:
+      - build/lib/${PACKAGE_NAME}/*
+      - dist/*.tar.gz
+      - ${PACKAGE_NAME}.egg-info/*
+
+
+.restrict-feature: &feature-restricted
+  only:
+    - branches
+    - master
+  except:
+    - tags
+
+
+.restrict-tags: &tags-restricted
+  only:
+    # Semantic version tags https://semver.org
+    - /^\d+\.\d+\.\d+$/
+  except:
+    - branches
+
+
+.acquire-version: &acquire-tagged-version
+  before_script:
+    - echo ${CI_COMMIT_REF_NAME} > ${PACKAGE_NAME}/VERSION
 
 
 build-wheel-package:
   stage: build
-  
-  script:
-    - '/venv/bin/python3 setup.py bdist_wheel'
-    
-  artifacts:
-    paths:
-      - build/lib/registerMap/*
-      - dist/*.whl
-      - registerMap.egg-info/*
+
+  # Use the default VERSION file for feature branches (0.0.0)
+  <<: *build-wheel
+
+  <<: *feature-restricted
+
+
+build-wheel-release-package:
+  stage: build
+
+  <<: *acquire-tagged-version
+  <<: *build-wheel
+
+  <<: *tags-restricted
 
 
 build-source-package:
   stage: build
-  
-  script:
-    - '/venv/bin/python3 setup.py sdist'
-    
-  artifacts:
-    paths:
-      - build/lib/registerMap/*
-      - dist/*.tar.gz
-      - registerMap.egg-info/*
+
+  # Use the default VERSION file for feature branches (0.0.0)
+  <<: *build-sdist
+
+  <<: *feature-restricted
+
+
+build-source-release-package:
+  stage: build
+
+  <<: *acquire-tagged-version
+  <<: *build-sdist
+
+  <<: *tags-restricted
 
 
 unittests:
   stage: test
-  
+
   before_script:
-    - '/venv/bin/python3 setup.py develop'
+    - '/venv/bin/flit install'
   script:
-    - '/venv/bin/nosetests 
-         --with-cov 
-         --logging-level=INFO 
-         --cov-report term-missing 
-         --cov registerMap'
+    - '/venv/bin/nosetests
+         --with-cov
+         --logging-level=INFO
+         --cov-report term-missing
+         --cov ${PACKAGE_NAME}'
+
+  coverage: '/TOTAL.+ ([0-9]{1,3}%)/'
 
 
 wheel-install-test:
   stage: test
   dependencies:
     - build-wheel-package
-    
+
   script:
-    - '/venv/bin/pip3 install dist/registerMap*.whl'
+    - '/venv/bin/pip3 install dist/${PACKAGE_NAME}*.whl'
+
+  <<: *feature-restricted
 
 
 source-install-test:
   stage: test
   dependencies:
     - build-source-package
-    
-  script:
-    - '/venv/bin/pip3 install dist/registerMap*.tar.gz'
 
-
-test-release-tag:
-  # Need to test that the package version and the tag version are consistent.
-  stage: test
-  dependencies:
-    - build-wheel-package
-    - build-source-package
-    
   script:
-    - 'echo "Not implemented yet"'
-    
-  only:
-    # Semantic version tags https://semver.org
-    - /^v\d+\.\d+\.\d+$/  
-  except:
-    - branches
+    - '/venv/bin/pip3 install dist/${PACKAGE_NAME}*.tar.gz'
+
+  <<: *feature-restricted
 
 
 # http://samb.io/blog/2016/devops/python/gitlab/continuous-deployment/continuous-deployment-to-python-packaging
 deploy-pypi:
-  stage: deploy
   dependencies:
-    - build-wheel-package
-    - build-source-package
-  
-  before_script:
-    - '/venv/bin/python3 scripts/generatePypirc.py 
-         ${PYPI_USER} 
-         ${PYPI_PASSWORD}'
-  script:
-    - '/venv/bin/python3 setup.py 
-         check 
-         sdist
-         upload --show-response'
-  after_script:
-    - 'rm -f ~/.pypirc'
-  
-  only:
-    # Semantic version tags https://semver.org
-    - /^v\d+\.\d+\.\d+$/  
-  except:
-    - branches
+    - build-wheel-release-package
+    - build-source-release-package
+  stage: deploy
 
-
-cleanup-pypirc:
-  stage: cleanup
-  # This is important; run even if preceding stages failed.
-  when: always
+  <<: *acquire-tagged-version
   script:
-    # Don't want to leave this around, but GitLab may clean up anyway.
-    - rm -vf ~/.pypirc  
+    - '/venv/bin/flit publish'
+
+  <<: *tags-restricted
