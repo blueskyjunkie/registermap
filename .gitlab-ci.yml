@@ -52,15 +52,21 @@ stages:
     - branches
 
 
-.acquire-version: &acquire-tagged-version
+.release-version: &acquire-tagged-version
   before_script:
     - echo ${CI_COMMIT_REF_NAME} > ${PACKAGE_NAME}/VERSION
+
+
+.pipeline-version: &acquire-pipeline-version
+  before_script:
+    # Use the VERSION 0.0.0 for feature branches appended with the pipeline id.
+    - echo "0.0.0.dev${CI_PIPELINE_ID}" > ${PACKAGE_NAME}/VERSION
 
 
 build-wheel-package:
   stage: build
 
-  # Use the default VERSION file for feature branches (0.0.0)
+  <<: *acquire-pipeline-version
   <<: *build-wheel
 
   <<: *feature-restricted
@@ -78,7 +84,7 @@ build-wheel-release-package:
 build-source-package:
   stage: build
 
-  # Use the default VERSION file for feature branches (0.0.0)
+  <<: *acquire-pipeline-version
   <<: *build-sdist
 
   <<: *feature-restricted
