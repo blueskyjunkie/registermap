@@ -1,5 +1,4 @@
-image: registry.gitlab.com/blueskyjunkie/gitlabci-python-build:463ca9245530a2fe32f2a1991838d85a4ab32179
-#image: registry.gitlab.com/blueskyjunkie/gitlabci-python-build:7.0.0
+image: registry.gitlab.com/blueskyjunkie/gitlabci-python-build:7.0.0
 
 variables:
   FLIT_ROOT_INSTALL: 1
