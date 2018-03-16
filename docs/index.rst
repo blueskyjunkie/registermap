@@ -14,6 +14,7 @@ Welcome to registerMap's documentation!
    getting-started-using-yaml
    getting-started-using-python
    canonical-names
+   constraints
 
 Indices and tables
 ==================
