@@ -22,6 +22,7 @@ import logging
 from registerMap.exceptions import ConfigurationError, ParseError
 from registerMap.structure.memory.element import AddressableMemoryElement
 from registerMap.utility.io.yaml.parameters.encode import parameter
+from registerMap.utility.io.yaml.parameters.parse import complexParameter
 from registerMap.utility.observer import \
     Observable, \
     Observer
@@ -300,64 +301,125 @@ class Module( IdentityElement,
     def from_yamlData( cls, yamlData, memorySpace, setCollection,
                        optional = False ) :
 
-        def acquireConstraints( thisData ) :
-            nonlocal module
-            module.__coreData[ 'constraints' ] = ConstraintsParameter.from_yamlData( thisData, module.__memory,
-                                                                                     optional = True )
-            module.__registerConstraintNotifiers()
-
-
-        def acquireDescription( thisData ) :
-            nonlocal module
-            module.__coreData[ 'description' ] = Parameter.from_yamlData( thisData, 'description',
-                                                                          optional = True )
-
-
-        def acquireName( thisData ) :
-            nonlocal module
-            module.__coreData[ 'name' ] = Parameter.from_yamlData( thisData, 'name',
-                                                                   optional = False )
-
-
-        def acquireRegisters( thisData ) :
-            nonlocal module
-            module.__coreData[ 'registers' ] = RegistersParameter.from_yamlData(
-                thisData, module, module.__memory, module.__setCollection,
-                optional = True,
-                parent = module )
-
-
-        def acquireSummary( thisData ) :
-            nonlocal module
-            module.__coreData[ 'summary' ] = Parameter.from_yamlData( thisData, 'summary',
-                                                                      optional = True )
-
-
         module = cls( memorySpace, setCollection )
-        if (not optional) and (cls.__yamlName not in yamlData.keys()) :
-            raise ParseError( 'Module is not defined in yaml data' )
-        elif cls.__yamlName in yamlData.keys() :
-            setCollection.moduleSet.add( module )
+        setCollection.moduleSet.add( module )
 
-            acquireConstraints( yamlData[ cls.__yamlName ] )
-            acquireDescription( yamlData[ cls.__yamlName ] )
-            acquireName( yamlData[ cls.__yamlName ] )
-            acquireRegisters( yamlData[ cls.__yamlName ] )
-            acquireSummary( yamlData[ cls.__yamlName ] )
+        goodResult = module.__decodeModule( yamlData, optional )
+
+        if (not optional) \
+                and (not goodResult) :
+            raise ParseError( 'Error parsing Module YAML data' )
 
         return module
 
 
-    def to_yamlData( self ) :
-        yamlData = { self.__yamlName : { } }
+    def __decodeModule( self, yamlData, optional ) :
 
-        parameters = list()
-        parameters.append( parameter( '_address', self.baseAddress ) )
-        parameters.append( parameter( '_spanMemoryUnits', self.spanMemoryUnits ) )
+        def acquireConstraints( thisData ) :
+            nonlocal self
+            self.__coreData[ 'constraints' ] = ConstraintsParameter.from_yamlData( thisData, self.__memory,
+                                                                                   optional = True )
+            self.__registerConstraintNotifiers()
+
+
+        def acquireDescription( thisData ) :
+            nonlocal self
+            self.__coreData[ 'description' ] = Parameter.from_yamlData( thisData, 'description',
+                                                                        optional = True )
+
+
+        def acquireName( thisData ) :
+            nonlocal self
+            self.__coreData[ 'name' ] = Parameter.from_yamlData( thisData, 'name',
+                                                                 optional = False )
+
+
+        def acquireRegisters( thisData ) :
+            nonlocal self
+            self.__coreData[ 'registers' ] = RegistersParameter.from_yamlData(
+                thisData, self, self.__memory, self.__setCollection,
+                optional = True,
+                parent = self )
+
+
+        def acquireSummary( thisData ) :
+            nonlocal self
+            self.__coreData[ 'summary' ] = Parameter.from_yamlData( thisData, 'summary',
+                                                                    optional = True )
+
+
+        def acquireUserDefinedParameters( thisData ) :
+            nonlocal self
+
+            for name, value in thisData.items() :
+                # Only add user defined parameters if the YAML item is not in core data and doesn't begin with '_'
+                # '_' are ready only data that should always be ignored on import.
+                if (name not in self.__coreData) \
+                        and (not name.startswith( '_' )) :
+                    self.__userData[ name ] = Parameter( name = name,
+                                                         value = value )
+
+
+        def getParameters( thisData ) :
+            acquireConstraints( thisData )
+            acquireDescription( thisData )
+            acquireName( thisData )
+            acquireRegisters( thisData )
+            acquireSummary( thisData )
+
+            acquireUserDefinedParameters( thisData )
+
+            # Legacy artifact of not using exceptions to signal problems.
+            return True
+
+
+        return complexParameter( yamlData, Module.__yamlName, getParameters,
+                                 optional = optional )
+
+
+    def __encodeCoreParameters( self ) :
+        """
+        Encode Module core parameters ready for use with yaml.dump.
+
+        :return: List of encoded parameters.
+        """
+        encodedParameters = list()
+        encodedParameters.append( parameter( '_address', self.baseAddress ) )
+        encodedParameters.append( parameter( '_spanMemoryUnits', self.spanMemoryUnits ) )
 
         for parameterData in self.__coreData.values() :
             parameterYamlData = parameterData.to_yamlData()
-            parameters.append( parameterYamlData )
+            encodedParameters.append( parameterYamlData )
+
+        return encodedParameters
+
+
+    def __encodeUserParameters( self ) :
+        """
+        Encode Module user parameters ready for use with yaml.dump.
+
+        :return: List of encoded parameters.
+        """
+        encodedParameters = list()
+        for parameterData in self.__userData.values() :
+            parameterYamlData = parameterData.to_yamlData()
+            encodedParameters.append( parameterYamlData )
+
+        return encodedParameters
+
+
+    def to_yamlData( self ) :
+        """
+        Encode Module ready for use with yaml.dump.
+
+        :return: Encoded YAML data structure
+        """
+        yamlData = { self.__yamlName : { } }
+
+        coreParameters = self.__encodeCoreParameters()
+        userParameters = self.__encodeUserParameters()
+
+        parameters = coreParameters + userParameters
 
         for thisParameter in parameters :
             yamlData[ self.__yamlName ].update( thisParameter )

@@ -87,7 +87,7 @@ class TestModuleYamlLoadSave( unittest.TestCase ) :
     def testFromBadYamlData( self ) :
         yamlData = { 'mode' : 'ro' }
 
-        with self.assertRaisesRegex( ParseError, '^Module is not defined in yaml data' ) :
+        with self.assertRaisesRegex( ParseError, '^Yaml data does not specify module' ) :
             Module.from_yamlData( yamlData, self.testSpace, self.acquiredSetCollection )
 
 
@@ -143,6 +143,33 @@ class TestModuleYamlParameters( unittest.TestCase ) :
 
         yamlData = testModule.to_yamlData()
         self.assertIsNone( yamlData[ 'module' ][ '_address' ] )
+
+
+class TestLoadSaveUserDefinedParameters( unittest.TestCase ) :
+    def setUp( self ) :
+        self.previousModule = MockPreviousModule( endAddress = 0x0 )
+        self.setCollection = SetCollection()
+        self.testSpace = MemorySpace()
+        self.moduleUnderTest = Module( self.testSpace, self.setCollection )
+
+        self.moduleUnderTest.previousElement = self.previousModule
+        self.moduleUnderTest[ 'name' ] = 'module'
+
+        self.setCollection.moduleSet.add( self.moduleUnderTest )
+
+        self.acquiredSetCollection = SetCollection()
+
+
+    def testEncodeDecode( self ) :
+        expectedValue = 'some value'
+
+        self.moduleUnderTest[ 'my-parameter' ] = expectedValue
+
+        encodedYamlData = self.moduleUnderTest.to_yamlData()
+        log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
+        decodedModule = Module.from_yamlData( encodedYamlData, self.testSpace, self.acquiredSetCollection )
+
+        self.assertEqual( expectedValue, decodedModule[ 'my-parameter' ] )
 
 
 if __name__ == '__main__' :
