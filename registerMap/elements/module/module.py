@@ -173,7 +173,7 @@ class Module( IdentityElement,
         :return: The added register.
         """
         register = Register( self.__memory, self.__setCollection,
-                                 parent = self )
+                             parent = self )
         register[ 'name' ] = name
         self.__setCollection.registerSet.add( register )
         self.__validateAddedRegister( register )
@@ -279,7 +279,12 @@ class Module( IdentityElement,
 
 
     def __setitem__( self, key, value ) :
-        self.__data[ key ].value = value
+        if key in self.__data :
+            self.__data[ key ].value = value
+        else :
+            log.info( 'Creating user defined module parameter, {0}={1} ({2})'.format( key, value, self.canonicalId ) )
+            self.__data[ key ] = Parameter( name = key, value = value )
+
         # Assume that any change events in registers or constraints will be taken care of using registered observers of
         # the relevant objects.
 
@@ -291,20 +296,20 @@ class Module( IdentityElement,
         def acquireConstraints( thisData ) :
             nonlocal module
             module.__data[ 'constraints' ] = ConstraintsParameter.from_yamlData( thisData, module.__memory,
-                                                                                     optional = True )
+                                                                                 optional = True )
             module.__registerConstraintNotifiers()
 
 
         def acquireDescription( thisData ) :
             nonlocal module
             module.__data[ 'description' ] = Parameter.from_yamlData( thisData, 'description',
-                                                                          optional = True )
+                                                                      optional = True )
 
 
         def acquireName( thisData ) :
             nonlocal module
             module.__data[ 'name' ] = Parameter.from_yamlData( thisData, 'name',
-                                                                   optional = False )
+                                                               optional = False )
 
 
         def acquireRegisters( thisData ) :
@@ -318,7 +323,7 @@ class Module( IdentityElement,
         def acquireSummary( thisData ) :
             nonlocal module
             module.__data[ 'summary' ] = Parameter.from_yamlData( thisData, 'summary',
-                                                                      optional = True )
+                                                                  optional = True )
 
 
         module = cls( memorySpace, setCollection )
