@@ -71,11 +71,6 @@ class Field( IdentityElement,
     __defaultName = 'unassigned'
     __keyName = 'field'
 
-    """
-    __nonParameters do not conform to the registerMap.elements.bitfield.parameters.BitFieldParameter interface.
-    """
-    __nonParameters = list()
-
 
     class SizeChangeObserver( Observer ) :
         def __init__( self, owner ) :
@@ -109,19 +104,13 @@ class Field( IdentityElement,
 
 
     def __getitem__( self, item ) :
-        if item not in self.__nonParameters :
-            value = self.__data[ item ].value
-        else :
-            value = self.__data[ item ]
+        value = self.__data[ item ].value
 
         return value
 
 
     def __setitem__( self, key, value ) :
-        if key not in self.__nonParameters :
-            self.__data[ key ].value = value
-        else :
-            self.__data[ key ] = value
+        self.__data[ key ].value = value
 
         if key == 'size' :
             log.debug( 'Notifying on field size change, {0}: {1}'.format( self.__data[ 'name' ].value,
