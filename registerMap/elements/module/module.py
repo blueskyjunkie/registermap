@@ -72,14 +72,16 @@ class Module( IdentityElement,
         self.__memory = memorySpace
         self.__previousModule = None
 
-        self.__data = {
+        self.__coreData = {
             'constraints' : ConstraintsParameter( self.__memory ),
             'description' : Parameter( 'description', '' ),
             'name' : Parameter( 'name', None ),
             'registers' : RegistersParameter( self ),
             'summary' : Parameter( 'summary', '' )
         }
-        self.__sizeObserver = self.__data[ 'registers' ].sizeObserver
+        self.__sizeObserver = self.__coreData[ 'registers' ].sizeObserver
+
+        self.__userData = dict()
 
         self.__element.sizeMemoryUnits = None
         self.__registerConstraintNotifiers()
@@ -87,8 +89,8 @@ class Module( IdentityElement,
 
     def __registerConstraintNotifiers( self ) :
         self.__memory.addressChangeNotifier.addObserver( self.__addressObserver )
-        self.__data[ 'constraints' ].value.addressChangeNotifier.addObserver( self.__addressObserver )
-        self.__data[ 'constraints' ].value.sizeChangeNotifier.addObserver( self.__sizeObserver )
+        self.__coreData[ 'constraints' ].value.addressChangeNotifier.addObserver( self.__addressObserver )
+        self.__coreData[ 'constraints' ].value.sizeChangeNotifier.addObserver( self.__sizeObserver )
 
 
     @property
@@ -97,7 +99,7 @@ class Module( IdentityElement,
         :return: The number of memory units currently consumed by registers.
         """
         totalSize = 0
-        for register in self.__data[ 'registers' ].value.values() :
+        for register in self.__coreData[ 'registers' ].value.values() :
             totalSize += register.sizeMemoryUnits
 
         return totalSize
@@ -114,7 +116,7 @@ class Module( IdentityElement,
 
     @property
     def canonicalId( self ) :
-        canonicalName = self.__data[ 'name' ].value
+        canonicalName = self.__coreData[ 'name' ].value
 
         return canonicalName
 
@@ -177,7 +179,7 @@ class Module( IdentityElement,
         self.__setCollection.registerSet.add( register )
         self.__validateAddedRegister( register )
 
-        self.__data[ 'registers' ].value[ register[ 'name' ] ] = register
+        self.__coreData[ 'registers' ].value[ register[ 'name' ] ] = register
 
         log.debug( 'Notifying on register change in module' )
         self.reviewSizeChange()
@@ -186,7 +188,7 @@ class Module( IdentityElement,
 
 
     def __validateAddedRegister( self, register ) :
-        foundRegisters = [ x[ 'name' ] for x in self.__data[ 'registers' ].value.values() if
+        foundRegisters = [ x[ 'name' ] for x in self.__coreData[ 'registers' ].value.values() if
                            x[ 'name' ] == register[ 'name' ] ]
 
         if len( foundRegisters ) != 0 :
@@ -205,8 +207,8 @@ class Module( IdentityElement,
         def updateFirstRegister() :
             nonlocal self
 
-            if self.__data[ 'registers' ].firstElement is not None :
-                self.__data[ 'registers' ].firstElement.endAddress = newStartAddress - 1
+            if self.__coreData[ 'registers' ].firstElement is not None :
+                self.__coreData[ 'registers' ].firstElement.endAddress = newStartAddress - 1
 
 
         def updateSpan() :
@@ -236,7 +238,7 @@ class Module( IdentityElement,
         else :
             initialAddress = None
 
-        newAddress = self.__data[ 'constraints' ].value.applyAddressConstraints( initialAddress )
+        newAddress = self.__coreData[ 'constraints' ].value.applyAddressConstraints( initialAddress )
         return newAddress
 
 
@@ -248,10 +250,10 @@ class Module( IdentityElement,
             startAddress = self.__element.startAddress
             endAddress = startAddress
 
-            if len( self.__data[ 'registers' ].value ) == 0 :
+            if len( self.__coreData[ 'registers' ].value ) == 0 :
                 totalRegisterSpan = 0
             else :
-                for register in self.__data[ 'registers' ].value.values() :
+                for register in self.__coreData[ 'registers' ].value.values() :
                     if (register.endAddress is not None) and (register.endAddress > endAddress) :
                         endAddress = register.endAddress
                     elif register.endAddress is None :
@@ -268,21 +270,27 @@ class Module( IdentityElement,
         else :
             moduleSize = None
 
-        finalSize = self.__data[ 'constraints' ].value.applySizeConstraints( moduleSize )
+        finalSize = self.__coreData[ 'constraints' ].value.applySizeConstraints( moduleSize )
 
         return finalSize
 
 
     def __getitem__( self, item ) :
-        return self.__data[ item ].value
+        if item in self.__coreData :
+            value = self.__coreData[ item ].value
+        elif item in self.__userData :
+            value = self.__userData[ item ].value
+        else :
+            raise KeyError( 'Module parameter not in core or user data, {0} ({1})'.format( item, self.canonicalId ) )
+        return value
 
 
     def __setitem__( self, key, value ) :
-        if key in self.__data :
-            self.__data[ key ].value = value
+        if key in self.__coreData :
+            self.__coreData[ key ].value = value
         else :
             log.info( 'Creating user defined module parameter, {0}={1} ({2})'.format( key, value, self.canonicalId ) )
-            self.__data[ key ] = Parameter( name = key, value = value )
+            self.__userData[ key ] = Parameter( name = key, value = value )
 
         # Assume that any change events in registers or constraints will be taken care of using registered observers of
         # the relevant objects.
@@ -294,26 +302,26 @@ class Module( IdentityElement,
 
         def acquireConstraints( thisData ) :
             nonlocal module
-            module.__data[ 'constraints' ] = ConstraintsParameter.from_yamlData( thisData, module.__memory,
-                                                                                 optional = True )
+            module.__coreData[ 'constraints' ] = ConstraintsParameter.from_yamlData( thisData, module.__memory,
+                                                                                     optional = True )
             module.__registerConstraintNotifiers()
 
 
         def acquireDescription( thisData ) :
             nonlocal module
-            module.__data[ 'description' ] = Parameter.from_yamlData( thisData, 'description',
-                                                                      optional = True )
+            module.__coreData[ 'description' ] = Parameter.from_yamlData( thisData, 'description',
+                                                                          optional = True )
 
 
         def acquireName( thisData ) :
             nonlocal module
-            module.__data[ 'name' ] = Parameter.from_yamlData( thisData, 'name',
-                                                               optional = False )
+            module.__coreData[ 'name' ] = Parameter.from_yamlData( thisData, 'name',
+                                                                   optional = False )
 
 
         def acquireRegisters( thisData ) :
             nonlocal module
-            module.__data[ 'registers' ] = RegistersParameter.from_yamlData(
+            module.__coreData[ 'registers' ] = RegistersParameter.from_yamlData(
                 thisData, module, module.__memory, module.__setCollection,
                 optional = True,
                 parent = module )
@@ -321,8 +329,8 @@ class Module( IdentityElement,
 
         def acquireSummary( thisData ) :
             nonlocal module
-            module.__data[ 'summary' ] = Parameter.from_yamlData( thisData, 'summary',
-                                                                  optional = True )
+            module.__coreData[ 'summary' ] = Parameter.from_yamlData( thisData, 'summary',
+                                                                      optional = True )
 
 
         module = cls( memorySpace, setCollection )
@@ -347,7 +355,7 @@ class Module( IdentityElement,
         parameters.append( parameter( '_address', self.baseAddress ) )
         parameters.append( parameter( '_spanMemoryUnits', self.spanMemoryUnits ) )
 
-        for parameterData in self.__data.values() :
+        for parameterData in self.__coreData.values() :
             parameterYamlData = parameterData.to_yamlData()
             parameters.append( parameterYamlData )
 

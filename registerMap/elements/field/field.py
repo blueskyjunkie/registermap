@@ -93,7 +93,7 @@ class Field( IdentityElement,
         self.__parentRegister = parent
         self.__sizeChangeObserver = Field.SizeChangeObserver( self )
 
-        self.__data = {
+        self.__coreData = {
             'description' : StringParameter( name = 'description',
                                              value = '' ),
             'global' : GlobalParameter( self ),
@@ -103,24 +103,32 @@ class Field( IdentityElement,
             'summary' : StringParameter( name = 'summary',
                                          value = '' ),
         }
-        self.__data[ 'size' ] = SizeParameter( self.__data[ 'resetValue' ] )
+        self.__coreData[ 'size' ] = SizeParameter( self.__coreData[ 'resetValue' ] )
+
+        self.__userData = dict()
 
 
     def __getitem__( self, item ) :
-        value = self.__data[ item ].value
+        if item in self.__coreData :
+            value = self.__coreData[ item ].value
+        elif item in self.__userData :
+            value = self.__userData[ item ].value
+        else :
+            raise KeyError( 'Field parameter not in core or user data, {0} ({1})'.format( item, self.canonicalId ) )
 
         return value
 
 
     def __setitem__( self, key, value ) :
-        if key in self.__data :
-            self.__data[ key ].value = value
+        if key in self.__coreData :
+            self.__coreData[ key ].value = value
         else :
-            self.__data[ key ] = Parameter( name = key,
-                                            value = value )
+            # Assume user data
+            self.__userData[ key ] = Parameter( name = key,
+                                                value = value )
 
         if key == 'size' :
-            log.debug( 'Notifying on field size change, {0}: {1}'.format( self.__data[ 'name' ].value,
+            log.debug( 'Notifying on field size change, {0}: {1}'.format( self.__coreData[ 'name' ].value,
                                                                           value ) )
             self.sizeChangeNotifier.notifyObservers()
 
@@ -134,9 +142,9 @@ class Field( IdentityElement,
     def canonicalId( self ) :
         if self.__parentRegister is not None :
             canonicalName = '{0}.{1}'.format( self.__parentRegister.canonicalId,
-                                              self.__data[ 'name' ].value )
+                                              self.__coreData[ 'name' ].value )
         else :
-            canonicalName = '{0}'.format( self.__data[ 'name' ].value )
+            canonicalName = '{0}'.format( self.__coreData[ 'name' ].value )
 
         return canonicalName
 
@@ -148,7 +156,7 @@ class Field( IdentityElement,
 
     @property
     def sizeBits( self ) :
-        return self.__data[ 'size' ].value
+        return self.__coreData[ 'size' ].value
 
 
     @classmethod
@@ -166,7 +174,7 @@ class Field( IdentityElement,
     def __decodeField( self, yamlData, parentRegister ) :
         def acquireDescription( thisData ) :
             nonlocal self
-            self.__data[ 'description' ] = StringParameter.from_yamlData( thisData, 'description',
+            self.__coreData[ 'description' ] = StringParameter.from_yamlData( thisData, 'description',
                                                                           optional = True )
 
 
@@ -188,26 +196,26 @@ class Field( IdentityElement,
 
         def acquireName( thisData ) :
             nonlocal self
-            self.__data[ 'name' ] = NameParameter.from_yamlData( thisData, 'name' )
+            self.__coreData[ 'name' ] = NameParameter.from_yamlData( thisData, 'name' )
 
 
         def acquireResetValue( thisData ) :
             nonlocal self
-            self.__data[ 'resetValue' ] = ResetValueParameter.from_yamlData( thisData, 'resetValue' )
+            self.__coreData[ 'resetValue' ] = ResetValueParameter.from_yamlData( thisData, 'resetValue' )
 
 
         def recordSize( value ) :
             nonlocal self
-            self.__data[ 'size' ] = SizeParameter( self.__data[ 'resetValue' ] )
-            self.__data[ 'size' ].value = value
+            self.__coreData[ 'size' ] = SizeParameter( self.__coreData[ 'resetValue' ] )
+            self.__coreData[ 'size' ].value = value
 
             # Make sure that we subscribe to notification of bit range size changes.
-            self.__data[ 'size' ].sizeChangeNotifier.addObserver( self.__sizeChangeObserver )
+            self.__coreData[ 'size' ].sizeChangeNotifier.addObserver( self.__sizeChangeObserver )
 
 
         def acquireSummary( thisData ) :
             nonlocal self
-            self.__data[ 'summary' ] = StringParameter.from_yamlData( thisData, 'summary',
+            self.__coreData[ 'summary' ] = StringParameter.from_yamlData( thisData, 'summary',
                                                                       optional = True )
 
 
@@ -270,16 +278,16 @@ class Field( IdentityElement,
 
 
     def to_yamlData( self ) :
-        parameters = [ parameter( 'size', self.__data[ 'size' ].value ),
-                       parameter( 'name', self.__data[ 'name' ].value ),
-                       parameter( 'resetValue', HexInt( self.__data[ 'resetValue' ].value ) ) ]
+        parameters = [ parameter( 'size', self.__coreData[ 'size' ].value ),
+                       parameter( 'name', self.__coreData[ 'name' ].value ),
+                       parameter( 'resetValue', HexInt( self.__coreData[ 'resetValue' ].value ) ) ]
 
-        if self.__data[ 'description' ] != '' :
-            parameters.append( parameter( 'description', self.__data[ 'description' ].value ) )
-        if self.__data[ 'summary' ] != '' :
-            parameters.append( parameter( 'summary', self.__data[ 'summary' ].value ) )
+        if self.__coreData[ 'description' ] != '' :
+            parameters.append( parameter( 'description', self.__coreData[ 'description' ].value ) )
+        if self.__coreData[ 'summary' ] != '' :
+            parameters.append( parameter( 'summary', self.__coreData[ 'summary' ].value ) )
 
-        if not self.__data[ 'global' ].value :
+        if not self.__coreData[ 'global' ].value :
             assert self.__parentRegister.canonicalId is not None
 
             parameters.append( parameter( 'parent', self.__parentRegister.canonicalId ) )

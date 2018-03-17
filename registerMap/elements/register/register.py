@@ -98,7 +98,7 @@ class Register( IdentityElement,
         self.__previousRegister = None
         self.__sizeObserver = Register.SizeChangeObserver( self )
 
-        self.__data = {
+        self.__coreData = {
             'fields' : BitFieldsParameter(),
             'constraints' : ConstraintsParameter( self.__memory ),
             'description' : Parameter( 'description', '' ),
@@ -109,14 +109,16 @@ class Register( IdentityElement,
             'summary' : Parameter( 'summary', '' )
         }
 
+        self.__userData = dict()
+
         self.__element.sizeMemoryUnits = 1
         self.__registerConstraintNotifiers()
 
 
     def __registerConstraintNotifiers( self ) :
         self.__memory.addressChangeNotifier.addObserver( self.__addressObserver )
-        self.__data[ 'constraints' ].value.addressChangeNotifier.addObserver( self.__addressObserver )
-        self.__data[ 'constraints' ].value.sizeChangeNotifier.addObserver( self.__sizeObserver )
+        self.__coreData[ 'constraints' ].value.addressChangeNotifier.addObserver( self.__addressObserver )
+        self.__coreData[ 'constraints' ].value.sizeChangeNotifier.addObserver( self.__sizeObserver )
 
 
     def reviewSizeChange( self ) :
@@ -150,9 +152,9 @@ class Register( IdentityElement,
     def canonicalId( self ) :
         if self.__parentModule is not None :
             canonicalName = '{0}.{1}'.format( self.__parentModule[ 'name' ],
-                                              self.__data[ 'name' ].value )
+                                              self.__coreData[ 'name' ].value )
         else :
-            canonicalName = '{0}'.format( self.__data[ 'name' ].value )
+            canonicalName = '{0}'.format( self.__coreData[ 'name' ].value )
         return canonicalName
 
 
@@ -262,7 +264,7 @@ class Register( IdentityElement,
             self.__bitMap.mapBits( BitRange( registerBitInterval ), BitRange( fieldBitInterval ), newField )
 
             self.__setCollection.fieldSet.add( newField )
-            self.__data[ 'fields' ].value[ newField[ 'name' ] ] = newField
+            self.__coreData[ 'fields' ].value[ newField[ 'name' ] ] = newField
 
             return newField
 
@@ -329,7 +331,7 @@ class Register( IdentityElement,
 
         log.debug( 'Subscribing to field changes, {0}, for {1}'.format(
             field[ 'name' ],
-            self.__data[ 'name' ] ) )
+            self.__coreData[ 'name' ] ) )
         field.sizeChangeNotifier.addObserver( self.__sizeObserver )
 
         return field
@@ -349,7 +351,7 @@ class Register( IdentityElement,
             newSizeChangeMemoryUnits = math.ceil(
                 float( proposedRegisterExtent - self.sizeBits ) / self.__memory.memoryUnitBits )
             newSizeMemoryUnits = self.__element.sizeMemoryUnits + newSizeChangeMemoryUnits
-            finalSize = self.__data[ 'constraints' ].value.applySizeConstraints( newSizeMemoryUnits )
+            finalSize = self.__coreData[ 'constraints' ].value.applySizeConstraints( newSizeMemoryUnits )
             self.__element.sizeMemoryUnits = finalSize
 
             self.sizeChangeNotifier.notifyObservers()
@@ -376,7 +378,7 @@ class Register( IdentityElement,
         else :
             initialAddress = None
 
-        newAddress = self.__data[ 'constraints' ].value.applyAddressConstraints( initialAddress )
+        newAddress = self.__coreData[ 'constraints' ].value.applyAddressConstraints( initialAddress )
 
         return newAddress
 
@@ -392,7 +394,7 @@ class Register( IdentityElement,
 
         sizeMemoryUnits = math.ceil( float( allBits ) / self.__memory.memoryUnitBits )
 
-        finalSize = self.__data[ 'constraints' ].value.applySizeConstraints( sizeMemoryUnits )
+        finalSize = self.__coreData[ 'constraints' ].value.applySizeConstraints( sizeMemoryUnits )
         if finalSize != sizeMemoryUnits :
             log.info( 'Constraint applied in calculating register size, {0}'.format( self[ 'name' ] ) )
 
@@ -400,25 +402,33 @@ class Register( IdentityElement,
 
 
     def fieldExists( self, name ) :
-        fieldInData = name in self.__data[ 'fields' ].value
+        fieldInData = name in self.__coreData[ 'fields' ].value
 
         return fieldInData
 
 
     def __getitem__( self, item ) :
-        return self.__data[ item ].value
+        if item in self.__coreData :
+            value = self.__coreData[ item ].value
+        elif item in self.__userData :
+            value = self.__userData[ item ].value
+        else :
+            raise KeyError( 'Register parameter not in core or user data, {0} ({1})'.format( item, self.canonicalId ) )
+
+        return value
 
 
     def __setitem__( self, key, value ) :
-        if key in self.__data :
-            self.__data[ key ].validate( value )
+        if key in self.__coreData :
+            self.__coreData[ key ].validate( value )
 
-            self.__data[ key ].value = value
+            self.__coreData[ key ].value = value
         else :
+            # Assume user data
             log.info( 'Creating register user defined parameter, {0}={1} ({2})'.format( key, value, self.canonicalId ) )
 
-            self.__data[ key ] = Parameter( name = key,
-                                            value = value )
+            self.__userData[ key ] = Parameter( name = key,
+                                                value = value )
         # Assume that any change events in bit fields or constraints will be taken care of using registered observers
         # of the relevant objects.
 
@@ -429,11 +439,11 @@ class Register( IdentityElement,
                        parent = None ) :
         def acquireFields( thisData ) :
             nonlocal register
-            register.__data[ 'fields' ] = BitFieldsParameter.from_yamlData( thisData,
+            register.__coreData[ 'fields' ] = BitFieldsParameter.from_yamlData( thisData,
                                                                             optional = True,
                                                                             parent = register )
 
-            for field in register.__data[ 'fields' ].value.values() :
+            for field in register.__coreData[ 'fields' ].value.values() :
                 setCollection.fieldSet.add( field )
 
 
@@ -447,38 +457,38 @@ class Register( IdentityElement,
 
         def acquireConstraints( thisData ) :
             nonlocal cls, memorySpace, register
-            register.__data[ 'constraints' ] = ConstraintsParameter.from_yamlData( thisData, memorySpace,
+            register.__coreData[ 'constraints' ] = ConstraintsParameter.from_yamlData( thisData, memorySpace,
                                                                                    optional = True )
             register.__registerConstraintNotifiers()
 
 
         def acquireDescription( thisData ) :
             nonlocal register
-            register.__data[ 'description' ] = Parameter.from_yamlData( thisData, 'description',
+            register.__coreData[ 'description' ] = Parameter.from_yamlData( thisData, 'description',
                                                                         optional = True )
 
 
         def acquireMode( thisData ) :
             nonlocal register
-            register.__data[ 'mode' ] = ModeParameter.from_yamlData( thisData,
+            register.__coreData[ 'mode' ] = ModeParameter.from_yamlData( thisData,
                                                                      optional = True )
 
 
         def acquireName( thisData ) :
             nonlocal register
-            register.__data[ 'name' ] = Parameter.from_yamlData( thisData, 'name',
+            register.__coreData[ 'name' ] = Parameter.from_yamlData( thisData, 'name',
                                                                  optional = False )
 
 
         def acquirePublic( thisData ) :
             nonlocal register
-            register.__data[ 'public' ] = PublicParameter.from_yamlData( thisData,
+            register.__coreData[ 'public' ] = PublicParameter.from_yamlData( thisData,
                                                                          optional = True )
 
 
         def acquireSummary( thisData ) :
             nonlocal register
-            register.__data[ 'summary' ] = Parameter.from_yamlData( thisData, 'summary',
+            register.__coreData[ 'summary' ] = Parameter.from_yamlData( thisData, 'summary',
                                                                     optional = True )
 
 
@@ -512,7 +522,7 @@ class Register( IdentityElement,
         parameters.append( parameter( '_address', self.address ) )
         parameters.append( parameter( '_sizeMemoryUnits', self.sizeMemoryUnits ) )
 
-        for parameterData in self.__data.values() :
+        for parameterData in self.__coreData.values() :
             parameterYamlData = parameterData.to_yamlData()
             parameters.append( parameterYamlData )
 

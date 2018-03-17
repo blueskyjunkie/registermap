@@ -41,5 +41,10 @@ class TestRegisterUserDefinedParameter( unittest.TestCase ) :
         self.assertEqual( expectedValue, self.registerUnderTest[ 'my-parameter' ] )
 
 
+    def testBadParameterRaises( self ) :
+        with self.assertRaisesRegex( KeyError, 'Register parameter not in core or user data' ) :
+            self.registerUnderTest[ 'bad-parameter' ]
+
+
 if __name__ == '__main__' :
     unittest.main()
