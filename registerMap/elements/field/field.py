@@ -124,6 +124,8 @@ class Field( IdentityElement,
         if key in self.__coreData :
             self.__coreData[ key ].value = value
         else :
+            assert not key.startswith( '_' )
+
             # Assume user data
             self.__userData[ key ] = Parameter( name = key,
                                                 value = value )
@@ -223,7 +225,8 @@ class Field( IdentityElement,
         def acquireUserParameters( thisData ) :
             nonlocal self
             for name, value in thisData.items() :
-                if name not in self.__coreData :
+                if (name not in self.__coreData) \
+                        and (not name.startswith( '_' )) :
                     # Assume a user defined parameter.
                     self.__userData[ name ] = Parameter( name = name,
                                                          value = value )

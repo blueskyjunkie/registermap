@@ -46,5 +46,10 @@ class TestRegisterUserDefinedParameter( unittest.TestCase ) :
             self.registerUnderTest[ 'bad-parameter' ]
 
 
+    def testUnderscorePrefixAsserts( self ) :
+        with self.assertRaises( AssertionError ) :
+            self.registerUnderTest[ '_my-parameter' ] = 2
+
+
 if __name__ == '__main__' :
     unittest.main()

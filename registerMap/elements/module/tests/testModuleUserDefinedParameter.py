@@ -46,5 +46,10 @@ class TestModuleUserDefinedParameter( unittest.TestCase ) :
             self.moduleUnderTest[ 'bad-parameter' ]
 
 
+    def testUnderscorePrefixAsserts( self ) :
+        with self.assertRaises( AssertionError ) :
+            self.moduleUnderTest[ '_my-parameter' ] = 2
+
+
 if __name__ == '__main__' :
     unittest.main()

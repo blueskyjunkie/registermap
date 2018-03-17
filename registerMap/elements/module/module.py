@@ -290,6 +290,8 @@ class Module( IdentityElement,
         if key in self.__coreData :
             self.__coreData[ key ].value = value
         else :
+            assert not key.startswith( '_' )
+
             log.info( 'Creating user defined module parameter, {0}={1} ({2})'.format( key, value, self.canonicalId ) )
             self.__userData[ key ] = Parameter( name = key, value = value )
 

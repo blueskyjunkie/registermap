@@ -425,6 +425,8 @@ class Register( IdentityElement,
 
             self.__coreData[ key ].value = value
         else :
+            assert not key.startswith( '_' )
+
             # Assume user data
             log.info( 'Creating register user defined parameter, {0}={1} ({2})'.format( key, value, self.canonicalId ) )
 

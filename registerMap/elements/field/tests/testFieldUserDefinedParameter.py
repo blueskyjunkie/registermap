@@ -39,5 +39,10 @@ class TestFieldUserDefinedParameter( unittest.TestCase ) :
             self.fieldUnderTest[ 'bad-parameter' ]
 
 
+    def testUnderscorePrefixAsserts( self ) :
+        with self.assertRaises( AssertionError ) :
+            self.fieldUnderTest[ '_my-parameter' ] = 2
+
+
 if __name__ == '__main__' :
     unittest.main()
