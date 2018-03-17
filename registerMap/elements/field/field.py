@@ -17,20 +17,35 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-
 import logging
-
-import registerMap.utility.io.yaml.parameters.encode as rye
-import registerMap.utility.io.yaml.parameters.parse as ryp
-import registerMap.utility.observer as rmo
 
 from registerMap.structure.bitmap import BitMap
 from registerMap.utility.io import yaml
+from registerMap.utility.io.yaml.parameters.encode import \
+    HexInt, \
+    parameter
+from registerMap.utility.io.yaml.parameters.parse import \
+    complexParameter, \
+    integerParameter, \
+    stringParameter
+from registerMap.utility.observer import \
+    Observable, \
+    Observer
 
-from registerMap.exceptions import ConfigurationError, ParseError
+from registerMap.exceptions import \
+    ConfigurationError, \
+    ParseError
 
-from ..base import BitStoreInterface, IdentityElement
-from . import parameters as rmbp
+from ..base import \
+    BitStoreInterface, \
+    IdentityElement
+
+from .parameters import \
+    GlobalParameter, \
+    NameParameter, \
+    ResetValueParameter, \
+    SizeParameter, \
+    StringParameter
 
 
 log = logging.getLogger( __name__ )
@@ -62,7 +77,7 @@ class Field( IdentityElement,
     __nonParameters = list()
 
 
-    class SizeChangeObserver( rmo.Observer ) :
+    class SizeChangeObserver( Observer ) :
         def __init__( self, owner ) :
             self.__owner = owner
 
@@ -76,21 +91,21 @@ class Field( IdentityElement,
                   parent = None ) :
         super().__init__()
 
-        self.sizeChangeNotifier = rmo.Observable()
+        self.sizeChangeNotifier = Observable()
 
         self.__bitMap = BitMap( self )
         self.__parentRegister = parent
         self.__sizeChangeObserver = Field.SizeChangeObserver( self )
 
         self.__data = {
-            'description' : rmbp.StringParameter( value = '' ),
-            'global' : rmbp.GlobalParameter( self ),
-            'name' : rmbp.NameParameter( value = self.__defaultName ),
-            'resetValue' : rmbp.ResetValueParameter( value = 0,
-                                                     size = 0 ),
-            'summary' : rmbp.StringParameter( value = '' ),
+            'description' : StringParameter( value = '' ),
+            'global' : GlobalParameter( self ),
+            'name' : NameParameter( value = self.__defaultName ),
+            'resetValue' : ResetValueParameter( value = 0,
+                                                size = 0 ),
+            'summary' : StringParameter( value = '' ),
         }
-        self.__data[ 'size' ] = rmbp.SizeParameter( self.__data[ 'resetValue' ] )
+        self.__data[ 'size' ] = SizeParameter( self.__data[ 'resetValue' ] )
 
 
     def __getitem__( self, item ) :
@@ -197,24 +212,24 @@ class Field( IdentityElement,
         def getParameters( thisData ) :
             nonlocal self
 
-            thisGoodResult = ryp.stringParameter( thisData, 'name', recordName )
-            thisGoodResult &= ryp.integerParameter( thisData, 'size', recordSize )
-            thisGoodResult &= ryp.integerParameter( thisData, 'resetValue', recordResetValue )
+            thisGoodResult = stringParameter( thisData, 'name', recordName )
+            thisGoodResult &= integerParameter( thisData, 'size', recordSize )
+            thisGoodResult &= integerParameter( thisData, 'resetValue', recordResetValue )
             # Make sure that we subscribe to notification of bit range size changes.
             self.__data[ 'size' ].sizeChangeNotifier.addObserver( self.__sizeChangeObserver )
 
-            ryp.stringParameter( thisData, 'description', recordDescription,
-                                 optional = True )
-            ryp.stringParameter( thisData, 'summary', recordSummary,
-                                 optional = True )
+            stringParameter( thisData, 'description', recordDescription,
+                             optional = True )
+            stringParameter( thisData, 'summary', recordSummary,
+                             optional = True )
 
-            ryp.stringParameter( thisData, 'parent', recordParent,
-                                 optional = True )
+            stringParameter( thisData, 'parent', recordParent,
+                             optional = True )
 
             return thisGoodResult
 
 
-        return ryp.complexParameter( yamlData, Field.__keyName, getParameters )
+        return complexParameter( yamlData, Field.__keyName, getParameters )
 
 
     def convertToLocal( self, parentRegister,
@@ -255,19 +270,19 @@ class Field( IdentityElement,
 
 
     def to_yamlData( self ) :
-        parameters = [ rye.parameter( 'size', self.__data[ 'size' ].value ),
-                       rye.parameter( 'name', self.__data[ 'name' ].value ),
-                       rye.parameter( 'resetValue', rye.HexInt( self.__data[ 'resetValue' ].value ) ) ]
+        parameters = [ parameter( 'size', self.__data[ 'size' ].value ),
+                       parameter( 'name', self.__data[ 'name' ].value ),
+                       parameter( 'resetValue', HexInt( self.__data[ 'resetValue' ].value ) ) ]
 
         if self.__data[ 'description' ] != '' :
-            parameters.append( rye.parameter( 'description', self.__data[ 'description' ].value ) )
+            parameters.append( parameter( 'description', self.__data[ 'description' ].value ) )
         if self.__data[ 'summary' ] != '' :
-            parameters.append( rye.parameter( 'summary', self.__data[ 'summary' ].value ) )
+            parameters.append( parameter( 'summary', self.__data[ 'summary' ].value ) )
 
         if not self.__data[ 'global' ].value :
             assert self.__parentRegister.canonicalId is not None
 
-            parameters.append( rye.parameter( 'parent', self.__parentRegister.canonicalId ) )
+            parameters.append( parameter( 'parent', self.__parentRegister.canonicalId ) )
 
         yamlData = { Field.__keyName : { } }
 
