@@ -410,9 +410,15 @@ class Register( IdentityElement,
 
 
     def __setitem__( self, key, value ) :
-        self.__data[ key ].validate( value )
+        if key in self.__data :
+            self.__data[ key ].validate( value )
 
-        self.__data[ key ].value = value
+            self.__data[ key ].value = value
+        else :
+            log.info( 'Creating user defined parameter, {0}={1}'.format( key, value ) )
+
+            self.__data[ key ] = Parameter( name = key,
+                                            value = value )
         # Assume that any change events in bit fields or constraints will be taken care of using registered observers
         # of the relevant objects.
 
@@ -424,8 +430,8 @@ class Register( IdentityElement,
         def acquireFields( thisData ) :
             nonlocal register
             register.__data[ 'fields' ] = BitFieldsParameter.from_yamlData( thisData,
-                                                                                 optional = True,
-                                                                                 parent = register )
+                                                                            optional = True,
+                                                                            parent = register )
 
             for field in register.__data[ 'fields' ].value.values() :
                 setCollection.fieldSet.add( field )
@@ -442,38 +448,38 @@ class Register( IdentityElement,
         def acquireConstraints( thisData ) :
             nonlocal cls, memorySpace, register
             register.__data[ 'constraints' ] = ConstraintsParameter.from_yamlData( thisData, memorySpace,
-                                                                                       optional = True )
+                                                                                   optional = True )
             register.__registerConstraintNotifiers()
 
 
         def acquireDescription( thisData ) :
             nonlocal register
             register.__data[ 'description' ] = Parameter.from_yamlData( thisData, 'description',
-                                                                            optional = True )
+                                                                        optional = True )
 
 
         def acquireMode( thisData ) :
             nonlocal register
             register.__data[ 'mode' ] = ModeParameter.from_yamlData( thisData,
-                                                                          optional = True )
+                                                                     optional = True )
 
 
         def acquireName( thisData ) :
             nonlocal register
             register.__data[ 'name' ] = Parameter.from_yamlData( thisData, 'name',
-                                                                     optional = False )
+                                                                 optional = False )
 
 
         def acquirePublic( thisData ) :
             nonlocal register
             register.__data[ 'public' ] = PublicParameter.from_yamlData( thisData,
-                                                                              optional = True )
+                                                                         optional = True )
 
 
         def acquireSummary( thisData ) :
             nonlocal register
             register.__data[ 'summary' ] = Parameter.from_yamlData( thisData, 'summary',
-                                                                        optional = True )
+                                                                    optional = True )
 
 
         register = cls( memorySpace, setCollection,
