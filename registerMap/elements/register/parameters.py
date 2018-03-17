@@ -18,15 +18,14 @@
 #
 
 import collections
-import re
-
-import registerMap.elements.field as rmf
-import registerMap.elements.parameter as rmp
 
 from registerMap.exceptions import ConfigurationError
 
+from ..field import Field
+from ..parameter import Parameter
 
-class BitFieldsParameter( rmp.Parameter ) :
+
+class BitFieldsParameter( Parameter ) :
     __parameterName = 'bitFields'
 
 
@@ -43,8 +42,8 @@ class BitFieldsParameter( rmp.Parameter ) :
             raise ConfigurationError( 'Bitfields not defined in yaml data' )
         elif cls.__parameterName in yamlData.keys() :
             for bitFieldYamlData in yamlData[ cls.__parameterName ] :
-                bitField = rmf.Field.from_yamlData( bitFieldYamlData,
-                                                    parentRegister = parent )
+                bitField = Field.from_yamlData( bitFieldYamlData,
+                                                parentRegister = parent )
                 parameter.value[ bitField[ 'name' ] ] = bitField
 
         return parameter
@@ -59,7 +58,7 @@ class BitFieldsParameter( rmp.Parameter ) :
         return yamlData
 
 
-class ModeParameter( rmp.Parameter ) :
+class ModeParameter( Parameter ) :
     # The default to_yamlData method implemented in Parameter is adequate for this child.
     validModes = [ 'ro', 'rw', 'wo', 'w1c', 'w0c' ]
 
@@ -91,7 +90,7 @@ class ModeParameter( rmp.Parameter ) :
         return parameter
 
 
-class GlobalParameter( rmp.Parameter ) :
+class GlobalParameter( Parameter ) :
     __parameterName = 'global'
 
 
@@ -126,7 +125,7 @@ class GlobalParameter( rmp.Parameter ) :
         pass
 
 
-class PublicParameter( rmp.Parameter ) :
+class PublicParameter( Parameter ) :
     # The default to_yamlData method implemented in Parameter is adequate for this child.
     __parameterName = 'public'
 
