@@ -15,6 +15,7 @@ Welcome to registerMap's documentation!
    getting-started-using-python
    canonical-names
    constraints
+   user-defined-parameters
 
 Indices and tables
 ==================
