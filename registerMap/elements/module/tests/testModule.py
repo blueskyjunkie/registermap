@@ -21,16 +21,16 @@ Unit test Module class
 import logging
 import unittest
 
-import registerMap.exceptions as rmx
+from registerMap.exceptions import ConstraintError
+from registerMap.set import SetCollection
+from registerMap.structure.memory.space import MemorySpace
+
+from registerMap.elements.tests.mockObserver import MockObserver
 
 from ..module import \
     ConfigurationError, \
     Module, \
     RegistersParameter
-from registerMap.set import SetCollection
-from registerMap.structure.memory.space import MemorySpace
-
-from registerMap.elements.tests.mockObserver import MockObserver
 
 from .mocks import MockPreviousModule
 
@@ -283,7 +283,7 @@ class TestModuleConstraints( unittest.TestCase ) :
 
         self.assertEqual( self.testModule.spanMemoryUnits, 3 )
 
-        with self.assertRaisesRegex( rmx.ConstraintError, '^Fixed size exceeded' ) :
+        with self.assertRaisesRegex( ConstraintError, '^Fixed size exceeded' ) :
             # A register has a size of one memory unit even if it has no bit fields.
             # So adding a third register must exceed the size limit
             self.testModule.addRegister( 'r3' )
