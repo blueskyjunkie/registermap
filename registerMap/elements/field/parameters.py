@@ -17,9 +17,10 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-import registerMap.utility.observer as rmo
-
 from registerMap.exceptions import ConfigurationError
+from registerMap.utility.observer import \
+    Observable, \
+    Observer
 
 
 class BitfieldParameter :
@@ -174,7 +175,7 @@ class ResetValueParameter( PositiveIntParameter ) :
 
 
 class SizeParameter :
-    class SizeChangeObserver( rmo.Observer ) :
+    class SizeChangeObserver( Observer ) :
         def __init__( self, owner ) :
             self.__owner = owner
 
@@ -190,7 +191,7 @@ class SizeParameter :
         self.__sizeChangeObserver = SizeParameter.SizeChangeObserver( self )
         self.__sizeResetParameter = sizeResetParameter
 
-        self.sizeChangeNotifier = rmo.Observable()
+        self.sizeChangeNotifier = Observable()
 
 
     @property
