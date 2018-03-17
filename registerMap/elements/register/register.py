@@ -523,8 +523,6 @@ class Register( IdentityElement,
 
 
         def getParameters( thisData ) :
-            nonlocal self
-
             acquireConstraints( thisData )
             acquireDescription( thisData )
             acquireMode( thisData )
@@ -540,6 +538,7 @@ class Register( IdentityElement,
 
             acquireUserDefinedParameters( thisData )
 
+            # Legacy artifact of not using exceptions to signal problems.
             return True
 
 
