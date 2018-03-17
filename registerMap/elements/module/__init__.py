@@ -55,6 +55,8 @@ class Module( IdentityElement,
 
 
     def __init__( self, memorySpace, setCollection ) :
+        super().__init__()
+
         self.addressChangeNotifier = rmo.Observable()
         self.sizeChangeNotifier = rmo.Observable()
 
