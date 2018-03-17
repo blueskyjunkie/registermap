@@ -23,7 +23,7 @@ from registerMap.elements.register import Register
 from registerMap.set import SetCollection
 from registerMap.structure.memory.space import MemorySpace
 
-from .. import ConfigurationError
+from ..field import ConfigurationError
 
 
 class TestConvertToGlobal( unittest.TestCase ) :

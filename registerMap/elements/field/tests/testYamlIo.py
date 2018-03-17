@@ -22,7 +22,9 @@ import unittest.mock
 
 from registerMap.elements.register import Register
 
-from .. import Field, ParseError
+from ..field import \
+    Field, \
+    ParseError
 
 from registerMap.elements.tests.mockObserver import MockObserver
 
