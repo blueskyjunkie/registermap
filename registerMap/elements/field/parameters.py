@@ -26,7 +26,8 @@ from ..base.parameter import Parameter
 
 
 class BooleanParameter( Parameter ) :
-    def __init__( self, name,
+    def __init__( self,
+                  name = None,
                   value = True ) :
         super().__init__( name = name,
                           value = value )
@@ -61,7 +62,8 @@ class GlobalParameter( Parameter ) :
 
 
 class IntParameter( Parameter ) :
-    def __init__( self, name,
+    def __init__( self,
+                  name = None,
                   value = 0 ) :
         super().__init__( name = name,
                           value = value )
@@ -73,7 +75,8 @@ class IntParameter( Parameter ) :
 
 
 class PositiveIntParameter( IntParameter ) :
-    def __init__( self, name,
+    def __init__( self,
+                  name = None,
                   value = 0 ) :
         super().__init__( name = name,
                           value = value )
@@ -87,7 +90,9 @@ class PositiveIntParameter( IntParameter ) :
 
 
 class StringParameter( Parameter ) :
-    def __init__( self, name, value = '' ) :
+    def __init__( self,
+                  name = None,
+                  value = '' ) :
         super().__init__( name = name,
                           value = value )
 

@@ -42,6 +42,7 @@ from ..base import \
 
 from .parameters import \
     GlobalParameter, \
+    IntParameter, \
     NameParameter, \
     ResetValueParameter, \
     SizeParameter, \
@@ -159,9 +160,10 @@ class Field( IdentityElement,
 
 
     def __decodeField( self, yamlData, parentRegister ) :
-        def recordDescription( value ) :
+        def acquireDescription( thisData ) :
             nonlocal self
-            self.__data[ 'description' ].value = value
+            self.__data[ 'description' ] = StringParameter.from_yamlData( thisData, 'description',
+                                                                          optional = True )
 
 
         def recordParent( value ) :
@@ -180,44 +182,47 @@ class Field( IdentityElement,
             self.__parentRegister = parentRegister
 
 
-        def recordName( value ) :
+        def acquireName( thisData ) :
             nonlocal self
-            self.__data[ 'name' ].value = value
+            self.__data[ 'name' ] = NameParameter.from_yamlData( thisData, 'name' )
 
 
-        def recordResetValue( value ) :
+        def acquireResetValue( thisData ) :
             nonlocal self
-            self.__data[ 'resetValue' ].value = value
+            self.__data[ 'resetValue' ] = ResetValueParameter.from_yamlData( thisData, 'resetValue' )
 
 
         def recordSize( value ) :
             nonlocal self
+            self.__data[ 'size' ] = SizeParameter( self.__data[ 'resetValue' ] )
             self.__data[ 'size' ].value = value
 
+            # Make sure that we subscribe to notification of bit range size changes.
+            self.__data[ 'size' ].sizeChangeNotifier.addObserver( self.__sizeChangeObserver )
 
-        def recordSummary( value ) :
+
+        def acquireSummary( thisData ) :
             nonlocal self
-            self.__data[ 'summary' ].value = value
+            self.__data[ 'summary' ] = StringParameter.from_yamlData( thisData, 'summary',
+                                                                      optional = True )
 
 
         def getParameters( thisData ) :
             nonlocal self
 
-            thisGoodResult = stringParameter( thisData, 'name', recordName )
-            thisGoodResult &= integerParameter( thisData, 'size', recordSize )
-            thisGoodResult &= integerParameter( thisData, 'resetValue', recordResetValue )
-            # Make sure that we subscribe to notification of bit range size changes.
-            self.__data[ 'size' ].sizeChangeNotifier.addObserver( self.__sizeChangeObserver )
+            acquireName( thisData )
+            acquireResetValue( thisData )
 
-            stringParameter( thisData, 'description', recordDescription,
-                             optional = True )
-            stringParameter( thisData, 'summary', recordSummary,
-                             optional = True )
+            # The size record is tightly coupled to the reset value, but it needs a separate parsing implementation.
+            goodResult = integerParameter( thisData, 'size', recordSize )
+
+            acquireDescription( thisData )
+            acquireSummary( thisData )
 
             stringParameter( thisData, 'parent', recordParent,
                              optional = True )
 
-            return thisGoodResult
+            return goodResult
 
 
         return complexParameter( yamlData, Field.__keyName, getParameters )
