@@ -22,49 +22,32 @@ from registerMap.utility.observer import \
     Observable, \
     Observer
 
-
-class BitfieldParameter :
-    def __init__( self, value = None ) :
-        self.validate( value )
-        self.__value = value
+from ..base.parameter import Parameter
 
 
-    @property
-    def value( self ) :
-        return self.__value
+class BooleanParameter( Parameter ) :
+    def __init__( self, name,
+                  value = True ) :
+        super().__init__( name = name,
+                          value = value )
 
 
-    @value.setter
-    def value( self, v ) :
-        self.validate( v )
-        self.__value = v
-
-
-class BooleanParameter( BitfieldParameter ) :
-    def __init__( self, value = True ) :
-        super().__init__( value )
-
-
-    @staticmethod
-    def validate( value ) :
+    def validate( self, value ) :
         if not isinstance( value, bool ) :
             raise ConfigurationError( 'Must be specified as boolean' )
 
 
-class GlobalParameter( BitfieldParameter ) :
+class GlobalParameter( Parameter ) :
+    __parameterName = 'global'
+
+
     def __init__( self, element ) :
-        super().__init__( element )
-
         self.__element = element
+        super().__init__( name = self.__parameterName,
+                          value = self.__evaluateGlobal() )
 
 
-    @staticmethod
-    def validate( value ) :
-        pass
-
-
-    @property
-    def value( self ) :
+    def __evaluateGlobal( self ) :
         isGlobal = False
         if self.__element.parent is None :
             isGlobal = True
@@ -72,60 +55,62 @@ class GlobalParameter( BitfieldParameter ) :
         return isGlobal
 
 
-    @value.setter
-    def value( self, v ) :
-        # This method cannot be used, but need to override the behaviour from parent class.
-        assert False
+    @property
+    def value( self ) :
+        return self.__evaluateGlobal()
 
 
-class IntParameter( BitfieldParameter ) :
-    def __init__( self, value = 0 ) :
-        super().__init__( value )
+class IntParameter( Parameter ) :
+    def __init__( self, name,
+                  value = 0 ) :
+        super().__init__( name = name,
+                          value = value )
 
 
-    @staticmethod
-    def validate( value ) :
+    def validate( self, value ) :
         if not isinstance( value, int ) :
             raise ConfigurationError( 'Must be an int, not {0}'.format( value ) )
 
 
-class NameParameter( BitfieldParameter ) :
-    def __init__( self,
-                  value = 'unassigned' ) :
-        super().__init__( value )
+class PositiveIntParameter( IntParameter ) :
+    def __init__( self, name,
+                  value = 0 ) :
+        super().__init__( name = name,
+                          value = value )
 
 
-    @staticmethod
-    def validate( value ) :
-        if not isinstance( value, str ) :
-            raise ConfigurationError( 'Must be a string, not {0}'.format( type( value ) ) )
-
-
-class PositiveIntParameter( BitfieldParameter ) :
-    def __init__( self, value = 0 ) :
-        super().__init__( value )
-
-
-    @staticmethod
-    def validate( value ) :
-        IntParameter.validate( value )
+    def validate( self, value ) :
+        super().validate( value )
 
         if value < 0 :
             raise ConfigurationError( 'Must be a positive int, not {0}'.format( value ) )
 
 
-class StringParameter( BitfieldParameter ) :
-    def __init__( self, value = '' ) :
-        super().__init__( value )
+class StringParameter( Parameter ) :
+    def __init__( self, name, value = '' ) :
+        super().__init__( name = name,
+                          value = value )
 
 
-    @staticmethod
-    def validate( value ) :
+    def validate( self, value ) :
         if not isinstance( value, str ) :
             raise ConfigurationError( 'Must be a string, not {0}'.format( type( value ) ) )
 
 
+class NameParameter( StringParameter ) :
+    __parameterName = 'name'
+
+
+    def __init__( self,
+                  value = 'unassigned' ) :
+        super().__init__( name = self.__parameterName,
+                          value = value )
+
+
 class ResetValueParameter( PositiveIntParameter ) :
+    __parameterName = 'resetValue'
+
+
     def __init__( self,
                   value = 0,
                   size = 0 ) :
@@ -137,7 +122,8 @@ class ResetValueParameter( PositiveIntParameter ) :
         self.__validateSize( size )
         self.__numberBits = size
 
-        super().__init__( value )
+        super().__init__( name = self.__parameterName,
+                          value = value )
 
 
     @property
@@ -165,7 +151,7 @@ class ResetValueParameter( PositiveIntParameter ) :
 
 
     def validate( self, value ) :
-        PositiveIntParameter.validate( value )
+        super().validate( value )
 
         maxValue = self.maxValue
         if value > maxValue :
@@ -174,7 +160,10 @@ class ResetValueParameter( PositiveIntParameter ) :
                                                                                                         value ) )
 
 
-class SizeParameter :
+class SizeParameter( Parameter ) :
+    __parameterName = 'size'
+
+
     class SizeChangeObserver( Observer ) :
         def __init__( self, owner ) :
             self.__owner = owner
@@ -186,6 +175,7 @@ class SizeParameter :
 
 
     def __init__( self, sizeResetParameter ) :
+        super().__init__( name = self.__parameterName )
         assert isinstance( sizeResetParameter, ResetValueParameter )
 
         self.__sizeChangeObserver = SizeParameter.SizeChangeObserver( self )

@@ -93,12 +93,14 @@ class Field( IdentityElement,
         self.__sizeChangeObserver = Field.SizeChangeObserver( self )
 
         self.__data = {
-            'description' : StringParameter( value = '' ),
+            'description' : StringParameter( name = 'description',
+                                             value = '' ),
             'global' : GlobalParameter( self ),
             'name' : NameParameter( value = self.__defaultName ),
             'resetValue' : ResetValueParameter( value = 0,
                                                 size = 0 ),
-            'summary' : StringParameter( value = '' ),
+            'summary' : StringParameter( name = 'summary',
+                                         value = '' ),
         }
         self.__data[ 'size' ] = SizeParameter( self.__data[ 'resetValue' ] )
 

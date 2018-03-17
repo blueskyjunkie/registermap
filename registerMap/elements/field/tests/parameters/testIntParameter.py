@@ -19,47 +19,54 @@
 
 import unittest
 
-import registerMap.elements.field.parameters as rmbp
+from registerMap.elements.field.parameters import \
+    ConfigurationError, \
+    IntParameter, \
+    PositiveIntParameter
 
 
 class TestIntParameter( unittest.TestCase ) :
-    def typeUnderTest( self ) :
+    def typeUnderTest( self,
+                       value = 0 ) :
         """
         Children must implement this method to define the parameter type to apply testing to.
 
         :return: Type of parameter for testing.
         """
-        return rmbp.IntParameter
+        return IntParameter( 'intParameter',
+                             value = value )
 
 
     def testDefaultConstructorOk( self ) :
-        self.typeUnderTest()()
+        self.typeUnderTest()
 
 
     def testConstructorNoneRaises( self ) :
-        with self.assertRaisesRegex( rmbp.ConfigurationError, '^Must be an int' ) :
-            self.typeUnderTest()( value = None )
+        with self.assertRaisesRegex( ConfigurationError, '^Must be an int' ) :
+            self.typeUnderTest( value = None )
 
 
     def testConstructorNonIntRaises( self ) :
-        with self.assertRaisesRegex( rmbp.ConfigurationError, '^Must be an int' ) :
-            self.typeUnderTest()( value = '30' )
+        with self.assertRaisesRegex( ConfigurationError, '^Must be an int' ) :
+            self.typeUnderTest( value = '30' )
 
 
     def testValueNonIntRaises( self ) :
-        p = self.typeUnderTest()()
-        with self.assertRaisesRegex( rmbp.ConfigurationError, '^Must be an int' ) :
+        p = self.typeUnderTest()
+        with self.assertRaisesRegex( ConfigurationError, '^Must be an int' ) :
             p.value = list()
 
 
 class TestPositiveIntParameter( TestIntParameter ) :
-    def typeUnderTest( self ) :
-        return rmbp.PositiveIntParameter
+    def typeUnderTest( self,
+                       value = 0 ) :
+        return PositiveIntParameter( 'positiveIntParameter',
+                                     value = value )
 
 
     def testNegativeValueRaises( self ) :
-        p = self.typeUnderTest()()
-        with self.assertRaisesRegex( rmbp.ConfigurationError, '^Must be a positive int' ) :
+        p = self.typeUnderTest()
+        with self.assertRaisesRegex( ConfigurationError, '^Must be a positive int' ) :
             p.value = -1
 
 

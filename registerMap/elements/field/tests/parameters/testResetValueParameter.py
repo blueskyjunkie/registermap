@@ -19,17 +19,20 @@
 
 import unittest
 
-import registerMap.elements.field.parameters as rmfp
+from registerMap.elements.field.parameters import \
+    ConfigurationError, \
+    ResetValueParameter
+
 from registerMap.elements.field.tests.parameters.testIntParameter import TestPositiveIntParameter
 
 
 class TestResetValueParameter( TestPositiveIntParameter ) :
-    def typeUnderTest( self ) :
-        return rmfp.ResetValueParameter
+    def typeUnderTest( self, value = 0 ) :
+        return ResetValueParameter( value = value )
 
 
     def setUp( self ) :
-        self.parameter = self.typeUnderTest()()
+        self.parameter = self.typeUnderTest()
 
 
     def testDefaultMaxValue( self ) :
@@ -41,7 +44,7 @@ class TestResetValueParameter( TestPositiveIntParameter ) :
 
 class TestResetValueParameterSize( unittest.TestCase ) :
     def testDefaultSize( self ) :
-        p = rmfp.ResetValueParameter()
+        p = ResetValueParameter()
 
         expectedValue = 0
         actualValue = p.size
@@ -52,7 +55,7 @@ class TestResetValueParameterSize( unittest.TestCase ) :
     def testConstructSize( self ) :
         expectedSize = 2
 
-        p = rmfp.ResetValueParameter( size = expectedSize )
+        p = ResetValueParameter( size = expectedSize )
 
         actualSize = p.size
 
@@ -62,7 +65,7 @@ class TestResetValueParameterSize( unittest.TestCase ) :
     def testSetSize( self ) :
         expectedSize = 2
 
-        p = rmfp.ResetValueParameter()
+        p = ResetValueParameter()
 
         self.assertNotEqual( p.size, expectedSize )
 
@@ -72,19 +75,19 @@ class TestResetValueParameterSize( unittest.TestCase ) :
 
 
     def testNegativeSetSizeRaises( self ) :
-        p = rmfp.ResetValueParameter()
-        with self.assertRaisesRegex( rmfp.ConfigurationError, '^Size must be positive int' ) :
+        p = ResetValueParameter()
+        with self.assertRaisesRegex( ConfigurationError, '^Size must be positive int' ) :
             p.size = -1
 
 
     def testNegativeConstructSizeRaises( self ) :
-        with self.assertRaisesRegex( rmfp.ConfigurationError, '^Size must be positive int' ) :
-            rmfp.ResetValueParameter( size = -1 )
+        with self.assertRaisesRegex( ConfigurationError, '^Size must be positive int' ) :
+            ResetValueParameter( size = -1 )
 
 
 class TestResetValueParameterMaxValue( unittest.TestCase ) :
     def testMaxValue( self ) :
-        p = rmfp.ResetValueParameter( size = 2 )
+        p = ResetValueParameter( size = 2 )
 
         self.assertEqual( p.maxValue, 3 )
 

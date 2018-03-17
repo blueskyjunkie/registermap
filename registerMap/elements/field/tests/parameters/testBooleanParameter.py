@@ -24,7 +24,7 @@ import registerMap.elements.field.parameters as rmbp
 
 class TestBooleanParameter( unittest.TestCase ) :
     def setUp( self ) :
-        self.p = rmbp.BooleanParameter()
+        self.p = rmbp.BooleanParameter( 'booleanParameter' )
         self.assertTrue( self.p.value )
 
 
