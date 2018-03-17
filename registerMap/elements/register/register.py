@@ -415,7 +415,7 @@ class Register( IdentityElement,
 
             self.__data[ key ].value = value
         else :
-            log.info( 'Creating user defined parameter, {0}={1}'.format( key, value ) )
+            log.info( 'Creating register user defined parameter, {0}={1} ({2})'.format( key, value, self.canonicalId ) )
 
             self.__data[ key ] = Parameter( name = key,
                                             value = value )
