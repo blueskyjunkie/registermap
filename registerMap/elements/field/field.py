@@ -42,7 +42,6 @@ from ..base import \
 
 from .parameters import \
     GlobalParameter, \
-    IntParameter, \
     NameParameter, \
     ResetValueParameter, \
     SizeParameter, \
