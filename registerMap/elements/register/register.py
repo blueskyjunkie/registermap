@@ -21,13 +21,14 @@ import collections
 import logging
 import math
 
-from registerMap.exceptions import ConfigurationError
+from registerMap.exceptions import ParseError
 from registerMap.elements.field import Field
 from registerMap.structure.bitmap import BitMap
 from registerMap.structure.bitrange import BitRange
 from registerMap.structure.memory.element import AddressableMemoryElement
 from registerMap.utility.io import yaml
 from registerMap.utility.io.yaml.parameters.encode import parameter
+from registerMap.utility.io.yaml.parameters.parse import complexParameter
 from registerMap.utility.observer import Observable, Observer
 
 from ..base import \
@@ -437,96 +438,113 @@ class Register( IdentityElement,
     def from_yamlData( cls, yamlData, memorySpace, setCollection,
                        optional = False,
                        parent = None ) :
-        def acquireFields( thisData ) :
-            nonlocal register
-            register.__coreData[ 'fields' ] = BitFieldsParameter.from_yamlData( thisData,
-                                                                                optional = True,
-                                                                                parent = register )
-
-            for field in register.__coreData[ 'fields' ].value.values() :
-                setCollection.fieldSet.add( field )
-
-
-        def acquireBitMap( thisData ) :
-            nonlocal setCollection, register
-
-            register.__bitMap = BitMap.from_yamlData( thisData,
-                                                      setCollection.registerSet,
-                                                      setCollection.fieldSet )
-
-
-        def acquireConstraints( thisData ) :
-            nonlocal cls, memorySpace, register
-            register.__coreData[ 'constraints' ] = ConstraintsParameter.from_yamlData( thisData, memorySpace,
-                                                                                       optional = True )
-            register.__registerConstraintNotifiers()
-
-
-        def acquireDescription( thisData ) :
-            nonlocal register
-            register.__coreData[ 'description' ] = Parameter.from_yamlData( thisData, 'description',
-                                                                            optional = True )
-
-
-        def acquireMode( thisData ) :
-            nonlocal register
-            register.__coreData[ 'mode' ] = ModeParameter.from_yamlData( thisData,
-                                                                         optional = True )
-
-
-        def acquireName( thisData ) :
-            nonlocal register
-            register.__coreData[ 'name' ] = Parameter.from_yamlData( thisData, 'name',
-                                                                     optional = False )
-
-
-        def acquirePublic( thisData ) :
-            nonlocal register
-            register.__coreData[ 'public' ] = PublicParameter.from_yamlData( thisData,
-                                                                             optional = True )
-
-
-        def acquireSummary( thisData ) :
-            nonlocal register
-            register.__coreData[ 'summary' ] = Parameter.from_yamlData( thisData, 'summary',
-                                                                        optional = True )
-
-
-        def acquireUserDefinedParameters( thisData ) :
-            nonlocal register
-
-            for name, value in thisData.items() :
-                # Only add user defined parameters if the YAML item is not in core data and doesn't begin with '_'
-                # '_' are ready only data that should always be ignored on import.
-                if (name not in register.__coreData) \
-                        and (not name.startswith( '_' )) :
-                    register.__userData[ name ] = Parameter( name = name,
-                                                             value = value )
-
 
         register = cls( memorySpace, setCollection,
                         parent = parent )
         setCollection.registerSet.add( register )
 
-        if (not optional) and (cls.__yamlName not in yamlData.keys()) :
-            raise ConfigurationError( 'Register is not defined in yaml data' )
-        elif cls.__yamlName in yamlData.keys() :
-            acquireConstraints( yamlData[ cls.__yamlName ] )
-            acquireDescription( yamlData[ cls.__yamlName ] )
-            acquireMode( yamlData[ cls.__yamlName ] )
-            acquireName( yamlData[ cls.__yamlName ] )
-            acquirePublic( yamlData[ cls.__yamlName ] )
-            acquireSummary( yamlData[ cls.__yamlName ] )
+        goodResult = register.__decodeRegister( yamlData,
+                                                optional = optional )
 
-            # Field acquisition must be done after the basic register data is acquired.
-            acquireFields( yamlData[ cls.__yamlName ] )
-
-            # BitMap acquisition must come after the other parameters because it uses those parameters as part of the set up.
-            acquireBitMap( yamlData[ cls.__yamlName ] )
-
-            acquireUserDefinedParameters( yamlData[ cls.__yamlName ] )
+        if (not goodResult) \
+                and (not optional) :
+            raise ParseError( 'Error parsing Register YAML data' )
 
         return register
+
+
+    def __decodeRegister( self, yamlData,
+                          optional = True ) :
+        def acquireFields( thisData ) :
+            nonlocal self
+            self.__coreData[ 'fields' ] = BitFieldsParameter.from_yamlData( thisData,
+                                                                            optional = True,
+                                                                            parent = self )
+
+            for field in self.__coreData[ 'fields' ].value.values() :
+                self.__setCollection.fieldSet.add( field )
+
+
+        def acquireBitMap( thisData ) :
+            nonlocal self
+
+            self.__bitMap = BitMap.from_yamlData( thisData,
+                                                  self.__setCollection.registerSet,
+                                                  self.__setCollection.fieldSet )
+
+
+        def acquireConstraints( thisData ) :
+            nonlocal self
+            self.__coreData[ 'constraints' ] = ConstraintsParameter.from_yamlData( thisData, self.__memory,
+                                                                                   optional = True )
+            self.__registerConstraintNotifiers()
+
+
+        def acquireDescription( thisData ) :
+            nonlocal self
+            self.__coreData[ 'description' ] = Parameter.from_yamlData( thisData, 'description',
+                                                                        optional = True )
+
+
+        def acquireMode( thisData ) :
+            nonlocal self
+            self.__coreData[ 'mode' ] = ModeParameter.from_yamlData( thisData,
+                                                                     optional = True )
+
+
+        def acquireName( thisData ) :
+            nonlocal self
+            self.__coreData[ 'name' ] = Parameter.from_yamlData( thisData, 'name',
+                                                                 optional = False )
+
+
+        def acquirePublic( thisData ) :
+            nonlocal self
+            self.__coreData[ 'public' ] = PublicParameter.from_yamlData( thisData,
+                                                                         optional = True )
+
+
+        def acquireSummary( thisData ) :
+            nonlocal self
+            self.__coreData[ 'summary' ] = Parameter.from_yamlData( thisData, 'summary',
+                                                                    optional = True )
+
+
+        def acquireUserDefinedParameters( thisData ) :
+            nonlocal self
+
+            for name, value in thisData.items() :
+                # Only add user defined parameters if the YAML item is not in core data and doesn't begin with '_'
+                # '_' are ready only data that should always be ignored on import.
+                if (name not in self.__coreData) \
+                        and (not name.startswith( '_' )) :
+                    self.__userData[ name ] = Parameter( name = name,
+                                                         value = value )
+
+
+        def getParameters( thisData ) :
+            nonlocal self
+
+            acquireConstraints( thisData )
+            acquireDescription( thisData )
+            acquireMode( thisData )
+            acquireName( thisData )
+            acquirePublic( thisData )
+            acquireSummary( thisData )
+
+            # Field acquisition must be done after the basic register data is acquired.
+            acquireFields( thisData )
+
+            # BitMap acquisition must come after the other parameters because it uses those parameters as part of the set up.
+            acquireBitMap( thisData )
+
+            acquireUserDefinedParameters( thisData )
+
+            return True
+
+
+        return complexParameter( yamlData, Register.__yamlName, getParameters,
+                                 optional = optional )
 
 
     def __encodeCoreParameters( self ) :

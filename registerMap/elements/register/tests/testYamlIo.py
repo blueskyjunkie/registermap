@@ -25,7 +25,7 @@ from registerMap.set import SetCollection
 from registerMap.structure.memory.space import MemorySpace
 
 from ..register import \
-    ConfigurationError, \
+    ParseError, \
     Register
 
 from .testRegister import MockPreviousRegister
@@ -135,12 +135,14 @@ class TestRegisterYamlLoadSave( unittest.TestCase ) :
 
     def testBadYamlDataRaises( self ) :
         yamlData = { 'mode' : 'ro' }
-        with self.assertRaisesRegex( ConfigurationError, '^Register is not defined in yaml data' ) :
+        with self.assertRaisesRegex( ParseError, '^Yaml data does not specify register' ) :
             Register.from_yamlData( yamlData, self.testSpace, self.sourceCollection,
                                     optional = False )
 
 
     def testOptionalYamlData( self ) :
+        # Specifying an optional YAML decoding when a register YAML encoding is not present must result in a Register
+        # populated with default values.
         yamlData = { 'mode' : 'ro' }
         decodedRegister = Register.from_yamlData( yamlData, self.testSpace, self.acquiredCollection,
                                                   optional = True )

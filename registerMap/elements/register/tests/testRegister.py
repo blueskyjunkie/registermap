@@ -22,13 +22,12 @@ import logging
 import unittest
 
 from registerMap.elements.tests.mockObserver import MockObserver
+from registerMap.exceptions import ConfigurationError
 from registerMap.set import SetCollection
 from registerMap.structure.memory.space import MemorySpace
 from registerMap.utility.observer import Observable
 
-from ..register import \
-    ConfigurationError, \
-    Register
+from ..register import Register
 
 
 log = logging.getLogger( __name__ )

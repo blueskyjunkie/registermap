@@ -18,7 +18,9 @@
 import collections
 import unittest
 
-from ..register import BitFieldsParameter, ConfigurationError, Field, ModeParameter, PublicParameter
+from registerMap.exceptions import ConfigurationError
+
+from ..register import BitFieldsParameter, Field, ModeParameter, PublicParameter
 
 
 class TestBitFieldsParameter( unittest.TestCase ) :
