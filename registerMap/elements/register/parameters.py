@@ -22,7 +22,7 @@ import collections
 from registerMap.exceptions import ConfigurationError
 
 from ..field import Field
-from ..parameter import Parameter
+from ..base.parameter import Parameter
 
 
 class BitFieldsParameter( Parameter ) :

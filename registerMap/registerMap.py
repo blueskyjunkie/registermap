@@ -24,8 +24,8 @@ from .base.parameters import \
     ElementsParameter, \
     ModulesParameter
 
+from .elements.base.parameter import Parameter
 from .elements.module import Module
-from .elements.parameter import Parameter
 
 from .exceptions import \
     ConfigurationError, \

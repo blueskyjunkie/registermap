@@ -19,11 +19,6 @@
 
 import logging
 
-from registerMap.elements.base import \
-    IdentityElement, \
-    AddressObservableInterface, \
-    SizeObservableInterface
-
 from registerMap.exceptions import ConfigurationError, ParseError
 from registerMap.structure.memory.element import AddressableMemoryElement
 from registerMap.utility.io.yaml.parameters.encode import parameter
@@ -31,7 +26,11 @@ from registerMap.utility.observer import \
     Observable, \
     Observer
 
-from ..parameter import \
+from ..base import \
+    IdentityElement, \
+    AddressObservableInterface, \
+    SizeObservableInterface
+from ..base.parameter import \
     ConstraintsParameter, \
     Parameter
 from ..register import Register

@@ -21,9 +21,6 @@
 import logging
 import math
 
-from registerMap.elements.parameter import \
-    ConstraintsParameter, \
-    Parameter
 from registerMap.exceptions import ConfigurationError
 from registerMap.elements.field import Field
 from registerMap.structure.bitmap import BitMap
@@ -38,6 +35,9 @@ from ..base import \
     IdentityElement, \
     AddressObservableInterface, \
     SizeObservableInterface
+from ..base.parameter import \
+    ConstraintsParameter, \
+    Parameter
 
 from .parameters import \
     BitFieldsParameter, \

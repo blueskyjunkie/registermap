@@ -17,14 +17,13 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-import registerMap.elements.base as rmbs
-
 from registerMap.exceptions import ParseError
 from registerMap.utility.observer import \
     Observable, \
     Observer
 
-from ..parameter import Parameter
+from ..base import ElementList
+from ..base.parameter import Parameter
 from ..register import Register
 
 
@@ -62,7 +61,7 @@ class RegistersParameter( Parameter ) :
 
 
     def __init__( self, owner ) :
-        super().__init__( self.__parameterName, rmbs.ElementList( self ) )
+        super().__init__( self.__parameterName, ElementList( self ) )
 
         self.__owner = owner
 
