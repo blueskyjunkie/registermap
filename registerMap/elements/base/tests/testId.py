@@ -19,7 +19,7 @@
 
 import unittest
 
-from registerMap.elements.base import IdentityElement
+from ..identity import IdentityElement
 
 
 class MockIdentityElement( IdentityElement ) :
