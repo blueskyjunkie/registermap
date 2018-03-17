@@ -17,9 +17,6 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-
-import re
-
 import registerMap.utility.observer as rmo
 
 from registerMap.exceptions import ConfigurationError
