@@ -17,6 +17,7 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+import collections
 import logging
 
 from registerMap.structure.bitmap import BitMap
@@ -105,7 +106,7 @@ class Field( IdentityElement,
         }
         self.__coreData[ 'size' ] = SizeParameter( self.__coreData[ 'resetValue' ] )
 
-        self.__userData = dict()
+        self.__userData = collections.OrderedDict()
 
 
     def __getitem__( self, item ) :
@@ -175,7 +176,7 @@ class Field( IdentityElement,
         def acquireDescription( thisData ) :
             nonlocal self
             self.__coreData[ 'description' ] = StringParameter.from_yamlData( thisData, 'description',
-                                                                          optional = True )
+                                                                              optional = True )
 
 
         def recordParent( value ) :
@@ -216,7 +217,16 @@ class Field( IdentityElement,
         def acquireSummary( thisData ) :
             nonlocal self
             self.__coreData[ 'summary' ] = StringParameter.from_yamlData( thisData, 'summary',
-                                                                      optional = True )
+                                                                          optional = True )
+
+
+        def acquireUserParameters( thisData ) :
+            nonlocal self
+            for name, value in thisData.items() :
+                if name not in self.__coreData :
+                    # Assume a user defined parameter.
+                    self.__userData[ name ] = Parameter( name = name,
+                                                         value = value )
 
 
         def getParameters( thisData ) :
@@ -233,6 +243,8 @@ class Field( IdentityElement,
 
             stringParameter( thisData, 'parent', recordParent,
                              optional = True )
+
+            acquireUserParameters( thisData )
 
             return goodResult
 
@@ -277,20 +289,52 @@ class Field( IdentityElement,
         self.__parentRegister = None
 
 
-    def to_yamlData( self ) :
-        parameters = [ parameter( 'size', self.__coreData[ 'size' ].value ),
-                       parameter( 'name', self.__coreData[ 'name' ].value ),
-                       parameter( 'resetValue', HexInt( self.__coreData[ 'resetValue' ].value ) ) ]
+    def __encodeCoreParameters( self ) :
+        """
+        Prepare core parameters for output to YAML.
+
+        :return: List of encoded parameters.
+        """
+        encodedParameters = [ parameter( 'size', self.__coreData[ 'size' ].value ),
+                              parameter( 'name', self.__coreData[ 'name' ].value ),
+                              parameter( 'resetValue', HexInt( self.__coreData[ 'resetValue' ].value ) ) ]
 
         if self.__coreData[ 'description' ] != '' :
-            parameters.append( parameter( 'description', self.__coreData[ 'description' ].value ) )
+            encodedParameters.append( parameter( 'description', self.__coreData[ 'description' ].value ) )
         if self.__coreData[ 'summary' ] != '' :
-            parameters.append( parameter( 'summary', self.__coreData[ 'summary' ].value ) )
+            encodedParameters.append( parameter( 'summary', self.__coreData[ 'summary' ].value ) )
 
         if not self.__coreData[ 'global' ].value :
             assert self.__parentRegister.canonicalId is not None
 
-            parameters.append( parameter( 'parent', self.__parentRegister.canonicalId ) )
+            encodedParameters.append( parameter( 'parent', self.__parentRegister.canonicalId ) )
+
+        return encodedParameters
+
+
+    def __encodeUserParameters( self ) :
+        """
+        Prepare user parameters for output to YAML.
+
+        :return: List of encoded parameters.
+        """
+        encodedParameters = list()
+        for name, element in self.__userData.items() :
+            encodedParameters.append( parameter( name, element.value ) )
+
+        return encodedParameters
+
+
+    def to_yamlData( self ) :
+        """
+        Generate YAML data structure representation of Field ready for use with yaml.dump.
+
+        :return: YAML data structure.
+        """
+        coreParameters = self.__encodeCoreParameters()
+        userParameters = self.__encodeUserParameters()
+
+        parameters = coreParameters + userParameters
 
         yamlData = { Field.__keyName : { } }
 

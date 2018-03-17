@@ -182,5 +182,50 @@ class TestLoadSaveLocalField( unittest.TestCase ) :
                                  parentRegister = otherRegister )
 
 
+class TestLoadSaveUserDefinedParameters( unittest.TestCase ) :
+    def setUp( self ) :
+        self.parentRegister = self.generateRegister( 'registerName' )
+        self.sourceField = Field( parent = self.parentRegister )
+
+
+    @staticmethod
+    def generateRegister( name ) :
+        """
+        Generate mock parent register for the test.
+
+        :param name:
+        :return:
+        """
+        thisRegister = unittest.mock.create_autospec( Register )
+
+        pn = unittest.mock.PropertyMock( return_value = name )
+        type( thisRegister ).name = pn
+
+        pci = unittest.mock.PropertyMock( return_value = name )
+        type( thisRegister ).canonicalId = pci
+
+        return thisRegister
+
+
+    def testEncodeDecodeUserDefinedParameters( self ) :
+        expectedValue = 'some value'
+
+        self.sourceField[ 'name' ] = 'f1'
+        self.sourceField[ 'size' ] = 8
+        self.sourceField[ 'resetValue' ] = 0x5a
+
+        self.assertFalse( self.sourceField[ 'global' ] )
+        self.assertEqual( self.sourceField.canonicalId, 'registerName.f1' )
+
+        self.sourceField[ 'my-parameter' ] = expectedValue
+
+        encodedYamlData = self.sourceField.to_yamlData()
+        log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
+        decodedData = Field.from_yamlData( encodedYamlData,
+                                           parentRegister = self.parentRegister )
+
+        self.assertEqual( expectedValue, decodedData[ 'my-parameter' ] )
+
+
 if __name__ == '__main__' :
     unittest.main()
