@@ -234,5 +234,29 @@ class TestRegisterYamlLoadSaveCanonicalId( unittest.TestCase ) :
         self.assertEqual( 'module.register', testRegister.canonicalId )
 
 
+class TestLoadSaveUserDefinedParameter( unittest.TestCase ) :
+    def setUp( self ) :
+        self.sourceCollection = SetCollection()
+        self.testSpace = MemorySpace()
+        self.registerUnderTest = Register( self.testSpace, self.sourceCollection )
+
+        self.observer = MockObserver()
+        self.registerUnderTest.sizeChangeNotifier.addObserver( self.observer )
+
+        self.acquiredCollection = SetCollection()
+
+
+    def testEncodeDecode( self ) :
+        expectedValue = 'some value'
+
+        self.registerUnderTest[ 'my-parameter' ] = expectedValue
+
+        encodedYamlData = self.registerUnderTest.to_yamlData()
+        log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
+        decodedRegister = Register.from_yamlData( encodedYamlData, self.testSpace, self.acquiredCollection )
+
+        self.assertEqual( expectedValue, decodedRegister[ 'my-parameter' ] )
+
+
 if __name__ == '__main__' :
     unittest.main()

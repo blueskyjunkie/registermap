@@ -17,7 +17,7 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-
+import collections
 import logging
 import math
 
@@ -109,7 +109,7 @@ class Register( IdentityElement,
             'summary' : Parameter( 'summary', '' )
         }
 
-        self.__userData = dict()
+        self.__userData = collections.OrderedDict()
 
         self.__element.sizeMemoryUnits = 1
         self.__registerConstraintNotifiers()
@@ -440,8 +440,8 @@ class Register( IdentityElement,
         def acquireFields( thisData ) :
             nonlocal register
             register.__coreData[ 'fields' ] = BitFieldsParameter.from_yamlData( thisData,
-                                                                            optional = True,
-                                                                            parent = register )
+                                                                                optional = True,
+                                                                                parent = register )
 
             for field in register.__coreData[ 'fields' ].value.values() :
                 setCollection.fieldSet.add( field )
@@ -458,38 +458,50 @@ class Register( IdentityElement,
         def acquireConstraints( thisData ) :
             nonlocal cls, memorySpace, register
             register.__coreData[ 'constraints' ] = ConstraintsParameter.from_yamlData( thisData, memorySpace,
-                                                                                   optional = True )
+                                                                                       optional = True )
             register.__registerConstraintNotifiers()
 
 
         def acquireDescription( thisData ) :
             nonlocal register
             register.__coreData[ 'description' ] = Parameter.from_yamlData( thisData, 'description',
-                                                                        optional = True )
+                                                                            optional = True )
 
 
         def acquireMode( thisData ) :
             nonlocal register
             register.__coreData[ 'mode' ] = ModeParameter.from_yamlData( thisData,
-                                                                     optional = True )
+                                                                         optional = True )
 
 
         def acquireName( thisData ) :
             nonlocal register
             register.__coreData[ 'name' ] = Parameter.from_yamlData( thisData, 'name',
-                                                                 optional = False )
+                                                                     optional = False )
 
 
         def acquirePublic( thisData ) :
             nonlocal register
             register.__coreData[ 'public' ] = PublicParameter.from_yamlData( thisData,
-                                                                         optional = True )
+                                                                             optional = True )
 
 
         def acquireSummary( thisData ) :
             nonlocal register
             register.__coreData[ 'summary' ] = Parameter.from_yamlData( thisData, 'summary',
-                                                                    optional = True )
+                                                                        optional = True )
+
+
+        def acquireUserDefinedParameters( thisData ) :
+            nonlocal register
+
+            for name, value in thisData.items() :
+                # Only add user defined parameters if the YAML item is not in core data and doesn't begin with '_'
+                # '_' are ready only data that should always be ignored on import.
+                if (name not in register.__coreData) \
+                        and (not name.startswith( '_' )) :
+                    register.__userData[ name ] = Parameter( name = name,
+                                                             value = value )
 
 
         register = cls( memorySpace, setCollection,
@@ -512,21 +524,53 @@ class Register( IdentityElement,
             # BitMap acquisition must come after the other parameters because it uses those parameters as part of the set up.
             acquireBitMap( yamlData[ cls.__yamlName ] )
 
+            acquireUserDefinedParameters( yamlData[ cls.__yamlName ] )
+
         return register
+
+
+    def __encodeCoreParameters( self ) :
+        """
+        Encode Register core parameters ready for use with yaml.dump.
+
+        :return: List of encoded parameters.
+        """
+
+        encodedParameters = list()
+        encodedParameters.append( parameter( '_address', self.address ) )
+        encodedParameters.append( parameter( '_sizeMemoryUnits', self.sizeMemoryUnits ) )
+
+        for parameterData in self.__coreData.values() :
+            parameterYamlData = parameterData.to_yamlData()
+            encodedParameters.append( parameterYamlData )
+
+        encodedParameters.append( self.__bitMap.to_yamlData() )
+
+        return encodedParameters
+
+
+    def __encodeUserParameters( self ) :
+        """
+        Encode Register user parameters ready for use with yaml.dump.
+
+        :return: List of encoded parameters.
+        """
+        encodedParameters = list()
+
+        for parameterData in self.__userData.values() :
+            parameterYamlData = parameterData.to_yamlData()
+            encodedParameters.append( parameterYamlData )
+
+        return encodedParameters
 
 
     def to_yamlData( self ) :
         yamlData = { self.__yamlName : { } }
 
-        parameters = list()
-        parameters.append( parameter( '_address', self.address ) )
-        parameters.append( parameter( '_sizeMemoryUnits', self.sizeMemoryUnits ) )
+        coreParameters = self.__encodeCoreParameters()
+        userParameters = self.__encodeUserParameters()
 
-        for parameterData in self.__coreData.values() :
-            parameterYamlData = parameterData.to_yamlData()
-            parameters.append( parameterYamlData )
-
-        parameters.append( self.__bitMap.to_yamlData() )
+        parameters = coreParameters + userParameters
 
         for thisParameter in parameters :
             yamlData[ self.__yamlName ].update( thisParameter )
