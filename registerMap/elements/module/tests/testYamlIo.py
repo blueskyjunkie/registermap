@@ -20,7 +20,7 @@
 import logging
 import unittest
 
-from registerMap.elements.module import \
+from ..module import \
     Module, \
     ParseError
 from registerMap.structure.memory.space import MemorySpace

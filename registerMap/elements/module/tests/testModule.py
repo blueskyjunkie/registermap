@@ -23,7 +23,7 @@ import unittest
 
 import registerMap.exceptions as rmx
 
-from registerMap.elements.module import \
+from ..module import \
     ConfigurationError, \
     Module, \
     RegistersParameter
