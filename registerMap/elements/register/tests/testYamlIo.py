@@ -20,12 +20,14 @@
 import logging
 import unittest
 
-import registerMap.elements.register as rmr
-import registerMap.structure.memory.space as rmm
-
-from registerMap.set import SetCollection
-
 from registerMap.elements.tests.mockObserver import MockObserver
+from registerMap.set import SetCollection
+from registerMap.structure.memory.space import MemorySpace
+
+from ..register import \
+    ConfigurationError, \
+    Register
+
 from .testRegister import MockPreviousRegister
 
 
@@ -35,8 +37,8 @@ log = logging.getLogger( __name__ )
 class TestRegisterYamlLoadSave( unittest.TestCase ) :
     def setUp( self ) :
         self.sourceCollection = SetCollection()
-        self.testSpace = rmm.MemorySpace()
-        self.testRegister = rmr.Register( self.testSpace, self.sourceCollection )
+        self.testSpace = MemorySpace()
+        self.testRegister = Register( self.testSpace, self.sourceCollection )
 
         self.observer = MockObserver()
         self.testRegister.sizeChangeNotifier.addObserver( self.observer )
@@ -110,7 +112,7 @@ class TestRegisterYamlLoadSave( unittest.TestCase ) :
 
         encodedYamlData = self.testRegister.to_yamlData()
         log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
-        decodedRegister = rmr.Register.from_yamlData( encodedYamlData, self.testSpace, self.acquiredCollection )
+        decodedRegister = Register.from_yamlData( encodedYamlData, self.testSpace, self.acquiredCollection )
 
         checkFields()
         checkParameters()
@@ -120,7 +122,7 @@ class TestRegisterYamlLoadSave( unittest.TestCase ) :
     def testDefaultEncodeDecode( self ) :
         encodedYamlData = self.testRegister.to_yamlData()
         log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
-        decodedRegister = rmr.Register.from_yamlData( encodedYamlData, self.testSpace, self.sourceCollection )
+        decodedRegister = Register.from_yamlData( encodedYamlData, self.testSpace, self.sourceCollection )
 
         self.assertEqual( len( decodedRegister[ 'fields' ] ), 0 )
         self.assertEqual( len( decodedRegister[ 'constraints' ] ), 0 )
@@ -133,15 +135,15 @@ class TestRegisterYamlLoadSave( unittest.TestCase ) :
 
     def testBadYamlDataRaises( self ) :
         yamlData = { 'mode' : 'ro' }
-        with self.assertRaisesRegex( rmr.ConfigurationError, '^Register is not defined in yaml data' ) :
-            rmr.Register.from_yamlData( yamlData, self.testSpace, self.sourceCollection,
-                                        optional = False )
+        with self.assertRaisesRegex( ConfigurationError, '^Register is not defined in yaml data' ) :
+            Register.from_yamlData( yamlData, self.testSpace, self.sourceCollection,
+                                    optional = False )
 
 
     def testOptionalYamlData( self ) :
         yamlData = { 'mode' : 'ro' }
-        decodedRegister = rmr.Register.from_yamlData( yamlData, self.testSpace, self.acquiredCollection,
-                                                      optional = True )
+        decodedRegister = Register.from_yamlData( yamlData, self.testSpace, self.acquiredCollection,
+                                                  optional = True )
         self.assertEqual( len( decodedRegister[ 'fields' ] ), 0 )
         self.assertEqual( len( decodedRegister[ 'constraints' ] ), 0 )
         self.assertEqual( decodedRegister[ 'description' ], '' )
@@ -154,8 +156,8 @@ class TestRegisterYamlLoadSave( unittest.TestCase ) :
 class TestRegisterYamlParameters( unittest.TestCase ) :
     def setUp( self ) :
         self.setCollection = SetCollection()
-        self.testSpace = rmm.MemorySpace()
-        self.testRegister = rmr.Register( self.testSpace, self.setCollection )
+        self.testSpace = MemorySpace()
+        self.testRegister = Register( self.testSpace, self.setCollection )
 
         self.previousRegister = MockPreviousRegister( endAddress = 0x3e7,
                                                       sizeMemoryUnits = 4 )
@@ -203,7 +205,7 @@ class MockModule :
 class TestRegisterYamlLoadSaveCanonicalId( unittest.TestCase ) :
     def setUp( self ) :
         self.sourceCollection = SetCollection()
-        self.space = rmm.MemorySpace()
+        self.space = MemorySpace()
         self.module = MockModule( 'module' )
 
         self.acquiredCollection = SetCollection()
@@ -215,8 +217,8 @@ class TestRegisterYamlLoadSaveCanonicalId( unittest.TestCase ) :
         module canonical ID.
         :return:
         """
-        testRegister = rmr.Register( self.space, self.sourceCollection,
-                                     parent = self.module )
+        testRegister = Register( self.space, self.sourceCollection,
+                                 parent = self.module )
         testRegister[ 'name' ] = 'register'
 
         self.sourceCollection.registerSet.add( testRegister )
@@ -225,8 +227,8 @@ class TestRegisterYamlLoadSaveCanonicalId( unittest.TestCase ) :
 
         encodedYamlData = testRegister.to_yamlData()
         log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
-        decodedRegister = rmr.Register.from_yamlData( encodedYamlData, self.space, self.acquiredCollection,
-                                                      parent = self.module )
+        decodedRegister = Register.from_yamlData( encodedYamlData, self.space, self.acquiredCollection,
+                                                  parent = self.module )
 
         self.assertEqual( testRegister.canonicalId, decodedRegister.canonicalId )
         self.assertEqual( 'module.register', testRegister.canonicalId )

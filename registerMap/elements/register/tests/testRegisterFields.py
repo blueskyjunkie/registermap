@@ -21,12 +21,13 @@ import collections
 import logging
 import unittest
 
-import registerMap.elements.register as rmr
-import registerMap.structure.memory.space as rmm
-
-from registerMap.set import SetCollection
-
 from registerMap.elements.tests.mockObserver import MockObserver
+from registerMap.set import SetCollection
+from registerMap.structure.memory.space import MemorySpace
+
+from ..register import \
+    ConfigurationError, \
+    Register
 
 
 log = logging.getLogger( __name__ )
@@ -36,8 +37,8 @@ class TestRegisterFields( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()
         self.setCollection = SetCollection()
-        self.testSpace = rmm.MemorySpace()
-        self.testRegister = rmr.Register( self.testSpace, self.setCollection )
+        self.testSpace = MemorySpace()
+        self.testRegister = Register( self.testSpace, self.setCollection )
 
         self.testRegister.sizeChangeNotifier.addObserver( self.observer )
 
@@ -61,7 +62,7 @@ class TestRegisterFields( unittest.TestCase ) :
         self.testRegister.addField( 'field1', [ 0, 5 ], (0, 5) )
         self.assertEqual( len( self.testRegister[ 'fields' ] ), 1 )
 
-        with self.assertRaisesRegex( rmr.ConfigurationError,
+        with self.assertRaisesRegex( ConfigurationError,
                                      '^Specifed source interval overlaps existing source intervals' ) :
             self.testRegister.addField( 'field2', [ 5, 6 ], (0, 1) )
 
@@ -70,7 +71,7 @@ class TestRegisterFields( unittest.TestCase ) :
         self.testRegister.addField( 'field1', [ 0, 5 ], (0, 5) )
         self.assertEqual( len( self.testRegister[ 'fields' ] ), 1 )
 
-        with self.assertRaisesRegex( rmr.ConfigurationError,
+        with self.assertRaisesRegex( ConfigurationError,
                                      '^Specifed destination interval overlaps existing destination intervals' ) :
             self.testRegister.addField( 'field1', [ 6, 7 ], (5, 6) )
 
@@ -78,19 +79,19 @@ class TestRegisterFields( unittest.TestCase ) :
 class TestFieldsMultipleRegisters( unittest.TestCase ) :
     def setUp( self ) :
         self.setCollection = SetCollection()
-        self.testSpace = rmm.MemorySpace()
+        self.testSpace = MemorySpace()
 
 
     def testAddLocalFieldsToDifferentRegisters( self ) :
         self.assertEqual( len( self.setCollection.fieldSet ), 0 )
 
-        register1 = rmr.Register( self.testSpace, self.setCollection )
+        register1 = Register( self.testSpace, self.setCollection )
         register1.addField( 'field1', [ 5, 6 ], (0, 1) )
 
         self.assertEqual( len( self.setCollection.fieldSet ), 1 )
         self.assertEqual( list( self.setCollection.fieldSet )[ 0 ][ 'name' ], 'field1' )
 
-        register2 = rmr.Register( self.testSpace, self.setCollection )
+        register2 = Register( self.testSpace, self.setCollection )
         register2.addField( 'field1', [ 3, 5 ], (4, 6) )
 
         self.assertEqual( len( self.setCollection.fieldSet ), 2 )
@@ -101,7 +102,7 @@ class TestFieldsMultipleRegisters( unittest.TestCase ) :
     def testAddLocalFieldsToSameRegisters( self ) :
         self.assertEqual( len( self.setCollection.fieldSet ), 0 )
 
-        register1 = rmr.Register( self.testSpace, self.setCollection )
+        register1 = Register( self.testSpace, self.setCollection )
         register1.addField( 'field1', [ 5, 6 ], (0, 1) )
 
         self.assertEqual( len( self.setCollection.fieldSet ), 1 )
@@ -116,14 +117,14 @@ class TestFieldsMultipleRegisters( unittest.TestCase ) :
     def testAddGlobalFieldToRegisters( self ) :
         self.assertEqual( len( self.setCollection.fieldSet ), 0 )
 
-        register1 = rmr.Register( self.testSpace, self.setCollection )
+        register1 = Register( self.testSpace, self.setCollection )
         register1.addField( 'field1', [ 5, 6 ], (0, 1),
                             isGlobal = True )
 
         self.assertEqual( len( self.setCollection.fieldSet ), 1 )
         self.assertEqual( list( self.setCollection.fieldSet )[ 0 ][ 'name' ], 'field1' )
 
-        register2 = rmr.Register( self.testSpace, self.setCollection )
+        register2 = Register( self.testSpace, self.setCollection )
         register2.addField( 'field1', [ 2, 4 ], (2, 4),
                             isGlobal = True )
 

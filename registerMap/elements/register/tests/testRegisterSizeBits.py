@@ -19,21 +19,20 @@
 
 import unittest
 
-import registerMap.elements.register as rmr
-import registerMap.exceptions as rme
-import registerMap.structure.memory.space as rmm
-
-from registerMap.set import SetCollection
-
 from registerMap.elements.tests.mockObserver import MockObserver
+from registerMap.exceptions import ConstraintError
+from registerMap.set import SetCollection
+from registerMap.structure.memory.space import MemorySpace
+
+from ..register import Register
 
 
 class TestRegisterSizeBits( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()
         self.setCollection = SetCollection()
-        self.testSpace = rmm.MemorySpace()
-        self.testRegister = rmr.Register( self.testSpace, self.setCollection )
+        self.testSpace = MemorySpace()
+        self.testRegister = Register( self.testSpace, self.setCollection )
 
         self.testRegister.sizeChangeNotifier.addObserver( self.observer )
 
@@ -54,8 +53,8 @@ class TestRegisterSize( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()
         self.setCollection = SetCollection()
-        self.testSpace = rmm.MemorySpace()
-        self.testRegister = rmr.Register( self.testSpace, self.setCollection )
+        self.testSpace = MemorySpace()
+        self.testRegister = Register( self.testSpace, self.setCollection )
 
         self.testRegister.sizeChangeNotifier.addObserver( self.observer )
 
@@ -130,7 +129,7 @@ class TestRegisterSize( unittest.TestCase ) :
 
         self.testRegister[ 'constraints' ][ 'fixedSizeMemoryUnits' ] = 1
         self.testRegister.addField( 'f1', [ 0, 6 ], [ 0, 6 ] )
-        with self.assertRaisesRegex( rme.ConstraintError, '^Fixed size exceeded' ) :
+        with self.assertRaisesRegex( ConstraintError, '^Fixed size exceeded' ) :
             self.testRegister.addField( 'f2', [ 8, 10 ], (0, 2) )
 
 

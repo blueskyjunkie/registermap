@@ -19,18 +19,17 @@
 
 import unittest
 
-import registerMap.set.fieldSet as rmsfs
-import registerMap.structure.memory.space as rmm
-
 from registerMap.elements.module import Module
+from registerMap.set.fieldSet import FieldSet
+from registerMap.structure.memory.space import MemorySpace
 
 from .. import Register
 
 
 class TestRegisterCanonicalId( unittest.TestCase ) :
     def setUp( self ) :
-        self.fieldSet = rmsfs.FieldSet()
-        self.memorySpace = rmm.MemorySpace()
+        self.fieldSet = FieldSet()
+        self.memorySpace = MemorySpace()
 
 
     def testGlobalCanonicalId( self ) :

@@ -21,13 +21,14 @@ Unit tests for Register
 import logging
 import unittest
 
-import registerMap.elements.register as rmr
-import registerMap.utility.observer as rmo
-import registerMap.structure.memory.space as rmm
-
-from registerMap.set import SetCollection
-
 from registerMap.elements.tests.mockObserver import MockObserver
+from registerMap.set import SetCollection
+from registerMap.structure.memory.space import MemorySpace
+from registerMap.utility.observer import Observable
+
+from ..register import \
+    ConfigurationError, \
+    Register
 
 
 log = logging.getLogger( __name__ )
@@ -38,8 +39,8 @@ class MockPreviousRegister :
                   startAddress = None,
                   endAddress = None,
                   sizeMemoryUnits = None ) :
-        self.sizeChangeNotifier = rmo.Observable()
-        self.addressChangeNotifier = rmo.Observable()
+        self.sizeChangeNotifier = Observable()
+        self.addressChangeNotifier = Observable()
 
         self.__address = startAddress
         if (endAddress is not None) and (startAddress is not None) :
@@ -106,8 +107,8 @@ class TestRegisterDescription( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()
         self.setCollection = SetCollection()
-        self.testSpace = rmm.MemorySpace()
-        self.testRegister = rmr.Register( self.testSpace, self.setCollection )
+        self.testSpace = MemorySpace()
+        self.testRegister = Register( self.testSpace, self.setCollection )
 
         self.testRegister.sizeChangeNotifier.addObserver( self.observer )
 
@@ -132,8 +133,8 @@ class TestRegisterMode( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()
         self.setCollection = SetCollection()
-        self.testSpace = rmm.MemorySpace()
-        self.testRegister = rmr.Register( self.testSpace, self.setCollection )
+        self.testSpace = MemorySpace()
+        self.testRegister = Register( self.testSpace, self.setCollection )
 
         self.testRegister.sizeChangeNotifier.addObserver( self.observer )
 
@@ -154,7 +155,7 @@ class TestRegisterMode( unittest.TestCase ) :
 
 
     def testInvalidValueRaises( self ) :
-        with self.assertRaisesRegex( rmr.ConfigurationError, '^Invalid value' ) :
+        with self.assertRaisesRegex( ConfigurationError, '^Invalid value' ) :
             self.testRegister[ 'mode' ] = 'r'
 
 
@@ -162,8 +163,8 @@ class TestRegisterName( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()
         self.setCollection = SetCollection()
-        self.testSpace = rmm.MemorySpace()
-        self.testRegister = rmr.Register( self.testSpace, self.setCollection )
+        self.testSpace = MemorySpace()
+        self.testRegister = Register( self.testSpace, self.setCollection )
 
         self.testRegister.sizeChangeNotifier.addObserver( self.observer )
 
@@ -186,8 +187,8 @@ class TestRegisterPublic( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()
         self.setCollection = SetCollection()
-        self.testSpace = rmm.MemorySpace()
-        self.testRegister = rmr.Register( self.testSpace, self.setCollection )
+        self.testSpace = MemorySpace()
+        self.testRegister = Register( self.testSpace, self.setCollection )
 
         self.testRegister.sizeChangeNotifier.addObserver( self.observer )
 
@@ -207,7 +208,7 @@ class TestRegisterPublic( unittest.TestCase ) :
 
 
     def testNonBoolRaises( self ) :
-        with self.assertRaisesRegex( rmr.ConfigurationError, '^Public must be specified as boolean' ) :
+        with self.assertRaisesRegex( ConfigurationError, '^Public must be specified as boolean' ) :
             self.testRegister[ 'public' ] = 'true'
 
 
@@ -215,8 +216,8 @@ class TestRegisterSummary( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()
         self.setCollection = SetCollection()
-        self.testSpace = rmm.MemorySpace()
-        self.testRegister = rmr.Register( self.testSpace, self.setCollection )
+        self.testSpace = MemorySpace()
+        self.testRegister = Register( self.testSpace, self.setCollection )
 
         self.testRegister.sizeChangeNotifier.addObserver( self.observer )
 

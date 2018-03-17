@@ -20,13 +20,14 @@
 import logging
 import unittest
 
-import registerMap.elements.register as rmr
-import registerMap.exceptions as rme
-import registerMap.set.elementSet as rmese
-import registerMap.structure.memory.space as rmm
-
 from registerMap.elements.tests.mockObserver import MockObserver
+from registerMap.exceptions import ConstraintError
+from registerMap.set.elementSet import ElementSet
+from registerMap.structure.memory.space import MemorySpace
+
 from .testRegister import MockPreviousRegister
+
+from ..register import Register
 
 
 log = logging.getLogger( __name__ )
@@ -41,9 +42,9 @@ class TestRegisterAddressPreviousNoneAddress( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()
         self.previousRegister = MockPreviousRegister()
-        self.testBitFieldSet = rmese.ElementSet()
-        self.testSpace = rmm.MemorySpace()
-        self.testRegister = rmr.Register( self.testSpace, self.testBitFieldSet )
+        self.testBitFieldSet = ElementSet()
+        self.testSpace = MemorySpace()
+        self.testRegister = Register( self.testSpace, self.testBitFieldSet )
 
         self.testRegister.previousElement = self.previousRegister
 
@@ -88,9 +89,9 @@ class TestRegisterAddressPreviousConcreteAddress( unittest.TestCase ) :
         self.observer = MockObserver()
         self.previousRegister = MockPreviousRegister( startAddress = 0x10,
                                                       sizeMemoryUnits = 5 )
-        self.testBitFieldSet = rmese.ElementSet()
-        self.testSpace = rmm.MemorySpace()
-        self.testRegister = rmr.Register( self.testSpace, self.testBitFieldSet )
+        self.testBitFieldSet = ElementSet()
+        self.testSpace = MemorySpace()
+        self.testRegister = Register( self.testSpace, self.testBitFieldSet )
 
         self.testRegister.previousElement = self.previousRegister
 
@@ -112,7 +113,7 @@ class TestRegisterAddressPreviousConcreteAddress( unittest.TestCase ) :
     def testFixedAddressOnPreviousRaises( self ) :
         expectedValue = self.previousRegister.endAddress
 
-        with self.assertRaisesRegex( rme.ConstraintError, '^Fixed address exceeded' ) :
+        with self.assertRaisesRegex( ConstraintError, '^Fixed address exceeded' ) :
             self.testRegister[ 'constraints' ][ 'fixedAddress' ] = expectedValue
 
 
@@ -131,9 +132,9 @@ class TestRegisterAddressPreviousConcreteAddress( unittest.TestCase ) :
 
 class TestRegisterPageRegisterInteraction( unittest.TestCase ) :
     def setUp( self ) :
-        self.testBitFieldSet = rmese.ElementSet()
-        self.testSpace = rmm.MemorySpace()
-        self.testRegister = rmr.Register( self.testSpace, self.testBitFieldSet )
+        self.testBitFieldSet = ElementSet()
+        self.testSpace = MemorySpace()
+        self.testRegister = Register( self.testSpace, self.testBitFieldSet )
 
         self.previousRegister = MockPreviousRegister( startAddress = 0,
                                                       sizeMemoryUnits = 4 )
@@ -166,9 +167,9 @@ class TestRegisterPageRegisterInteraction( unittest.TestCase ) :
 class TestRegisterPreviousRegister( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()
-        self.testBitFieldSet = rmese.ElementSet()
-        self.testSpace = rmm.MemorySpace()
-        self.testRegister = rmr.Register( self.testSpace, self.testBitFieldSet )
+        self.testBitFieldSet = ElementSet()
+        self.testSpace = MemorySpace()
+        self.testRegister = Register( self.testSpace, self.testBitFieldSet )
 
         self.testRegister.sizeChangeNotifier.addObserver( self.observer )
 
