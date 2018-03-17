@@ -21,11 +21,10 @@ Test BitField.
 import logging
 import unittest
 
-import registerMap.elements.field as rmf
-
+from registerMap.elements.tests.mockObserver import MockObserver
 from registerMap.exceptions import ConfigurationError
 
-from registerMap.elements.tests.mockObserver import MockObserver
+from ..field import Field
 
 
 log = logging.getLogger( __name__ )
@@ -34,7 +33,7 @@ log = logging.getLogger( __name__ )
 class TestFieldDescription( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()
-        self.testField = rmf.Field()
+        self.testField = Field()
 
         self.testField.sizeChangeNotifier.addObserver( self.observer )
 
@@ -57,7 +56,7 @@ class TestFieldDescription( unittest.TestCase ) :
 class TestFieldGlobal( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()
-        self.testField = rmf.Field()
+        self.testField = Field()
 
         self.testField.sizeChangeNotifier.addObserver( self.observer )
 
@@ -74,7 +73,7 @@ class TestFieldGlobal( unittest.TestCase ) :
 
         register = MockRegister()
 
-        testField = rmf.Field( parent = register )
+        testField = Field( parent = register )
 
         self.assertFalse( testField[ 'global' ] )
 
@@ -82,7 +81,7 @@ class TestFieldGlobal( unittest.TestCase ) :
 class TestFieldName( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()
-        self.testField = rmf.Field()
+        self.testField = Field()
 
         self.testField.sizeChangeNotifier.addObserver( self.observer )
 
@@ -105,7 +104,7 @@ class TestFieldName( unittest.TestCase ) :
 class TestFieldResetValue( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()
-        self.testField = rmf.Field()
+        self.testField = Field()
 
         self.testField.sizeChangeNotifier.addObserver( self.observer )
 
@@ -155,7 +154,7 @@ class TestFieldResetValue( unittest.TestCase ) :
 class TestFieldSize( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()
-        self.testField = rmf.Field()
+        self.testField = Field()
 
         self.testField.sizeChangeNotifier.addObserver( self.observer )
 
@@ -190,7 +189,7 @@ class TestFieldSize( unittest.TestCase ) :
 class TestFieldSummary( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()
-        self.testField = rmf.Field()
+        self.testField = Field()
 
         self.testField.sizeChangeNotifier.addObserver( self.observer )
 

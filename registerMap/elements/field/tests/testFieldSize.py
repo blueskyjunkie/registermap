@@ -19,14 +19,14 @@
 
 import unittest
 
-import registerMap.elements.field as rmf
-
 from registerMap.elements.tests.mockObserver import MockObserver
+
+from ..field import Field
 
 
 class TestFieldSizeParameter( unittest.TestCase ) :
     def setUp( self ) :
-        self.fieldUnderTest = rmf.Field()
+        self.fieldUnderTest = Field()
 
 
     def testDefaultSize( self ) :
@@ -51,7 +51,7 @@ class TestFieldSizeParameter( unittest.TestCase ) :
 class TestFieldSizeParameterNotification( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()
-        self.fieldUnderTest = rmf.Field()
+        self.fieldUnderTest = Field()
 
         self.fieldUnderTest.sizeChangeNotifier.addObserver( self.observer )
 
@@ -70,7 +70,7 @@ class TestFieldSizeParameterNotification( unittest.TestCase ) :
 
 class TestFieldSizeBitsMethod( unittest.TestCase ) :
     def setUp( self ) :
-        self.fieldUnderTest = rmf.Field()
+        self.fieldUnderTest = Field()
 
 
     def testDefaultSizeBits( self ) :
