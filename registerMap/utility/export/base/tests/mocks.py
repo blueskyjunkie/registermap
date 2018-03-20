@@ -18,6 +18,8 @@
 #
 
 from ..field import FieldBase
+from ..register import RegisterBase
+from ..module import ModuleBase
 
 
 class MockField( FieldBase ) :
@@ -30,3 +32,27 @@ class MockField( FieldBase ) :
     @property
     def type( self ) :
         return self.expectedType
+
+
+class MockRegister( RegisterBase ) :
+    def __init__( self, registerElement, FieldType ) :
+        super().__init__( registerElement, FieldType )
+
+        self.expectedAddress = '0x2f0d'
+
+
+    @property
+    def hexAddress( self ) :
+        return self.expectedAddress
+
+
+class MockModule( ModuleBase ) :
+    def __init__( self, moduleElement, RegisterType, FieldType ) :
+        super().__init__( moduleElement, RegisterType, FieldType )
+
+        self.expectedAddress = '0x20f0'
+
+
+    @property
+    def hexAddress( self ) :
+        return self.expectedAddress

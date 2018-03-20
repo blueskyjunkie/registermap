@@ -54,3 +54,12 @@ class ModuleBase( metaclass = abc.ABCMeta ) :
         return ModuleRegistersIndirection( list( self._element[ 'registers' ].values() ),
                                            self.__RegisterType,
                                            self.__FieldType )
+
+
+    @property
+    @abc.abstractmethod
+    def hexAddress( self ) :
+        """
+        The hexadecimal base address of the module.
+        """
+        pass

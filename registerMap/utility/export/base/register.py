@@ -17,6 +17,9 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+import abc
+
+
 class RegisterFieldsIndirection :
     def __init__( self, fieldElements, FieldType ) :
         self.__elements = fieldElements
@@ -31,8 +34,10 @@ class RegisterFieldsIndirection :
         return len( self.__elements )
 
 
-class RegisterBase :
+class RegisterBase( metaclass = abc.ABCMeta ) :
     def __init__( self, element, FieldType ) :
+        super().__init__()
+
         self._element = element
         self.__FieldType = FieldType
 
@@ -45,3 +50,9 @@ class RegisterBase :
     @property
     def fields( self ) :
         return RegisterFieldsIndirection( list( self._element[ 'fields' ].values() ), self.__FieldType )
+
+
+    @property
+    @abc.abstractmethod
+    def hexAddress( self ) :
+        return hex( self._element.address )

@@ -21,10 +21,10 @@ import unittest
 
 from registerMap import RegisterMap
 
-from ..module import ModuleBase
-from ..register import RegisterBase
-
-from .mocks import MockField
+from .mocks import \
+    MockField, \
+    MockModule, \
+    MockRegister
 
 
 class TestExportModuleBase( unittest.TestCase ) :
@@ -32,7 +32,7 @@ class TestExportModuleBase( unittest.TestCase ) :
         self.registerMap = RegisterMap()
         self.module1 = self.registerMap.addModule( 'm1' )
 
-        self.exportUnderTest = ModuleBase( self.module1, RegisterBase, MockField )
+        self.exportUnderTest = MockModule( self.module1, MockRegister, MockField )
 
 
     def testName( self ) :
@@ -41,6 +41,10 @@ class TestExportModuleBase( unittest.TestCase ) :
 
     def testEmptyModule( self ) :
         self.assertEqual( 0, len( self.exportUnderTest.registers ) )
+
+
+    def testHexAddress( self ) :
+        self.assertEqual( self.exportUnderTest.expectedAddress, self.exportUnderTest.hexAddress )
 
 
     def testRegisters( self ) :
