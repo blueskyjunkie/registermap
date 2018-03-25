@@ -8,7 +8,7 @@ author = "Russell Smiley"
 author-email = "im.russell.smiley@gmail.com"
 home-page = "https://gitlab.com/blueskyjunkie/registerMap"
 classifiers = ["License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)"]
-requires = [ "pyyaml" ]
+requires = [ "jinja2", "pyyaml" ]
 description-file = "README.rst"
 keywords = "registermap register digital electronic design"
 requires-python = ">=3"
