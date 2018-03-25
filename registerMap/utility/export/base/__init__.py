@@ -20,3 +20,6 @@
 from .field import FieldBase
 from .register import RegisterBase
 from .module import ModuleBase
+from .registerMap import \
+    OutputBase, \
+    RegisterMapBase
