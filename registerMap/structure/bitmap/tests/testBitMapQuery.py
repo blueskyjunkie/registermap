@@ -19,7 +19,9 @@
 
 import unittest.mock
 
-import registerMap.structure.bitmap as rmbm
+from ..bitmap import \
+    BitMap, \
+    BitRange
 
 from .mocks import MockBitStore
 
@@ -29,24 +31,24 @@ class TestQueryRanges( unittest.TestCase ) :
         self.sourceSize = 16
         self.sourceId = 'testSource'
         self.mock_source = MockBitStore( self.sourceId, self.sourceSize )
-        self.sourceBitMap = rmbm.BitMap( self.mock_source )
+        self.sourceBitMap = BitMap( self.mock_source )
         self.mock_source.bitMap = self.sourceBitMap
 
         self.destinationSize = 4
         self.destinationId = 'testDestination'
         self.mock_destination = MockBitStore( self.destinationId, self.destinationSize )
-        self.destinationBitMap = rmbm.BitMap( self.mock_destination )
+        self.destinationBitMap = BitMap( self.mock_destination )
         self.mock_destination.bitMap = self.destinationBitMap
 
 
     def testAssignedSourceRangePersists( self ) :
         # The assigned source range can be queried.
 
-        fieldRange = rmbm.BitRange( (0,
-                                     (self.destinationSize - 1)) )
+        fieldRange = BitRange( (0,
+                                (self.destinationSize - 1)) )
         registerBitOffset = 4
-        registerRange = rmbm.BitRange( (registerBitOffset,
-                                        (registerBitOffset + self.destinationSize - 1)) )
+        registerRange = BitRange( (registerBitOffset,
+                                   (registerBitOffset + self.destinationSize - 1)) )
 
         self.sourceBitMap.mapBits( registerRange, fieldRange, self.mock_destination )
 
@@ -61,11 +63,11 @@ class TestQueryRanges( unittest.TestCase ) :
     def testAssignedDestinationRangePersists( self ) :
         # The assigned destination range can be queried.
 
-        fieldRange = rmbm.BitRange( (0,
-                                     (self.destinationSize - 1)) )
+        fieldRange = BitRange( (0,
+                                (self.destinationSize - 1)) )
         registerBitOffset = 4
-        registerRange = rmbm.BitRange( (registerBitOffset,
-                                        (registerBitOffset + self.destinationSize - 1)) )
+        registerRange = BitRange( (registerBitOffset,
+                                   (registerBitOffset + self.destinationSize - 1)) )
 
         self.sourceBitMap.mapBits( registerRange, fieldRange, self.mock_destination )
 
@@ -81,11 +83,11 @@ class TestQueryRanges( unittest.TestCase ) :
     def testAssignedRangesPersists( self ) :
         # The assigned destination range can be queried.
 
-        fieldRange = rmbm.BitRange( (0,
-                                     (self.destinationSize - 1)) )
+        fieldRange = BitRange( (0,
+                                (self.destinationSize - 1)) )
         registerBitOffset = 4
-        registerRange = rmbm.BitRange( (registerBitOffset,
-                                        (registerBitOffset + self.destinationSize - 1)) )
+        registerRange = BitRange( (registerBitOffset,
+                                   (registerBitOffset + self.destinationSize - 1)) )
 
         self.sourceBitMap.mapBits( registerRange, fieldRange, self.mock_destination )
 

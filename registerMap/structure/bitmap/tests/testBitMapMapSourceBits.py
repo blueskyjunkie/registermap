@@ -19,7 +19,10 @@
 
 import unittest.mock
 
-import registerMap.structure.bitmap as rmbm
+from ..bitmap import \
+    BitMap, \
+    BitRange, \
+    ConfigurationError
 
 from .mocks import MockBitStore
 
@@ -29,44 +32,44 @@ class TestAssignOverlappingSourceIntervals( unittest.TestCase ) :
         self.sourceSize = 16
         self.sourceId = 'testSource'
         self.mock_source = MockBitStore( self.sourceId, self.sourceSize )
-        self.sourceBitMap = rmbm.BitMap( self.mock_source )
+        self.sourceBitMap = BitMap( self.mock_source )
         self.mock_source.bitMap = self.sourceBitMap
 
         self.destinationSize = 4
         self.destinationId = 'testDestination'
         self.mock_destination = MockBitStore( self.destinationId, self.destinationSize )
-        self.destinationBitMap = rmbm.BitMap( self.mock_destination )
+        self.destinationBitMap = BitMap( self.mock_destination )
         self.mock_destination.bitMap = self.destinationBitMap
 
 
     def testOverlappedSourceIntervalRaises( self ) :
-        fieldRanges = [ rmbm.BitRange( (0, 1) ),
-                        rmbm.BitRange( (2, 3) ),
+        fieldRanges = [ BitRange( (0, 1) ),
+                        BitRange( (2, 3) ),
                         ]
         registerBitOffset = 4
-        registerRanges = [ rmbm.BitRange( (registerBitOffset,
-                                           (registerBitOffset + self.destinationSize - 1 - 2)) ),
-                           rmbm.BitRange( ((registerBitOffset + self.destinationSize - 1 - 2),
-                                           (registerBitOffset + self.destinationSize - 1)) ),
+        registerRanges = [ BitRange( (registerBitOffset,
+                                      (registerBitOffset + self.destinationSize - 1 - 2)) ),
+                           BitRange( ((registerBitOffset + self.destinationSize - 1 - 2),
+                                      (registerBitOffset + self.destinationSize - 1)) ),
                            ]
 
         self.sourceBitMap.mapBits( registerRanges[ 0 ], fieldRanges[ 0 ], self.mock_destination )
 
         self.assertEqual( len( self.sourceBitMap.intervalMap ), 1 )
 
-        with self.assertRaisesRegex( rmbm.ConfigurationError,
+        with self.assertRaisesRegex( ConfigurationError,
                                      '^Specifed source interval overlaps existing source intervals' ) :
             self.sourceBitMap.mapBits( registerRanges[ 1 ], fieldRanges[ 1 ], self.mock_destination )
 
 
     def testIdenticalSourceIntervalWritesNewMapping( self ) :
         # Equal source interval writes the new mapping.
-        fieldRanges = [ rmbm.BitRange( (0, 1) ),
-                        rmbm.BitRange( (2, 3) ),
+        fieldRanges = [ BitRange( (0, 1) ),
+                        BitRange( (2, 3) ),
                         ]
         registerBitOffset = 4
-        registerRange = rmbm.BitRange( (registerBitOffset,
-                                        (registerBitOffset + self.destinationSize - 1 - 2)) )
+        registerRange = BitRange( (registerBitOffset,
+                                   (registerBitOffset + self.destinationSize - 1 - 2)) )
 
         self.sourceBitMap.mapBits( registerRange, fieldRanges[ 0 ], self.mock_destination )
 
@@ -91,14 +94,14 @@ class TestAssignOverlappingSourceIntervals( unittest.TestCase ) :
 
 
     def testAddingDifferentIntervalsIncreasesSize( self ) :
-        fieldRanges = [ rmbm.BitRange( (0, 1) ),
-                        rmbm.BitRange( (2, 3) ),
+        fieldRanges = [ BitRange( (0, 1) ),
+                        BitRange( (2, 3) ),
                         ]
         registerBitOffset = 4
-        registerRanges = [ rmbm.BitRange( (registerBitOffset,
-                                           (registerBitOffset + self.destinationSize - 1 - 2)) ),
-                           rmbm.BitRange( ((registerBitOffset + self.destinationSize - 1 - 1),
-                                           (registerBitOffset + self.destinationSize - 1)) ),
+        registerRanges = [ BitRange( (registerBitOffset,
+                                      (registerBitOffset + self.destinationSize - 1 - 2)) ),
+                           BitRange( ((registerBitOffset + self.destinationSize - 1 - 1),
+                                      (registerBitOffset + self.destinationSize - 1)) ),
                            ]
 
         self.sourceBitMap.mapBits( registerRanges[ 0 ], fieldRanges[ 0 ], self.mock_destination )

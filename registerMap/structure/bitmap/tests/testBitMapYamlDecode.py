@@ -26,7 +26,7 @@ from registerMap.structure.bitrange import BitRange
 
 from .mocks import MockBitStore
 
-from .. import \
+from ..bitmap import \
     BitMap, \
     ConfigurationError, \
     ParseError

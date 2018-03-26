@@ -23,7 +23,9 @@ from registerMap.elements.field import Field
 from registerMap.elements.register import Register
 from registerMap.structure.bitrange import BitRange
 
-from .. import BitMap, ConfigurationError
+from ..bitmap import \
+    BitMap, \
+    ConfigurationError
 
 
 class TestBitMapRemoveMap( unittest.TestCase ) :

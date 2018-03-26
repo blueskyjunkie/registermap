@@ -19,7 +19,10 @@
 
 import unittest.mock
 
-import registerMap.structure.bitmap as rmbm
+from ..bitmap import \
+    BitMap, \
+    BitRange, \
+    DestinationIntervalError
 
 from .mocks import MockBitStore
 
@@ -29,20 +32,20 @@ class TestDestinationRangePersists( unittest.TestCase ) :
         self.sourceSize = 16
         self.sourceId = 'testSource'
         self.mock_source = MockBitStore( self.sourceId, self.sourceSize )
-        self.sourceBitMap = rmbm.BitMap( self.mock_source )
+        self.sourceBitMap = BitMap( self.mock_source )
         self.mock_source.bitMap = self.sourceBitMap
 
         self.destinationSize = 4
         self.destinationId = 'testDestination'
         self.mock_destination = MockBitStore( self.destinationId, self.destinationSize )
-        self.destinationBitMap = rmbm.BitMap( self.mock_destination )
+        self.destinationBitMap = BitMap( self.mock_destination )
         self.mock_destination.bitMap = self.destinationBitMap
 
-        self.destinationRanges = [ rmbm.BitRange( (0, 2) ),
+        self.destinationRanges = [ BitRange( (0, 2) ),
                                    ]
         self.sourceBitOffset = 4
-        self.sourceRanges = [ rmbm.BitRange( (self.sourceBitOffset,
-                                              (self.sourceBitOffset + 2)) ),
+        self.sourceRanges = [ BitRange( (self.sourceBitOffset,
+                                         (self.sourceBitOffset + 2)) ),
                               ]
 
         self.assertNotIn( self.mock_source, self.destinationBitMap.destinations )
@@ -100,32 +103,32 @@ class TestAssignOverlappingDestinationIntervals( unittest.TestCase ) :
         self.sourceSize = 16
         self.sourceId = 'testSource'
         self.mock_source = MockBitStore( self.sourceId, self.sourceSize )
-        self.sourceBitMap = rmbm.BitMap( self.mock_source )
+        self.sourceBitMap = BitMap( self.mock_source )
         self.mock_source.bitMap = self.sourceBitMap
 
         self.destinationSize = 4
         self.destinationId = 'testDestination'
         self.mock_destination = MockBitStore( self.destinationId, self.destinationSize )
-        self.destinationBitMap = rmbm.BitMap( self.mock_destination )
+        self.destinationBitMap = BitMap( self.mock_destination )
         self.mock_destination.bitMap = self.destinationBitMap
 
 
     def testOverlappedDestinationIntervalRaises( self ) :
-        destinationRanges = [ rmbm.BitRange( (0, 2) ),
-                              rmbm.BitRange( (2, 3) ),
+        destinationRanges = [ BitRange( (0, 2) ),
+                              BitRange( (2, 3) ),
                               ]
         sourceBitOffset = 4
-        sourceRanges = [ rmbm.BitRange( (sourceBitOffset,
-                                         (sourceBitOffset + 2)) ),
-                         rmbm.BitRange( ((sourceBitOffset + 3),
-                                         (sourceBitOffset + 4)) ),
+        sourceRanges = [ BitRange( (sourceBitOffset,
+                                    (sourceBitOffset + 2)) ),
+                         BitRange( ((sourceBitOffset + 3),
+                                    (sourceBitOffset + 4)) ),
                          ]
 
         self.sourceBitMap.mapBits( sourceRanges[ 0 ], destinationRanges[ 0 ], self.mock_destination )
 
         self.assertEqual( len( self.sourceBitMap.intervalMap ), 1 )
 
-        with self.assertRaisesRegex( rmbm.DestinationIntervalError,
+        with self.assertRaisesRegex( DestinationIntervalError,
                                      '^Specifed destination interval overlaps existing destination intervals' ) :
             self.sourceBitMap.mapBits( sourceRanges[ 1 ], destinationRanges[ 1 ], self.mock_destination )
 
