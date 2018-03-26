@@ -109,6 +109,18 @@ class TestLoadSaveGlobalField( unittest.TestCase ) :
         self.assertEqual( decodedData[ 'summary' ], '' )
 
 
+    def testFieldLargerThanOneByte( self ) :
+        self.testField[ 'name' ] = 'f1'
+        self.testField[ 'size' ] = 11
+
+        encodedYamlData = self.testField.to_yamlData()
+        log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
+        decodedData = Field.from_yamlData( encodedYamlData )
+
+        self.assertEqual( decodedData[ 'name' ], self.testField[ 'name' ] )
+        self.assertEqual( decodedData[ 'size' ], self.testField[ 'size' ] )
+
+
 class TestLoadSaveLocalField( unittest.TestCase ) :
     def setUp( self ) :
         self.parentRegister = self.generateRegister( 'registerName' )
