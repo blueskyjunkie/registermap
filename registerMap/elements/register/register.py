@@ -270,7 +270,12 @@ class Register( IdentityElement,
             return newField
 
 
-        def addToGlobal() :
+        def linkToExistingGlobalField() :
+            """
+            Link existing global Field to Register.
+
+            :return:
+            """
             nonlocal existingFields, fieldBitInterval, name, registerBitInterval, self
 
             log.debug( 'Modifying the existing global field, {0}'.format( name ) )
@@ -279,31 +284,24 @@ class Register( IdentityElement,
             # If there's 0, or >1 then something has gone wrong in the function above.
             assert len( globalField ) == 1
 
-            revisedField = addToField( globalField[ 0 ] )
+            revisedField = self.__createFieldToRegisterMapping( globalField[ 0 ], registerBitInterval,
+                                                                fieldBitInterval )
 
             return revisedField
 
 
-        def addToField( thisField ) :
-            nonlocal fieldBitInterval, registerBitInterval, self
+        def linkToExistingLocalField( localField ) :
+            """
+            Link local (non-global) Field to Register.
 
-            assert fieldBitInterval is not None
-
-            # Need to consider the impact of the new field on register and field size now, otherwise mapping bits can raise.
-            self.__reviewRegisterSize( registerBitInterval )
-            self.__reviewFieldSize( thisField, fieldBitInterval )
-
-            self.__bitMap.mapBits( BitRange( registerBitInterval ), BitRange( fieldBitInterval ), thisField )
-
-            return thisField
-
-
-        def addToLocal( localField ) :
+            :param localField:
+            :return:
+            """
             nonlocal name, self
 
             log.debug( 'Modifying the existing local field, {0}'.format( name ) )
 
-            revisedField = addToField( localField )
+            revisedField = self.__createFieldToRegisterMapping( localField, registerBitInterval, fieldBitInterval )
 
             return revisedField
 
@@ -320,12 +318,12 @@ class Register( IdentityElement,
             # in a register.
             assert len( existingFieldsThisRegister ) == 1
 
-            field = addToLocal( existingFieldsThisRegister[ 0 ] )
+            field = linkToExistingLocalField( existingFieldsThisRegister[ 0 ] )
         elif existingFields \
                 and isGlobal \
                 and any( [ x[ 'global' ] for x in existingFields ] ) :
             # User has requested a global field and one already exists.
-            field = addToGlobal()
+            field = linkToExistingGlobalField()
         else :
             # Create a new field.
             field = createNewField()
@@ -336,6 +334,24 @@ class Register( IdentityElement,
         field.sizeChangeNotifier.addObserver( self.__sizeObserver )
 
         return field
+
+
+    def __createFieldToRegisterMapping( self, thisField, registerBitInterval, fieldBitInterval ) :
+        """
+        Creating mapping of Field to Register.
+
+        :param thisField:
+        :return:
+        """
+        assert fieldBitInterval is not None
+
+        # Need to consider the impact of the new field on register and field size now, otherwise mapping bits can raise.
+        self.__reviewRegisterSize( registerBitInterval )
+        self.__reviewFieldSize( thisField, fieldBitInterval )
+
+        self.__bitMap.mapBits( BitRange( registerBitInterval ), BitRange( fieldBitInterval ), thisField )
+
+        return thisField
 
 
     def __reviewRegisterSize( self, registerInterval ) :
@@ -468,11 +484,36 @@ class Register( IdentityElement,
 
 
         def acquireBitMap( thisData ) :
+            """
+            Acquire the register to field bit interval mapping from YAML data.
+
+            :param thisData: Register YAML data
+            """
             nonlocal self
 
-            self.__bitMap = BitMap.from_yamlData( thisData,
-                                                  self.__setCollection.registerSet,
-                                                  self.__setCollection.fieldSet )
+            try :
+                for thisIntervalData in thisData[ 'bitmap' ] :
+                    sourceRangeData = thisIntervalData[ 'source' ]
+                    destinationRangeData = thisIntervalData[ 'destination' ]
+                    destinationId = thisIntervalData[ 'destinationId' ]
+
+                    foundObjects = [ x for x in self.__setCollection.fieldSet if x.canonicalId == destinationId ]
+
+                    if len( foundObjects ) == 0 :
+                        raise ParseError(
+                            'Destination element not found in destination set, {0}'.format( destinationId ) )
+
+                    assert len( foundObjects ) == 1
+
+                    sourceRange = BitRange.from_yamlData( { 'range' : sourceRangeData } )
+                    destinationRange = BitRange.from_yamlData( { 'range' : destinationRangeData } )
+
+                    self.__createFieldToRegisterMapping( foundObjects[ 0 ],
+                                                         list( sourceRange.value ),
+                                                         list( destinationRange.value ) )
+
+            except KeyError as e :
+                raise ParseError( 'Mapping not specified in YAML' ) from e
 
 
         def acquireConstraints( thisData ) :

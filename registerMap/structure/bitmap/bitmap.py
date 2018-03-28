@@ -22,8 +22,7 @@ import collections
 import registerMap.utility.io.yaml.parameters.encode as rye
 
 from registerMap.exceptions import \
-    ConfigurationError, \
-    ParseError
+    ConfigurationError
 
 from registerMap.structure.bitrange import BitRange
 from registerMap.structure.interval.overlap import isOverlap
@@ -38,7 +37,7 @@ class DestinationIntervalError( ConfigurationError ) :
     pass
 
 
-class BitMap( yaml.Export, yaml.Import ) :
+class BitMap( yaml.Export ) :
     """
     Map bits from a source to a destination.
 
@@ -317,68 +316,7 @@ class BitMap( yaml.Export, yaml.Import ) :
         return destinationObject
 
 
-    @classmethod
-    def from_yamlData( cls, yamlData, sourceElementSet, destinationElementSet ) :
-
-        def acquireMapping() :
-            nonlocal cls, destinationElementSet, thisBitMap
-
-            try :
-                for thisIntervalData in yamlData[ cls.__yamlName ][ 'mapping' ] :
-                    sourceRangeData = thisIntervalData[ 'source' ]
-                    destinationRangeData = thisIntervalData[ 'destination' ]
-                    destinationId = thisIntervalData[ 'destinationId' ]
-
-                    foundObjects = [ x for x in destinationElementSet if x.canonicalId == destinationId ]
-
-                    if len( foundObjects ) == 0 :
-                        raise ParseError(
-                            'Destination element not found in destination set, {0}'.format( destinationId ) )
-
-                    assert len( foundObjects ) == 1
-
-                    sourceRange = BitRange.from_yamlData( { 'range' : sourceRangeData } )
-                    destinationRange = BitRange.from_yamlData( { 'range' : destinationRangeData } )
-
-                    thisBitMap.mapBits( sourceRange, destinationRange, foundObjects[ 0 ] )
-
-
-            except KeyError as e :
-                raise ParseError( 'Mapping not specified in YAML' ) from e
-
-
-        sourceObject = None
-        try :
-            sourceId = yamlData[ cls.__yamlName ][ 'source' ][ 'id' ]
-
-            foundObjects = [ x for x in sourceElementSet if x.canonicalId == sourceId ]
-
-            if len( foundObjects ) == 0 :
-                raise ConfigurationError( 'Source object not found in element set, id: {0}'.format( sourceId ) )
-
-            assert len( foundObjects ) == 1
-
-            sourceObject = foundObjects[ 0 ]
-        except KeyError as e :
-            raise ParseError( 'Source id not specified in YAML' ) from e
-
-        assert sourceObject is not None
-
-        thisBitMap = cls( sourceObject )
-
-        acquireMapping()
-
-        return thisBitMap
-
-
     def to_yamlData( self ) :
-        def constructSourceParameter() :
-            nonlocal self, yamlData
-
-            sourceData = { 'id' : self.__source.canonicalId }
-
-            yamlData[ self.__yamlName ][ 'source' ] = sourceData
-
 
         def constructDestinationIntervalsMapping() :
             nonlocal self, yamlData
@@ -394,12 +332,11 @@ class BitMap( yaml.Export, yaml.Import ) :
                 }
                 mappingData.append( intervalData )
 
-            yamlData[ self.__yamlName ][ 'mapping' ] = mappingData
+            yamlData[ self.__yamlName ] = mappingData
 
 
-        yamlData = rye.parameter( self.__yamlName, dict() )
+        yamlData = rye.parameter( 'bitmap', dict() )
 
-        constructSourceParameter()
         constructDestinationIntervalsMapping()
 
         return yamlData

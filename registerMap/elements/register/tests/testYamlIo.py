@@ -155,6 +155,46 @@ class TestRegisterYamlLoadSave( unittest.TestCase ) :
         self.assertEqual( decodedRegister[ 'summary' ], '' )
 
 
+    def testRegisterWithFieldLargerThanOneByte( self ) :
+        expectedRegisterSizeBits = 16
+
+        self.testRegister[ 'name' ] = 'registerName'
+
+        self.testRegister.addField( 'f1', (0, 11) )
+
+        self.assertEqual( expectedRegisterSizeBits, self.testRegister.sizeBits )
+
+        self.assertEqual( self.testRegister.canonicalId, self.testRegister[ 'name' ] )
+
+        encodedYamlData = self.testRegister.to_yamlData()
+        log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
+        decodedRegister = Register.from_yamlData( encodedYamlData, self.testSpace, self.acquiredCollection )
+
+        self.assertEqual( self.testRegister[ 'name' ], decodedRegister[ 'name' ] )
+        self.assertEqual( expectedRegisterSizeBits, decodedRegister.sizeBits )
+
+
+    def testRegisterWithMultiplesFieldsAcrossByteBoundary( self ) :
+        expectedRegisterSizeBits = 16
+
+        self.testRegister[ 'name' ] = 'registerName'
+
+        # This field allocation implies a two byte register required to encapsulate them.
+        self.testRegister.addField( 'f1', (3, 5) )
+        self.testRegister.addField( 'f2', (10, 11) )
+
+        self.assertEqual( expectedRegisterSizeBits, self.testRegister.sizeBits )
+
+        self.assertEqual( self.testRegister.canonicalId, self.testRegister[ 'name' ] )
+
+        encodedYamlData = self.testRegister.to_yamlData()
+        log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
+        decodedRegister = Register.from_yamlData( encodedYamlData, self.testSpace, self.acquiredCollection )
+
+        self.assertEqual( self.testRegister[ 'name' ], decodedRegister[ 'name' ] )
+        self.assertEqual( expectedRegisterSizeBits, decodedRegister.sizeBits )
+
+
 class TestRegisterYamlParameters( unittest.TestCase ) :
     def setUp( self ) :
         self.setCollection = SetCollection()

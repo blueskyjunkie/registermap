@@ -44,27 +44,7 @@ class TestEncodeYamlBitMap( unittest.TestCase ) :
 
         encodedYamlData = self.bitMapUnderTest.to_yamlData()
 
-        self.assertEqual( encodedYamlData[ 'bitmap' ][ 'source' ][ 'id' ], self.mockSource.canonicalId )
-        self.assertEqual( encodedYamlData[ 'bitmap' ][ 'mapping' ], list() )
-
-
-class TestEncodeYamlBitMapSource( unittest.TestCase ) :
-    """
-    Demonstrate YAML encoding BitMap source.
-    """
-
-
-    def setUp( self ) :
-        self.mockSource = MockBitStore( 'module.register', 10 )
-        self.bitMapUnderTest = BitMap( self.mockSource )
-
-        self.mockSource.bitMap = self.bitMapUnderTest
-
-
-    def testEncodeSource( self ) :
-        encodedYamlData = self.bitMapUnderTest.to_yamlData()
-
-        self.assertEqual( encodedYamlData[ 'bitmap' ][ 'source' ][ 'id' ], self.mockSource.canonicalId )
+        self.assertEqual( encodedYamlData[ 'bitmap' ], list() )
 
 
 class TestEncodeYamlBitMapIntervals( unittest.TestCase ) :
@@ -103,10 +83,10 @@ class TestEncodeYamlBitMapIntervals( unittest.TestCase ) :
 
                 encodedYamlData = self.bitMapUnderTest.to_yamlData()
 
-                self.assertEqual( len( encodedYamlData[ 'bitmap' ][ 'mapping' ] ), 1 )
-                self.assertEqual( encodedYamlData[ 'bitmap' ][ 'mapping' ][ 0 ][ 'source' ], '[4:7]' )
-                self.assertEqual( encodedYamlData[ 'bitmap' ][ 'mapping' ][ 0 ][ 'destination' ], '[0:3]' )
-                self.assertEqual( encodedYamlData[ 'bitmap' ][ 'mapping' ][ 0 ][ 'destinationId' ],
+                self.assertEqual( len( encodedYamlData[ 'bitmap' ] ), 1 )
+                self.assertEqual( encodedYamlData[ 'bitmap' ][ 0 ][ 'source' ], '[4:7]' )
+                self.assertEqual( encodedYamlData[ 'bitmap' ][ 0 ][ 'destination' ], '[0:3]' )
+                self.assertEqual( encodedYamlData[ 'bitmap' ][ 0 ][ 'destinationId' ],
                                   self.mockDestination.canonicalId )
 
 
