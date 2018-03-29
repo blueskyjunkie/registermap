@@ -19,6 +19,7 @@
 
 from .field import FieldBase
 from .register import RegisterBase
+from .memory import MemoryBase
 from .module import ModuleBase
 from .registerMap import \
     OutputBase, \
