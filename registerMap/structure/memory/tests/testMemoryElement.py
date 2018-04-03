@@ -21,14 +21,19 @@ import unittest
 from registerMap.exceptions import ConfigurationError
 
 from ..element import AddressableMemoryElement
+from ..space import MemorySpace
 
 
 log = logging.getLogger( __name__ )
 
 
 class TestDefaultConstructor( unittest.TestCase ) :
+    def setUp( self ) :
+        self.memory = MemorySpace()
+
+
     def testDefaultArguments( self ) :
-        testElement = AddressableMemoryElement()
+        testElement = AddressableMemoryElement( self.memory )
 
         self.assertIsNone( testElement.startAddress )
         self.assertIsNone( testElement.endAddress )
@@ -36,7 +41,7 @@ class TestDefaultConstructor( unittest.TestCase ) :
 
 
     def testAssignStartAddressWithNoneSizeEnd( self ) :
-        testElement = AddressableMemoryElement()
+        testElement = AddressableMemoryElement( self.memory )
 
         testElement.startAddress = 2
         testElement.sizeMemoryUnits = None
@@ -47,7 +52,7 @@ class TestDefaultConstructor( unittest.TestCase ) :
 
 
     def testNoneSizeEndThenAssignStartAddress( self ) :
-        testElement = AddressableMemoryElement()
+        testElement = AddressableMemoryElement( self.memory )
 
         testElement.sizeMemoryUnits = None
         testElement.startAddress = 2
@@ -59,7 +64,8 @@ class TestDefaultConstructor( unittest.TestCase ) :
 
     def testValidStartAddressArgument( self ) :
         expectedValue = 0x10
-        testElement = AddressableMemoryElement( startAddress = expectedValue )
+        testElement = AddressableMemoryElement( self.memory,
+                                                startAddress = expectedValue )
 
         self.assertEqual( testElement.startAddress, expectedValue )
         self.assertEqual( testElement.endAddress, expectedValue )
@@ -69,7 +75,8 @@ class TestDefaultConstructor( unittest.TestCase ) :
     def testValidStartEndAddressArguments( self ) :
         expectedStartAddress = 0x10
         expectedEndAddress = 0x15
-        testElement = AddressableMemoryElement( startAddress = expectedStartAddress,
+        testElement = AddressableMemoryElement( self.memory,
+                                                startAddress = expectedStartAddress,
                                                 endAddress = expectedEndAddress )
 
         self.assertEqual( testElement.startAddress, expectedStartAddress )
@@ -80,7 +87,8 @@ class TestDefaultConstructor( unittest.TestCase ) :
     def testValidStartAddressSizeArguments( self ) :
         expectedStartAddress = 0x10
         expectedSize = 5
-        testElement = AddressableMemoryElement( startAddress = expectedStartAddress,
+        testElement = AddressableMemoryElement( self.memory,
+                                                startAddress = expectedStartAddress,
                                                 sizeMemoryUnits = expectedSize )
 
         self.assertEqual( testElement.startAddress, expectedStartAddress )
@@ -90,13 +98,35 @@ class TestDefaultConstructor( unittest.TestCase ) :
 
     def testSpecifyBothEndAddressAndSizeRaises( self ) :
         with self.assertRaisesRegex( ConfigurationError, '^Cannot specify both endAddress and sizeMemoryUnits' ) :
-            AddressableMemoryElement( endAddress = 4,
+            AddressableMemoryElement( self.memory,
+                                      endAddress = 4,
                                       sizeMemoryUnits = 6 )
+
+
+class TestMemoryElementOffset( unittest.TestCase ) :
+    def setUp( self ) :
+        self.memory = MemorySpace()
+        self.memory.baseAddress = 0x2010
+
+        self.elementUnderTest = AddressableMemoryElement( self.memory )
+
+
+    def testDefaultValue( self ) :
+        self.assertIsNone( self.elementUnderTest.offset )
+
+
+    def testOffset( self ) :
+        self.elementUnderTest.startAddress = 0x21e4
+
+        expectedValue = self.elementUnderTest.startAddress - self.memory.baseAddress
+
+        self.assertEqual( expectedValue, self.elementUnderTest.offset )
 
 
 class TestMemoryElementStartAddress( unittest.TestCase ) :
     def setUp( self ) :
-        self.testElement = AddressableMemoryElement()
+        self.memory = MemorySpace()
+        self.testElement = AddressableMemoryElement( self.memory )
 
 
     def testDefaultValue( self ) :
@@ -144,7 +174,7 @@ class TestMemoryElementStartAddress( unittest.TestCase ) :
 
 
     def testUnassignedStartAddressRaises( self ) :
-        testElement = AddressableMemoryElement()
+        testElement = AddressableMemoryElement( self.memory )
         with self.assertRaisesRegex( ConfigurationError,
                                      '^Must define start address before attempting to define end address' ) :
             testElement.endAddress = 0x5
@@ -163,7 +193,8 @@ class TestMemoryElementStartAddress( unittest.TestCase ) :
 
 class TestMemoryElementEndAddress( unittest.TestCase ) :
     def setUp( self ) :
-        self.testElement = AddressableMemoryElement()
+        self.memory = MemorySpace()
+        self.testElement = AddressableMemoryElement( self.memory )
 
 
     def testDefaultValue( self ) :
@@ -183,7 +214,8 @@ class TestMemoryElementEndAddress( unittest.TestCase ) :
 
 class TestMemoryElementSize( unittest.TestCase ) :
     def setUp( self ) :
-        self.testElement = AddressableMemoryElement()
+        self.memory = MemorySpace()
+        self.testElement = AddressableMemoryElement( self.memory )
 
 
     def testDefaultValue( self ) :

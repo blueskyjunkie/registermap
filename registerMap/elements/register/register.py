@@ -93,11 +93,12 @@ class Register( IdentityElement,
         self.__addressObserver = Register.AddressChangeObserver( self )
         self.__setCollection = setCollection
         self.__bitMap = BitMap( self )
-        self.__element = AddressableMemoryElement()
         self.__memory = memorySpace
         self.__parentModule = parent
         self.__previousRegister = None
         self.__sizeObserver = Register.SizeChangeObserver( self )
+
+        self.__element = AddressableMemoryElement( self.__memory )
 
         self.__coreData = {
             'fields' : BitFieldsParameter(),

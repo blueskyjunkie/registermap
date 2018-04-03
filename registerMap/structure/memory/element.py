@@ -27,17 +27,17 @@ class AddressableMemoryElement( AddressableElementInterface ) :
     """
 
 
-    def __init__( self,
+    def __init__( self, memory,
                   startAddress = None,
                   endAddress = None,
                   sizeMemoryUnits = None ) :
+        self.__memory = memory
         self.__startAddress = startAddress
 
         if (endAddress is not None) and (sizeMemoryUnits is not None) :
-            raise ConfigurationError( 'Cannot specify both endAddress and sizeMemoryUnits, '
-                                      + repr( endAddress )
-                                      + ', '
-                                      + repr( sizeMemoryUnits ) )
+            raise ConfigurationError(
+                'Cannot specify both endAddress and sizeMemoryUnits, {0}, {1}'.format(
+                    endAddress, sizeMemoryUnits ) )
 
         if startAddress is None :
             self.__endAddress = None
@@ -54,6 +54,19 @@ class AddressableMemoryElement( AddressableElementInterface ) :
                 # both endAddress and sizeMemoryUnits must be None
                 self.__endAddress = self.__startAddress
                 self.__sizeMemoryUnits = 1
+
+
+    @property
+    def offset( self ) :
+        """
+        Address offset relative to the memory space base address.
+        """
+        if self.__startAddress is None :
+            offset = None
+        else :
+            offset = self.__startAddress - self.__memory.baseAddress
+
+        return offset
 
 
     @property

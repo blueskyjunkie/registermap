@@ -67,11 +67,11 @@ class Module( IdentityElement,
         self.__addressObserver = Module.AddressChangeObserver( self )
         self.__setCollection = setCollection
 
-        self.__element = AddressableMemoryElement()
-        self.__element.sizeMemoryUnits = 0
-
         self.__memory = memorySpace
         self.__previousModule = None
+
+        self.__element = AddressableMemoryElement( self.__memory )
+        self.__element.sizeMemoryUnits = 0
 
         self.__coreData = {
             'constraints' : ConstraintsParameter( self.__memory ),

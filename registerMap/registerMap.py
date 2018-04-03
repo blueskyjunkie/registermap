@@ -73,7 +73,7 @@ class RegisterMap :
 
 
     def __initializeElement( self ) :
-        self.__element = AddressableMemoryElement()
+        self.__element = AddressableMemoryElement( self.__memorySpace )
         self.__element.startAddress = self.__memorySpace.baseAddress
         self.__element.sizeMemoryUnits = None
 
@@ -229,7 +229,7 @@ class RegisterMap :
         for parameterData in self.__data.values() :
             parameterYamlData = parameterData.to_yamlData()
 
-            if parameterYamlData is not None:
+            if parameterYamlData is not None :
                 parameters.append( parameterYamlData )
 
         yamlData[ self.__yamlName ].update( self.__memorySpace.to_yamlData() )
