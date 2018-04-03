@@ -45,7 +45,7 @@ class TestMemory( unittest.TestCase ) :
 
 
     def testBaseAddressProperty( self ) :
-        self.assertEqual( self.memorySpace.baseAddress, self.memoryUnderTest.baseAddress )
+        self.assertEqual( hex( self.memorySpace.baseAddress ), self.memoryUnderTest.baseAddress )
 
 
     def testMemoryUnitSizeBitsProperty( self ) :

@@ -34,7 +34,7 @@ class MemoryBase( metaclass = abc.ABCMeta ) :
         """
         The base address of the memory space.
         """
-        return self._element.baseAddress
+        return hex( self._element.baseAddress )
 
 
     @property
