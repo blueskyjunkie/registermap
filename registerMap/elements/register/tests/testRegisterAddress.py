@@ -212,5 +212,38 @@ class TestRegisterPreviousRegister( unittest.TestCase ) :
         self.assertEqual( actualAddress, expectedAddress )
 
 
+class TestRegisterOffset( unittest.TestCase ) :
+    def setUp( self ) :
+        self.observer = MockObserver()
+        self.previousRegister = MockPreviousRegister()
+        self.testBitFieldSet = ElementSet()
+        self.testSpace = MemorySpace()
+        self.testSpace.baseAddress = 0x20f0
+
+        self.testRegister = Register( self.testSpace, self.testBitFieldSet )
+
+        self.testRegister.previousElement = self.previousRegister
+
+        self.testRegister.sizeChangeNotifier.addObserver( self.observer )
+        self.testRegister.addressChangeNotifier.addObserver( self.observer )
+
+
+    def testDefaultValue( self ) :
+        self.assertIsNone( self.testRegister.offset )
+
+
+    def testDataAssignment( self ) :
+        expectedValue = 0xde
+        inputValue = self.testSpace.baseAddress + expectedValue
+
+        self.assertNotEqual( expectedValue, self.testRegister.offset )
+
+        self.testRegister[ 'constraints' ][ 'fixedAddress' ] = inputValue
+
+        self.assertEqual( self.testRegister.address, inputValue )
+
+        self.assertEqual( expectedValue, self.testRegister.offset )
+
+
 if __name__ == '__main__' :
     unittest.main()

@@ -174,6 +174,14 @@ class Register( IdentityElement,
 
 
     @property
+    def offset( self ) :
+        """
+        Offset address relative to the memory space base address.
+        """
+        return self.__element.offset
+
+
+    @property
     def parent( self ) :
         return self.__parentModule
 
