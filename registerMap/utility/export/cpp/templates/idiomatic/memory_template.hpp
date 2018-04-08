@@ -23,7 +23,7 @@ namespace {{ registerMap.name }}
   public:
 
     static constexpr std::uint_least32_t
-      allocated_memory_span = 2;
+      allocated_memory_span = {{ memory.size }};
 
     static {{ memoryPointerType }}
       base;

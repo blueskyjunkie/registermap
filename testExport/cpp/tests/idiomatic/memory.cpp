@@ -23,7 +23,7 @@
 #include "myRegisterMap/registerMap.hpp"
 
 
-SCENARIO( "memory values", "[field]" )
+SCENARIO( "memory values", "[memory]" )
 {
   std::uint_least8_t const expectedValue = 10;
 

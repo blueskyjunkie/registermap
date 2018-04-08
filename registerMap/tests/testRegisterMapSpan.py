@@ -51,6 +51,37 @@ class TestRegisterMapSpan( unittest.TestCase ) :
         self.assertEqual( expectedModuleSize, self.mapUnderTest.spanMemoryUnits )
 
 
+    def testContiguousRegisterSpanMultipleModules( self ) :
+        m1 = self.mapUnderTest.addModule( 'm1' )
+
+        # Two byte register
+        r1 = m1.addRegister( 'r1' )
+        r1.addField( 'f1', (0, 11) )
+
+        self.assertEqual( 2, r1.sizeMemoryUnits )
+        expectedModuleSize = r1.sizeMemoryUnits
+        self.assertEqual( expectedModuleSize, m1.spanMemoryUnits )
+
+        m2 = self.mapUnderTest.addModule( 'm2' )
+
+        # Single byte register
+        r2 = m2.addRegister( 'r2' )
+        r2.addField( 'f1', (0, 3) )
+        r2.addField( 'f2', (4, 6) )
+
+        self.assertEqual( 1, r2.sizeMemoryUnits )
+
+        expectedM1Size = r1.sizeMemoryUnits
+        self.assertEqual( expectedM1Size, m1.spanMemoryUnits )
+
+        expectedM2Size = r2.sizeMemoryUnits
+        self.assertEqual( expectedM2Size, m2.spanMemoryUnits )
+
+        expectedMapSize = expectedM1Size + expectedM2Size
+
+        self.assertEqual( expectedMapSize, self.mapUnderTest.spanMemoryUnits )
+
+
     def testDiscontiguousRegisterSpan( self ) :
         m1 = self.mapUnderTest.addModule( 'm1' )
 
@@ -69,12 +100,48 @@ class TestRegisterMapSpan( unittest.TestCase ) :
 
         self.assertEqual( 3, r2.sizeMemoryUnits )
 
-        r2['constraints']['fixedAddress'] = 0x15
+        r2[ 'constraints' ][ 'fixedAddress' ] = 0x15
 
         expectedModuleSize = r2.sizeMemoryUnits + r2.offset
         self.assertEqual( expectedModuleSize, m1.spanMemoryUnits )
 
         self.assertEqual( expectedModuleSize, self.mapUnderTest.spanMemoryUnits )
+
+
+    def testDiscontiguousRegisterSpanMultipleModules( self ) :
+        expectedM2AddressOffset = 0x15
+
+        self.assertEqual( 0, self.mapUnderTest.memory.baseAddress )
+
+        m1 = self.mapUnderTest.addModule( 'm1' )
+
+        # Two byte register
+        r1 = m1.addRegister( 'r1' )
+        r1.addField( 'f1', (0, 11) )
+
+        self.assertEqual( 2, r1.sizeMemoryUnits )
+        expectedModuleSize = r1.sizeMemoryUnits
+        self.assertEqual( expectedModuleSize, m1.spanMemoryUnits )
+
+        m2 = self.mapUnderTest.addModule( 'm2' )
+        m2[ 'constraints' ][ 'fixedAddress' ] = expectedM2AddressOffset
+
+        # Single byte register
+        r2 = m2.addRegister( 'r2' )
+        r2.addField( 'f1', (0, 3) )
+        r2.addField( 'f2', (4, 6) )
+
+        self.assertEqual( 1, r2.sizeMemoryUnits )
+
+        expectedM1Size = r1.sizeMemoryUnits
+        self.assertEqual( expectedM1Size, m1.spanMemoryUnits )
+
+        expectedM2Size = r2.sizeMemoryUnits
+        self.assertEqual( expectedM2Size, m2.spanMemoryUnits )
+
+        expectedMapSize = expectedM2AddressOffset + expectedM2Size
+
+        self.assertEqual( expectedMapSize, self.mapUnderTest.spanMemoryUnits )
 
 
 if __name__ == '__main__' :
