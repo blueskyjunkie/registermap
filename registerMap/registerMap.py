@@ -164,7 +164,7 @@ class RegisterMap :
         elif (endAddress == startAddress) and registersCreated :
             self.__element.sizeMemoryUnits = 1
         else :
-            self.__element.sizeMemoryUnits = endAddress - startAddress
+            self.__element.sizeMemoryUnits = endAddress - startAddress + 1
 
 
     def __getitem__( self, item ) :

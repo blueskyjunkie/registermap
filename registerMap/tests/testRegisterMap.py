@@ -225,10 +225,10 @@ class TestModuleAddresses( unittest.TestCase ) :
 
 
     def testAssignedCount( self ) :
-        self.assertEqual( self.thisMap.memory.memoryUnitBits, 8 )
+        self.assertEqual( 8, self.thisMap.memory.memoryUnitBits )
         self.assertIsNone( self.thisMap.spanMemoryUnits )
-        self.assertEqual( self.thisMap.assignedMemoryUnits, 0 )
-        self.assertEqual( len( self.thisMap[ 'modules' ] ), 0 )
+        self.assertEqual( 0, self.thisMap.assignedMemoryUnits )
+        self.assertEqual( 0, len( self.thisMap[ 'modules' ] ) )
 
         m1 = self.thisMap.addModule( 'm1' )
         r1 = m1.addRegister( 'r1' )
@@ -242,8 +242,8 @@ class TestModuleAddresses( unittest.TestCase ) :
         log.debug( 'r1 address before base assigment: ' + hex( r1.address ) )
         log.debug( 'r2 address before base assigment: ' + hex( r2.address ) )
 
-        self.assertEqual( self.thisMap.assignedMemoryUnits, 3 )
-        self.assertEqual( self.thisMap.spanMemoryUnits, 22 )
+        self.assertEqual( 3, self.thisMap.assignedMemoryUnits )
+        self.assertEqual( 23, self.thisMap.spanMemoryUnits )
 
         log.debug( 'register map base address assignment' )
         self.thisMap.memory.baseAddress = 0x10
@@ -253,11 +253,13 @@ class TestModuleAddresses( unittest.TestCase ) :
         log.debug( 'r1 address after base assigment: ' + hex( r1.address ) )
         log.debug( 'r2 address after base assigment: ' + hex( r2.address ) )
 
-        self.assertEqual( m1.spanMemoryUnits, 1 )
-        self.assertEqual( m2.spanMemoryUnits, 6 )
+        self.assertEqual( 1, m1.spanMemoryUnits )
+        self.assertEqual( 6, m2.spanMemoryUnits )
 
-        self.assertEqual( self.thisMap.assignedMemoryUnits, 3 )
-        self.assertEqual( self.thisMap.spanMemoryUnits, 6 )
+        expectedRegisterMapSpan = m1.spanMemoryUnits + m2.spanMemoryUnits
+
+        self.assertEqual( 3, self.thisMap.assignedMemoryUnits )
+        self.assertEqual( expectedRegisterMapSpan, self.thisMap.spanMemoryUnits )
 
 
 if __name__ == '__main__' :
