@@ -12,3 +12,6 @@ requires = [ "jinja2", "pyyaml" ]
 description-file = "README.rst"
 keywords = "registermap register digital electronic design"
 requires-python = ">=3"
+
+[tool.flit.scripts]
+export-map = "registerMap.exporter:entry"

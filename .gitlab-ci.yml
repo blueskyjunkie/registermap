@@ -7,6 +7,8 @@ variables:
 
   FLIT_USERNAME: SECURE
   FLIT_PASSWORD: SECURE
+
+  CPP_IMAGE_PATH: registry.gitlab.com/registermap/utility/registry-images/gpp-build:f86ed96781399cf2078db72b9aed6f6076fafdb2
     
     
 stages:
@@ -131,6 +133,21 @@ source-install-test:
 
   script:
     - '/venv/bin/pip3 install dist/${PACKAGE_NAME}*.tar.gz'
+
+  <<: *feature-restricted
+
+
+cpp-exporter-tests:
+  image: ${CPP_IMAGE_PATH}
+  stage: test
+  dependencies:
+    - build-wheel-package
+
+  before_script:
+    - '/venv/bin/pip3 install dist/${PACKAGE_NAME}*.whl'
+
+  script:
+    - 'make -C testExport/cpp all'
 
   <<: *feature-restricted
 

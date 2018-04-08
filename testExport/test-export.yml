@@ -1,0 +1,46 @@
+registerMap:
+  description: ''
+  memorySpace: {addressBits: 32, baseAddress: 0x2010, memoryUnitBits: 8, pageSizeMemoryUnits: null}
+  modules:
+  - module:
+      _address: 0
+      _spanMemoryUnits: 3
+      constraints: {}
+      description: ''
+      name: m1
+      registers:
+      - register:
+          _address: 0
+          _sizeMemoryUnits: 2
+          bitFields:
+          - field: {description: '', name: f1, parent: m1.r1, resetValue: 0x0, size: 11,
+              summary: ''}
+          bitmap:
+          - {destination: '[0:10]', destinationId: m1.r1.f1, source: '[0:10]'}
+          constraints: {}
+          description: ''
+          global: false
+          mode: rw
+          name: r1
+          public: true
+          summary: ''
+      - register:
+          _address: 2
+          _sizeMemoryUnits: 1
+          bitFields:
+          - field: {description: '', name: f1, parent: m1.r2, resetValue: 0x0, size: 3,
+              summary: ''}
+          - field: {description: '', name: f2, parent: m1.r2, resetValue: 0x0, size: 3,
+              summary: ''}
+          bitmap:
+          - {destination: '[0:2]', destinationId: m1.r2.f1, source: '[0:2]'}
+          - {destination: '[0:2]', destinationId: m1.r2.f2, source: '[5:7]'}
+          constraints: {}
+          description: ''
+          global: false
+          mode: rw
+          name: r2
+          public: true
+          summary: ''
+      summary: ''
+  summary: ''

@@ -1,0 +1,42 @@
+/*
+ *
+ * {{ registerMap.name }}
+ *
+ {%- for line in licenseText %}
+ * {{ line }}
+ {%- endfor %}
+ *
+ */
+
+#ifndef __{{ registerMapName|upper }}_MEMORY_HPP
+#define __{{ registerMapName|upper }}_MEMORY_HPP
+
+#include <cstdint>
+
+
+namespace {{ registerMap.name }}
+{
+
+{% set memoryPointerType = memory.sizeType~'* const' -%}
+  class MemorySpace
+  {
+  public:
+
+    static constexpr std::uint_least32_t
+      allocated_memory_span = 2;
+
+    static {{ memoryPointerType }}
+      base;
+
+#ifdef OFF_TARGET_MEMORY
+
+    static {{ memory.sizeType }}
+      off_target_memory[ allocated_memory_span ];
+
+#endif
+
+  };
+
+}
+
+#endif
