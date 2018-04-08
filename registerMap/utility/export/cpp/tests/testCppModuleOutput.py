@@ -62,8 +62,8 @@ class TestRegisterOutput( unittest.TestCase ) :
  *
  */
 
-#ifndef __REGISTERMAP_M1_HPP
-#define __REGISTERMAP_M1_HPP
+#ifndef REGISTERMAP_M1_HPP
+#define REGISTERMAP_M1_HPP
 
 #include <cstdint>
 
@@ -129,8 +129,8 @@ class TestEmptyModuleOutput( unittest.TestCase ) :
  *
  */
 
-#ifndef __REGISTERMAP_M1_HPP
-#define __REGISTERMAP_M1_HPP
+#ifndef REGISTERMAP_M1_HPP
+#define REGISTERMAP_M1_HPP
 
 #include <cstdint>
 
@@ -164,8 +164,8 @@ namespace registerMap
  *
  */
 
-#ifndef __REGISTERMAP_M1_HPP
-#define __REGISTERMAP_M1_HPP
+#ifndef REGISTERMAP_M1_HPP
+#define REGISTERMAP_M1_HPP
 
 #include <cstdint>
 

@@ -8,8 +8,8 @@
  *
  */
 
-#ifndef __{{ registerMap.name|upper }}_HPP
-#define __{{ registerMap.name|upper }}_HPP
+#ifndef {{ registerMap.name|upper }}_HPP
+#define {{ registerMap.name|upper }}_HPP
 
 {% for thisModule in registerMap.modules -%}
 #include "{{ registerMap.name }}/modules/{{ thisModule.name }}.hpp"

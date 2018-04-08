@@ -8,8 +8,8 @@
  *
  */
 
-#ifndef __{{ registerMapName|upper }}_MEMORY_HPP
-#define __{{ registerMapName|upper }}_MEMORY_HPP
+#ifndef {{ registerMapName|upper }}_MEMORY_HPP
+#define {{ registerMapName|upper }}_MEMORY_HPP
 
 #include <cstdint>
 

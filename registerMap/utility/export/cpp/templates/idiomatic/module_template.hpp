@@ -8,8 +8,8 @@
  *
  */
 
-#ifndef __{{ registerMapName|upper }}_{{ module.name|upper }}_HPP
-#define __{{ registerMapName|upper }}_{{ module.name|upper }}_HPP
+#ifndef {{ registerMapName|upper }}_{{ module.name|upper }}_HPP
+#define {{ registerMapName|upper }}_{{ module.name|upper }}_HPP
 
 #include <cstdint>
 
