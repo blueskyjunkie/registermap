@@ -22,13 +22,13 @@ namespace {{ registerMap.name }}
   {
   public:
 
-    static constexpr std::uint_least32_t
-      allocated_memory_span = {{ memory.size }};
-
     static {{ memoryPointerType }}
       base;
 
 #ifdef OFF_TARGET_MEMORY
+
+    static constexpr std::uint_least32_t
+      allocated_memory_span = {{ memory.size }};
 
     static {{ memory.sizeType }}
       off_target_memory[ allocated_memory_span ];

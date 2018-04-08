@@ -17,16 +17,15 @@
 namespace {{ registerMap.name }}
 {
 
-  constexpr std::uint_least32_t
-    MemorySpace::allocated_memory_span;
-
-
 #ifndef OFF_TARGET_MEMORY
 
   {{ memoryPointerType }}
     MemorySpace::base = reinterpret_cast<{{ memoryPointerType }}>( {{ memory.baseAddress }} );
 
 #else
+
+  constexpr std::uint_least32_t
+    MemorySpace::allocated_memory_span;
 
   {{ memory.sizeType }}
     MemorySpace::off_target_memory[];
