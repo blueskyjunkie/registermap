@@ -100,7 +100,7 @@ build-source-release-package:
   <<: *tags-restricted
 
 
-unittests:
+python-unittests:
   stage: test
 
   before_script:
