@@ -19,7 +19,7 @@
 
 VENV_PATH := /venv/bin
 
-REGISTERMAP_YAML_FILE := ../test-export.yml
+REGISTERMAP_YAML_FILE := ../yaml/test-export.yml
 REGISTERMAP_NAME := myRegisterMap
 
 include tests/idiomatic/idiomatic.mk
