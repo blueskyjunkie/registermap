@@ -29,7 +29,7 @@ all: idiomatic-tests
 
 
 .PHONY: idiomatic-tests
-idiomatic-tests: OUTPUT_FILE=idiomatic-tests
+idiomatic-tests: OUTPUT_FILE=cpp-idiomatic-tests
 idiomatic-tests: TEST_SOURCE=$(IDIOMATIC_TEST_SOURCE) main.cpp
 idiomatic-tests: export build-tests run-tests
 
