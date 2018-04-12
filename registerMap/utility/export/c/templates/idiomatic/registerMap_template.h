@@ -1,0 +1,40 @@
+/*
+ *
+ * {{ registerMap.name }}
+ *
+ {%- for line in licenseText %}
+ * {{ line }}
+ {%- endfor %}
+ *
+ */
+
+#ifndef {{ registerMap.name|upper }}_H
+#define {{ registerMap.name|upper }}_H
+
+#include "{{ registerMap.name }}/externMacro.h"
+#include "{{ registerMap.name }}/memory/memory.h"
+
+{% for thisModule in registerMap.modules -%}
+#include "{{ registerMap.name }}/modules/{{ thisModule.name }}.h"
+{% endfor %}
+
+{{ registerMap.name|upper }}_OPEN_EXTERN_C
+{%- set registerMapType = registerMap.name~'_t' %}
+{%- if registerMap.modules|count != 0 %}
+
+struct {{ registerMapType }}
+{
+{%- for thisModule in registerMap.modules %}
+  struct {{ thisModule.name }}_t {{ thisModule.name }};
+{%- endfor %}
+};
+
+
+// Declare the register map instance for users.
+extern struct MemorySpace_t {{ registerMap.name }}_memory;
+extern struct {{ registerMap.name }}_t {{ registerMap.name }};
+{%- endif %}
+
+{{ registerMap.name|upper }}_CLOSE_EXTERN_C
+
+#endif

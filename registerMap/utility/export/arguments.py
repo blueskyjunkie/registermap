@@ -25,6 +25,7 @@ from .exporters import exporters
 
 languages = [
     'c++',
+    'c',
 ]
 
 
@@ -36,7 +37,7 @@ class MainParser :
 
 Supported languages include:
     {0}
-'''.format( '    \n'.join( languages ) )
+'''.format( '\n    '.join( languages ) )
         )
 
         self.__applyTopLevelArguments()

@@ -17,9 +17,10 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from .cpp import \
-    CppArgumentParser
+from .c import CArgumentParser
+from .cpp import CppArgumentParser
 
 exporters = {
     'c++' : CppArgumentParser,
+    'c': CArgumentParser,
 }
