@@ -12,3 +12,17 @@ For the moment only C and C++ export languages are available. The optional regis
 naming convention of files and folders, enabling the simultaneous installation of multiple register maps into a single
 source tree location. The export location is a directory into which the register map source files will be installed. In
 C and C++ these would be the necessary `include` and `source` folders, for example.
+
+
+C/C++ export
+~~~~~~~~~~~~
+
+C/C++ export includes the concept of "off target" vs "on target". On target means being compiled into the target
+architecture, while off target means being compiled into architecture other than the target - usually a generic PC system
+running Linux or Windows specifically for the purpose of running unit tests.
+
+When compiling off target, the assumption is that the register map memory space is a contiguous series of addresses from
+some start address up to an end address. The end address is the last used address of the last module; this
+corresponds to the register map "span".
+
+Use the define `-D OFF_TARGET_MEMORY` to compile off target.
