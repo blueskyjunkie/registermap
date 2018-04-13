@@ -16,6 +16,7 @@ Welcome to registerMap's documentation!
    canonical-names
    constraints
    user-defined-parameters
+   exporter
 
 Indices and tables
 ==================
