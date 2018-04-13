@@ -152,6 +152,22 @@ cpp-exporter-tests:
   <<: *feature-restricted
 
 
+c-exporter-tests:
+  # The C++ image does C as well and can be reused here.
+  image: ${CPP_IMAGE_PATH}
+  stage: test
+  dependencies:
+    - build-wheel-package
+
+  before_script:
+    - '/venv/bin/pip3 install dist/${PACKAGE_NAME}*.whl'
+
+  script:
+    - 'make -C testExport/c all'
+
+  <<: *feature-restricted
+
+
 # http://samb.io/blog/2016/devops/python/gitlab/continuous-deployment/continuous-deployment-to-python-packaging
 deploy-pypi:
   dependencies:
