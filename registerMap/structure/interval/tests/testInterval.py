@@ -19,34 +19,36 @@
 
 import unittest
 
-import registerMap.structure.interval as rmbi
+from ..element import \
+    ClosedIntegerInterval, \
+    ConfigurationError
 
 
 class TestIntervalDefaultConstructor( unittest.TestCase ) :
     def testDefaultValue( self ) :
-        r = rmbi.ClosedIntegerInterval()
+        r = ClosedIntegerInterval()
         self.assertEqual( r, None )
 
 
     def testConstructedValue( self ) :
         expectedValue = { 3, 6 }
-        r = rmbi.ClosedIntegerInterval( value = expectedValue )
+        r = ClosedIntegerInterval( value = expectedValue )
         self.assertEqual( r.value, expectedValue )
 
 
     def testHashable( self ) :
         # Using ClosedIntegerInterval as key in a dict must not fail.
-        r = rmbi.ClosedIntegerInterval()
+        r = ClosedIntegerInterval()
         x = dict()
         x[ r ] = 'test'
 
 
     def testHashTwoEqualIntervalsIsSame( self ) :
         interval = (4, 7)
-        r1 = rmbi.ClosedIntegerInterval()
+        r1 = ClosedIntegerInterval()
         r1.value = interval
 
-        r2 = rmbi.ClosedIntegerInterval()
+        r2 = ClosedIntegerInterval()
         r2.value = interval
 
         self.assertEqual( hash( r1 ), hash( r2 ) )
@@ -54,14 +56,14 @@ class TestIntervalDefaultConstructor( unittest.TestCase ) :
 
 class TestIntervalAssignment( unittest.TestCase ) :
     def setUp( self ) :
-        self.testInterval = rmbi.ClosedIntegerInterval()
+        self.testInterval = ClosedIntegerInterval()
 
 
     def testBadConstructedValueRaises( self ) :
         expectedValue = '[3, 6]'
-        with self.assertRaisesRegex( rmbi.ConfigurationError,
+        with self.assertRaisesRegex( ConfigurationError,
                                      '^Interval must be a set of one or two positive integers' ) :
-            rmbi.ClosedIntegerInterval( value = expectedValue )
+            ClosedIntegerInterval( value = expectedValue )
 
 
     def testSetValueAssignment( self ) :
@@ -69,7 +71,7 @@ class TestIntervalAssignment( unittest.TestCase ) :
 
         self.testInterval.value = expectedValue
 
-        self.assertTrue( isinstance( self.testInterval, rmbi.ClosedIntegerInterval ) )
+        self.assertTrue( isinstance( self.testInterval, ClosedIntegerInterval ) )
         self.assertTrue( self.testInterval == expectedValue )
 
 
@@ -78,7 +80,7 @@ class TestIntervalAssignment( unittest.TestCase ) :
 
         self.testInterval.value = expectedValue
 
-        self.assertTrue( isinstance( self.testInterval, rmbi.ClosedIntegerInterval ) )
+        self.assertTrue( isinstance( self.testInterval, ClosedIntegerInterval ) )
         self.assertTrue( self.testInterval == expectedValue )
 
 
@@ -87,7 +89,7 @@ class TestIntervalAssignment( unittest.TestCase ) :
 
         self.testInterval.value = expectedValue
 
-        self.assertTrue( isinstance( self.testInterval, rmbi.ClosedIntegerInterval ) )
+        self.assertTrue( isinstance( self.testInterval, ClosedIntegerInterval ) )
         self.assertEqual( self.testInterval, expectedValue )
 
 
@@ -96,7 +98,7 @@ class TestIntervalAssignment( unittest.TestCase ) :
 
         self.testInterval.value = expectedValue
 
-        self.assertTrue( isinstance( self.testInterval, rmbi.ClosedIntegerInterval ) )
+        self.assertTrue( isinstance( self.testInterval, ClosedIntegerInterval ) )
         self.assertTrue( self.testInterval == expectedValue )
 
 
@@ -105,7 +107,7 @@ class TestIntervalAssignment( unittest.TestCase ) :
 
         self.testInterval.value = expectedValue
 
-        self.assertTrue( isinstance( self.testInterval, rmbi.ClosedIntegerInterval ) )
+        self.assertTrue( isinstance( self.testInterval, ClosedIntegerInterval ) )
         self.assertTrue( self.testInterval == expectedValue )
 
 
@@ -114,41 +116,41 @@ class TestIntervalAssignment( unittest.TestCase ) :
 
         self.testInterval.value = expectedValue
 
-        self.assertTrue( isinstance( self.testInterval, rmbi.ClosedIntegerInterval ) )
+        self.assertTrue( isinstance( self.testInterval, ClosedIntegerInterval ) )
         self.assertEqual( self.testInterval, expectedValue )
 
 
     def testNonListRaises( self ) :
-        with self.assertRaisesRegex( rmbi.ConfigurationError,
+        with self.assertRaisesRegex( ConfigurationError,
                                      '^Interval must be a set of one or two positive integers' ) :
             self.testInterval.value = '5'
 
 
     def testListNonIntRaises( self ) :
-        with self.assertRaisesRegex( rmbi.ConfigurationError,
+        with self.assertRaisesRegex( ConfigurationError,
                                      '^Interval must be a set of one or two positive integers' ) :
             self.testInterval.value = [ 5, '6' ]
 
 
     def testNegativeValuesRaises( self ) :
-        with self.assertRaisesRegex( rmbi.ConfigurationError,
+        with self.assertRaisesRegex( ConfigurationError,
                                      '^Interval must be a set of one or two positive integers' ) :
             self.testInterval.value = [ 5, -7 ]
 
 
     def testWrongLengthRaises( self ) :
-        with self.assertRaisesRegex( rmbi.ConfigurationError,
+        with self.assertRaisesRegex( ConfigurationError,
                                      '^Interval must be a set of one or two positive integers' ) :
             self.testInterval.value = [ 5, 7, 6 ]
 
-        with self.assertRaisesRegex( rmbi.ConfigurationError,
+        with self.assertRaisesRegex( ConfigurationError,
                                      '^Interval must be a set of one or two positive integers' ) :
             self.testInterval.value = tuple()
 
 
 class TestIntervalSize( unittest.TestCase ) :
     def setUp( self ) :
-        self.testInterval = rmbi.ClosedIntegerInterval()
+        self.testInterval = ClosedIntegerInterval()
 
 
     def testDefaultSize( self ) :
@@ -168,7 +170,7 @@ class TestIntervalSize( unittest.TestCase ) :
 class TestEqualOperator( unittest.TestCase ) :
     def setUp( self ) :
         self.expectedValue = [ 3, 7 ]
-        self.testInterval = rmbi.ClosedIntegerInterval( value = self.expectedValue )
+        self.testInterval = ClosedIntegerInterval( value = self.expectedValue )
 
 
     def testEqualSet( self ) :
@@ -188,14 +190,14 @@ class TestEqualOperator( unittest.TestCase ) :
 
 
     def testBitRange( self ) :
-        self.assertTrue( self.testInterval == rmbi.ClosedIntegerInterval( value = self.expectedValue ) )
-        self.assertFalse( self.testInterval == rmbi.ClosedIntegerInterval( value = [ 0, 4 ] ) )
+        self.assertTrue( self.testInterval == ClosedIntegerInterval( value = self.expectedValue ) )
+        self.assertFalse( self.testInterval == ClosedIntegerInterval( value = [ 0, 4 ] ) )
 
 
 class TestNotEqualOperator( unittest.TestCase ) :
     def setUp( self ) :
         self.expectedValue = [ 3, 7 ]
-        self.testInterval = rmbi.ClosedIntegerInterval( value = self.expectedValue )
+        self.testInterval = ClosedIntegerInterval( value = self.expectedValue )
 
 
     def testList( self ) :
@@ -207,39 +209,39 @@ class TestNotEqualOperator( unittest.TestCase ) :
 
 
     def testBitRange( self ) :
-        self.assertFalse( self.testInterval != rmbi.ClosedIntegerInterval( value = self.expectedValue ) )
-        self.assertTrue( self.testInterval != rmbi.ClosedIntegerInterval( value = [ 0, 4 ] ) )
+        self.assertFalse( self.testInterval != ClosedIntegerInterval( value = self.expectedValue ) )
+        self.assertTrue( self.testInterval != ClosedIntegerInterval( value = [ 0, 4 ] ) )
 
 
 class TestIntegerOffsetArithmetic( unittest.TestCase ) :
     def setUp( self ) :
         self.expectedValue = [ 3, 7 ]
-        self.interval = rmbi.ClosedIntegerInterval( value = self.expectedValue )
+        self.interval = ClosedIntegerInterval( value = self.expectedValue )
 
 
     def testAddInteger( self ) :
-        expectedResult = rmbi.ClosedIntegerInterval( value = (6, 10) )
+        expectedResult = ClosedIntegerInterval( value = (6, 10) )
         actualResult = self.interval + 3
 
         self.assertEqual( actualResult, expectedResult )
 
 
     def testIntegerAddInPlace( self ) :
-        expectedResult = rmbi.ClosedIntegerInterval( value = (6, 10) )
+        expectedResult = ClosedIntegerInterval( value = (6, 10) )
         self.interval += 3
 
         self.assertEqual( self.interval, expectedResult )
 
 
     def testSubtractInteger( self ) :
-        expectedResult = rmbi.ClosedIntegerInterval( value = (0, 4) )
+        expectedResult = ClosedIntegerInterval( value = (0, 4) )
         actualResult = self.interval - 3
 
         self.assertEqual( actualResult, expectedResult )
 
 
     def testIntegerSubtractInPlace( self ) :
-        expectedResult = rmbi.ClosedIntegerInterval( value = (0, 4) )
+        expectedResult = ClosedIntegerInterval( value = (0, 4) )
         self.interval -= 3
 
         self.assertEqual( self.interval, expectedResult )
