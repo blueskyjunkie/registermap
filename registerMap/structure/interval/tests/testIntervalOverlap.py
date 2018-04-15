@@ -21,7 +21,10 @@ import unittest
 
 from ..element import ClosedIntegerInterval
 
-from registerMap.structure.interval.overlap import isOverlap, isEncapsulated
+from ..overlap import \
+    anyOverlap, \
+    isEncapsulated, \
+    isOverlap
 
 
 class TestIntervalOverlap( unittest.TestCase ) :
@@ -112,6 +115,20 @@ class TestIsEncapsulated( unittest.TestCase ) :
         i2 = ClosedIntegerInterval( (4, 6) )
 
         self.assertTrue( isEncapsulated( i1, i2 ) )
+
+
+class TestAnyOverlap( unittest.TestCase ) :
+
+    def testOverlapTrue( self ) :
+        inputValue = [ ClosedIntegerInterval( (4, 6) ), ClosedIntegerInterval( (6, 8) ) ]
+
+        self.assertTrue( anyOverlap( inputValue ) )
+
+
+    def testOverlapTrue( self ) :
+        inputValue = [ ClosedIntegerInterval( (4, 6) ), ClosedIntegerInterval( (7, 8) ) ]
+
+        self.assertFalse( anyOverlap( inputValue ) )
 
 
 if __name__ == '__main__' :

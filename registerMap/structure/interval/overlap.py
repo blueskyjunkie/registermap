@@ -23,6 +23,7 @@ def isOverlap( interval1, interval2 ) :
 
     :param interval1:
     :param interval2:
+
     :return: True if the intervals overlap in any way.
     """
     if (max( interval1.value ) >= min( interval2.value )) \
@@ -44,6 +45,7 @@ def isEncapsulated( interval1, interval2 ) :
 
     :param interval1:
     :param interval2:
+
     :return: True if interval1 is encapsulated by interval2 (including that they are equal).
     """
     if (max( interval1.value ) <= max( interval2.value )) \
@@ -51,3 +53,22 @@ def isEncapsulated( interval1, interval2 ) :
         return True
 
     return False
+
+
+def anyOverlap( intervals ) :
+    """
+    Detect any overlapping intervals in an iterable of intervals.
+
+    :param intervals:
+
+    :return: True if any intervals in the iterable overlap.
+    """
+    reviewedOverlap = set()
+
+    intervalSet = set( intervals )
+
+    reviewingInterval = intervalSet.pop()
+
+    reviewedOverlap.add( any( { isOverlap( reviewingInterval, x ) for x in intervalSet } ) )
+
+    return any( reviewedOverlap )
