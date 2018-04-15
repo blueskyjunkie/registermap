@@ -21,3 +21,8 @@ Definition of interval.
 #
 
 from .element import ClosedIntegerInterval
+from .overlap import \
+    anyOverlap, \
+    isOverlap, \
+    isEncapsulated
+from .sort import sortIntervals
