@@ -17,19 +17,4 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from ..base import RegisterBase
-
-
-class Register( RegisterBase ) :
-    def __init__( self, registerElement, FieldType ) :
-        super().__init__( registerElement, FieldType )
-
-
-    @property
-    def hexAddress( self ) :
-        return hex( self._element.address )
-
-
-    @property
-    def hexOffset( self ) :
-        return hex( self._element.offset )
+from ..base import RegisterBase as Register

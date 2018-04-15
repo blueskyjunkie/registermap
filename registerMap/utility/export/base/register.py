@@ -39,7 +39,7 @@ class RegisterBase( metaclass = abc.ABCMeta ) :
         super().__init__()
 
         self._element = element
-        self.__FieldType = FieldType
+        self._FieldType = FieldType
 
 
     @property
@@ -49,10 +49,15 @@ class RegisterBase( metaclass = abc.ABCMeta ) :
 
     @property
     def fields( self ) :
-        return RegisterFieldsIndirection( list( self._element[ 'fields' ].values() ), self.__FieldType )
+        return RegisterFieldsIndirection( list( self._element[ 'fields' ].values() ), self._FieldType )
 
 
     @property
-    @abc.abstractmethod
     def hexAddress( self ) :
         return hex( self._element.address )
+
+
+
+    @property
+    def hexOffset( self ) :
+        return hex( self._element.offset )
