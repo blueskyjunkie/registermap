@@ -20,6 +20,7 @@ Definition of interval.
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+from .contiguous import makeContiguous
 from .element import ClosedIntegerInterval
 from .overlap import \
     anyOverlap, \
