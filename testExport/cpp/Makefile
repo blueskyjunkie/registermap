@@ -18,8 +18,9 @@
 #
 
 VENV_PATH := /venv/bin
+YAML_DIR := ../yaml
 
-REGISTERMAP_YAML_FILE := ../yaml/test-export.yml
+REGISTERMAP_YAML_FILE := $(YAML_DIR)/test-export.yml
 REGISTERMAP_NAME := myRegisterMap
 
 include tests/idiomatic/idiomatic.mk
@@ -36,6 +37,8 @@ idiomatic-tests: export build-tests run-tests
 
 .PHONY: export
 export:
+	$(VENV_PATH)/python3 $(YAML_DIR)/defineSimpleRegisterMap.py \
+	  $(YAML_DIR)
 	$(VENV_PATH)/export-map \
 	  $(REGISTERMAP_YAML_FILE) \
 	  --registermap-name $(REGISTERMAP_NAME) \

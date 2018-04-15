@@ -1,0 +1,62 @@
+#
+# Copyright 2018 Russell Smiley
+#
+# This file is part of registerMap.
+#
+# registerMap is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# registerMap is distributed in the hope that it will be useful
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
+#
+
+import argparse
+import os
+import sys
+import yaml
+
+from registerMap import RegisterMap
+
+
+def parseArguments( commandLineArguments ) :
+    parser = argparse.ArgumentParser()
+
+    parser.add_argument( 'output',
+                         help = 'Path to directory location of test-export.yml' )
+
+    arguments = parser.parse_args( commandLineArguments )
+
+    return arguments.output
+
+
+def main() :
+    outputDir = parseArguments( sys.argv[ 1 : ] )
+    rm = RegisterMap()
+
+    m1 = rm.addModule( 'm1' )
+
+    # Define a 2 byte register
+    r1 = m1.addRegister( 'r1' )
+    f1 = r1.addField( 'f1', (0, 10) )
+
+    m2 = rm.addModule( 'm2' )
+
+    # Define a multi field single byte register
+    r2 = m2.addRegister( 'r2' )
+    f2 = r2.addField( 'f2', (0, 3) )
+    f3 = r2.addField( 'f3', (4, 6) )
+
+    yamlData = rm.to_yamlData()
+    with open( os.path.join( outputDir, 'test-export.yml' ), 'w' ) as fileObject :
+        yaml.dump( yamlData, fileObject )
+
+
+if __name__ == '__main__' :
+    main()

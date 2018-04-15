@@ -137,19 +137,21 @@ source-install-test:
   <<: *feature-restricted
 
 
+.exporter-prep: &prepare-exporter
+  before_script:
+    - '/venv/bin/pip3 install dist/${PACKAGE_NAME}*.whl'
+
+
 cpp-exporter-tests:
   image: ${CPP_IMAGE_PATH}
   stage: test
   dependencies:
     - build-wheel-package
 
-  before_script:
-    - '/venv/bin/pip3 install dist/${PACKAGE_NAME}*.whl'
-
   script:
     - 'make -C testExport/cpp all'
 
-  <<: *feature-restricted
+  <<: [ *feature-restricted, *prepare-exporter ]
 
 
 c-exporter-tests:
@@ -159,13 +161,10 @@ c-exporter-tests:
   dependencies:
     - build-wheel-package
 
-  before_script:
-    - '/venv/bin/pip3 install dist/${PACKAGE_NAME}*.whl'
-
   script:
     - 'make -C testExport/c all'
 
-  <<: *feature-restricted
+  <<: [ *feature-restricted, *prepare-exporter ]
 
 
 # http://samb.io/blog/2016/devops/python/gitlab/continuous-deployment/continuous-deployment-to-python-packaging
