@@ -68,6 +68,11 @@ class BitMap( yaml.Export ) :
 
     @property
     def destinationIntervals( self ) :
+        """
+        Map source intervals to destination intervals, one-to-one.
+
+        :return: dict mapping
+        """
         intervals = dict()
         for sourceRange, destinationData in self.__map.items() :
             intervals[ sourceRange ] = destinationData[ 'interval' ]
@@ -87,6 +92,9 @@ class BitMap( yaml.Export ) :
 
     @property
     def sourceIntervals( self ) :
+        """
+        :return: set of source intervals.
+        """
         intervals = set()
         for sourceRange, destinationData in self.__map.items() :
             intervals.add( sourceRange )

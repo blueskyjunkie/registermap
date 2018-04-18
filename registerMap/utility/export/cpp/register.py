@@ -17,4 +17,4 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from ..base import RegisterBase as Register
+from ..base import RegisterContiguousFieldIntervals as Register

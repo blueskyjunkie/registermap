@@ -36,24 +36,22 @@ class TestRegisterOutput( unittest.TestCase ) :
     def setUp( self ) :
         self.environment = jinja2.Environment(
             loader = jinja2.PackageLoader( thisPackage, templateDir ) )
-        self.registerMap = RegisterMap( )
+        self.registerMap = RegisterMap()
 
         self.registerMap.memory.baseAddress = 0x20f0
 
-        m1 = self.registerMap.addModule( 'm1' )
+        self.m1 = self.registerMap.addModule( 'm1' )
 
-        r1 = m1.addRegister( 'r1' )
+        r1 = self.m1.addRegister( 'r1' )
 
         r1.addField( 'f1', (0, 2) )
         r1.addField( 'f2', (3, 4) )
         r1.addField( 'f3', (5, 15) )
 
-        self.moduleUnderTest = m1
-
         self.memory = Memory( self.registerMap.memory, self.registerMap.spanMemoryUnits )
 
 
-    def testGoodRegisterData( self ) :
+    def testContiguousFieldsRegisterData( self ) :
         expectedText = \
             """/*
  *
@@ -90,14 +88,185 @@ struct m1_t
 REGISTERMAP_CLOSE_EXTERN_C
 
 #endif"""
+        self.__doTest( expectedText )
 
+
+    def __doTest( self, expectedText ) :
         with io.StringIO() as registerFile :
-            outputModule( self.moduleUnderTest, self.memory, registerFile, self.environment )
+            outputModule( self.m1, self.memory, registerFile, self.environment )
 
             registerFile.seek( 0 )
             actualText = registerFile.getvalue()
 
             self.assertEqual( expectedText, actualText )
+
+
+class TestNoncontiguousRegisterOutput( unittest.TestCase ) :
+    def setUp( self ) :
+        self.environment = jinja2.Environment(
+            loader = jinja2.PackageLoader( thisPackage, templateDir ) )
+        self.registerMap = RegisterMap()
+
+        self.registerMap.memory.baseAddress = 0x20f0
+
+        self.m1 = self.registerMap.addModule( 'm1' )
+
+        self.memory = Memory( self.registerMap.memory, self.registerMap.spanMemoryUnits )
+
+
+    def testNoncontiguousFieldsSingleByteRegisterData( self ) :
+        r1 = self.m1.addRegister( 'r1' )
+
+        r1.addField( 'f1', (0, 1) )
+        r1.addField( 'f2', (4, 5) )
+        r1.addField( 'f3', (7, 7) )
+
+        expectedText = \
+            """/*
+ *
+ * Module: m1
+ *
+ *
+ */
+
+#ifndef REGISTERMAP_M1_H
+#define REGISTERMAP_M1_H
+
+#include <stdint.h>
+
+#include "registerMap/externMacro.h"
+#include "registerMap/registerMap.h"
+#include "registerMap/memory/memory.h"
+
+
+REGISTERMAP_OPEN_EXTERN_C
+
+struct r1_t
+{
+  uint_least8_t f1:2;
+  uint_least8_t :2;
+  uint_least8_t f2:2;
+  uint_least8_t :1;
+  uint_least8_t f3:1;
+};
+
+
+struct m1_t
+{
+  struct r1_t* const r1;
+};
+
+REGISTERMAP_CLOSE_EXTERN_C
+
+#endif"""
+        self.__doTest( expectedText )
+
+
+    def __doTest( self, expectedText ) :
+        with io.StringIO() as registerFile :
+            outputModule( self.m1, self.memory, registerFile, self.environment )
+
+            registerFile.seek( 0 )
+            actualText = registerFile.getvalue()
+
+            self.assertEqual( expectedText, actualText )
+
+
+    def testNoncontiguousFieldsStartsRegisterData( self ) :
+        r1 = self.m1.addRegister( 'r1' )
+
+        r1.addField( 'f1', (2, 4) )
+        r1.addField( 'f2', (5, 5) )
+        r1.addField( 'f3', (7, 7) )
+
+        expectedText = \
+            """/*
+ *
+ * Module: m1
+ *
+ *
+ */
+
+#ifndef REGISTERMAP_M1_H
+#define REGISTERMAP_M1_H
+
+#include <stdint.h>
+
+#include "registerMap/externMacro.h"
+#include "registerMap/registerMap.h"
+#include "registerMap/memory/memory.h"
+
+
+REGISTERMAP_OPEN_EXTERN_C
+
+struct r1_t
+{
+  uint_least8_t :2;
+  uint_least8_t f1:3;
+  uint_least8_t f2:1;
+  uint_least8_t :1;
+  uint_least8_t f3:1;
+};
+
+
+struct m1_t
+{
+  struct r1_t* const r1;
+};
+
+REGISTERMAP_CLOSE_EXTERN_C
+
+#endif"""
+        self.__doTest( expectedText )
+
+
+    def testNoncontiguousFieldsMultiByteRegisterData( self ) :
+        r1 = self.m1.addRegister( 'r1' )
+
+        r1.addField( 'f1', (0, 1) )
+        r1.addField( 'f2', (4, 5) )
+        r1.addField( 'f3', (7, 9) )
+
+        expectedText = \
+            """/*
+ *
+ * Module: m1
+ *
+ *
+ */
+
+#ifndef REGISTERMAP_M1_H
+#define REGISTERMAP_M1_H
+
+#include <stdint.h>
+
+#include "registerMap/externMacro.h"
+#include "registerMap/registerMap.h"
+#include "registerMap/memory/memory.h"
+
+
+REGISTERMAP_OPEN_EXTERN_C
+
+struct r1_t
+{
+  uint_least8_t f1:2;
+  uint_least8_t :2;
+  uint_least8_t f2:2;
+  uint_least8_t :1;
+  uint_least8_t f3:3;
+  uint_least8_t :6;
+};
+
+
+struct m1_t
+{
+  struct r1_t* const r1;
+};
+
+REGISTERMAP_CLOSE_EXTERN_C
+
+#endif"""
+        self.__doTest( expectedText )
 
 
 class TestEmptyModuleOutput( unittest.TestCase ) :

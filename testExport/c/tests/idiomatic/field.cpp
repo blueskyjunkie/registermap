@@ -72,3 +72,42 @@ SCENARIO( "field values can be read from", "[field]" )
     }
   }
 }
+
+
+SCENARIO( "Non contiguous fields", "[field]" )
+{
+
+  GIVEN( "Non contiguous fields in a multi memory unit register" )
+  {
+    std::uint_least8_t constexpr r3_offset = 3;
+
+    std::uint_least8_t f4_mask = 0x0c;
+    std::uint_least8_t f5_mask = 0xe0;
+
+    std::uint_least8_t* memoryValue =
+      reinterpret_cast<uint_least8_t*>( &(myRegisterMap_memory.base[r3_offset]) );
+    *(memoryValue) = static_cast<std::uint_least8_t>( 0xb8 );
+
+
+    WHEN( "the fields are read from " )
+    {
+
+      THEN( "the fields contain the new values" )
+      {
+        REQUIRE( 0x2 == myRegisterMap.m2.r3->f4 );
+        REQUIRE( 0x5 == myRegisterMap.m2.r3->f5 );
+      }
+    }
+
+    WHEN( "the field is written to " )
+    {
+      myRegisterMap.m2.r3->f4 = 0x1;
+      myRegisterMap.m2.r3->f5 = 0x3;
+
+      THEN( "the register map contains the new values" )
+      {
+        REQUIRE( static_cast<uint_least8_t>( 0x74 ) == *(memoryValue) );
+      }
+    }
+  }
+}

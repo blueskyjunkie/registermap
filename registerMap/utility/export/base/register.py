@@ -19,6 +19,8 @@
 
 import abc
 
+from registerMap.structure.interval import makeContiguous
+
 
 class RegisterFieldsIndirection :
     def __init__( self, fieldElements, FieldType ) :
@@ -57,7 +59,53 @@ class RegisterBase( metaclass = abc.ABCMeta ) :
         return hex( self._element.address )
 
 
-
     @property
     def hexOffset( self ) :
         return hex( self._element.offset )
+
+
+class RegisterContiguousFieldIntervals( RegisterBase ) :
+    def __init__( self, element, FieldType ) :
+        super().__init__( element, FieldType )
+
+        self.__fieldItems = element[ 'fields' ].items()
+
+
+    @property
+    def fields( self ) :
+        registerIntervals = makeContiguous( self._element.bitMap.sourceIntervals, (self._element.sizeBits - 1) )
+
+        contiguousFields = list()
+        for thisInterval in registerIntervals :
+            try :
+                thisField = self.__findFieldFromInterval( thisInterval )
+
+                contiguousFields.append( thisField )
+            except RuntimeError :
+                # The interval must be an "unassigned" insertion so create a dummy field to capture the necessary size.
+                # Duck typing at work...
+                contiguousFields.append( {
+                    'name' : '',
+                    'size' : thisInterval.size,
+                } )
+
+        return RegisterFieldsIndirection( contiguousFields, self._FieldType )
+
+
+    def __findFieldFromInterval( self, interval ) :
+        fieldOwnsInterval = list()
+        for name, field in self.__fieldItems :
+
+            fieldIntervalValues = list()
+            for sourceInterval, fieldDestinationInterval in field.bitMap.destinationIntervals.items() :
+                fieldIntervalValues.append( fieldDestinationInterval.value )
+
+            assert len( fieldIntervalValues ) == 1
+
+            if interval.value == fieldIntervalValues[ 0 ] :
+                fieldOwnsInterval.append( field )
+
+        if len( fieldOwnsInterval ) != 1 :
+            raise RuntimeError( 'Interval not found in field destinations' )
+
+        return fieldOwnsInterval[ 0 ]

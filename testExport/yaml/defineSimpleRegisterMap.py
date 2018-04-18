@@ -26,8 +26,7 @@ from registerMap import RegisterMap
 
 
 def parseArguments( commandLineArguments ) :
-    parser = argparse.ArgumentParser()
-
+    parser = argparse.ArgumentParser( description = 'Generate test-export.yml' )
     parser.add_argument( 'output',
                          help = 'Path to directory location of test-export.yml' )
 
@@ -52,6 +51,11 @@ def main() :
     r2 = m2.addRegister( 'r2' )
     f2 = r2.addField( 'f2', (0, 3) )
     f3 = r2.addField( 'f3', (4, 6) )
+
+    # Define a multi field register with non contiguous fields
+    r3 = m2.addRegister( 'r3' )
+    f4 = r3.addField( 'f4', (2, 3) )
+    f5 = r3.addField( 'f5', (5, 7) )
 
     yamlData = rm.to_yamlData()
     with open( os.path.join( outputDir, 'test-export.yml' ), 'w' ) as fileObject :

@@ -33,6 +33,12 @@ def makeContiguous( intervals, maxIndex ) :
     sortedIntervals = sortIntervals( intervals )
 
     contiguousIntervals = list()
+
+    # Check for gap at the start
+    if min( sortedIntervals[ 0 ].value ) != 0 :
+        maxThisInterval = min( sortedIntervals[ 0 ].value ) - 1
+        contiguousIntervals.append( ClosedIntegerInterval( (0, maxThisInterval) ) )
+
     for index in range( 0, (len( sortedIntervals ) - 1) ) :
         contiguousIntervals.append( sortedIntervals[ index ] )
 

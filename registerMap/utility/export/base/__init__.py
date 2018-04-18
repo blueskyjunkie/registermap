@@ -18,7 +18,9 @@
 #
 
 from .field import FieldBase
-from .register import RegisterBase
+from .register import \
+    RegisterBase, \
+    RegisterContiguousFieldIntervals
 from .memory import MemoryBase
 from .module import ModuleBase
 from .registerMap import \
