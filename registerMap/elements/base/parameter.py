@@ -16,18 +16,25 @@
 #
 
 from registerMap.constraints import ConstraintTable
+from registerMap.utility.observer import Observable
 from registerMap.utility.io.yaml.parameters.encode import parameter as YamlEncodedParameter
 
 from registerMap.exceptions import ParseError
 
 
-class Parameter :
+class Parameter( Observable ) :
     def __init__( self,
                   name = None,
                   value = None ) :
+        super().__init__()
+
         self.validate( value )
         self.name = name
         self.__value = value
+
+        if value is not None :
+            # notify an initial value
+            self.notifyObservers()
 
 
     def validate( self, value ) :
@@ -44,6 +51,9 @@ class Parameter :
     def value( self, v ) :
         self.validate( v )
         self.__value = v
+
+        # Notify any observers.
+        self.notifyObservers()
 
 
     @classmethod
