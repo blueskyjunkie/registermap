@@ -20,13 +20,20 @@
 import collections
 import logging
 
-import registerMap.constraints.constraints as rmc
 import registerMap.utility.io.yaml.parameters.parse as ryp
 import registerMap.utility.observer as rmo
 
 from registerMap.utility.io import yaml
 
 from registerMap.exceptions import ConstraintError, ParseError
+
+from .constraints import \
+    AbstractConstraint, \
+    AlignmentMemoryUnits, \
+    FixedAddress, \
+    FixedSizeMemoryUnits, \
+    validatePositive, \
+    validatePositiveNonZero
 
 
 log = logging.getLogger( __name__ )
@@ -39,19 +46,19 @@ class ConstraintTable( yaml.Import, yaml.Export ) :
     The constraint table notifies registered observers about changes to address or size. The notifications are triggered
      by user modification of a constraint in the table.
     """
-    validConstraints = collections.OrderedDict( [ ('fixedAddress', rmc.FixedAddress),
-                                                  ('alignmentMemoryUnits', rmc.AlignmentMemoryUnits),
-                                                  ('fixedSizeMemoryUnits', rmc.FixedSizeMemoryUnits) ] )
+    validConstraints = collections.OrderedDict( [ ('fixedAddress', FixedAddress),
+                                                  ('alignmentMemoryUnits', AlignmentMemoryUnits),
+                                                  ('fixedSizeMemoryUnits', FixedSizeMemoryUnits) ] )
 
 
     def __init__( self, memory ) :
-        super( ).__init__( )
+        super().__init__()
 
-        self.addressChangeNotifier = rmo.Observable( )
-        self.sizeChangeNotifier = rmo.Observable( )
+        self.addressChangeNotifier = rmo.Observable()
+        self.sizeChangeNotifier = rmo.Observable()
 
         self.__memory = memory
-        self.__constraints = collections.OrderedDict( )
+        self.__constraints = collections.OrderedDict()
         self.__notifiers = {
             'alignmentMemoryUnits' : self.addressChangeNotifier.notifyObservers,
             'fixedAddress' : self.addressChangeNotifier.notifyObservers,
@@ -92,24 +99,24 @@ class ConstraintTable( yaml.Import, yaml.Export ) :
         log.debug( 'Setting constraint value, ' + repr( key ) + ', ' + repr( value ) )
         self.__validateConstraintName( key )
         self.__constraints[ key ] = self.validConstraints[ key ]( self.__memory, value )
-        self.__validateAddressConstraintConsistency( )
+        self.__validateAddressConstraintConsistency()
         self.__notifiers[ key ]( key )
 
 
     def __validateConstraintName( self, name ) :
-        if name not in self.validConstraints.keys( ) :
+        if name not in self.validConstraints.keys() :
             raise ConstraintError( 'Not a valid constraint, ' + repr( name ) )
 
 
     def __validateAddressConstraintConsistency( self ) :
-        if rmc.FixedAddress.name in self.__constraints.keys( ) :
-            testAddress = self.__constraints[ rmc.FixedAddress.name ].value
+        if FixedAddress.name in self.__constraints.keys() :
+            testAddress = self.__constraints[ FixedAddress.name ].value
         else :
             testAddress = 0
 
         collectedAddresses = [ ]
-        for constraint in self.__constraints.values( ) :
-            if constraint.type == rmc.AbstractConstraint.constraintTypes[ 'address' ] :
+        for constraint in self.__constraints.values() :
+            if constraint.type == AbstractConstraint.constraintTypes[ 'address' ] :
                 collectedAddresses.append( constraint.calculate( testAddress ) )
 
         if not all( collectedAddresses[ 0 ] == x for x in collectedAddresses ) :
@@ -118,8 +125,8 @@ class ConstraintTable( yaml.Import, yaml.Export ) :
 
     def applyAddressConstraints( self, addressValue ) :
         newAddress = addressValue
-        for constraint in self.__constraints.values( ) :
-            if constraint.type == rmc.AbstractConstraint.constraintTypes[ 'address' ] :
+        for constraint in self.__constraints.values() :
+            if constraint.type == AbstractConstraint.constraintTypes[ 'address' ] :
                 newAddress = constraint.calculate( addressValue )
                 addressValue = newAddress
 
@@ -128,8 +135,8 @@ class ConstraintTable( yaml.Import, yaml.Export ) :
 
     def applySizeConstraints( self, sizeValue ) :
         newSize = sizeValue
-        for constraint in self.__constraints.values( ) :
-            if constraint.type == rmc.AbstractConstraint.constraintTypes[ 'size' ] :
+        for constraint in self.__constraints.values() :
+            if constraint.type == AbstractConstraint.constraintTypes[ 'size' ] :
                 newSize = constraint.calculate( sizeValue )
                 sizeValue = newSize
 
@@ -137,7 +144,7 @@ class ConstraintTable( yaml.Import, yaml.Export ) :
 
 
     def __validateFixedAddress( self, address ) :
-        if 'alignmentMemoryUnits' in self.__constraints.keys( ) :
+        if 'alignmentMemoryUnits' in self.__constraints.keys() :
             alignedValue = self.__constraints[ 'alignmentMemoryUnits' ].calculate( address )
             if address != alignedValue :
                 raise ConstraintError( 'Fixed address conflicts with existing, fixedValue '
@@ -145,20 +152,20 @@ class ConstraintTable( yaml.Import, yaml.Export ) :
                                        + ' aligns to '
                                        + repr( alignedValue ) )
 
-        rmc.validatePositive( address, 'Fixed address' )
+        validatePositive( address, 'Fixed address' )
 
 
     def __validateAlignment( self, alignmentValue ) :
-        if (alignmentValue is not None) and ('fixedAddress' in self.__constraints.keys( )) :
+        if (alignmentValue is not None) and ('fixedAddress' in self.__constraints.keys()) :
             address = self.__constraints[ 'fixedAddress' ]
-            alignedValue = rmc.calculateAddressAlignment( address, alignmentValue )
+            alignedValue = calculateAddressAlignment( address, alignmentValue )
             if address != alignedValue :
                 raise ConstraintError( 'Alignment conflicts with existing fixed address, fixedValue '
                                        + repr( address )
                                        + ' aligns to '
                                        + repr( alignedValue ) )
 
-        rmc.validatePositiveNonZero( alignmentValue, 'Alignment' )
+        validatePositiveNonZero( alignmentValue, 'Alignment' )
 
 
     @classmethod
@@ -187,7 +194,7 @@ class ConstraintTable( yaml.Import, yaml.Export ) :
 
             # All constraints are optional
             # Expecting a list of constraints
-            for constraintClass in self.validConstraints.values( ) :
+            for constraintClass in self.validConstraints.values() :
                 constraint = constraintClass.from_yamlData( thisData, memorySpace,
                                                             optional = True )
                 if constraint is not None :
@@ -203,10 +210,10 @@ class ConstraintTable( yaml.Import, yaml.Export ) :
 
 
     def to_yamlData( self ) :
-        parameters = list( )
+        parameters = list()
 
-        for constraint in self.__constraints.values( ) :
-            parameters.append( constraint.to_yamlData( ) )
+        for constraint in self.__constraints.values() :
+            parameters.append( constraint.to_yamlData() )
 
         keyName = 'constraints'
         yamlData = { keyName : { } }

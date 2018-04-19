@@ -20,8 +20,13 @@
 import logging
 import unittest
 
-import registerMap.constraints.constraints as rmc
-import registerMap.structure.memory.space as rmm
+from registerMap.structure.memory.space import MemorySpace
+
+from ..constraints import \
+    AbstractConstraint, \
+    AlignmentMemoryUnits, \
+    ConstraintError, \
+    ParseError
 
 
 log = logging.getLogger( __name__ )
@@ -29,17 +34,17 @@ log = logging.getLogger( __name__ )
 
 class TestAlignmentMemoryUnits( unittest.TestCase ) :
     def setUp( self ) :
-        self.memory = rmm.MemorySpace( )
+        self.memory = MemorySpace()
 
-        self.constraint = rmc.AlignmentMemoryUnits( self.memory )
+        self.constraint = AlignmentMemoryUnits( self.memory )
 
 
     def testName( self ) :
-        self.assertEqual( self.constraint.name, rmc.AlignmentMemoryUnits.name )
+        self.assertEqual( self.constraint.name, AlignmentMemoryUnits.name )
 
 
     def testType( self ) :
-        self.assertEqual( self.constraint.type, rmc.AbstractConstraint.constraintTypes[ 'address' ] )
+        self.assertEqual( self.constraint.type, AbstractConstraint.constraintTypes[ 'address' ] )
 
 
 def doNoneConstraintValueAsserts( self, methodUnderTest ) :
@@ -63,35 +68,35 @@ def doZeroAddressNoRaise( self, methodUnderTest ) :
 
 class TestAlignmentMemoryUnitsConstructor( unittest.TestCase ) :
     def setUp( self ) :
-        self.memory = rmm.MemorySpace( )
+        self.memory = MemorySpace()
 
 
     def testDefaultConstructorNoRaise( self ) :
-        c = rmc.AlignmentMemoryUnits( self.memory )
+        c = AlignmentMemoryUnits( self.memory )
 
 
     def testZeroConstraintValueRaises( self ) :
-        with self.assertRaisesRegex( rmc.ConstraintError, '^Alignment must be a positive non-zero integer' ) :
-            rmc.AlignmentMemoryUnits( self.memory,
-                                      constraintValue = 0 )
+        with self.assertRaisesRegex( ConstraintError, '^Alignment must be a positive non-zero integer' ) :
+            AlignmentMemoryUnits( self.memory,
+                                  constraintValue = 0 )
 
 
     def testNonIntConstraintValueAsserts( self ) :
         with self.assertRaises( AssertionError ) :
-            rmc.AlignmentMemoryUnits( self.memory,
-                                      constraintValue = '1' )
+            AlignmentMemoryUnits( self.memory,
+                                  constraintValue = '1' )
 
 
     def testNoneConstraintValueNoRaise( self ) :
-        c = rmc.AlignmentMemoryUnits( self.memory,
-                                      constraintValue = None )
+        c = AlignmentMemoryUnits( self.memory,
+                                  constraintValue = None )
 
 
 class TestAlignmentMemoryUnitsCalculation( unittest.TestCase ) :
     def setUp( self ) :
-        self.memory = rmm.MemorySpace( )
+        self.memory = MemorySpace()
 
-        self.constraint = rmc.AlignmentMemoryUnits( self.memory )
+        self.constraint = AlignmentMemoryUnits( self.memory )
 
 
     def testNoneConstraintAsserts( self ) :
@@ -137,9 +142,9 @@ class TestAlignmentMemoryUnitsCalculation( unittest.TestCase ) :
 
 class TestAlignmentMemoryUnitsValidation( unittest.TestCase ) :
     def setUp( self ) :
-        self.memory = rmm.MemorySpace( )
+        self.memory = MemorySpace()
 
-        self.constraint = rmc.AlignmentMemoryUnits( self.memory )
+        self.constraint = AlignmentMemoryUnits( self.memory )
 
 
     def testNonIntAddressRaises( self ) :
@@ -156,9 +161,9 @@ class TestAlignmentMemoryUnitsValidation( unittest.TestCase ) :
 
 class TestAlignmentMemoryUnitsValueProperty( unittest.TestCase ) :
     def setUp( self ) :
-        self.memory = rmm.MemorySpace( )
+        self.memory = MemorySpace()
 
-        self.constraint = rmc.AlignmentMemoryUnits( self.memory )
+        self.constraint = AlignmentMemoryUnits( self.memory )
 
 
     def testGetProperty( self ) :
@@ -171,7 +176,7 @@ class TestAlignmentMemoryUnitsValueProperty( unittest.TestCase ) :
 
 
     def testZeroValueRaises( self ) :
-        with self.assertRaisesRegex( rmc.ConstraintError, '^Alignment must be a positive non-zero integer' ) :
+        with self.assertRaisesRegex( ConstraintError, '^Alignment must be a positive non-zero integer' ) :
             self.constraint.value = 0
 
 
@@ -182,31 +187,31 @@ class TestAlignmentMemoryUnitsValueProperty( unittest.TestCase ) :
 
 class TestLoadSave( unittest.TestCase ) :
     def setUp( self ) :
-        self.memory = rmm.MemorySpace( )
-        self.constraint = rmc.AlignmentMemoryUnits( self.memory )
+        self.memory = MemorySpace()
+        self.constraint = AlignmentMemoryUnits( self.memory )
 
 
     def testEncodeDecode( self ) :
         self.constraint.value = 4
 
-        encodedYamlData = self.constraint.to_yamlData( )
+        encodedYamlData = self.constraint.to_yamlData()
         log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
-        decodedData = rmc.AlignmentMemoryUnits.from_yamlData( encodedYamlData, self.memory )
+        decodedData = AlignmentMemoryUnits.from_yamlData( encodedYamlData, self.memory )
 
         self.assertEqual( decodedData.value, self.constraint.value )
 
 
     def testDecodeNonAlignmentConstraintRaises( self ) :
-        with self.assertRaisesRegex( rmc.ParseError, '^Yaml data does not contain alignment constraint' ) :
-            rmc.AlignmentMemoryUnits.from_yamlData( { }, self.memory )
+        with self.assertRaisesRegex( ParseError, '^Yaml data does not contain alignment constraint' ) :
+            AlignmentMemoryUnits.from_yamlData( { }, self.memory )
 
 
     def testDecodeOptionalAlignmentConstraintRaises( self ) :
-        constraint = rmc.AlignmentMemoryUnits.from_yamlData( { }, self.memory,
-                                                             optional = True )
+        constraint = AlignmentMemoryUnits.from_yamlData( { }, self.memory,
+                                                         optional = True )
 
         self.assertIsNone( constraint )
 
 
 if __name__ == '__main__' :
-    unittest.main( )
+    unittest.main()

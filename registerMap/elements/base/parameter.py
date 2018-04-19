@@ -15,8 +15,8 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-import registerMap.constraints.constraintTable as rmc
-import registerMap.utility.io.yaml.parameters.encode as rye
+from registerMap.constraints import ConstraintTable
+from registerMap.utility.io.yaml.parameters.encode import parameter as YamlEncodedParameter
 
 from registerMap.exceptions import ParseError
 
@@ -65,7 +65,7 @@ class Parameter :
 
     def to_yamlData( self ) :
         # Assume the data can be stored directly in yaml.
-        yamlData = rye.parameter( self.name, self.value )
+        yamlData = YamlEncodedParameter( self.name, self.value )
         return yamlData
 
 
@@ -74,15 +74,15 @@ class ConstraintsParameter( Parameter ) :
 
 
     def __init__( self, memorySpace ) :
-        super().__init__( self.__parameterName, rmc.ConstraintTable( memorySpace ) )
+        super().__init__( self.__parameterName, ConstraintTable( memorySpace ) )
 
 
     @classmethod
     def from_yamlData( cls, yamlData, memorySpace,
                        optional = False ) :
         parameter = cls( memorySpace )
-        parameter.value = rmc.ConstraintTable.from_yamlData( yamlData, memorySpace,
-                                                             optional = optional )
+        parameter.value = ConstraintTable.from_yamlData( yamlData, memorySpace,
+                                                         optional = optional )
         return parameter
 
 
