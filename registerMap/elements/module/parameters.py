@@ -76,7 +76,7 @@ class RegistersParameter( Parameter ) :
             # Have to deal with None addresses as a special case
             thisEndAddress = None
         else :
-            thisEndAddress = (self.__owner.startAddress - 1)
+            thisEndAddress = (self.__owner.baseAddress - 1)
 
         self.firstElement = RegistersParameter.FirstRegister( endAddress = thisEndAddress )
 

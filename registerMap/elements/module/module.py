@@ -162,11 +162,6 @@ class Module( IdentityElement,
         return self.__element.sizeMemoryUnits
 
 
-    @property
-    def startAddress( self ) :
-        return self.__element.startAddress
-
-
     def addRegister( self, name ) :
         """
         Create a new register of the specified name to be added to the module.
