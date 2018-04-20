@@ -59,4 +59,6 @@ The simplest way to acquire ``registerMap`` is using ``pip``.
 Documentation
 =============
 
-Head over to [readthedocs](http://registermap.readthedocs.io/)
+Head over to readthedocs_
+
+.. _readthedocs: http://registermap.readthedocs.io/
