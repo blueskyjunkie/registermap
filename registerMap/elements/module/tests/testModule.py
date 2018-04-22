@@ -46,7 +46,7 @@ class TestFirstRegister( unittest.TestCase ) :
     def testGetEndAddressProperty( self ) :
         expectedValue = 0x10
         firstRegister = RegistersParameter.FirstRegister( endAddress = expectedValue )
-        self.assertEqual( firstRegister.endAddress, expectedValue )
+        self.assertEqual( expectedValue, firstRegister.endAddress )
 
 
     def testSetEndAddressProperty( self ) :
@@ -56,7 +56,7 @@ class TestFirstRegister( unittest.TestCase ) :
 
         firstRegister.endAddress = expectedValue
 
-        self.assertEqual( firstRegister.endAddress, expectedValue )
+        self.assertEqual( expectedValue, firstRegister.endAddress )
 
 
 class TestModule( unittest.TestCase ) :
@@ -72,30 +72,30 @@ class TestModule( unittest.TestCase ) :
 
 
     def testDefaultMemory( self ) :
-        self.assertEqual( self.testModule.memory.memoryUnitBits, 8 )
+        self.assertEqual( 8, self.testModule.memory.memoryUnitBits )
 
         self.assertIsNone( self.testModule.baseAddress )
         self.assertIsNone( self.testModule.previousElement )
         self.assertIsNone( self.testModule.spanMemoryUnits )
-        self.assertEqual( self.testModule.assignedMemoryUnits, 0 )
+        self.assertEqual( 0, self.testModule.assignedMemoryUnits )
 
 
     def testAddSingleRegister( self ) :
-        self.assertEqual( self.testModule.memory.memoryUnitBits, 8 )
+        self.assertEqual( 8, self.testModule.memory.memoryUnitBits )
 
         r = self.testModule.addRegister( 'r1' )
 
         self.assertIsNone( self.testModule.baseAddress )
         self.assertIsNone( self.testModule.previousElement )
         self.assertIsNone( self.testModule.spanMemoryUnits )
-        self.assertEqual( self.testModule.assignedMemoryUnits, 1 )
+        self.assertEqual( 1, self.testModule.assignedMemoryUnits )
         self.assertEqual( 'module.r1', r.canonicalId )
 
 
     def testReviewAddressChangeEmptyModule( self ) :
         testModule = Module( self.testSpace, self.setCollection )
 
-        self.assertEqual( len( testModule[ 'registers' ] ), 0 )
+        self.assertEqual( 0, len( testModule[ 'registers' ] ) )
 
         # No exceptions should be thrown
         testModule.reviewAddressChange()
@@ -106,7 +106,7 @@ class TestModule( unittest.TestCase ) :
     def testReviewAddressChangeEmptyModuleFromYaml( self ) :
         testModule = Module( self.testSpace, self.setCollection )
 
-        self.assertEqual( len( testModule[ 'registers' ] ), 0 )
+        self.assertEqual( 0, len( testModule[ 'registers' ] ) )
 
         yamlData = testModule.to_yamlData()
         generatedModule = Module.from_yamlData( yamlData, self.testSpace, self.setCollection )
@@ -132,21 +132,21 @@ class TestModuleWithPreviousModule( unittest.TestCase ) :
 
 
     def testDefaultMemory( self ) :
-        self.assertEqual( self.testModule.memory.memoryUnitBits, 8 )
+        self.assertEqual( 8, self.testModule.memory.memoryUnitBits )
 
-        self.assertEqual( self.testModule.baseAddress, (self.previousModule.endAddress + 1) )
-        self.assertEqual( self.testModule.spanMemoryUnits, 0 )
-        self.assertEqual( self.testModule.assignedMemoryUnits, 0 )
+        self.assertEqual( (self.previousModule.endAddress + 1), self.testModule.baseAddress )
+        self.assertEqual( 0, self.testModule.spanMemoryUnits )
+        self.assertEqual( 0, self.testModule.assignedMemoryUnits )
 
 
     def testAddSingleRegister( self ) :
-        self.assertEqual( self.testModule.memory.memoryUnitBits, 8 )
+        self.assertEqual( 8, self.testModule.memory.memoryUnitBits )
 
         self.testModule.addRegister( 'r1' )
 
-        self.assertEqual( self.testModule.baseAddress, (self.previousModule.endAddress + 1) )
-        self.assertEqual( self.testModule.spanMemoryUnits, 1 )
-        self.assertEqual( self.testModule.assignedMemoryUnits, 1 )
+        self.assertEqual( (self.previousModule.endAddress + 1), self.testModule.baseAddress )
+        self.assertEqual( 1, self.testModule.spanMemoryUnits )
+        self.assertEqual( 1, self.testModule.assignedMemoryUnits )
 
 
 class TestModuleAddRegisterNoneAddresses( unittest.TestCase ) :
@@ -166,12 +166,12 @@ class TestModuleAddRegisterNoneAddresses( unittest.TestCase ) :
     def testAddSingleRegister( self ) :
         expectedName = 'r1'
 
-        self.assertEqual( len( self.testModule[ 'registers' ] ), 0 )
+        self.assertEqual( 0, len( self.testModule[ 'registers' ] ) )
 
         addedRegister = self.testModule.addRegister( expectedName )
 
-        self.assertEqual( len( self.testModule[ 'registers' ] ), 1 )
-        self.assertEqual( self.testModule[ 'registers' ][ expectedName ][ 'name' ], expectedName )
+        self.assertEqual( 1, len( self.testModule[ 'registers' ] ) )
+        self.assertEqual( expectedName, self.testModule[ 'registers' ][ expectedName ][ 'name' ] )
         # The addRegister method returns the created register
         self.assertEqual( addedRegister, self.testModule[ 'registers' ][ expectedName ] )
 
@@ -197,9 +197,9 @@ class TestModuleAddRegisterNoneAddresses( unittest.TestCase ) :
 
         self.testModule.previousElement = previousModule
 
-        self.assertEqual( self.testModule.baseAddress, 0x11 )
-        self.assertEqual( r1.address, 0x11 )
-        self.assertEqual( r2.address, 0x12 )
+        self.assertEqual( 0x11, self.testModule.baseAddress )
+        self.assertEqual( 0x11, r1.address )
+        self.assertEqual( 0x12, r2.address )
 
 
 class TestModuleAddRegisterConcreteAddresses( unittest.TestCase ) :
@@ -219,12 +219,12 @@ class TestModuleAddRegisterConcreteAddresses( unittest.TestCase ) :
     def testAddSingleRegister( self ) :
         expectedName = 'r1'
 
-        self.assertEqual( len( self.testModule[ 'registers' ] ), 0 )
+        self.assertEqual( 0, len( self.testModule[ 'registers' ] ) )
 
         addedRegister = self.testModule.addRegister( expectedName )
 
-        self.assertEqual( len( self.testModule[ 'registers' ] ), 1 )
-        self.assertEqual( self.testModule[ 'registers' ][ expectedName ][ 'name' ], expectedName )
+        self.assertEqual( 1, len( self.testModule[ 'registers' ] ) )
+        self.assertEqual( expectedName, self.testModule[ 'registers' ][ expectedName ][ 'name' ] )
         # The addRegister method returns the created register
         self.assertEqual( addedRegister, self.testModule[ 'registers' ][ expectedName ] )
 
@@ -249,31 +249,31 @@ class TestModuleConstraints( unittest.TestCase ) :
         expectedValue = 0x15
 
         self.assertGreater( expectedValue, self.previousModule.endAddress )
-        self.assertNotEqual( self.testModule.baseAddress, expectedValue )
+        self.assertNotEqual( expectedValue, self.testModule.baseAddress )
 
         self.testModule[ 'constraints' ][ 'fixedAddress' ] = expectedValue
 
-        self.assertEqual( self.testModule.baseAddress, expectedValue )
+        self.assertEqual( expectedValue, self.testModule.baseAddress )
 
 
     def testAlignedAddress( self ) :
         alignmentValue = 2
         expectedValue = self.previousModule.endAddress + 2
 
-        self.assertEqual( (expectedValue % alignmentValue), 0 )
+        self.assertEqual( 0, (expectedValue % alignmentValue) )
         self.assertLess( self.testModule.baseAddress, expectedValue )
 
-        self.assertNotEqual( self.testModule.baseAddress, expectedValue )
+        self.assertNotEqual( expectedValue, self.testModule.baseAddress )
 
         self.testModule[ 'constraints' ][ 'alignmentMemoryUnits' ] = alignmentValue
 
-        self.assertEqual( self.testModule.baseAddress, expectedValue )
+        self.assertEqual( expectedValue, self.testModule.baseAddress )
 
 
     def testAddRegisterOverFixedSizeRaises( self ) :
-        self.assertEqual( self.testModule.spanMemoryUnits, 0 )
-        self.assertEqual( self.testModule.assignedMemoryUnits, 0 )
-        self.assertEqual( self.testSpace.memoryUnitBits, 8 )
+        self.assertEqual( 0, self.testModule.spanMemoryUnits )
+        self.assertEqual( 0, self.testModule.assignedMemoryUnits )
+        self.assertEqual( 8, self.testSpace.memoryUnitBits )
 
         self.testModule[ 'constraints' ][ 'fixedSizeMemoryUnits' ] = 3
 
@@ -281,7 +281,7 @@ class TestModuleConstraints( unittest.TestCase ) :
         r1.addField( 'f1', [ 0, 10 ], (0, 10) )
         self.testModule.addRegister( 'r2' )
 
-        self.assertEqual( self.testModule.spanMemoryUnits, 3 )
+        self.assertEqual( 3, self.testModule.spanMemoryUnits )
 
         with self.assertRaisesRegex( ConstraintError, '^Fixed size exceeded' ) :
             # A register has a size of one memory unit even if it has no bit fields.
@@ -301,7 +301,7 @@ class TestModuleDescription( unittest.TestCase ) :
 
 
     def testDefaultValue( self ) :
-        self.assertEqual( self.testModule[ 'description' ], '' )
+        self.assertEqual( '', self.testModule[ 'description' ] )
 
 
 class TestModuleName( unittest.TestCase ) :
@@ -330,25 +330,25 @@ class TestModulePageRegisterInteraction( unittest.TestCase ) :
 
 
     def testModuleOnPageRegister( self ) :
-        self.assertEqual( self.testSpace.addressBits, 32 )
-        self.assertEqual( self.testSpace.memoryUnitBits, 8 )
+        self.assertEqual( 32, self.testSpace.addressBits )
+        self.assertEqual( 8, self.testSpace.memoryUnitBits )
 
         self.previousModule.endAddress = 0x27b
 
         log.debug( 'Mock previous module end address: ' + hex( self.previousModule.endAddress ) )
-        self.assertEqual( self.previousModule.endAddress, 0x27b )
+        self.assertEqual( 0x27b, self.previousModule.endAddress )
         log.debug( 'Test module start address no page size: ' + hex( self.testModule.baseAddress ) )
         log.debug( 'Test module end address no page size: ' + hex( self.testModule.endAddress ) )
-        self.assertEqual( self.testModule.baseAddress, 0x27c )
+        self.assertEqual( 0x27c, self.testModule.baseAddress )
 
         self.testSpace.pageSize = 0x80
-        log.debug( 'Test module start address page size '
-                   + hex( self.testSpace.pageSize ) + ': '
-                   + hex( self.testModule.baseAddress ) )
-        log.debug( 'Test module end address page size '
-                   + hex( self.testSpace.pageSize ) + ': '
-                   + hex( self.testModule.endAddress ) )
-        self.assertEqual( self.testModule.baseAddress, 0x280 )
+        log.debug( 'Test module start address page size {0}: {1}'.format(
+            hex( self.testSpace.pageSize ),
+            hex( self.testModule.baseAddress ) ) )
+        log.debug( 'Test module end address page size {0}: {1}'.format(
+            hex( self.testSpace.pageSize ),
+            hex( self.testModule.endAddress ) ) )
+        self.assertEqual( 0x280, self.testModule.baseAddress )
 
 
 class TestModulePreviousModule( unittest.TestCase ) :
@@ -401,71 +401,71 @@ class TestModuleSizePreviousConcreteAddresses( unittest.TestCase ) :
 
 
     def testDefaultValue( self ) :
-        self.assertEqual( self.testModule.spanMemoryUnits, 0 )
-        self.assertEqual( self.testModule.assignedMemoryUnits, 0 )
+        self.assertEqual( 0, self.testModule.spanMemoryUnits )
+        self.assertEqual( 0, self.testModule.assignedMemoryUnits )
 
 
     def testContiguousRegisters( self ) :
-        self.assertEqual( self.testModule.spanMemoryUnits, 0 )
-        self.assertEqual( self.testModule.assignedMemoryUnits, 0 )
-        self.assertEqual( self.testSpace.memoryUnitBits, 8 )
+        self.assertEqual( 0, self.testModule.spanMemoryUnits )
+        self.assertEqual( 0, self.testModule.assignedMemoryUnits )
+        self.assertEqual( 8, self.testSpace.memoryUnitBits )
 
         r1 = self.testModule.addRegister( 'r1' )
         r1.addField( 'f1', [ 0, 10 ], [ 0, 10 ] )
-        self.assertEqual( self.testModule.spanMemoryUnits, 2 )
-        self.assertEqual( self.testModule.assignedMemoryUnits, 2 )
+        self.assertEqual( 2, self.testModule.spanMemoryUnits )
+        self.assertEqual( 2, self.testModule.assignedMemoryUnits )
 
         r2 = self.testModule.addRegister( 'r2' )
 
-        self.assertEqual( self.testModule.spanMemoryUnits, 3 )
-        self.assertEqual( self.testModule.assignedMemoryUnits, 3 )
+        self.assertEqual( 3, self.testModule.spanMemoryUnits )
+        self.assertEqual( 3, self.testModule.assignedMemoryUnits )
 
 
     def testDiscontiguousRegisters( self ) :
-        self.assertEqual( self.testModule.spanMemoryUnits, 0 )
-        self.assertEqual( self.testModule.assignedMemoryUnits, 0 )
-        self.assertEqual( self.testSpace.memoryUnitBits, 8 )
-        self.assertEqual( self.testModule.baseAddress, (self.previousModule.endAddress + 1) )
+        self.assertEqual( 0, self.testModule.spanMemoryUnits )
+        self.assertEqual( 0, self.testModule.assignedMemoryUnits )
+        self.assertEqual( 8, self.testSpace.memoryUnitBits )
+        self.assertEqual( (self.previousModule.endAddress + 1), self.testModule.baseAddress )
 
         r1 = self.testModule.addRegister( 'r1' )
         r1.addField( 'f1', [ 0, 10 ], (0, 10) )
-        self.assertEqual( self.testModule.spanMemoryUnits, 2 )
-        self.assertEqual( self.testModule.assignedMemoryUnits, 2 )
+        self.assertEqual( 2, self.testModule.spanMemoryUnits )
+        self.assertEqual( 2, self.testModule.assignedMemoryUnits )
 
         r2 = self.testModule.addRegister( 'r2' )
-        self.assertEqual( r2.sizeMemoryUnits, 1 )
-        self.assertEqual( self.testModule.spanMemoryUnits, 3 )
-        self.assertEqual( self.testModule.assignedMemoryUnits, 3 )
+        self.assertEqual( 1, r2.sizeMemoryUnits )
+        self.assertEqual( 3, self.testModule.spanMemoryUnits )
+        self.assertEqual( 3, self.testModule.assignedMemoryUnits )
 
         expectedAddress = 0x15
         r2[ 'constraints' ][ 'fixedAddress' ] = expectedAddress
 
         self.assertEqual( r2.address, expectedAddress )
-        self.assertEqual( self.testModule.spanMemoryUnits, (expectedAddress - self.testModule.baseAddress + 1) )
-        self.assertEqual( self.testModule.assignedMemoryUnits, 3 )
+        self.assertEqual( (expectedAddress - self.testModule.baseAddress + 1), self.testModule.spanMemoryUnits )
+        self.assertEqual( 3, self.testModule.assignedMemoryUnits )
 
 
     def testDiscontiguousRegistersWithMultiunitRegister( self ) :
-        self.assertEqual( self.testModule.spanMemoryUnits, 0 )
-        self.assertEqual( self.testModule.assignedMemoryUnits, 0 )
-        self.assertEqual( self.testSpace.memoryUnitBits, 8 )
-        self.assertEqual( self.testModule.baseAddress, (self.previousModule.endAddress + 1) )
+        self.assertEqual( 0, self.testModule.spanMemoryUnits )
+        self.assertEqual( 0, self.testModule.assignedMemoryUnits )
+        self.assertEqual( 8, self.testSpace.memoryUnitBits )
+        self.assertEqual( (self.previousModule.endAddress + 1), self.testModule.baseAddress )
 
         r1 = self.testModule.addRegister( 'r1' )
-        self.assertEqual( self.testModule.spanMemoryUnits, 1 )
+        self.assertEqual( 1, self.testModule.spanMemoryUnits )
 
         r2 = self.testModule.addRegister( 'r2' )
         r2.addField( 'f1', [ 0, 10 ], (0, 10) )
-        self.assertEqual( r2.sizeMemoryUnits, 2 )
-        self.assertEqual( self.testModule.spanMemoryUnits, 3 )
-        self.assertEqual( self.testModule.assignedMemoryUnits, 3 )
+        self.assertEqual( 2, r2.sizeMemoryUnits )
+        self.assertEqual( 3, self.testModule.spanMemoryUnits )
+        self.assertEqual( 3, self.testModule.assignedMemoryUnits )
 
         expectedAddress = 0x15
         r2[ 'constraints' ][ 'fixedAddress' ] = expectedAddress
 
-        self.assertEqual( r2.address, expectedAddress )
-        self.assertEqual( self.testModule.spanMemoryUnits, 6 )
-        self.assertEqual( self.testModule.assignedMemoryUnits, 3 )
+        self.assertEqual( expectedAddress, r2.address )
+        self.assertEqual( 6, self.testModule.spanMemoryUnits )
+        self.assertEqual( 3, self.testModule.assignedMemoryUnits )
 
 
 class TestModuleSizePreviousNoneAddresses( unittest.TestCase ) :
@@ -484,26 +484,26 @@ class TestModuleSizePreviousNoneAddresses( unittest.TestCase ) :
 
     def testDiscontiguousRegisters( self ) :
         self.assertIsNone( self.testModule.spanMemoryUnits )
-        self.assertEqual( self.testModule.assignedMemoryUnits, 0 )
-        self.assertEqual( self.testSpace.memoryUnitBits, 8 )
+        self.assertEqual( 0, self.testModule.assignedMemoryUnits )
+        self.assertEqual( 8, self.testSpace.memoryUnitBits )
         self.assertIsNone( self.testModule.baseAddress )
 
         r1 = self.testModule.addRegister( 'r1' )
         r1.addField( 'f1', [ 0, 10 ], (0, 10) )
         self.assertIsNone( self.testModule.spanMemoryUnits )
-        self.assertEqual( self.testModule.assignedMemoryUnits, 2 )
+        self.assertEqual( 2, self.testModule.assignedMemoryUnits )
 
         r2 = self.testModule.addRegister( 'r2' )
-        self.assertEqual( r2.sizeMemoryUnits, 1 )
+        self.assertEqual( 1, r2.sizeMemoryUnits )
         self.assertIsNone( self.testModule.spanMemoryUnits )
-        self.assertEqual( self.testModule.assignedMemoryUnits, 3 )
+        self.assertEqual( 3, self.testModule.assignedMemoryUnits )
 
         expectedAddress = 0x15
         r2[ 'constraints' ][ 'fixedAddress' ] = expectedAddress
 
         self.assertEqual( r2.address, expectedAddress )
         self.assertIsNone( self.testModule.spanMemoryUnits )
-        self.assertEqual( self.testModule.assignedMemoryUnits, 3 )
+        self.assertEqual( 3, self.testModule.assignedMemoryUnits )
 
 
 class TestModuleSpanPreviousAddressChange( unittest.TestCase ) :
@@ -527,8 +527,8 @@ class TestModuleSpanPreviousAddressChange( unittest.TestCase ) :
         self.previousModule.endAddress = 0x10
         # Because of the fixedAddress constraint on the register, the module span is implicitly a function of the
         # base address and the fixed address constraint.
-        self.assertEqual( self.testModule.baseAddress, 0x11 )
-        self.assertEqual( self.testModule.spanMemoryUnits, 5 )
+        self.assertEqual( 0x11, self.testModule.baseAddress )
+        self.assertEqual( 5, self.testModule.spanMemoryUnits )
 
 
 if __name__ == '__main__' :
