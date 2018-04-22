@@ -307,7 +307,7 @@ class BitMap( yaml.Export ) :
         assert interval is not None
 
         if interval == self.__source :
-            raise ConfigurationError( 'Cannot remove source from bit map, {0}'.format( self.__source.id ) )
+            raise ConfigurationError( 'Cannot remove source from bit map, {0}'.format( self.__source.canonicalId ) )
 
         destination = self.__removeSourceInterval( interval )
 
