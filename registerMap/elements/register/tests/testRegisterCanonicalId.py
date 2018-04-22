@@ -23,7 +23,7 @@ from registerMap.elements.module import Module
 from registerMap.set.fieldSet import FieldSet
 from registerMap.structure.memory.space import MemorySpace
 
-from .. import Register
+from ..register import Register
 
 
 class TestRegisterCanonicalId( unittest.TestCase ) :

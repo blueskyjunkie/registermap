@@ -19,9 +19,9 @@
 
 import unittest
 
-import registerMap.elements.field as rmbf
-import registerMap.elements.register as rmbr
-import registerMap.set.fieldSet as rmesb
+from registerMap.elements.field import Field
+from registerMap.elements.register import Register
+from registerMap.set.fieldSet import FieldSet
 
 from registerMap.structure.memory.space import MemorySpace
 
@@ -30,43 +30,43 @@ from registerMap.set.tests.elementSet import testElementSet as rmstes
 
 class TestConstructFieldSet( unittest.TestCase ) :
     def testDefaultConstructor( self ) :
-        b = rmesb.FieldSet()
+        b = FieldSet()
 
         self.assertEqual( len( b ), 0 )
 
 
 class TestSetAdd( rmstes.TestElementSetAdd ) :
     def getTestType( self ) :
-        return rmesb.FieldSet
+        return FieldSet
 
 
     def generateElement( self,
                          name = None ) :
-        f = rmbf.Field()
+        f = Field()
 
         return f
 
 
 class TestSetDiscard( rmstes.TestElementSetDiscard ) :
     def getTestType( self ) :
-        return rmesb.FieldSet
+        return FieldSet
 
 
     def generateElement( self,
                          name = None ) :
-        f = rmbf.Field()
+        f = Field()
 
         return f
 
 
 class TestSetSingleElement( rmstes.TestElementSetSingleElement ) :
     def getTestType( self ) :
-        return rmesb.FieldSet
+        return FieldSet
 
 
     def generateElement( self,
                          name = None ) :
-        f = rmbf.Field()
+        f = Field()
         f[ 'name' ] = name
 
         return f
@@ -75,17 +75,17 @@ class TestSetSingleElement( rmstes.TestElementSetSingleElement ) :
 class TestSetMultipleElements( rmstes.TestElementSetMultipleElements ) :
     memory = MemorySpace()
     registers = list()
-    fieldSet = rmesb.FieldSet()
+    fieldSet = FieldSet()
 
 
     def getTestType( self ) :
-        return rmesb.FieldSet
+        return FieldSet
 
 
     def generateElement( self,
                          name = None ) :
-        self.registers.append( rmbr.Register( self.memory, self.fieldSet ) )
-        f = rmbf.Field( parent = self.registers[ -1 ] )
+        self.registers.append( Register( self.memory, self.fieldSet ) )
+        f = Field( parent = self.registers[ -1 ] )
         f[ 'name' ] = name
 
         return f

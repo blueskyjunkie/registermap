@@ -19,30 +19,32 @@
 
 import unittest
 
-import registerMap.elements.field as rmbf
-import registerMap.elements.register as rmbr
-import registerMap.set.fieldSet as rmbs
-import registerMap.structure.memory.space as rmm
+from registerMap.elements.field import Field
+from registerMap.elements.register import Register
+from registerMap.set.fieldSet import \
+    ConfigurationError, \
+    FieldSet
+from registerMap.structure.memory.space import MemorySpace
 
 
 class TestRemoveField( unittest.TestCase ) :
     def setUp( self ) :
-        self.memory = rmm.MemorySpace()
+        self.memory = MemorySpace()
 
-        self.setUnderTest = rmbs.FieldSet()
+        self.setUnderTest = FieldSet()
 
-        self.register = rmbr.Register( self.memory, self.setUnderTest )
+        self.register = Register( self.memory, self.setUnderTest )
 
 
     def testNonexistentFieldRemoveRaises( self ) :
         """
         When: a bit field is removed And: the bit field does not exist in the bit field set Then: an exception is raised
         """
-        bf = rmbf.Field()
+        bf = Field()
 
         self.assertEqual( len( self.setUnderTest ), 0 )
 
-        with self.assertRaisesRegex( rmbs.ConfigurationError, '^Field does not exist in set' ) :
+        with self.assertRaisesRegex( ConfigurationError, '^Field does not exist in set' ) :
             self.setUnderTest.remove( bf )
 
 
@@ -66,7 +68,7 @@ class TestRemoveField( unittest.TestCase ) :
 
 
         expectedName = 'test'
-        bf = rmbf.Field( parent = self.register )
+        bf = Field( parent = self.register )
         bf[ 'name' ] = expectedName
 
         self.setUnderTest.add( bf )
@@ -98,7 +100,7 @@ class TestRemoveField( unittest.TestCase ) :
 
 
         expectedName = 'test'
-        bf = rmbf.Field()
+        bf = Field()
         bf[ 'name' ] = expectedName
         self.assertTrue( bf[ 'global' ] )
 

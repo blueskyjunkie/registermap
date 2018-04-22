@@ -25,7 +25,7 @@ from registerMap.exceptions import ConstraintError
 from registerMap.set.elementSet import ElementSet
 from registerMap.structure.memory.space import MemorySpace
 
-from .testRegister import MockPreviousRegister
+from registerMap.elements.register.tests.mocks import MockPreviousRegister
 
 from ..register import Register
 

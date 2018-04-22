@@ -19,9 +19,11 @@
 
 import unittest
 
-import registerMap.elements.field as rmbf
-import registerMap.elements.register as rmbr
-import registerMap.set.fieldSet as rmbs
+from registerMap.elements.field import Field
+from registerMap.elements.register import Register
+from registerMap.set.fieldSet import \
+    ConfigurationError, \
+    FieldSet
 
 from registerMap.structure.memory.space import MemorySpace
 
@@ -30,16 +32,16 @@ class TestAddField( unittest.TestCase ) :
     def setUp( self ) :
         self.memory = MemorySpace()
 
-        self.setUnderTest = rmbs.FieldSet()
+        self.setUnderTest = FieldSet()
 
-        self.register = rmbr.Register( self.memory, self.setUnderTest )
+        self.register = Register( self.memory, self.setUnderTest )
 
 
     def testAddSingleFieldOkay( self ) :
         """
         When: a first bit field with the default name is added Then: the size of the bit field set is 1
         """
-        b = rmbf.Field( parent = self.register )
+        b = Field( parent = self.register )
 
         self.assertEqual( len( self.setUnderTest ), 0 )
 
@@ -52,8 +54,8 @@ class TestAddField( unittest.TestCase ) :
         """
         When: a second bit field is added And: the new bit field has the same name as the first bit field And: the new bit field is defined as non-global And: the first bit field is defined as non-global Then: the size of the bit field set is 2
         """
-        b1 = rmbf.Field( parent = self.register )
-        b2 = rmbf.Field( parent = self.register )
+        b1 = Field( parent = self.register )
+        b2 = Field( parent = self.register )
 
         self.assertEqual( len( self.setUnderTest ), 0 )
 
@@ -67,15 +69,15 @@ class TestAddField( unittest.TestCase ) :
         """
         When: a second bit field is added And: the new bit field has the same name as the first bit field And: the new bit field is defined as global And: the first bit field is defined as global Then: an exception is raised
         """
-        b1 = rmbf.Field()
+        b1 = Field()
 
-        b2 = rmbf.Field()
+        b2 = Field()
 
         self.assertEqual( len( self.setUnderTest ), 0 )
 
         self.setUnderTest.add( b1 )
 
-        with self.assertRaisesRegex( rmbs.ConfigurationError, '^Only one global field of a name can exist' ) :
+        with self.assertRaisesRegex( ConfigurationError, '^Only one global field of a name can exist' ) :
             self.setUnderTest.add( b2 )
 
 
@@ -83,10 +85,10 @@ class TestAddField( unittest.TestCase ) :
         """
         When: a second bit field is added And: the new bit field has the same name as the first bit field And: the new bit field is defined as global And: the first bit field is defined as non-global Then: the size of the bit field set is 2
         """
-        b1 = rmbf.Field( parent = self.register )
+        b1 = Field( parent = self.register )
         self.assertFalse( b1[ 'global' ] )
 
-        b2 = rmbf.Field()
+        b2 = Field()
         self.assertTrue( b2[ 'global' ] )
 
         self.assertEqual( len( self.setUnderTest ), 0 )
@@ -101,9 +103,9 @@ class TestAddField( unittest.TestCase ) :
         """
         When: a second bit field is added And: the new bit field has the same name as the first bit field And: the new bit field is defined as non-global And: the first bit field is defined as global Then: the size of the bit field set is 2
         """
-        b1 = rmbf.Field()
+        b1 = Field()
 
-        b2 = rmbf.Field( parent = self.register )
+        b2 = Field( parent = self.register )
 
         self.assertEqual( len( self.setUnderTest ), 0 )
 
@@ -117,11 +119,11 @@ class TestFieldSetMultipleElements( unittest.TestCase ) :
     def setUp( self ) :
         self.memory = MemorySpace()
 
-        self.setUnderTest = rmbs.FieldSet()
+        self.setUnderTest = FieldSet()
 
         self.numberUniqueElements = 4
         for i in range( 0, self.numberUniqueElements ) :
-            f = rmbf.Field()
+            f = Field()
             f[ 'name' ] = repr( i )
 
             self.setUnderTest.add( f )
@@ -129,8 +131,8 @@ class TestFieldSetMultipleElements( unittest.TestCase ) :
         self.numberRepeatedElements = 3
         self.registers = list()
         for i in range( 0, self.numberRepeatedElements ) :
-            self.registers.append( rmbr.Register( self.memory, self.setUnderTest ) )
-            f = rmbf.Field( parent = self.registers[ i ] )
+            self.registers.append( Register( self.memory, self.setUnderTest ) )
+            f = Field( parent = self.registers[ i ] )
             f[ 'name' ] = 'a'
 
             self.setUnderTest.add( f )
