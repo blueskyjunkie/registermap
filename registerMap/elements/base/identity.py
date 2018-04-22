@@ -21,6 +21,9 @@ import abc
 
 
 class IdentityElement( metaclass = abc.ABCMeta ) :
+    """
+    Provide a unique, numerical identity for a register map element.
+    """
     __idCounter = 0
 
 
@@ -31,11 +34,23 @@ class IdentityElement( metaclass = abc.ABCMeta ) :
     @property
     @abc.abstractmethod
     def canonicalId( self ) :
+        """
+        Text identity based on the register map structure.
+
+        eg.
+
+            'm1' for a module
+            'm1.r1' for a register inside a module
+            'm1.r1.f1' for a field inside a register
+        """
         pass
 
 
     @property
     def id( self ) :
+        """
+        Unique, numerical (integer) identity.
+        """
         return self.__id
 
 
