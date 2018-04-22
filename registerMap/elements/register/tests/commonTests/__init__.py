@@ -19,16 +19,16 @@
 
 import types
 
-from .generic.description import CommonDescriptionParameterTests
-from .generic.fieldInterval import CommonFieldIntervalTests
-from .generic.fields import CommonFieldTests
-from .generic.mode import CommonModeParameterTests
-from .generic.name import CommonNameParameterTests
-from .generic.public import CommonPublicParameterTests
-from .generic.sizeBits import CommonSizeBitsTests
-from .generic.summary import CommonSummaryParameterTests
-from .generic.userDefinedParameters import CommonUserDefinedParameterTests
-from .generic.yamlIo import CommonYamlIoTests
+from .description import CommonDescriptionParameterTests
+from .fieldInterval import CommonFieldIntervalTests
+from .fields import CommonFieldTests
+from .mode import CommonModeParameterTests
+from .name import CommonNameParameterTests
+from .public import CommonPublicParameterTests
+from .sizeBits import CommonSizeBitsTests
+from .summary import CommonSummaryParameterTests
+from .userDefinedParameters import CommonUserDefinedParameterTests
+from .yamlIo import CommonYamlIoTests
 
 
 commonTests = [
