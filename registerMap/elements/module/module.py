@@ -19,7 +19,10 @@
 
 import logging
 
-from registerMap.exceptions import ConfigurationError, ParseError
+from registerMap.exceptions import \
+    ConfigurationError, \
+    ConstraintError, \
+    ParseError
 from registerMap.structure.memory.element import AddressableMemoryElement
 from registerMap.utility.io.yaml.parameters.encode import parameter
 from registerMap.utility.io.yaml.parameters.parse import complexParameter
@@ -172,9 +175,9 @@ class Module( IdentityElement,
         register = Register( self.__memory, self.__setCollection,
                              parent = self )
         register[ 'name' ] = name
-        self.__setCollection.registerSet.add( register )
         self.__validateAddedRegister( register )
 
+        self.__setCollection.registerSet.add( register )
         self.__coreData[ 'registers' ].value[ register[ 'name' ] ] = register
 
         log.debug( 'Notifying on register change in module' )
@@ -184,12 +187,29 @@ class Module( IdentityElement,
 
 
     def __validateAddedRegister( self, register ) :
-        foundRegisters = [ x[ 'name' ] for x in self.__coreData[ 'registers' ].value.values() if
-                           x[ 'name' ] == register[ 'name' ] ]
+        def checkSpan() :
+            currentSpan = self.__calculateRegisterSpan()
+            if currentSpan is not None :
+                newSpan = currentSpan + register.sizeMemoryUnits
+                try :
+                    self.__coreData[ 'constraints' ].value.applySizeConstraints( newSpan )
+                except ConstraintError as e :
+                    # Ignore when fixed size constraint not applied.
+                    if not repr( e ).startswith( 'Constraint not applied' ) :
+                        raise
 
-        if len( foundRegisters ) != 0 :
-            raise ConfigurationError(
-                'Created register names must be unique within a module, ' + repr( register[ 'name' ] ) )
+
+        def checkUniqueName() :
+            foundRegisters = [ x[ 'name' ] for x in self.__coreData[ 'registers' ].value.values() if
+                               x[ 'name' ] == register[ 'name' ] ]
+
+            if len( foundRegisters ) != 0 :
+                raise ConfigurationError(
+                    'Created register names must be unique within a module, ' + repr( register[ 'name' ] ) )
+
+
+        checkUniqueName()
+        checkSpan()
 
 
     def reviewSizeChange( self ) :
@@ -238,7 +258,12 @@ class Module( IdentityElement,
         return newAddress
 
 
-    def __calculateSpan( self ) :
+    def __calculateRegisterSpan( self ) :
+        """
+        Calculate the number of memory units spanned by the registers in the module.
+        """
+
+
         def sizeCalculationWithAddresses() :
             nonlocal self
 
@@ -262,11 +287,20 @@ class Module( IdentityElement,
 
 
         if self.__element.startAddress is not None :
-            moduleSize = sizeCalculationWithAddresses()
+            moduleRegisterSpan = sizeCalculationWithAddresses()
         else :
-            moduleSize = None
+            moduleRegisterSpan = None
 
-        finalSize = self.__coreData[ 'constraints' ].value.applySizeConstraints( moduleSize )
+        return moduleRegisterSpan
+
+
+    def __calculateSpan( self ) :
+        """
+        Calculate the number of memory units spanned by the registers in the module, including any module size constraints.
+        """
+        moduleRegisterSpan = self.__calculateRegisterSpan()
+
+        finalSize = self.__coreData[ 'constraints' ].value.applySizeConstraints( moduleRegisterSpan )
 
         return finalSize
 
