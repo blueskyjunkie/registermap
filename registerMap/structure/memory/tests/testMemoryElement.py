@@ -37,7 +37,7 @@ class TestDefaultConstructor( unittest.TestCase ) :
 
         self.assertIsNone( testElement.startAddress )
         self.assertIsNone( testElement.endAddress )
-        self.assertEqual( testElement.sizeMemoryUnits, 0 )
+        self.assertEqual( testElement.sizeMemoryUnits, 1 )
 
 
     def testAssignStartAddressWithNoneSizeEnd( self ) :
@@ -219,7 +219,7 @@ class TestMemoryElementSize( unittest.TestCase ) :
 
 
     def testDefaultValue( self ) :
-        self.assertEqual( self.testElement.sizeMemoryUnits, 0 )
+        self.assertEqual( self.testElement.sizeMemoryUnits, 1 )
 
 
     def testValueAfterInitialStartAddressAssign( self ) :

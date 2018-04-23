@@ -41,7 +41,7 @@ class AddressableMemoryElement( AddressableElementInterface ) :
 
         if startAddress is None :
             self.__endAddress = None
-            self.__sizeMemoryUnits = 0
+            self.__sizeMemoryUnits = 1
         else :
             # Assume the start address is numerical
             if endAddress is not None :
