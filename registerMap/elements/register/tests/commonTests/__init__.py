@@ -50,8 +50,19 @@ commonTests = [
 ]
 
 
+def copyCommonClasses( typename ) :
+    renamedTests = list()
+    for thisTest in commonTests :
+        newTest = type( '{0}_{1}'.format( typename, thisTest.__name__ ), thisTest.__bases__,
+                        dict( thisTest.__dict__ ) )
+        renamedTests.append( newTest )
+
+    return renamedTests
+
+
 def addCommonTestCases( UnderTestType, thisSuite ) :
-    for thisTestCase in commonTests :
+    thisTests = copyCommonClasses( UnderTestType.__name__ )
+    for thisTestCase in thisTests :
         thisTestCase.RegisterType = UnderTestType
 
         testMethods = [ x for x, y in thisTestCase.__dict__.items() if
