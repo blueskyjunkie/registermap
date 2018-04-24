@@ -1,0 +1,48 @@
+/*
+ *
+ * Copyright 2018 Russell Smiley
+ *
+ * This file is part of registerMap.
+ *
+ * registerMap is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * registerMap is distributed in the hope that it will be useful
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "catch.hpp"
+#include "myRegisterMap/registerMap.h"
+
+
+SCENARIO( "register offsets", "[register]" )
+{
+
+  GIVEN( "Registers in a register map" )
+  {
+
+    WHEN( "the register offset is acquired" )
+    {
+      uintptr_t const baseAddress = (uintptr_t)( myRegisterMap_memory.base );
+
+      uintptr_t const r1_offset = (uintptr_t)( myRegisterMap.m1.r1 ) - baseAddress;
+      uintptr_t const r2_offset = (uintptr_t)( myRegisterMap.m2.r2 ) - baseAddress;
+      uintptr_t const r3_offset = (uintptr_t)( myRegisterMap.m2.r3 ) - baseAddress;
+
+      THEN( "the register offsets are as expected" )
+      {
+        REQUIRE( 0 == r1_offset );
+        REQUIRE( 2 == r2_offset );
+        REQUIRE( 3 == r3_offset );
+      }
+    }
+  }
+}

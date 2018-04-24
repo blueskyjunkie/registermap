@@ -25,7 +25,8 @@ IDIOMATIC_PREFIXED_REGISTERMAP_FILES := $(addprefix source/,$(IDIOMATIC_REGISTER
 
 IDIOMATIC_TEST_FILES := \
   field.cpp \
-  memory.cpp
+  memory.cpp \
+  register.cpp
 
 IDIOMATIC_TEST_SOURCE := \
   $(IDIOMATIC_PREFIXED_REGISTERMAP_FILES) \
