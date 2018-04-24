@@ -35,34 +35,35 @@ log = logging.getLogger( __name__ )
 
 
 class TestModuleYamlLoadSave( unittest.TestCase ) :
+
     def setUp( self ) :
         self.observer = MockObserver()
         self.previousModule = MockPreviousModule( endAddress = 0x0 )
         self.setCollection = SetCollection()
         self.testSpace = MemorySpace()
-        self.testModule = Module( self.testSpace, self.setCollection )
+        self.moduleUnderTest = Module( self.testSpace, self.setCollection )
 
-        self.testModule.previousElement = self.previousModule
-        self.testModule[ 'name' ] = 'module'
-        self.testModule.sizeChangeNotifier.addObserver( self.observer )
+        self.moduleUnderTest.previousElement = self.previousModule
+        self.moduleUnderTest[ 'name' ] = 'module'
+        self.moduleUnderTest.sizeChangeNotifier.addObserver( self.observer )
 
-        self.setCollection.moduleSet.add( self.testModule )
+        self.setCollection.moduleSet.add( self.moduleUnderTest )
 
         self.acquiredSetCollection = SetCollection()
 
 
     def testEncodeDecode( self ) :
-        self.testModule[ 'constraints' ][ 'fixedAddress' ] = 0x10
+        self.moduleUnderTest[ 'constraints' ][ 'fixedAddress' ] = 0x10
         self.createRegister( 'r1' )
 
-        encodedYamlData = self.testModule.to_yamlData()
+        encodedYamlData = self.moduleUnderTest.to_yamlData()
         log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
         decodedModule = Module.from_yamlData( encodedYamlData, self.testSpace, self.acquiredSetCollection )
 
         self.assertEqual( decodedModule[ 'constraints' ][ 'fixedAddress' ],
-                          self.testModule[ 'constraints' ][ 'fixedAddress' ] )
-        self.assertEqual( decodedModule[ 'description' ], self.testModule[ 'description' ] )
-        self.assertEqual( decodedModule[ 'summary' ], self.testModule[ 'summary' ] )
+                          self.moduleUnderTest[ 'constraints' ][ 'fixedAddress' ] )
+        self.assertEqual( decodedModule[ 'description' ], self.moduleUnderTest[ 'description' ] )
+        self.assertEqual( decodedModule[ 'summary' ], self.moduleUnderTest[ 'summary' ] )
 
         self.assertEqual( len( self.acquiredSetCollection.moduleSet ), 1 )
 
@@ -72,16 +73,16 @@ class TestModuleYamlLoadSave( unittest.TestCase ) :
 
 
     def createRegister( self, name ) :
-        self.testModule.addRegister( name )
+        self.moduleUnderTest.addRegister( name )
 
-        self.testModule[ 'registers' ][ name ][ 'constraints' ][ 'fixedAddress' ] = 0x10
-        self.testModule[ 'registers' ][ name ][ 'description' ] = 'some description'
-        self.testModule[ 'registers' ][ name ][ 'mode' ] = 'ro'
-        self.testModule[ 'registers' ][ name ][ 'public' ] = False
-        self.testModule[ 'registers' ][ name ][ 'summary' ] = 'a summary'
+        self.moduleUnderTest[ 'registers' ][ name ][ 'constraints' ][ 'fixedAddress' ] = 0x10
+        self.moduleUnderTest[ 'registers' ][ name ][ 'description' ] = 'some description'
+        self.moduleUnderTest[ 'registers' ][ name ][ 'mode' ] = 'ro'
+        self.moduleUnderTest[ 'registers' ][ name ][ 'public' ] = False
+        self.moduleUnderTest[ 'registers' ][ name ][ 'summary' ] = 'a summary'
 
-        self.testModule[ 'registers' ][ name ].addField( 'f1', [ 3, 5 ], (3, 5) )
-        self.testModule[ 'registers' ][ name ].addField( 'f2', [ 7, 7 ], (7, 7) )
+        self.moduleUnderTest[ 'registers' ][ name ].addField( 'f1', [ 3, 5 ], (3, 5) )
+        self.moduleUnderTest[ 'registers' ][ name ].addField( 'f2', [ 7, 7 ], (7, 7) )
 
 
     def testFromBadYamlData( self ) :
@@ -105,13 +106,14 @@ class TestModuleYamlLoadSave( unittest.TestCase ) :
 
 
 class TestModuleYamlParameters( unittest.TestCase ) :
+
     def setUp( self ) :
         self.previousModule = MockPreviousModule( endAddress = 0x215 )
         self.setCollection = SetCollection()
         self.testSpace = MemorySpace()
-        self.testModule = Module( self.testSpace, self.setCollection )
+        self.moduleUnderTest = Module( self.testSpace, self.setCollection )
 
-        self.testModule.previousElement = self.previousModule
+        self.moduleUnderTest.previousElement = self.previousModule
 
 
     def testYamlDataAddress( self ) :
@@ -121,9 +123,9 @@ class TestModuleYamlParameters( unittest.TestCase ) :
         expectedName = '_address'
         expectedValue = 0x216
 
-        self.assertEqual( self.testModule.baseAddress, expectedValue )
+        self.assertEqual( self.moduleUnderTest.baseAddress, expectedValue )
 
-        yamlData = self.testModule.to_yamlData()
+        yamlData = self.moduleUnderTest.to_yamlData()
         self.assertEqual( yamlData[ 'module' ][ expectedName ], expectedValue )
 
 
@@ -132,9 +134,9 @@ class TestModuleYamlParameters( unittest.TestCase ) :
         expectedName = '_spanMemoryUnits'
         expectedValue = 0
 
-        self.assertEqual( self.testModule.spanMemoryUnits, expectedValue )
+        self.assertEqual( self.moduleUnderTest.spanMemoryUnits, expectedValue )
 
-        yamlData = self.testModule.to_yamlData()
+        yamlData = self.moduleUnderTest.to_yamlData()
         self.assertEqual( yamlData[ 'module' ][ expectedName ], expectedValue )
 
 
@@ -146,6 +148,7 @@ class TestModuleYamlParameters( unittest.TestCase ) :
 
 
 class TestLoadSaveUserDefinedParameters( unittest.TestCase ) :
+
     def setUp( self ) :
         self.previousModule = MockPreviousModule( endAddress = 0x0 )
         self.setCollection = SetCollection()
@@ -170,6 +173,58 @@ class TestLoadSaveUserDefinedParameters( unittest.TestCase ) :
         decodedModule = Module.from_yamlData( encodedYamlData, self.testSpace, self.acquiredSetCollection )
 
         self.assertEqual( expectedValue, decodedModule[ 'my-parameter' ] )
+
+
+class TestModuleYamlAddressRestoration( unittest.TestCase ) :
+
+    def setUp( self ) :
+        self.observer = MockObserver()
+        self.previousModule = MockPreviousModule( endAddress = 0x0 )
+        self.setCollection = SetCollection()
+        self.testSpace = MemorySpace()
+        self.moduleUnderTest = Module( self.testSpace, self.setCollection )
+
+        self.moduleUnderTest.previousElement = self.previousModule
+        self.moduleUnderTest[ 'name' ] = 'module'
+        self.moduleUnderTest.sizeChangeNotifier.addObserver( self.observer )
+
+        self.setCollection.moduleSet.add( self.moduleUnderTest )
+
+        self.acquiredSetCollection = SetCollection()
+
+
+    def testEncodeDecodeAddressesRestored( self ) :
+        self.moduleUnderTest[ 'constraints' ][ 'fixedAddress' ] = 0x10
+
+        r1 = self.moduleUnderTest.addRegister( 'r1' )
+
+        r1.addField( 'f1', (5, 11) )
+
+        r2 = self.moduleUnderTest.addRegister( 'r2' )
+
+        r2.addField( 'f2', (3, 5) )
+        r2.addField( 'f3', (6, 7) )
+
+        encodedYamlData = self.moduleUnderTest.to_yamlData()
+        log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
+        decodedModule = Module.from_yamlData( encodedYamlData, self.testSpace, self.acquiredSetCollection )
+
+        # This is needed to have the sizes from the export registered correctly.
+        decodedModule.reviewAddressChange()
+        decodedModule.reviewSizeChange()
+
+        self.assertEqual( self.moduleUnderTest[ 'constraints' ][ 'fixedAddress' ],
+                          decodedModule[ 'constraints' ][ 'fixedAddress' ] )
+        self.assertEqual( self.moduleUnderTest[ 'description' ], decodedModule[ 'description' ] )
+        self.assertEqual( self.moduleUnderTest[ 'summary' ], decodedModule[ 'summary' ] )
+
+        self.assertEqual( 1, len( self.acquiredSetCollection.moduleSet ) )
+
+        decodedR1 = decodedModule[ 'registers' ][ 'r1' ]
+        self.assertEqual( r1.address, decodedR1.address )
+
+        decodedR2 = decodedModule[ 'registers' ][ 'r2' ]
+        self.assertEqual( r2.address, decodedR2.address )
 
 
 if __name__ == '__main__' :
