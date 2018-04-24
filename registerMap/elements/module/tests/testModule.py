@@ -28,7 +28,6 @@ from registerMap.structure.memory.space import MemorySpace
 from registerMap.elements.tests.mockObserver import MockObserver
 
 from ..module import \
-    ConfigurationError, \
     Module, \
     RegistersParameter
 
@@ -147,88 +146,6 @@ class TestModuleWithPreviousModule( unittest.TestCase ) :
         self.assertEqual( (self.previousModule.endAddress + 1), self.testModule.baseAddress )
         self.assertEqual( 1, self.testModule.spanMemoryUnits )
         self.assertEqual( 1, self.testModule.assignedMemoryUnits )
-
-
-class TestModuleAddRegisterNoneAddresses( unittest.TestCase ) :
-    def setUp( self ) :
-        self.previousModule = MockPreviousModule( endAddress = None )
-        self.observer = MockObserver()
-        self.setCollection = SetCollection()
-        self.testSpace = MemorySpace()
-        self.testModule = Module( self.testSpace, self.setCollection )
-
-        self.testModule.previousElement = self.previousModule
-
-        self.testModule.sizeChangeNotifier.addObserver( self.observer )
-        self.testModule.addressChangeNotifier.addObserver( self.observer )
-
-
-    def testAddSingleRegister( self ) :
-        expectedName = 'r1'
-
-        self.assertEqual( 0, len( self.testModule[ 'registers' ] ) )
-
-        addedRegister = self.testModule.addRegister( expectedName )
-
-        self.assertEqual( 1, len( self.testModule[ 'registers' ] ) )
-        self.assertEqual( expectedName, self.testModule[ 'registers' ][ expectedName ][ 'name' ] )
-        # The addRegister method returns the created register
-        self.assertEqual( addedRegister, self.testModule[ 'registers' ][ expectedName ] )
-
-        self.assertIsNone( addedRegister.address )
-
-
-    def testAddDuplicateRegisterRaises( self ) :
-        # A register name is unique to its module
-        expectedName = 'r1'
-        self.testModule.addRegister( expectedName )
-        with self.assertRaisesRegex( ConfigurationError,
-                                     '^Created register names must be unique within a module' ) :
-            self.testModule.addRegister( expectedName )
-
-
-    def testAddMultipleRegistersWithSubsequentConcreteAddress( self ) :
-        r1 = self.testModule.addRegister( 'r1' )
-        self.assertIsNone( r1.address )
-        r2 = self.testModule.addRegister( 'r2' )
-        self.assertIsNone( r2.address )
-
-        previousModule = MockPreviousModule( endAddress = 0x10 )
-
-        self.testModule.previousElement = previousModule
-
-        self.assertEqual( 0x11, self.testModule.baseAddress )
-        self.assertEqual( 0x11, r1.address )
-        self.assertEqual( 0x12, r2.address )
-
-
-class TestModuleAddRegisterConcreteAddresses( unittest.TestCase ) :
-    def setUp( self ) :
-        self.previousModule = MockPreviousModule( endAddress = 0x10 )
-        self.observer = MockObserver()
-        self.setCollection = SetCollection()
-        self.testSpace = MemorySpace()
-        self.testModule = Module( self.testSpace, self.setCollection )
-
-        self.testModule.previousElement = self.previousModule
-
-        self.testModule.sizeChangeNotifier.addObserver( self.observer )
-        self.testModule.addressChangeNotifier.addObserver( self.observer )
-
-
-    def testAddSingleRegister( self ) :
-        expectedName = 'r1'
-
-        self.assertEqual( 0, len( self.testModule[ 'registers' ] ) )
-
-        addedRegister = self.testModule.addRegister( expectedName )
-
-        self.assertEqual( 1, len( self.testModule[ 'registers' ] ) )
-        self.assertEqual( expectedName, self.testModule[ 'registers' ][ expectedName ][ 'name' ] )
-        # The addRegister method returns the created register
-        self.assertEqual( addedRegister, self.testModule[ 'registers' ][ expectedName ] )
-
-        self.assertEqual( addedRegister.address, self.testModule.baseAddress )
 
 
 class TestModuleConstraints( unittest.TestCase ) :
@@ -411,6 +328,9 @@ class TestModuleSizePreviousConcreteAddresses( unittest.TestCase ) :
         self.assertEqual( 8, self.testSpace.memoryUnitBits )
 
         r1 = self.testModule.addRegister( 'r1' )
+        self.assertEqual( 1, self.testModule.spanMemoryUnits )
+        self.assertEqual( 1, self.testModule.assignedMemoryUnits )
+
         r1.addField( 'f1', [ 0, 10 ], [ 0, 10 ] )
         self.assertEqual( 2, self.testModule.spanMemoryUnits )
         self.assertEqual( 2, self.testModule.assignedMemoryUnits )
