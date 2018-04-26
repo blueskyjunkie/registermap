@@ -20,7 +20,7 @@
 import unittest
 
 from registerMap.elements.field import Field
-from registerMap.elements.register import Register
+from registerMap.elements.register import RegisterInstance
 from registerMap.set.fieldSet import \
     ConfigurationError, \
     FieldSet
@@ -33,7 +33,7 @@ class TestRemoveField( unittest.TestCase ) :
 
         self.setUnderTest = FieldSet()
 
-        self.register = Register( self.memory, self.setUnderTest )
+        self.register = RegisterInstance( self.memory, self.setUnderTest )
 
 
     def testNonexistentFieldRemoveRaises( self ) :

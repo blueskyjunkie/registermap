@@ -20,7 +20,7 @@
 import unittest
 
 from registerMap.elements.field import Field
-from registerMap.elements.register import Register
+from registerMap.elements.register import RegisterInstance
 from registerMap.set.fieldSet import FieldSet
 
 from registerMap.structure.memory.space import MemorySpace
@@ -84,7 +84,7 @@ class TestSetMultipleElements( rmstes.TestElementSetMultipleElements ) :
 
     def generateElement( self,
                          name = None ) :
-        self.registers.append( Register( self.memory, self.fieldSet ) )
+        self.registers.append( RegisterInstance( self.memory, self.fieldSet ) )
         f = Field( parent = self.registers[ -1 ] )
         f[ 'name' ] = name
 

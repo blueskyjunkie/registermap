@@ -25,7 +25,7 @@ from registerMap.set import SetCollection
 from ..module import \
     Module, \
     ParseError, \
-    Register
+    RegisterInstance
 from ..parameters import RegistersParameter
 
 class TestModuleRegistersParameter( unittest.TestCase ) :
@@ -81,7 +81,7 @@ class TestModuleRegistersParameter( unittest.TestCase ) :
 
     def createRegister( self, name,
                         fixedAddress = 0x10 ) :
-        register = Register( self.memorySpace, self.sourceCollection )
+        register = RegisterInstance( self.memorySpace, self.sourceCollection )
         register[ 'constraints' ][ 'fixedAddress' ] = fixedAddress
         register[ 'description' ] = 'some description'
         register[ 'mode' ] = 'ro'

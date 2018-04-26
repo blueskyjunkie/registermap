@@ -20,7 +20,7 @@
 import logging
 import unittest.mock
 
-from registerMap.elements.register import Register
+from registerMap.elements.register import RegisterInstance
 
 from ..field import \
     Field, \
@@ -135,7 +135,7 @@ class TestLoadSaveLocalField( unittest.TestCase ) :
         :param name:
         :return:
         """
-        thisRegister = unittest.mock.create_autospec( Register )
+        thisRegister = unittest.mock.create_autospec( RegisterInstance )
 
         pn = unittest.mock.PropertyMock( return_value = name )
         type( thisRegister ).name = pn
@@ -208,7 +208,7 @@ class TestLoadSaveUserDefinedParameters( unittest.TestCase ) :
         :param name:
         :return:
         """
-        thisRegister = unittest.mock.create_autospec( Register )
+        thisRegister = unittest.mock.create_autospec( RegisterInstance )
 
         pn = unittest.mock.PropertyMock( return_value = name )
         type( thisRegister ).name = pn

@@ -265,7 +265,7 @@ class Field( IdentityElement,
         def removeOtherRegisters() :
             nonlocal parentRegister
 
-            otherRegisters = [ x for x in self.__bitMap.destinations if x != parentRegister ]
+            otherRegisters = [ x for x in self.__bitMap.destinations if x != parentRegister.bitMap.source ]
 
             assert len( otherRegisters ) == (len( self.__bitMap.destinations ) - 1)
 
@@ -273,10 +273,10 @@ class Field( IdentityElement,
                 self.__bitMap.removeDestination( thisRegister )
 
 
-        if parentRegister not in self.__bitMap.destinations :
+        if parentRegister.bitMap.source not in self.__bitMap.destinations :
             raise ConfigurationError( 'Field does not map to the register selected for parent' )
         if not removeOthers :
-            if (parentRegister in self.__bitMap.destinations) \
+            if (parentRegister.bitMap.source in self.__bitMap.destinations) \
                     and (len( self.__bitMap.destinations ) > 1) :
                 raise ConfigurationError( 'Field maps to multiple registers' )
         else :

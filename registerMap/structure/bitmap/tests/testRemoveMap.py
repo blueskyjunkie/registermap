@@ -20,7 +20,7 @@
 import unittest.mock
 
 from registerMap.elements.field import Field
-from registerMap.elements.register import Register
+from registerMap.elements.register import RegisterInstance
 from registerMap.structure.bitrange import BitRange
 
 from ..bitmap import \
@@ -30,7 +30,7 @@ from ..bitmap import \
 
 class TestBitMapRemoveMap( unittest.TestCase ) :
     def setUp( self ) :
-        self.mockRegister = unittest.mock.create_autospec( Register )
+        self.mockRegister = unittest.mock.create_autospec( RegisterInstance )
         self.mockField = unittest.mock.create_autospec( Field )
 
         self.mapUnderTest = BitMap( self.mockRegister )

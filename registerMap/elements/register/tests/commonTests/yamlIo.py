@@ -75,8 +75,6 @@ class CommonYamlIoTests :
                 self.assertEqual( decodedRegister[ 'fields' ][ 'f2' ][ 'size' ],
                                   self.testRegister[ 'fields' ][ 'f2' ][ 'size' ] )
 
-                self.assertEqual( len( self.acquiredCollection.registerSet ), 1 )
-
                 # Ensure that acquired fields have been added to the field set.
                 self.assertEqual( len( self.sourceCollection.fieldSet ), len( self.testRegister[ 'fields' ] ) )
                 fieldSetIds = [ x.canonicalId for x in self.sourceCollection.fieldSet ]
@@ -229,28 +227,15 @@ class CommonYamlIoTests :
             self.testRegister.sizeChangeNotifier.addObserver( self.observer )
 
 
-        def testYamlDataAddress( self ) :
-            # The address data is automatically generated so it is prefixed by '_'.
-            self.assertEqual( self.previousRegister.endAddress, 0x3e7 )
-
-            expectedName = '_address'
-            expectedValue = 0x3e8
-
-            self.assertEqual( self.testRegister.address, expectedValue )
-
-            yamlData = self.testRegister.to_yamlData()
-            self.assertEqual( yamlData[ 'register' ][ expectedName ], expectedValue )
-
-
         def testYamlDataSpan( self ) :
             # The address data is automatically generated so it is prefixed by '_'.
             expectedName = '_sizeMemoryUnits'
             expectedValue = 1
 
-            self.assertEqual( self.testRegister.sizeMemoryUnits, expectedValue )
+            self.assertEqual( expectedValue, self.testRegister.sizeMemoryUnits )
 
             yamlData = self.testRegister.to_yamlData()
-            self.assertEqual( yamlData[ 'register' ][ expectedName ], expectedValue )
+            self.assertEqual( expectedValue, yamlData[ 'register' ][ expectedName ] )
 
 
     class TestRegisterYamlLoadSaveCanonicalId( unittest.TestCase ) :

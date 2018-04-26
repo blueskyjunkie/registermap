@@ -35,9 +35,9 @@ class CommonSizeBitsTests :
             self.observer = MockObserver()
             self.setCollection = SetCollection()
             self.testSpace = MemorySpace()
-            self.testRegister = self.RegisterType( self.testSpace, self.setCollection )
+            self.registerUnderTest = self.RegisterType( self.testSpace, self.setCollection )
 
-            self.testRegister.sizeChangeNotifier.addObserver( self.observer )
+            self.registerUnderTest.sizeChangeNotifier.addObserver( self.observer )
 
 
         def testCorrectSizeForFieldsAdded( self ) :
@@ -45,11 +45,11 @@ class CommonSizeBitsTests :
 
             memoryUnitsSizeBits = self.testSpace.memoryUnitBits
 
-            self.testRegister.addField( 'f1', [ 0, 7 ], (0, 7) )
-            self.assertEqual( memoryUnitsSizeBits, self.testRegister.sizeBits )
+            self.registerUnderTest.addField( 'f1', [ 0, 7 ], (0, 7) )
+            self.assertEqual( memoryUnitsSizeBits, self.registerUnderTest.sizeBits )
 
-            self.testRegister.addField( 'f2', [ 8, 10 ], (0, 2) )
-            self.assertEqual( (2 * memoryUnitsSizeBits), self.testRegister.sizeBits )
+            self.registerUnderTest.addField( 'f2', [ 8, 10 ], (0, 2) )
+            self.assertEqual( (2 * memoryUnitsSizeBits), self.registerUnderTest.sizeBits )
 
 
     class TestRegisterSize( unittest.TestCase ) :
@@ -61,14 +61,14 @@ class CommonSizeBitsTests :
             self.observer = MockObserver()
             self.setCollection = SetCollection()
             self.testSpace = MemorySpace()
-            self.testRegister = self.RegisterType( self.testSpace, self.setCollection )
+            self.registerUnderTest = self.RegisterType( self.testSpace, self.setCollection )
 
-            self.testRegister.sizeChangeNotifier.addObserver( self.observer )
+            self.registerUnderTest.sizeChangeNotifier.addObserver( self.observer )
 
 
         def testDefaultValue( self ) :
             # A register with no bit fields must allocate one memory unit for itself.
-            self.assertEqual( 1, self.testRegister.sizeMemoryUnits )
+            self.assertEqual( 1, self.registerUnderTest.sizeMemoryUnits )
 
 
         def testCorrectSizeForBitFieldsAdded1( self ) :
@@ -78,16 +78,16 @@ class CommonSizeBitsTests :
             self.assertEqual( 8, self.testSpace.memoryUnitBits )
             self.assertEqual( 0, self.observer.updateCount )
 
-            self.testRegister.addField( 'f1', [ 0, 7 ], (0, 7) )
-            self.assertEqual( 1, self.testRegister.sizeMemoryUnits )
+            self.registerUnderTest.addField( 'f1', [ 0, 7 ], (0, 7) )
+            self.assertEqual( 1, self.registerUnderTest.sizeMemoryUnits )
             # No notifications because the field addition didn't change the register size.
             self.assertEqual( 0, self.observer.updateCount )
 
-            self.testRegister.addField( 'f2', [ 8, 10 ], (0, 2) )
-            self.assertEqual( 2, self.testRegister.sizeMemoryUnits )
+            self.registerUnderTest.addField( 'f2', [ 8, 10 ], (0, 2) )
+            self.assertEqual( 2, self.registerUnderTest.sizeMemoryUnits )
             self.assertEqual( 1, self.observer.updateCount )
-            self.assertEqual( 8, self.testRegister[ 'fields' ][ 'f1' ][ 'size' ] )
-            self.assertEqual( 3, self.testRegister[ 'fields' ][ 'f2' ][ 'size' ] )
+            self.assertEqual( 8, self.registerUnderTest[ 'fields' ][ 'f1' ][ 'size' ] )
+            self.assertEqual( 3, self.registerUnderTest[ 'fields' ][ 'f2' ][ 'size' ] )
 
 
         def testCorrectSizeForBitFieldsAdded2( self ) :
@@ -97,15 +97,15 @@ class CommonSizeBitsTests :
             self.assertEqual( 8, self.testSpace.memoryUnitBits )
             self.assertEqual( 0, self.observer.updateCount )
 
-            self.testRegister.addField( 'f1', [ 0, 3 ], (0, 3) )
-            self.assertEqual( 1, self.testRegister.sizeMemoryUnits )
+            self.registerUnderTest.addField( 'f1', [ 0, 3 ], (0, 3) )
+            self.assertEqual( 1, self.registerUnderTest.sizeMemoryUnits )
             self.assertEqual( 0, self.observer.updateCount )
 
-            self.testRegister.addField( 'f2', [ 8, 10 ], (0, 2) )
-            self.assertEqual( 2, self.testRegister.sizeMemoryUnits )
+            self.registerUnderTest.addField( 'f2', [ 8, 10 ], (0, 2) )
+            self.assertEqual( 2, self.registerUnderTest.sizeMemoryUnits )
             self.assertEqual( 1, self.observer.updateCount )
-            self.assertEqual( 4, self.testRegister[ 'fields' ][ 'f1' ][ 'size' ] )
-            self.assertEqual( 3, self.testRegister[ 'fields' ][ 'f2' ][ 'size' ] )
+            self.assertEqual( 4, self.registerUnderTest[ 'fields' ][ 'f1' ][ 'size' ] )
+            self.assertEqual( 3, self.registerUnderTest[ 'fields' ][ 'f2' ][ 'size' ] )
 
 
         def testCorrectSizeForBitFieldsAdded3( self ) :
@@ -114,30 +114,30 @@ class CommonSizeBitsTests :
             #  - the extent of the new register intervals is less than the size of the register
             #  - the extent of the second field interval changes the size of the field
             #  - the FieldSet does not change size
-            self.assertEqual( self.testSpace.memoryUnitBits, 8 )
-            self.assertEqual( self.observer.updateCount, 0 )
+            self.assertEqual( 8, self.testSpace.memoryUnitBits )
+            self.assertEqual( 0, self.observer.updateCount )
 
-            self.testRegister.addField( 'f1', [ 0, 3 ], (0, 3) )
-            self.assertEqual( 1, self.testRegister.sizeMemoryUnits )
-            self.assertEqual( 4, self.testRegister[ 'fields' ][ 'f1' ][ 'size' ] )
+            self.registerUnderTest.addField( 'f1', [ 0, 3 ], (0, 3) )
+            self.assertEqual( 1, self.registerUnderTest.sizeMemoryUnits )
+            self.assertEqual( 4, self.registerUnderTest[ 'fields' ][ 'f1' ][ 'size' ] )
             # No notifications because the field addition didn't change the register size.
             self.assertEqual( 0, self.observer.updateCount )
-            self.testRegister.addField( 'f1', [ 6, 7 ], (5, 6) )
+            self.registerUnderTest.addField( 'f1', [ 6, 7 ], (5, 6) )
 
-            self.assertEqual( 1, self.testRegister.sizeMemoryUnits )
+            self.assertEqual( 1, self.registerUnderTest.sizeMemoryUnits )
             self.assertEqual( 0, self.observer.updateCount )
-            self.assertEqual( 7, self.testRegister[ 'fields' ][ 'f1' ][ 'size' ] )
+            self.assertEqual( 7, self.registerUnderTest[ 'fields' ][ 'f1' ][ 'size' ] )
             self.assertEqual( 1, len( self.setCollection.fieldSet ) )
-            self.assertEqual( 2, len( self.testRegister.bitMap.sourceIntervals ) )
+            self.assertEqual( 2, len( self.registerUnderTest.bitMap.sourceIntervals ) )
 
 
         def testFixedSizeExceededAddBitfieldRaises( self ) :
             self.assertEqual( 8, self.testSpace.memoryUnitBits )
 
-            self.testRegister[ 'constraints' ][ 'fixedSizeMemoryUnits' ] = 1
-            self.testRegister.addField( 'f1', [ 0, 6 ], [ 0, 6 ] )
+            self.registerUnderTest[ 'constraints' ][ 'fixedSizeMemoryUnits' ] = 1
+            self.registerUnderTest.addField( 'f1', [ 0, 6 ], [ 0, 6 ] )
             with self.assertRaisesRegex( ConstraintError, '^Fixed size exceeded' ) :
-                self.testRegister.addField( 'f2', [ 8, 10 ], (0, 2) )
+                self.registerUnderTest.addField( 'f2', [ 8, 10 ], (0, 2) )
 
 
         def testFixedSizeConstraintReportsAsSize( self ) :
@@ -146,9 +146,9 @@ class CommonSizeBitsTests :
             expectedSize = 2
             updateCountBeforeAddField = self.observer.updateCount
 
-            self.testRegister[ 'constraints' ][ 'fixedSizeMemoryUnits' ] = expectedSize
+            self.registerUnderTest[ 'constraints' ][ 'fixedSizeMemoryUnits' ] = expectedSize
 
-            self.assertEqual( self.testRegister.sizeMemoryUnits, expectedSize )
+            self.assertEqual( self.registerUnderTest.sizeMemoryUnits, expectedSize )
             self.assertEqual( (updateCountBeforeAddField + 1), self.observer.updateCount )
 
 
@@ -158,7 +158,7 @@ class CommonSizeBitsTests :
             expectedSize = 2
             updateCountBeforeAddField = self.observer.updateCount
 
-            self.testRegister.addField( 'f1', [ 0, 10 ] )
+            self.registerUnderTest.addField( 'f1', [ 0, 10 ] )
 
-            self.assertEqual( self.testRegister.sizeMemoryUnits, expectedSize )
+            self.assertEqual( self.registerUnderTest.sizeMemoryUnits, expectedSize )
             self.assertEqual( (updateCountBeforeAddField + 1), self.observer.updateCount )

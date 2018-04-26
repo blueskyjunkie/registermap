@@ -19,7 +19,7 @@
 
 import unittest
 
-from registerMap.elements.register import Register
+from registerMap.elements.register import RegisterInstance
 from registerMap.set import SetCollection
 from registerMap.structure.memory.space import MemorySpace
 
@@ -30,7 +30,7 @@ class TestConvertToGlobal( unittest.TestCase ) :
     def setUp( self ) :
         self.setCollection = SetCollection()
         self.memory = MemorySpace()
-        self.register = Register( self.memory, self.setCollection )
+        self.register = RegisterInstance( self.memory, self.setCollection )
 
         self.testField = self.register.addField( 'fieldName', [ 0, 4 ], (0, 4) )
 
@@ -47,7 +47,7 @@ class TestConvertToLocal( unittest.TestCase ) :
     def setUp( self ) :
         self.setCollection = SetCollection()
         self.memory = MemorySpace()
-        self.register = Register( self.memory, self.setCollection )
+        self.register = RegisterInstance( self.memory, self.setCollection )
 
         self.testField = self.register.addField( 'fieldName', [ 0, 4 ], (0, 4),
                                                  isGlobal = True )
@@ -62,7 +62,7 @@ class TestConvertToLocal( unittest.TestCase ) :
 
 
     def testMultipleRegistersRaises( self ) :
-        register2 = Register( self.memory, self.setCollection )
+        register2 = RegisterInstance( self.memory, self.setCollection )
 
         register2.addField( 'fieldName', [ 0, 2 ], (5, 7),
                             isGlobal = True )
@@ -72,7 +72,7 @@ class TestConvertToLocal( unittest.TestCase ) :
 
 
     def testAbsentRegister( self ) :
-        register2 = Register( self.memory, self.setCollection )
+        register2 = RegisterInstance( self.memory, self.setCollection )
 
         newField = register2.addField( 'otherField', [ 0, 2 ], (5, 7),
                                        isGlobal = True )
@@ -82,7 +82,7 @@ class TestConvertToLocal( unittest.TestCase ) :
 
 
     def testForceSingleParent( self ) :
-        register2 = Register( self.memory, self.setCollection )
+        register2 = RegisterInstance( self.memory, self.setCollection )
 
         register2.addField( 'fieldName', [ 0, 2 ], (5, 7),
                             isGlobal = True )

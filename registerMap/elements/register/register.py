@@ -34,7 +34,6 @@ from registerMap.utility.observer import Observable, Observer
 from ..base import \
     BitStoreInterface, \
     IdentityElement, \
-    AddressObservableInterface, \
     SizeObservableInterface
 from ..base.parameter import \
     ConstraintsParameter, \
@@ -52,10 +51,13 @@ log = logging.getLogger( __name__ )
 
 class Register( IdentityElement,
                 BitStoreInterface,
-                AddressObservableInterface,
                 SizeObservableInterface,
                 yaml.Export,
                 yaml.Import ) :
+    """
+    Representation of the size of a register, it's fields and "core" and user defined parameters. Fields and constraints
+    define the registers size.
+    """
     __defaultSize = 1
     __yamlName = 'register'
 
@@ -69,36 +71,27 @@ class Register( IdentityElement,
             self.__owner.reviewSizeChange()
 
 
-    class AddressChangeObserver( Observer ) :
-        def __init__( self, owner ) :
-            self.__owner = owner
-
-
-        def update( self, observable, arguments ) :
-            # Register is only interested in the affect of address bits, memory unit bits or page size on its own
-            # address from the memory space.
-            # For constraints, Register is only interested in fixed address and alignment.
-            # Ignore base address change which will be propagated from the previous register notification.
-            if arguments not in [ 'baseAddress' ] :
-                self.__owner.reviewAddressChange()
-
-
     def __init__( self, memorySpace, setCollection,
+                  element = None,
                   parent = None ) :
         super().__init__()
 
-        self.addressChangeNotifier = Observable()
         self.sizeChangeNotifier = Observable()
 
-        self.__addressObserver = Register.AddressChangeObserver( self )
         self.__setCollection = setCollection
         self.__bitMap = BitMap( self )
+
+        # self.__element is only used here for tracking the size.
+        if element is None :
+            self.__element = AddressableMemoryElement( memorySpace,
+                                                       sizeMemoryUnits = 1 )
+        else :
+            self.__element = element
+            self.__element.sizeMemoryUnits = 1
+
         self.__memory = memorySpace
         self.__parentModule = parent
-        self.__previousRegister = None
         self.__sizeObserver = Register.SizeChangeObserver( self )
-
-        self.__element = AddressableMemoryElement( self.__memory )
 
         self.__coreData = {
             'fields' : BitFieldsParameter(),
@@ -113,13 +106,10 @@ class Register( IdentityElement,
 
         self.__userData = collections.OrderedDict()
 
-        self.__element.sizeMemoryUnits = 1
         self.__registerConstraintNotifiers()
 
 
     def __registerConstraintNotifiers( self ) :
-        self.__memory.addressChangeNotifier.addObserver( self.__addressObserver )
-        self.__coreData[ 'constraints' ].value.addressChangeNotifier.addObserver( self.__addressObserver )
         self.__coreData[ 'constraints' ].value.sizeChangeNotifier.addObserver( self.__sizeObserver )
 
 
@@ -128,21 +118,6 @@ class Register( IdentityElement,
         if newSize != self.__element.sizeMemoryUnits :
             self.__element.sizeMemoryUnits = newSize
             self.sizeChangeNotifier.notifyObservers()
-
-
-    def reviewAddressChange( self ) :
-        newStartAddress = self.__calculateStartAddress()
-        if newStartAddress != self.__element.startAddress :
-            self.__element.startAddress = newStartAddress
-            self.addressChangeNotifier.notifyObservers()
-
-
-    @property
-    def address( self ) :
-        """
-        The first memory unit (the smallest numerical address value) used by the register.
-        """
-        return self.__element.startAddress
 
 
     @property
@@ -161,49 +136,13 @@ class Register( IdentityElement,
 
 
     @property
-    def endAddress( self ) :
-        """
-        The last memory unit (the largest numerical address value) used by the register.
-        """
-        return self.__element.endAddress
-
-
-    @property
     def memory( self ) :
         return self.__memory
 
 
     @property
-    def offset( self ) :
-        """
-        Offset address relative to the memory space base address.
-        """
-        return self.__element.offset
-
-
-    @property
     def parent( self ) :
         return self.__parentModule
-
-
-    @property
-    def previousElement( self ) :
-        """
-        The previous register from which to derive the address of the current register.
-        """
-        return self.__previousRegister
-
-
-    @previousElement.setter
-    def previousElement( self, previousRegister ) :
-        self.__previousRegister = previousRegister
-        self.__previousRegister.sizeChangeNotifier.addObserver( self.__addressObserver )
-        self.__previousRegister.addressChangeNotifier.addObserver( self.__addressObserver )
-
-        # An address or size change in the previous register can affect the address of the current register, but the
-        # previous register should have no effect on the size of the current register which is determined by
-        # constraints and bit fields.
-        self.reviewAddressChange()
 
 
     @property
@@ -293,7 +232,8 @@ class Register( IdentityElement,
             # If there's 0, or >1 then something has gone wrong in the function above.
             assert len( globalField ) == 1
 
-            revisedField = self.__createFieldToRegisterMapping( globalField[ 0 ], registerBitInterval,
+            revisedField = self.__createFieldToRegisterMapping( globalField[ 0 ],
+                                                                registerBitInterval,
                                                                 fieldBitInterval )
 
             return revisedField
@@ -395,20 +335,6 @@ class Register( IdentityElement,
             existingField.sizeChangeNotifier.notifyObservers()
 
 
-    def __calculateStartAddress( self ) :
-        if (self.__previousRegister is not None) and (self.__previousRegister.endAddress is not None) :
-            # Page register impact is calculate before application of constraints. This means that constraints could
-            # still affect the address. eg. if address alignment modified the affect of page register on the address.
-            proposedAddress = self.__previousRegister.endAddress + 1
-            initialAddress = self.__memory.calculatePageRegisterImpact( proposedAddress )
-        else :
-            initialAddress = None
-
-        newAddress = self.__coreData[ 'constraints' ].value.applyAddressConstraints( initialAddress )
-
-        return newAddress
-
-
     def __calculateExtentMemoryUnits( self ) :
         """
         The total number of memory units in the register after any constraints have been applied.
@@ -463,12 +389,13 @@ class Register( IdentityElement,
 
     @classmethod
     def from_yamlData( cls, yamlData, memorySpace, setCollection,
+                       element = None,
                        optional = False,
                        parent = None ) :
 
         register = cls( memorySpace, setCollection,
+                        element = element,
                         parent = parent )
-        setCollection.registerSet.add( register )
 
         goodResult = register.__decodeRegister( yamlData,
                                                 optional = optional )
@@ -606,7 +533,6 @@ class Register( IdentityElement,
         """
 
         encodedParameters = list()
-        encodedParameters.append( parameter( '_address', self.address ) )
         encodedParameters.append( parameter( '_sizeMemoryUnits', self.sizeMemoryUnits ) )
 
         for parameterData in self.__coreData.values() :

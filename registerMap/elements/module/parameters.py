@@ -24,7 +24,7 @@ from registerMap.utility.observer import \
 
 from ..base import ElementList
 from ..base.parameter import Parameter
-from ..register import Register
+from ..register import RegisterInstance
 
 
 class RegistersParameter( Parameter ) :
@@ -48,7 +48,8 @@ class RegistersParameter( Parameter ) :
         @endAddress.setter
         def endAddress( self, value ) :
             self.__endAddress = value
-            self.sizeChangeNotifier.notifyObservers()
+            # Notify observers that their address might need to change.
+            self.addressChangeNotifier.notifyObservers()
 
 
     class SizeChangeObserver( Observer ) :
@@ -90,8 +91,8 @@ class RegistersParameter( Parameter ) :
             raise ParseError( 'Registers not defined in yaml data' )
         elif cls.__parameterName in yamlData.keys() :
             for registerYamlData in yamlData[ cls.__parameterName ] :
-                register = Register.from_yamlData( registerYamlData, memorySpace, setCollection,
-                                                       parent = parent )
+                register = RegisterInstance.from_yamlData( registerYamlData, memorySpace, setCollection,
+                                                           parent = parent )
                 parameter.value[ register[ 'name' ] ] = register
 
         return parameter

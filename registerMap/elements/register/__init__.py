@@ -17,4 +17,4 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from .register import Register
+from .instance import RegisterInstance

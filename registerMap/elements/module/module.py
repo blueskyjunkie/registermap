@@ -21,7 +21,6 @@ import logging
 
 from registerMap.exceptions import \
     ConfigurationError, \
-    ConstraintError, \
     ParseError
 from registerMap.structure.memory.element import AddressableMemoryElement
 from registerMap.utility.io.yaml.parameters.encode import parameter
@@ -37,7 +36,7 @@ from ..base import \
 from ..base.parameter import \
     ConstraintsParameter, \
     Parameter
-from ..register import Register
+from ..register import RegisterInstance
 
 from .parameters import RegistersParameter
 
@@ -172,11 +171,12 @@ class Module( IdentityElement,
         :param name: Name of the register.
         :return: The added register.
         """
-        register = Register( self.__memory, self.__setCollection,
-                             parent = self )
+        register = RegisterInstance( self.__memory, self.__setCollection,
+                                     parent = self )
         register[ 'name' ] = name
         self.__validateAddedRegister( register )
 
+        # Don't add the register until all the checks have passed
         self.__setCollection.registerSet.add( register )
         self.__coreData[ 'registers' ].value[ register[ 'name' ] ] = register
 
@@ -191,12 +191,11 @@ class Module( IdentityElement,
             currentSpan = self.__calculateRegisterSpan()
             if currentSpan is not None :
                 newSpan = currentSpan + register.sizeMemoryUnits
-                try :
-                    self.__coreData[ 'constraints' ].value.applySizeConstraints( newSpan )
-                except ConstraintError as e :
-                    # Ignore when fixed size constraint not applied.
-                    if not repr( e ).startswith( 'Constraint not applied' ) :
-                        raise
+                constrainedSize = self.__coreData[ 'constraints' ].value.applySizeConstraints( newSpan )
+
+                if constrainedSize < newSpan :
+                    raise ConfigurationError(
+                        'Adding new register breaks fixed size constraint, {0}'.format( register.canonicalId ) )
 
 
         def checkUniqueName() :
@@ -205,7 +204,7 @@ class Module( IdentityElement,
 
             if len( foundRegisters ) != 0 :
                 raise ConfigurationError(
-                    'Created register names must be unique within a module, ' + repr( register[ 'name' ] ) )
+                    'Created register names must be unique within a module, {0}'.format( register[ 'name' ] ) )
 
 
         checkUniqueName()

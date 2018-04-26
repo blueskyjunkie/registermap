@@ -20,7 +20,7 @@
 import unittest
 
 from registerMap.elements.field import Field
-from registerMap.elements.register import Register
+from registerMap.elements.register import RegisterInstance
 from registerMap.set.fieldSet import \
     ConfigurationError, \
     FieldSet
@@ -34,7 +34,7 @@ class TestAddField( unittest.TestCase ) :
 
         self.setUnderTest = FieldSet()
 
-        self.register = Register( self.memory, self.setUnderTest )
+        self.register = RegisterInstance( self.memory, self.setUnderTest )
 
 
     def testAddSingleFieldOkay( self ) :
@@ -131,7 +131,7 @@ class TestFieldSetMultipleElements( unittest.TestCase ) :
         self.numberRepeatedElements = 3
         self.registers = list()
         for i in range( 0, self.numberRepeatedElements ) :
-            self.registers.append( Register( self.memory, self.setUnderTest ) )
+            self.registers.append( RegisterInstance( self.memory, self.setUnderTest ) )
             f = Field( parent = self.registers[ i ] )
             f[ 'name' ] = 'a'
 

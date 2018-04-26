@@ -20,7 +20,7 @@
 import unittest
 
 from registerMap.elements.module import Module
-from registerMap.elements.register import Register
+from registerMap.elements.register import RegisterInstance
 from registerMap.set.fieldSet import FieldSet
 from registerMap.structure.memory.space import MemorySpace
 
@@ -53,7 +53,7 @@ class TestFieldCanonicalId( unittest.TestCase ) :
         parentModule = Module( self.memorySpace, self.fieldSet )
         parentModule[ 'name' ] = moduleName
 
-        parentRegister = Register( self.memorySpace, self.fieldSet,
+        parentRegister = RegisterInstance( self.memorySpace, self.fieldSet,
                                    parent = parentModule )
         parentRegister[ 'name' ] = registerName
 
