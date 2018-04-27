@@ -53,6 +53,8 @@ class Module( IdentityElement,
 
     class AddressChangeObserver( Observer ) :
         def __init__( self, owner ) :
+            super().__init__()
+
             self.__owner = owner
 
 
@@ -226,20 +228,11 @@ class Module( IdentityElement,
                 self.__coreData[ 'registers' ].firstElement.endAddress = newStartAddress - 1
 
 
-        def updateSpan() :
-            nonlocal self
-
-            newSpan = self.__calculateSpan()
-            if newSpan != self.__element.sizeMemoryUnits :
-                self.__element.sizeMemoryUnits = newSpan
-                self.sizeChangeNotifier.notifyObservers()
-
-
         newStartAddress = self.__calculateStartAddress()
         if newStartAddress != self.__element.startAddress :
             self.__element.startAddress = newStartAddress
             updateFirstRegister()
-            updateSpan()
+            self.reviewSizeChange()
 
             self.addressChangeNotifier.notifyObservers()
 
