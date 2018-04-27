@@ -17,7 +17,6 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from .addressable import AddressableElementInterface
 from .bitStore import BitStoreInterface
 from .element import ElementList
 from .identity import IdentityElement

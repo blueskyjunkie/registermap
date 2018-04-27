@@ -17,8 +17,9 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from registerMap.elements.base import AddressableElementInterface
 from registerMap.exceptions import ConfigurationError
+
+from .interface import AddressableElementInterface
 
 
 class AddressableMemoryElement( AddressableElementInterface ) :
