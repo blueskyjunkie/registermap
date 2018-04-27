@@ -21,7 +21,8 @@ import abc
 
 
 class Import( metaclass = abc.ABCMeta ) :
-    @abc.abstractclassmethod
+    @classmethod
+    @abc.abstractmethod
     def from_yamlData( cls, yamlData ) :
         '''
         Use yamlData to initialize the object.
