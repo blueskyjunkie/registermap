@@ -47,8 +47,7 @@ log = logging.getLogger( __name__ )
 class Module( IdentityElement,
               AddressObservableInterface,
               SizeObservableInterface ) :
-    __defaultSize = 0
-    __yamlName = 'module'
+    __YAML_NAME = 'module'
 
 
     class AddressChangeObserver( Observer ) :
@@ -60,6 +59,17 @@ class Module( IdentityElement,
 
         def update( self, observable, arguments ) :
             self.__owner.reviewAddressChange()
+
+
+    class InstanceChangeObserver( Observer ) :
+        def __init__( self, owner ) :
+            super().__init__()
+
+            self.__owner = owner
+
+
+        def update( self, observable, arguments ) :
+            self.__owner.reviewSizeChange()
 
 
     def __init__( self, memorySpace, setCollection ) :
@@ -74,22 +84,33 @@ class Module( IdentityElement,
         self.__memory = memorySpace
         self.__previousModule = None
 
-        self.__element = AddressableMemoryElement( self.__memory )
-        self.__element.sizeMemoryUnits = 0
-
+        # __element initialisation must be done before __coreData initialisation because it is needed by RegistersParameter.
+        self.__initialiseElements()
         self.__coreData = {
             'constraints' : ConstraintsParameter( self.__memory ),
             'description' : Parameter( 'description', '' ),
+            'instances' : Parameter( 'instances', len( self.__element ) ),
             'name' : Parameter( 'name', None ),
             'registers' : RegistersParameter( self ),
-            'summary' : Parameter( 'summary', '' )
+            'summary' : Parameter( 'summary', '' ),
         }
         self.__sizeObserver = self.__coreData[ 'registers' ].sizeObserver
 
+        self.__instancesObserver = Module.InstanceChangeObserver( self )
+        self.__coreData[ 'instances' ].addObserver( self.__instancesObserver )
+
         self.__userData = dict()
 
-        self.__element.sizeMemoryUnits = None
         self.__registerConstraintNotifiers()
+
+
+    def __initialiseElements( self ) :
+        # Must be the same as __coreData['instances'] but cannot reference that directly because it does not exist yet.
+        elementsSize = 1
+        self.__element = [ AddressableMemoryElement( self.__memory ) for x in range( elementsSize ) ]
+
+        for index in range( elementsSize ) :
+            self.__element[ index ].sizeMemoryUnits = None
 
 
     def __registerConstraintNotifiers( self ) :
@@ -116,7 +137,7 @@ class Module( IdentityElement,
         Address of the first register of the module (the "base" address of the module), or the fixed address if a
         'fixedAddress' constraint is applied.
         """
-        return self.__element.startAddress
+        return self.__element[ 0 ].startAddress
 
 
     @property
@@ -128,7 +149,7 @@ class Module( IdentityElement,
 
     @property
     def endAddress( self ) :
-        return self.__element.endAddress
+        return self.__element[ -1 ].endAddress
 
 
     @property
@@ -142,7 +163,7 @@ class Module( IdentityElement,
     @property
     def previousElement( self ) :
         """
-        :return:
+        :return: The module preceding this module in memory.
         """
         return self.__previousModule
 
@@ -163,7 +184,7 @@ class Module( IdentityElement,
         """
         :return: The current number of memory units spanned by the registers in the module.
         """
-        return self.__element.sizeMemoryUnits
+        return self.__element[ 0 ].sizeMemoryUnits
 
 
     def addRegister( self, name ) :
@@ -215,8 +236,8 @@ class Module( IdentityElement,
 
     def reviewSizeChange( self ) :
         newSpan = self.__calculateSpan()
-        if newSpan != self.__element.sizeMemoryUnits :
-            self.__element.sizeMemoryUnits = newSpan
+        if newSpan != self.__element[0].sizeMemoryUnits :
+            self.__element[0].sizeMemoryUnits = newSpan
             self.sizeChangeNotifier.notifyObservers()
 
 
@@ -229,8 +250,8 @@ class Module( IdentityElement,
 
 
         newStartAddress = self.__calculateStartAddress()
-        if newStartAddress != self.__element.startAddress :
-            self.__element.startAddress = newStartAddress
+        if newStartAddress != self.__element[ 0 ].startAddress :
+            self.__element[ 0 ].startAddress = newStartAddress
             updateFirstRegister()
             self.reviewSizeChange()
 
@@ -260,7 +281,7 @@ class Module( IdentityElement,
             nonlocal self
 
             # Module size is the difference between the address of the first memory unit and the last memory unit consumed by the last register
-            startAddress = self.__element.startAddress
+            startAddress = self.__element[ 0 ].startAddress
             endAddress = startAddress
 
             if len( self.__coreData[ 'registers' ].value ) == 0 :
@@ -278,7 +299,7 @@ class Module( IdentityElement,
             return totalRegisterSpan
 
 
-        if self.__element.startAddress is not None :
+        if self.__element[ 0 ].startAddress is not None :
             moduleRegisterSpan = sizeCalculationWithAddresses()
         else :
             moduleRegisterSpan = None
@@ -396,7 +417,7 @@ class Module( IdentityElement,
             return True
 
 
-        return complexParameter( yamlData, Module.__yamlName, getParameters,
+        return complexParameter( yamlData, Module.__YAML_NAME, getParameters,
                                  optional = optional )
 
 
@@ -437,7 +458,7 @@ class Module( IdentityElement,
 
         :return: Encoded YAML data structure
         """
-        yamlData = { self.__yamlName : { } }
+        yamlData = { self.__YAML_NAME : { } }
 
         coreParameters = self.__encodeCoreParameters()
         userParameters = self.__encodeUserParameters()
@@ -445,6 +466,6 @@ class Module( IdentityElement,
         parameters = coreParameters + userParameters
 
         for thisParameter in parameters :
-            yamlData[ self.__yamlName ].update( thisParameter )
+            yamlData[ self.__YAML_NAME ].update( thisParameter )
 
         return yamlData
