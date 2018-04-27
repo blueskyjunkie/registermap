@@ -58,8 +58,8 @@ class Register( IdentityElement,
     Representation of the size of a register, it's fields and "core" and user defined parameters. Fields and constraints
     define the registers size.
     """
-    __defaultSize = 1
-    __yamlName = 'register'
+    __DEFAULT_SIZE = 1
+    __YAML_NAME = 'register'
 
 
     class SizeChangeObserver( Observer ) :
@@ -84,10 +84,10 @@ class Register( IdentityElement,
         # self.__element is only used here for tracking the size.
         if element is None :
             self.__element = AddressableMemoryElement( memorySpace,
-                                                       sizeMemoryUnits = 1 )
+                                                       sizeMemoryUnits = self.__DEFAULT_SIZE )
         else :
             self.__element = element
-            self.__element.sizeMemoryUnits = 1
+            self.__element.sizeMemoryUnits = self.__DEFAULT_SIZE
 
         self.__memory = memorySpace
         self.__parentModule = parent
@@ -521,7 +521,7 @@ class Register( IdentityElement,
             return True
 
 
-        return complexParameter( yamlData, Register.__yamlName, getParameters,
+        return complexParameter( yamlData, Register.__YAML_NAME, getParameters,
                                  optional = optional )
 
 
@@ -560,7 +560,7 @@ class Register( IdentityElement,
 
 
     def to_yamlData( self ) :
-        yamlData = { self.__yamlName : { } }
+        yamlData = { self.__YAML_NAME : { } }
 
         coreParameters = self.__encodeCoreParameters()
         userParameters = self.__encodeUserParameters()
@@ -568,6 +568,6 @@ class Register( IdentityElement,
         parameters = coreParameters + userParameters
 
         for thisParameter in parameters :
-            yamlData[ self.__yamlName ].update( thisParameter )
+            yamlData[ self.__YAML_NAME ].update( thisParameter )
 
         return yamlData
