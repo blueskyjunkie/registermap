@@ -250,5 +250,22 @@ class TestMemoryElementSize( unittest.TestCase ) :
         self.assertEqual( self.testElement.sizeMemoryUnits, expectedValue )
 
 
+class TestMemoryElementSizeProperty( unittest.TestCase ) :
+
+    def setUp( self ) :
+        self.memory = MemorySpace()
+        self.elementUnderTest = AddressableMemoryElement( self.memory )
+
+
+    def testSizeObject( self ) :
+        actualSize = self.elementUnderTest.size
+
+        self.assertEqual( 1, actualSize.value )
+
+        actualSize.value = 10
+
+        self.assertEqual( actualSize.value, self.elementUnderTest.sizeMemoryUnits )
+
+
 if __name__ == '__main__' :
     unittest.main()

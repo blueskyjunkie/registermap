@@ -22,10 +22,16 @@ from registerMap.exceptions import ConfigurationError
 from .interface import AddressableElementInterface
 
 
+class Size :
+    def __init__( self ) :
+        self.value = None
+
+
 class AddressableMemoryElement( AddressableElementInterface ) :
     """
     Basic address and size properties of a memory element.
     """
+    __DEFAULT_SIZE = 1
 
 
     def __init__( self, memory,
@@ -34,6 +40,7 @@ class AddressableMemoryElement( AddressableElementInterface ) :
                   sizeMemoryUnits = None ) :
         self.__memory = memory
         self.__startAddress = startAddress
+        self.__sizeMemoryUnits = Size()
 
         if (endAddress is not None) and (sizeMemoryUnits is not None) :
             raise ConfigurationError(
@@ -42,19 +49,19 @@ class AddressableMemoryElement( AddressableElementInterface ) :
 
         if startAddress is None :
             self.__endAddress = None
-            self.__sizeMemoryUnits = 1
+            self.__sizeMemoryUnits.value = self.__DEFAULT_SIZE
         else :
             # Assume the start address is numerical
             if endAddress is not None :
                 self.__endAddress = endAddress
-                self.__sizeMemoryUnits = self.__endAddress - self.startAddress + 1
+                self.__sizeMemoryUnits.value = self.__endAddress - self.startAddress + 1
             elif sizeMemoryUnits is not None :
-                self.__sizeMemoryUnits = sizeMemoryUnits
-                self.__endAddress = self.startAddress + self.__sizeMemoryUnits - 1
+                self.__sizeMemoryUnits.value = sizeMemoryUnits
+                self.__endAddress = self.startAddress + self.__sizeMemoryUnits.value - 1
             else :
                 # both endAddress and sizeMemoryUnits must be None
                 self.__endAddress = self.__startAddress
-                self.__sizeMemoryUnits = 1
+                self.__sizeMemoryUnits.value = self.__DEFAULT_SIZE
 
 
     @property
@@ -72,6 +79,9 @@ class AddressableMemoryElement( AddressableElementInterface ) :
 
     @property
     def startAddress( self ) :
+        """
+        The start address of the element, corresponding to the lowest numerical value of the addresses spanned by the element.
+        """
         return self.__startAddress
 
 
@@ -79,16 +89,16 @@ class AddressableMemoryElement( AddressableElementInterface ) :
     def startAddress( self, value ) :
         if value is None :
             self.__endAddress = value
-        elif (self.__startAddress is None) and (self.__sizeMemoryUnits == 0) :
+        elif (self.__startAddress is None) and (self.__sizeMemoryUnits.value == 0) :
             # endAddress is implicitly None
             self.__endAddress = value
-            self.__sizeMemoryUnits = 1
+            self.__sizeMemoryUnits.value = self.__DEFAULT_SIZE
         elif (self.__startAddress is None) \
-                and (self.__sizeMemoryUnits is not None) \
-                and (self.__sizeMemoryUnits != 0) :
+                and (self.__sizeMemoryUnits.value is not None) \
+                and (self.__sizeMemoryUnits.value != 0) :
             # endAddress is implicitly None
             # sizeMemoryUnits is not None
-            self.__endAddress = value + self.__sizeMemoryUnits - 1
+            self.__endAddress = value + self.__sizeMemoryUnits.value - 1
         elif self.__endAddress is not None :
             # endAddress is numeric and be adjusted according to the startAddress change.
             # sizeMemoryUnits is unaffected.
@@ -102,6 +112,9 @@ class AddressableMemoryElement( AddressableElementInterface ) :
 
     @property
     def endAddress( self ) :
+        """
+        The end address of the element, corresponding to the highest numerical value of the addresses spanned by the element.
+        """
         return self.__endAddress
 
 
@@ -111,19 +124,30 @@ class AddressableMemoryElement( AddressableElementInterface ) :
             raise ConfigurationError( 'Must define start address before attempting to define end address' )
         else :
             self.__endAddress = value
-            self.__sizeMemoryUnits = self.__endAddress - self.__startAddress + 1
+            self.__sizeMemoryUnits.value = self.__endAddress - self.__startAddress + 1
+
+
+    @property
+    def size( self ) :
+        """
+        Access the Size object stored in the memory element.
+        """
+        return self.__sizeMemoryUnits
 
 
     @property
     def sizeMemoryUnits( self ) :
-        return self.__sizeMemoryUnits
+        """
+        Number of memory units spanned by the element.
+        """
+        return self.__sizeMemoryUnits.value
 
 
     @sizeMemoryUnits.setter
     def sizeMemoryUnits( self, value ) :
-        self.__sizeMemoryUnits = value
+        self.__sizeMemoryUnits.value = value
         if (self.__startAddress is not None) \
-                and (self.__sizeMemoryUnits is not None) :
-            self.__endAddress = self.__startAddress + self.__sizeMemoryUnits - 1
-        elif self.__sizeMemoryUnits is None :
+                and (self.__sizeMemoryUnits.value is not None) :
+            self.__endAddress = self.__startAddress + self.__sizeMemoryUnits.value - 1
+        elif self.__sizeMemoryUnits.value is None :
             self.__endAddress = None
