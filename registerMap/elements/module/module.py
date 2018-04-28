@@ -48,6 +48,7 @@ log = logging.getLogger( __name__ )
 class Module( IdentityElement,
               AddressObservableInterface,
               SizeObservableInterface ) :
+    __DEFAULT_INSTANCES = 1
     __YAML_NAME = 'module'
 
 
@@ -69,7 +70,7 @@ class Module( IdentityElement,
         self.__coreData = {
             'constraints' : ConstraintsParameter( self.__memory ),
             'description' : Parameter( 'description', '' ),
-            'instances' : Parameter( 'instances', len( self.__element ) ),
+            'instances' : Parameter( 'instances', self.__DEFAULT_INSTANCES ),
             'name' : Parameter( 'name', None ),
             'registers' : RegistersParameter( self ),
             'summary' : Parameter( 'summary', '' ),
@@ -85,10 +86,9 @@ class Module( IdentityElement,
 
     def __initialiseElements( self ) :
         # Must be the same as __coreData['instances'] but cannot reference that directly because it does not exist yet.
-        elementsSize = 1
-        self.__element = [ AddressableMemoryElement( self.__memory ) for x in range( elementsSize ) ]
+        self.__element = [ AddressableMemoryElement( self.__memory ) for x in range( self.__DEFAULT_INSTANCES ) ]
 
-        for index in range( elementsSize ) :
+        for index in range( self.__DEFAULT_INSTANCES ) :
             self.__element[ index ].sizeMemoryUnits = None
 
 
