@@ -18,13 +18,32 @@
 #
 
 from registerMap.exceptions import ConfigurationError
+from registerMap.utility.observer import Observable, SizeChangeObserver
 
 from .interface import AddressableElementInterface
 
 
-class Size :
+class Size( Observable ) :
+    """
+    Express the size of a memory element. Notify observers when the size changes.
+    """
+
+
     def __init__( self ) :
-        self.value = None
+        super().__init__()
+
+        self._value = None
+
+
+    @property
+    def value( self ) :
+        return self._value
+
+
+    @value.setter
+    def value( self, v ) :
+        self._value = v
+        self.notifyObservers()
 
 
 class AddressableMemoryElement( AddressableElementInterface ) :
@@ -46,15 +65,19 @@ class AddressableMemoryElement( AddressableElementInterface ) :
                 'Cannot specify both endAddress and sizeMemoryUnits, {0}, {1}'.format(
                     endAddress, sizeMemoryUnits ) )
 
+        self.__sizeObserver = SizeChangeObserver( self )
+
         if sizeObject is not None :
             self.__sizeMemoryUnits = sizeObject
         else :
             self.__sizeMemoryUnits = Size()
 
+        self.__sizeMemoryUnits.addObserver( self.__sizeObserver )
+
         self.__startAddress = startAddress
         if startAddress is None :
             self.__endAddress = None
-            if sizeObject is None:
+            if sizeObject is None :
                 self.__sizeMemoryUnits.value = self.__DEFAULT_SIZE
         else :
             # Assume the start address is numerical
@@ -80,7 +103,7 @@ class AddressableMemoryElement( AddressableElementInterface ) :
         elif self.__startAddress is not None :
             self.__endAddress = self.__startAddress + newSize - 1
 
-        self.__sizeMemoryUnits.value = newSize
+        self.__updateProtectedSizeValue( newSize )
 
 
     def __evaluateEndAddressFromStartAddressChange( self, newAddress ) :
@@ -97,6 +120,12 @@ class AddressableMemoryElement( AddressableElementInterface ) :
         self.__startAddress = newAddress
 
 
+    def __updateProtectedSizeValue( self, newSize ) :
+        # Use the protected member instead of the .value property in order to avoid recursion loops via size change
+        # notification.
+        self.__sizeMemoryUnits._value = newSize
+
+
     def __evaluateStartAddressFromSizeChange( self, newSize ) :
         """
         Adjust start address assuming the end address is constant.
@@ -108,7 +137,7 @@ class AddressableMemoryElement( AddressableElementInterface ) :
         elif self.__endAddress is not None :
             self.__startAddress = self.__endAddress - newSize + 1
 
-        self.__sizeMemoryUnits.value = newSize
+        self.__updateProtectedSizeValue( newSize )
 
 
     def __evaluateStartAddressFromEndAddressChange( self, newAddress ) :
@@ -217,3 +246,7 @@ class AddressableMemoryElement( AddressableElementInterface ) :
     def sizeMemoryUnits( self, value ) :
         # Assume the start address is fixed and adjust the end address.
         self.__evaluateEndAddressFromSizeChange( value )
+
+
+    def reviewSizeChange( self ) :
+        self.__evaluateEndAddressFromSizeChange( self.__sizeMemoryUnits.value )

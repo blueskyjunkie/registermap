@@ -28,6 +28,7 @@ log = logging.getLogger( __name__ )
 
 
 class TestDefaultConstructor( unittest.TestCase ) :
+
     def setUp( self ) :
         self.memory = MemorySpace()
 
