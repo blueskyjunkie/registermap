@@ -15,10 +15,10 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-import registerMap.utility.observer as rmo
+from registerMap.utility.observer.interface import Observer
 
 
-class MockObserver( rmo.Observer ) :
+class MockObserver( Observer ) :
     def __init__( self ) :
         self.arguments = None
         self.updateCount = 0

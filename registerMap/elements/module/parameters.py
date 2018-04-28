@@ -20,7 +20,7 @@
 from registerMap.exceptions import ParseError
 from registerMap.utility.observer import \
     Observable, \
-    Observer
+    SizeChangeObserver
 
 from ..base import ElementList
 from ..base.parameter import Parameter
@@ -52,22 +52,13 @@ class RegistersParameter( Parameter ) :
             self.addressChangeNotifier.notifyObservers()
 
 
-    class SizeChangeObserver( Observer ) :
-        def __init__( self, owner ) :
-            self.__owner = owner
-
-
-        def update( self, observable, arguments ) :
-            self.__owner.reviewSizeChange()
-
-
     def __init__( self, owner ) :
         super().__init__( self.__parameterName, ElementList( self ) )
 
         self.__owner = owner
 
         self.firstElement = None
-        self.sizeObserver = RegistersParameter.SizeChangeObserver( self.__owner )
+        self.sizeObserver = SizeChangeObserver( self.__owner )
 
         self.__createFirstRegisterPrevious()
 

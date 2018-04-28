@@ -20,7 +20,7 @@
 from registerMap.exceptions import ConfigurationError
 from registerMap.utility.observer import \
     Observable, \
-    Observer
+    SizeChangeObserver
 
 from ..base.parameter import Parameter
 
@@ -169,21 +169,11 @@ class SizeParameter( Parameter ) :
     __parameterName = 'size'
 
 
-    class SizeChangeObserver( Observer ) :
-        def __init__( self, owner ) :
-            self.__owner = owner
-
-
-        def update( self, observable, arguments ) :
-            # Cascade the size change
-            self.__owner.sizeChangeNotifier.notifyObservers()
-
-
     def __init__( self, sizeResetParameter ) :
         super().__init__( name = self.__parameterName )
         assert isinstance( sizeResetParameter, ResetValueParameter )
 
-        self.__sizeChangeObserver = SizeParameter.SizeChangeObserver( self )
+        self.__sizeChangeObserver = SizeChangeObserver( self )
         self.__sizeResetParameter = sizeResetParameter
 
         self.sizeChangeNotifier = Observable()
@@ -197,3 +187,8 @@ class SizeParameter( Parameter ) :
     @value.setter
     def value( self, v ) :
         self.__sizeResetParameter.size = v
+
+
+    def reviewSizeChange( self ) :
+        # Cascade the size change
+        self.sizeChangeNotifier.notifyObservers()

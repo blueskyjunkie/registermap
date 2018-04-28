@@ -29,7 +29,9 @@ from registerMap.structure.memory.element import AddressableMemoryElement
 from registerMap.utility.io import yaml
 from registerMap.utility.io.yaml.parameters.encode import parameter
 from registerMap.utility.io.yaml.parameters.parse import complexParameter
-from registerMap.utility.observer import Observable, Observer
+from registerMap.utility.observer import \
+    Observable, \
+    SizeChangeObserver
 
 from ..base import \
     BitStoreInterface, \
@@ -62,15 +64,6 @@ class Register( IdentityElement,
     __YAML_NAME = 'register'
 
 
-    class SizeChangeObserver( Observer ) :
-        def __init__( self, owner ) :
-            self.__owner = owner
-
-
-        def update( self, observable, arguments ) :
-            self.__owner.reviewSizeChange()
-
-
     def __init__( self, memorySpace, setCollection,
                   element = None,
                   parent = None ) :
@@ -91,7 +84,7 @@ class Register( IdentityElement,
 
         self.__memory = memorySpace
         self.__parentModule = parent
-        self.__sizeObserver = Register.SizeChangeObserver( self )
+        self.__sizeObserver = SizeChangeObserver( self )
 
         self.__coreData = {
             'fields' : BitFieldsParameter(),

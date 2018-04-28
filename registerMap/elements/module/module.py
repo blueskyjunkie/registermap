@@ -26,8 +26,9 @@ from registerMap.structure.memory.element import AddressableMemoryElement
 from registerMap.utility.io.yaml.parameters.encode import parameter
 from registerMap.utility.io.yaml.parameters.parse import complexParameter
 from registerMap.utility.observer import \
+    AddressChangeObserver, \
     Observable, \
-    Observer
+    SizeChangeObserver
 
 from ..base import \
     IdentityElement, \
@@ -50,35 +51,14 @@ class Module( IdentityElement,
     __YAML_NAME = 'module'
 
 
-    class AddressChangeObserver( Observer ) :
-        def __init__( self, owner ) :
-            super().__init__()
-
-            self.__owner = owner
-
-
-        def update( self, observable, arguments ) :
-            self.__owner.reviewAddressChange()
-
-
-    class InstanceChangeObserver( Observer ) :
-        def __init__( self, owner ) :
-            super().__init__()
-
-            self.__owner = owner
-
-
-        def update( self, observable, arguments ) :
-            self.__owner.reviewSizeChange()
-
-
     def __init__( self, memorySpace, setCollection ) :
         super().__init__()
 
         self.addressChangeNotifier = Observable()
         self.sizeChangeNotifier = Observable()
 
-        self.__addressObserver = Module.AddressChangeObserver( self )
+        self.__addressObserver = AddressChangeObserver( self )
+        self.__sizeObserver = SizeChangeObserver( self )
         self.__setCollection = setCollection
 
         self.__memory = memorySpace
@@ -94,10 +74,9 @@ class Module( IdentityElement,
             'registers' : RegistersParameter( self ),
             'summary' : Parameter( 'summary', '' ),
         }
-        self.__sizeObserver = self.__coreData[ 'registers' ].sizeObserver
+        self.__coreData[ 'registers' ].addObserver( self.__sizeObserver )
 
-        self.__instancesObserver = Module.InstanceChangeObserver( self )
-        self.__coreData[ 'instances' ].addObserver( self.__instancesObserver )
+        self.__coreData[ 'instances' ].addObserver( self.__sizeObserver )
 
         self.__userData = dict()
 
@@ -236,8 +215,8 @@ class Module( IdentityElement,
 
     def reviewSizeChange( self ) :
         newSpan = self.__calculateSpan()
-        if newSpan != self.__element[0].sizeMemoryUnits :
-            self.__element[0].sizeMemoryUnits = newSpan
+        if newSpan != self.__element[ 0 ].sizeMemoryUnits :
+            self.__element[ 0 ].sizeMemoryUnits = newSpan
             self.sizeChangeNotifier.notifyObservers()
 
 

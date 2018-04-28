@@ -31,7 +31,7 @@ from registerMap.utility.io.yaml.parameters.parse import \
     stringParameter
 from registerMap.utility.observer import \
     Observable, \
-    Observer
+    SizeChangeObserver
 
 from registerMap.exceptions import \
     ConfigurationError, \
@@ -74,16 +74,6 @@ class Field( IdentityElement,
     __keyName = 'field'
 
 
-    class SizeChangeObserver( Observer ) :
-        def __init__( self, owner ) :
-            self.__owner = owner
-
-
-        def update( self, observable, arguments ) :
-            # Cascade the size change
-            self.__owner.sizeChangeNotifier.notifyObservers()
-
-
     def __init__( self,
                   parent = None ) :
         super().__init__()
@@ -92,7 +82,7 @@ class Field( IdentityElement,
 
         self.__bitMap = BitMap( self )
         self.__parentRegister = parent
-        self.__sizeChangeObserver = Field.SizeChangeObserver( self )
+        self.__sizeChangeObserver = SizeChangeObserver( self )
 
         self.__coreData = {
             'description' : StringParameter( name = 'description',
@@ -160,6 +150,11 @@ class Field( IdentityElement,
     @property
     def sizeBits( self ) :
         return self.__coreData[ 'size' ].value
+
+
+    def reviewSizeChange( self ) :
+        # Cascade the size change
+        self.sizeChangeNotifier.notifyObservers()
 
 
     @classmethod

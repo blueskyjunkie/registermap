@@ -36,7 +36,7 @@ from .set import SetCollection
 from .structure.memory.element import AddressableMemoryElement
 from .structure.memory.space import MemorySpace
 
-from .utility.observer import Observer
+from .utility.observer import AddressChangeObserver
 
 
 log = logging.getLogger( __name__ )
@@ -46,17 +46,8 @@ class RegisterMap :
     __yamlName = 'registerMap'
 
 
-    class AddressChangeObserver( Observer ) :
-        def __init__( self, owner ) :
-            self.__owner = owner
-
-
-        def update( self, source, arguments ) :
-            self.__owner.reviewAddressChange()
-
-
     def __init__( self ) :
-        self.__addressObserver = RegisterMap.AddressChangeObserver( self )
+        self.__addressObserver = AddressChangeObserver( self )
 
         self.setCollection = SetCollection()
         self.__initializeMemorySpace()

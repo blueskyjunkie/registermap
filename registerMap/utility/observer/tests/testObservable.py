@@ -17,24 +17,25 @@
 
 import unittest
 
-import registerMap.utility.observer as rmo
+from ..observable import Observable
+from ..interface import Observer
 
 
 class TestObservable( unittest.TestCase ) :
     def testConstruct( self ) :
-        thisObservable = rmo.Observable()
+        thisObservable = Observable()
 
         self.assertEqual( thisObservable.observers, [ ] )
 
 
 class TestAddRemoveObservers( unittest.TestCase ) :
-    class MockObserver( rmo.Observer ) :
+    class MockObserver( Observer ) :
         def update( self, observable, arguments ) :
             pass
 
 
     def setUp( self ) :
-        self.testObservable = rmo.Observable()
+        self.testObservable = Observable()
 
 
     def testAddObserver( self ) :
@@ -72,7 +73,7 @@ class TestAddRemoveObservers( unittest.TestCase ) :
 
 
 class TestNotifyObservers( unittest.TestCase ) :
-    class MockObserver( rmo.Observer ) :
+    class MockObserver( Observer ) :
         def __init__( self ) :
             self.updateCount = 0
 
@@ -91,7 +92,7 @@ class TestNotifyObservers( unittest.TestCase ) :
 
 
     def setUp( self ) :
-        self.testObservable = rmo.Observable()
+        self.testObservable = Observable()
 
 
     def testSingleNotification( self ) :

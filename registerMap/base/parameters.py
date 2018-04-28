@@ -25,7 +25,7 @@ from ..exceptions import ParseError
 
 from ..utility.observer import \
     Observable, \
-    Observer
+    SizeChangeObserver
 
 
 class ElementsParameter( Parameter ) :
@@ -89,22 +89,13 @@ class ModulesParameter( Parameter ) :
             self.sizeChangeNotifier.notifyObservers()
 
 
-    class SizeChangeObserver( Observer ) :
-        def __init__( self, owner ) :
-            self.__owner = owner
-
-
-        def update( self, source, arguments ) :
-            self.__owner.reviewSizeChange()
-
-
     def __init__( self, owner ) :
         super().__init__( self.__parameterName, ElementList( self ) )
 
         self.__owner = owner
 
         self.firstElement = None
-        self.sizeObserver = ModulesParameter.SizeChangeObserver( self.__owner )
+        self.sizeObserver = SizeChangeObserver( self.__owner )
 
         self.__createFirstModulePrevious()
 

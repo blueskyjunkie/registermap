@@ -20,7 +20,9 @@
 from registerMap.structure.memory.element import AddressableMemoryElement
 from registerMap.utility.io import yaml
 from registerMap.utility.io.yaml.parameters.encode import parameter
-from registerMap.utility.observer import Observable, Observer
+from registerMap.utility.observer import \
+    Observable, \
+    AddressChangeObserver
 
 from ..base import \
     AddressObservableInterface, \
@@ -42,27 +44,13 @@ class RegisterInstance( IdentityElement,
     """
 
 
-    class AddressChangeObserver( Observer ) :
-        def __init__( self, owner ) :
-            self.__owner = owner
-
-
-        def update( self, observable, arguments ) :
-            # Register is only interested in the affect of address bits, memory unit bits or page size on its own
-            # address from the memory space.
-            # For constraints, Register is only interested in fixed address and alignment.
-            # Ignore base address change which will be propagated from the previous register notification.
-            if arguments not in [ 'baseAddress' ] :
-                self.__owner.reviewAddressChange()
-
-
     def __init__( self, memorySpace, setCollection,
                   parent = None ) :
         super().__init__()
 
         self.addressChangeNotifier = Observable()
 
-        self.__addressObserver = RegisterInstance.AddressChangeObserver( self )
+        self.__addressObserver = AddressChangeObserver( self )
         self.__element = AddressableMemoryElement( memorySpace )
         self.__register = Register( memorySpace, setCollection,
                                     element = self.__element,

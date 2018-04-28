@@ -19,7 +19,7 @@
 
 import unittest
 
-from registerMap.utility.observer import Observer
+from registerMap.utility.observer.interface import Observer
 
 from ..parameter import Parameter
 
