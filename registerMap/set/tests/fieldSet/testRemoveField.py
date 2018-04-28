@@ -33,7 +33,8 @@ class TestRemoveField( unittest.TestCase ) :
 
         self.setUnderTest = FieldSet()
 
-        self.register = RegisterInstance( self.memory, self.setUnderTest )
+        self.register = RegisterInstance( self.memory,
+                                          setCollection = self.setUnderTest )
 
 
     def testNonexistentFieldRemoveRaises( self ) :

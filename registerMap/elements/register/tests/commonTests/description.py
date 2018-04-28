@@ -34,7 +34,8 @@ class CommonDescriptionParameterTests :
             self.observer = MockObserver()
             self.setCollection = SetCollection()
             self.testSpace = MemorySpace()
-            self.registerUnderTest = self.RegisterType( self.testSpace, self.setCollection )
+            self.registerUnderTest = self.RegisterType( self.testSpace,
+                                                        setCollection = self.setCollection )
 
             self.registerUnderTest.sizeChangeNotifier.addObserver( self.observer )
 

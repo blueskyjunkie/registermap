@@ -53,8 +53,9 @@ class TestFieldCanonicalId( unittest.TestCase ) :
         parentModule = Module( self.memorySpace, self.fieldSet )
         parentModule[ 'name' ] = moduleName
 
-        parentRegister = RegisterInstance( self.memorySpace, self.fieldSet,
-                                   parent = parentModule )
+        parentRegister = RegisterInstance( self.memorySpace,
+                                           parent = parentModule,
+                                           setCollection = self.fieldSet )
         parentRegister[ 'name' ] = registerName
 
         testField = Field( parent = parentRegister )

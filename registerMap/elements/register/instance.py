@@ -45,9 +45,10 @@ class RegisterInstance( IdentityElement,
     """
 
 
-    def __init__( self, memorySpace, setCollection,
+    def __init__( self, memorySpace,
                   parent = None,
-                  register = None ) :
+                  register = None,
+                  setCollection = None ) :
         super().__init__()
 
         self.addressChangeNotifier = Observable()
@@ -55,6 +56,9 @@ class RegisterInstance( IdentityElement,
         self.__addressObserver = AddressChangeObserver( self )
         self.__sizeObserver = SizeChangeObserver( self )
         if register is None :
+            # parent is still optional.
+            assert setCollection is not None
+
             self.__register = Register( memorySpace, setCollection,
                                         parent = parent )
         else :
@@ -199,9 +203,10 @@ class RegisterInstance( IdentityElement,
         thisRegister = Register.from_yamlData( yamlData, memorySpace, setCollection,
                                                optional = optional,
                                                parent = parent )
-        thisObject = cls( memorySpace, setCollection,
+        thisObject = cls( memorySpace,
                           parent = parent,
-                          register = thisRegister )
+                          register = thisRegister,
+                          setCollection = setCollection )
         setCollection.registerSet.add( thisObject )
 
         return thisObject

@@ -51,7 +51,8 @@ class CommonYamlIoTests :
         def setUp( self ) :
             self.sourceCollection = SetCollection()
             self.testSpace = MemorySpace()
-            self.testRegister = self.RegisterType( self.testSpace, self.sourceCollection )
+            self.testRegister = self.RegisterType( self.testSpace,
+                                                   setCollection = self.sourceCollection )
 
             self.observer = MockObserver()
             self.testRegister.sizeChangeNotifier.addObserver( self.observer )
@@ -217,7 +218,8 @@ class CommonYamlIoTests :
         def setUp( self ) :
             self.setCollection = SetCollection()
             self.testSpace = MemorySpace()
-            self.testRegister = self.RegisterType( self.testSpace, self.setCollection )
+            self.testRegister = self.RegisterType( self.testSpace,
+                                                   setCollection = self.setCollection )
 
             self.previousRegister = MockPreviousRegister( endAddress = 0x3e7,
                                                           sizeMemoryUnits = 4 )
@@ -257,8 +259,9 @@ class CommonYamlIoTests :
             module canonical ID.
             :return:
             """
-            testRegister = self.RegisterType( self.space, self.sourceCollection,
-                                              parent = self.module )
+            testRegister = self.RegisterType( self.space,
+                                              parent = self.module,
+                                              setCollection = self.sourceCollection )
             testRegister[ 'name' ] = 'register'
 
             self.sourceCollection.registerSet.add( testRegister )
@@ -282,7 +285,8 @@ class CommonYamlIoTests :
         def setUp( self ) :
             self.sourceCollection = SetCollection()
             self.testSpace = MemorySpace()
-            self.registerUnderTest = self.RegisterType( self.testSpace, self.sourceCollection )
+            self.registerUnderTest = self.RegisterType( self.testSpace,
+                                                        setCollection = self.sourceCollection )
 
             self.observer = MockObserver()
             self.registerUnderTest.sizeChangeNotifier.addObserver( self.observer )

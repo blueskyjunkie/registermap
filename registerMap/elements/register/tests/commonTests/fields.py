@@ -43,7 +43,8 @@ class CommonFieldTests :
             self.setCollection = SetCollection()
             self.testSpace = MemorySpace()
 
-            self.registerUnderTest = self.RegisterType( self.testSpace, self.setCollection )
+            self.registerUnderTest = self.RegisterType( self.testSpace,
+                                                        setCollection = self.setCollection )
 
             self.registerUnderTest.sizeChangeNotifier.addObserver( self.observer )
 
@@ -94,13 +95,15 @@ class CommonFieldTests :
         def testAddLocalFieldsToDifferentRegisters( self ) :
             self.assertEqual( len( self.setCollection.fieldSet ), 0 )
 
-            register1 = self.RegisterType( self.testSpace, self.setCollection )
+            register1 = self.RegisterType( self.testSpace, setCollection =
+            self.setCollection )
             register1.addField( 'field1', [ 5, 6 ], (0, 1) )
 
             self.assertEqual( len( self.setCollection.fieldSet ), 1 )
             self.assertEqual( list( self.setCollection.fieldSet )[ 0 ][ 'name' ], 'field1' )
 
-            register2 = self.RegisterType( self.testSpace, self.setCollection )
+            register2 = self.RegisterType( self.testSpace,
+                                           setCollection = self.setCollection )
             register2.addField( 'field1', [ 3, 5 ], (4, 6) )
 
             self.assertEqual( len( self.setCollection.fieldSet ), 2 )
@@ -111,7 +114,8 @@ class CommonFieldTests :
         def testAddLocalFieldsToSameRegisters( self ) :
             self.assertEqual( len( self.setCollection.fieldSet ), 0 )
 
-            register1 = self.RegisterType( self.testSpace, self.setCollection )
+            register1 = self.RegisterType( self.testSpace,
+                                           setCollection = self.setCollection )
             register1.addField( 'field1', [ 5, 6 ], (0, 1) )
 
             self.assertEqual( len( self.setCollection.fieldSet ), 1 )
@@ -126,14 +130,16 @@ class CommonFieldTests :
         def testAddGlobalFieldToRegisters( self ) :
             self.assertEqual( len( self.setCollection.fieldSet ), 0 )
 
-            register1 = self.RegisterType( self.testSpace, self.setCollection )
+            register1 = self.RegisterType( self.testSpace,
+                                           setCollection = self.setCollection )
             register1.addField( 'field1', [ 5, 6 ], (0, 1),
                                 isGlobal = True )
 
             self.assertEqual( len( self.setCollection.fieldSet ), 1 )
             self.assertEqual( list( self.setCollection.fieldSet )[ 0 ][ 'name' ], 'field1' )
 
-            register2 = self.RegisterType( self.testSpace, self.setCollection )
+            register2 = self.RegisterType( self.testSpace,
+                                           setCollection = self.setCollection )
             register2.addField( 'field1', [ 2, 4 ], (2, 4),
                                 isGlobal = True )
 

@@ -35,7 +35,8 @@ class TestRegisterInstanceYamlAddress( unittest.TestCase ) :
     def setUp( self ) :
         self.setCollection = SetCollection()
         self.testSpace = MemorySpace()
-        self.testRegister = RegisterInstance( self.testSpace, self.setCollection )
+        self.testRegister = RegisterInstance( self.testSpace,
+                                              setCollection = self.setCollection )
 
         self.previousRegister = MockPreviousRegister( endAddress = 0x3e7,
                                                       sizeMemoryUnits = 4 )

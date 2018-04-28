@@ -27,10 +27,12 @@ from ..field import ConfigurationError
 
 
 class TestConvertToGlobal( unittest.TestCase ) :
+
     def setUp( self ) :
         self.setCollection = SetCollection()
         self.memory = MemorySpace()
-        self.register = RegisterInstance( self.memory, self.setCollection )
+        self.register = RegisterInstance( self.memory,
+                                          setCollection = self.setCollection )
 
         self.testField = self.register.addField( 'fieldName', [ 0, 4 ], (0, 4) )
 
@@ -44,10 +46,12 @@ class TestConvertToGlobal( unittest.TestCase ) :
 
 
 class TestConvertToLocal( unittest.TestCase ) :
+
     def setUp( self ) :
         self.setCollection = SetCollection()
         self.memory = MemorySpace()
-        self.register = RegisterInstance( self.memory, self.setCollection )
+        self.register = RegisterInstance( self.memory,
+                                          setCollection = self.setCollection )
 
         self.testField = self.register.addField( 'fieldName', [ 0, 4 ], (0, 4),
                                                  isGlobal = True )
@@ -62,7 +66,8 @@ class TestConvertToLocal( unittest.TestCase ) :
 
 
     def testMultipleRegistersRaises( self ) :
-        register2 = RegisterInstance( self.memory, self.setCollection )
+        register2 = RegisterInstance( self.memory,
+                                      setCollection = self.setCollection )
 
         register2.addField( 'fieldName', [ 0, 2 ], (5, 7),
                             isGlobal = True )
@@ -72,7 +77,8 @@ class TestConvertToLocal( unittest.TestCase ) :
 
 
     def testAbsentRegister( self ) :
-        register2 = RegisterInstance( self.memory, self.setCollection )
+        register2 = RegisterInstance( self.memory,
+                                      setCollection = self.setCollection )
 
         newField = register2.addField( 'otherField', [ 0, 2 ], (5, 7),
                                        isGlobal = True )
@@ -82,7 +88,8 @@ class TestConvertToLocal( unittest.TestCase ) :
 
 
     def testForceSingleParent( self ) :
-        register2 = RegisterInstance( self.memory, self.setCollection )
+        register2 = RegisterInstance( self.memory,
+                                      setCollection = self.setCollection )
 
         register2.addField( 'fieldName', [ 0, 2 ], (5, 7),
                             isGlobal = True )

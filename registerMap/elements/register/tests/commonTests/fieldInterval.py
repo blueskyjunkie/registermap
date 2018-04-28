@@ -33,7 +33,8 @@ class CommonFieldIntervalTests :
             self.setCollection = SetCollection()
             self.memorySpace = MemorySpace()
 
-            self.registerUnderTest = self.RegisterType( self.memorySpace, self.setCollection )
+            self.registerUnderTest = self.RegisterType( self.memorySpace,
+                                                        setCollection = self.setCollection )
 
 
         def testDefaultFieldInterval( self ) :

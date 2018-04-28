@@ -81,7 +81,8 @@ class TestModuleRegistersParameter( unittest.TestCase ) :
 
     def createRegister( self, name,
                         fixedAddress = 0x10 ) :
-        register = RegisterInstance( self.memorySpace, self.sourceCollection )
+        register = RegisterInstance( self.memorySpace,
+                                     setCollection = self.sourceCollection )
         register[ 'constraints' ][ 'fixedAddress' ] = fixedAddress
         register[ 'description' ] = 'some description'
         register[ 'mode' ] = 'ro'

@@ -173,8 +173,9 @@ class Module( IdentityElement,
         :param name: Name of the register.
         :return: The added register.
         """
-        register = RegisterInstance( self.__memory, self.__setCollection,
-                                     parent = self )
+        register = RegisterInstance( self.__memory,
+                                     parent = self,
+                                     setCollection = self.__setCollection )
         register[ 'name' ] = name
         self.__validateAddedRegister( register )
 

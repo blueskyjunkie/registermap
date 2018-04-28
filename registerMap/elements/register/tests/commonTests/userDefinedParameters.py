@@ -34,7 +34,8 @@ class CommonUserDefinedParameterTests :
             self.setCollection = SetCollection()
             self.testSpace = MemorySpace()
 
-            self.registerUnderTest = self.RegisterType( self.testSpace, self.setCollection )
+            self.registerUnderTest = self.RegisterType( self.testSpace,
+                                                        setCollection = self.setCollection )
 
 
         def testAssignNewParameterOk( self ) :

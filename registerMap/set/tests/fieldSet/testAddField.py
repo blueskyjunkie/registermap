@@ -34,7 +34,8 @@ class TestAddField( unittest.TestCase ) :
 
         self.setUnderTest = FieldSet()
 
-        self.register = RegisterInstance( self.memory, self.setUnderTest )
+        self.register = RegisterInstance( self.memory,
+                                          setCollection = self.setUnderTest )
 
 
     def testAddSingleFieldOkay( self ) :
@@ -131,7 +132,8 @@ class TestFieldSetMultipleElements( unittest.TestCase ) :
         self.numberRepeatedElements = 3
         self.registers = list()
         for i in range( 0, self.numberRepeatedElements ) :
-            self.registers.append( RegisterInstance( self.memory, self.setUnderTest ) )
+            self.registers.append( RegisterInstance( self.memory,
+                                                     setCollection = self.setUnderTest ) )
             f = Field( parent = self.registers[ i ] )
             f[ 'name' ] = 'a'
 

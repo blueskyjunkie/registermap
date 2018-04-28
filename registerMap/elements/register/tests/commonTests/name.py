@@ -34,7 +34,8 @@ class CommonNameParameterTests :
             self.observer = MockObserver()
             self.setCollection = SetCollection()
             self.testSpace = MemorySpace()
-            self.testRegister = self.RegisterType( self.testSpace, self.setCollection )
+            self.testRegister = self.RegisterType( self.testSpace,
+                                                   setCollection = self.setCollection )
 
             self.testRegister.sizeChangeNotifier.addObserver( self.observer )
 

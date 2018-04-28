@@ -44,7 +44,8 @@ class TestRegisterAddressPreviousNoneAddress( unittest.TestCase ) :
         self.previousRegister = MockPreviousRegister()
         self.testBitFieldSet = SetCollection()
         self.testSpace = MemorySpace()
-        self.registerUnderTest = RegisterInstance( self.testSpace, self.testBitFieldSet )
+        self.registerUnderTest = RegisterInstance( self.testSpace,
+                                                   setCollection = self.testBitFieldSet )
 
         self.registerUnderTest.previousElement = self.previousRegister
 
@@ -92,7 +93,8 @@ class TestRegisterAddressPreviousConcreteAddress( unittest.TestCase ) :
                                                       sizeMemoryUnits = 5 )
         self.testBitFieldSet = SetCollection()
         self.testSpace = MemorySpace()
-        self.registerUnderTest = RegisterInstance( self.testSpace, self.testBitFieldSet )
+        self.registerUnderTest = RegisterInstance( self.testSpace,
+                                                   setCollection = self.testBitFieldSet )
 
         self.registerUnderTest.previousElement = self.previousRegister
 
@@ -197,7 +199,8 @@ class TestRegisterPageRegisterInteraction( unittest.TestCase ) :
     def setUp( self ) :
         self.testBitFieldSet = SetCollection()
         self.testSpace = MemorySpace()
-        self.registerUnderTest = RegisterInstance( self.testSpace, self.testBitFieldSet )
+        self.registerUnderTest = RegisterInstance( self.testSpace,
+                                                   setCollection = self.testBitFieldSet )
 
         self.previousRegister = MockPreviousRegister( startAddress = 0,
                                                       sizeMemoryUnits = 4 )
@@ -232,7 +235,8 @@ class TestRegisterPreviousRegister( unittest.TestCase ) :
         self.observer = MockObserver()
         self.testBitFieldSet = SetCollection()
         self.testSpace = MemorySpace()
-        self.registerUnderTest = RegisterInstance( self.testSpace, self.testBitFieldSet )
+        self.registerUnderTest = RegisterInstance( self.testSpace,
+                                                   setCollection = self.testBitFieldSet )
 
         self.registerUnderTest.sizeChangeNotifier.addObserver( self.observer )
 
@@ -283,7 +287,8 @@ class TestRegisterOffset( unittest.TestCase ) :
         self.testSpace = MemorySpace()
         self.testSpace.baseAddress = 0x20f0
 
-        self.registerUnderTest = RegisterInstance( self.testSpace, self.testBitFieldSet )
+        self.registerUnderTest = RegisterInstance( self.testSpace,
+                                                   setCollection = self.testBitFieldSet )
 
         self.registerUnderTest.previousElement = self.previousRegister
 

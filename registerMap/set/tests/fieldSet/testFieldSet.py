@@ -84,7 +84,8 @@ class TestSetMultipleElements( rmstes.TestElementSetMultipleElements ) :
 
     def generateElement( self,
                          name = None ) :
-        self.registers.append( RegisterInstance( self.memory, self.fieldSet ) )
+        self.registers.append( RegisterInstance( self.memory,
+                                                 setCollection = self.fieldSet ) )
         f = Field( parent = self.registers[ -1 ] )
         f[ 'name' ] = name
 
