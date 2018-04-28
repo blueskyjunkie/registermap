@@ -25,7 +25,7 @@ from registerMap.exceptions import ParseError
 from registerMap.elements.field import Field
 from registerMap.structure.bitmap import BitMap
 from registerMap.structure.bitrange import BitRange
-from registerMap.structure.memory.element import AddressableMemoryElement
+from registerMap.structure.memory.element import Size
 from registerMap.utility.io import yaml
 from registerMap.utility.io.yaml.parameters.encode import parameter
 from registerMap.utility.io.yaml.parameters.parse import complexParameter
@@ -65,7 +65,6 @@ class Register( IdentityElement,
 
 
     def __init__( self, memorySpace, setCollection,
-                  element = None,
                   parent = None ) :
         super().__init__()
 
@@ -75,15 +74,12 @@ class Register( IdentityElement,
         self.__bitMap = BitMap( self )
 
         # self.__element is only used here for tracking the size.
-        if element is None :
-            self.__element = AddressableMemoryElement( memorySpace,
-                                                       sizeMemoryUnits = self.__DEFAULT_SIZE )
-        else :
-            self.__element = element
-            self.__element.sizeMemoryUnits = self.__DEFAULT_SIZE
+        self.__elementSizeMemoryUnits = Size()
+        self.__elementSizeMemoryUnits.value = self.__DEFAULT_SIZE
 
         self.__memory = memorySpace
         self.__parentModule = parent
+        self.__sizeChangeMade = False
         self.__sizeObserver = SizeChangeObserver( self )
 
         self.__coreData = {
@@ -103,14 +99,40 @@ class Register( IdentityElement,
 
 
     def __registerConstraintNotifiers( self ) :
+        """
+        Subscribe to size change notificatioins from constraints.
+        """
         self.__coreData[ 'constraints' ].value.sizeChangeNotifier.addObserver( self.__sizeObserver )
 
 
     def reviewSizeChange( self ) :
+        """
+        Used by size change subscriptions to notify a Register object that it may need to reconsider it's size.
+
+        The Register notifies its own subscribers if there is a change.
+        """
         newSize = self.__calculateExtentMemoryUnits()
-        if newSize != self.__element.sizeMemoryUnits :
-            self.__element.sizeMemoryUnits = newSize
+        if newSize != self.__elementSizeMemoryUnits.value :
+            self.__elementSizeMemoryUnits.value = newSize
             self.sizeChangeNotifier.notifyObservers()
+
+
+    def __calculateExtentMemoryUnits( self ) :
+        """
+        The total number of memory units in the register after any constraints have been applied.
+
+        Since the number of memory units is quantized to the memory unit size, then the result of this function
+        implicitly includes both assigned and unassigned bits.
+        """
+        allBits = self.sizeAllocatedFields
+
+        sizeMemoryUnits = math.ceil( float( allBits ) / self.__memory.memoryUnitBits )
+
+        finalSize = self.__coreData[ 'constraints' ].value.applySizeConstraints( sizeMemoryUnits )
+        if finalSize != sizeMemoryUnits :
+            log.info( 'Constraint applied in calculating register size, {0}'.format( self[ 'name' ] ) )
+
+        return finalSize
 
 
     @property
@@ -139,6 +161,14 @@ class Register( IdentityElement,
 
 
     @property
+    def size( self ) :
+        """
+        Size object used for tracking Register size.
+        """
+        return self.__elementSizeMemoryUnits
+
+
+    @property
     def sizeAllocatedFields( self ) :
         """
         The total number of bits in the field intervals allocated to this register.
@@ -155,7 +185,7 @@ class Register( IdentityElement,
         """
         The number of bits in the memory units used by the register.
         """
-        numberBits = self.__element.sizeMemoryUnits * self.__memory.memoryUnitBits
+        numberBits = self.__elementSizeMemoryUnits.value * self.__memory.memoryUnitBits
         return numberBits
 
 
@@ -164,7 +194,7 @@ class Register( IdentityElement,
         """
         The integer number of memory units used by the register.
         """
-        return self.__element.sizeMemoryUnits
+        return self.__elementSizeMemoryUnits.value
 
 
     def addField( self, name, registerBitInterval,
@@ -273,7 +303,12 @@ class Register( IdentityElement,
         log.debug( 'Subscribing to field changes, {0}, for {1}'.format(
             field[ 'name' ],
             self.__coreData[ 'name' ] ) )
+        # Watch the field for size changes.
         field.sizeChangeNotifier.addObserver( self.__sizeObserver )
+
+        if self.__sizeChangeMade:
+            self.sizeChangeNotifier.notifyObservers()
+            self.__sizeChangeMade = False
 
         return field
 
@@ -304,16 +339,16 @@ class Register( IdentityElement,
         proposedRegisterExtent = max( registerInterval ) + 1
 
         if proposedRegisterExtent > self.sizeBits :
-            # Increase the size of the register to accomodate.
+            # Increase the size of the register to accommodate.
             log.debug( 'Register size increasing from adding new field, {0}'.format( self[ 'name' ] ) )
 
             newSizeChangeMemoryUnits = math.ceil(
                 float( proposedRegisterExtent - self.sizeBits ) / self.__memory.memoryUnitBits )
-            newSizeMemoryUnits = self.__element.sizeMemoryUnits + newSizeChangeMemoryUnits
+            newSizeMemoryUnits = self.__elementSizeMemoryUnits.value + newSizeChangeMemoryUnits
             finalSize = self.__coreData[ 'constraints' ].value.applySizeConstraints( newSizeMemoryUnits )
-            self.__element.sizeMemoryUnits = finalSize
 
-            self.sizeChangeNotifier.notifyObservers()
+            self.__elementSizeMemoryUnits.value = finalSize
+            self.__sizeChangeMade = True
 
 
     def __reviewFieldSize( self, existingField, fieldInterval ) :
@@ -326,24 +361,6 @@ class Register( IdentityElement,
             existingField[ 'size' ] = proposedFieldExtent
 
             existingField.sizeChangeNotifier.notifyObservers()
-
-
-    def __calculateExtentMemoryUnits( self ) :
-        """
-        The total number of memory units in the register after any constraints have been applied.
-
-        Since the number of memory units is quantized to the memory unit size, then the result of this function
-        implicitly includes both assigned and unassigned bits.
-        """
-        allBits = self.sizeAllocatedFields
-
-        sizeMemoryUnits = math.ceil( float( allBits ) / self.__memory.memoryUnitBits )
-
-        finalSize = self.__coreData[ 'constraints' ].value.applySizeConstraints( sizeMemoryUnits )
-        if finalSize != sizeMemoryUnits :
-            log.info( 'Constraint applied in calculating register size, {0}'.format( self[ 'name' ] ) )
-
-        return finalSize
 
 
     def fieldExists( self, name ) :
@@ -382,12 +399,10 @@ class Register( IdentityElement,
 
     @classmethod
     def from_yamlData( cls, yamlData, memorySpace, setCollection,
-                       element = None,
                        optional = False,
                        parent = None ) :
 
         register = cls( memorySpace, setCollection,
-                        element = element,
                         parent = parent )
 
         goodResult = register.__decodeRegister( yamlData,

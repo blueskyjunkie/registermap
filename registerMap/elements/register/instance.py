@@ -21,8 +21,9 @@ from registerMap.structure.memory.element import AddressableMemoryElement
 from registerMap.utility.io import yaml
 from registerMap.utility.io.yaml.parameters.encode import parameter
 from registerMap.utility.observer import \
+    AddressChangeObserver, \
     Observable, \
-    AddressChangeObserver
+    SizeChangeObserver
 
 from ..base import \
     AddressObservableInterface, \
@@ -45,16 +46,22 @@ class RegisterInstance( IdentityElement,
 
 
     def __init__( self, memorySpace, setCollection,
-                  parent = None ) :
+                  parent = None,
+                  register = None ) :
         super().__init__()
 
         self.addressChangeNotifier = Observable()
 
         self.__addressObserver = AddressChangeObserver( self )
-        self.__element = AddressableMemoryElement( memorySpace )
-        self.__register = Register( memorySpace, setCollection,
-                                    element = self.__element,
-                                    parent = parent )
+        self.__sizeObserver = SizeChangeObserver( self )
+        if register is None :
+            self.__register = Register( memorySpace, setCollection,
+                                        parent = parent )
+        else :
+            self.__register = register
+        self.__register.sizeChangeNotifier.addObserver( self.__sizeObserver )
+        self.__element = AddressableMemoryElement( memorySpace,
+                                                   sizeObject = self.__register.size )
         self.__previousRegister = None
 
         self.__registerConstraintNotifiers()
@@ -89,8 +96,7 @@ class RegisterInstance( IdentityElement,
 
 
     def reviewSizeChange( self ) :
-        self.__register.reviewSizeChange()
-        self.__element.sizeMemoryUnits = self.__register.sizeMemoryUnits
+        pass
 
 
     @property
@@ -175,7 +181,6 @@ class RegisterInstance( IdentityElement,
         newRegister = self.__register.addField( name, registerBitInterval,
                                                 fieldBitInterval = fieldBitInterval,
                                                 isGlobal = isGlobal )
-        self.__element.sizeMemoryUnits = self.__register.sizeMemoryUnits
         return newRegister
 
 
@@ -191,14 +196,14 @@ class RegisterInstance( IdentityElement,
     def from_yamlData( cls, yamlData, memorySpace, setCollection,
                        optional = False,
                        parent = None ) :
+        thisRegister = Register.from_yamlData( yamlData, memorySpace, setCollection,
+                                               optional = optional,
+                                               parent = parent )
         thisObject = cls( memorySpace, setCollection,
-                          parent = parent )
+                          parent = parent,
+                          register = thisRegister )
         setCollection.registerSet.add( thisObject )
 
-        thisObject.__register = Register.from_yamlData( yamlData, memorySpace, setCollection,
-                                                        element = thisObject.__element,
-                                                        optional = optional,
-                                                        parent = parent )
         return thisObject
 
 
