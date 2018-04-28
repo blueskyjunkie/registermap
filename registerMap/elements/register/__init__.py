@@ -18,3 +18,4 @@
 #
 
 from .instance import RegisterInstance
+from .register import Register
