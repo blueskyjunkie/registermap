@@ -16,3 +16,6 @@
 # You should have received a copy of the GNU General Public License
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
+
+from .element import AddressableMemoryElement, Size
+from .space import MemorySpace
