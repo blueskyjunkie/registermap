@@ -21,7 +21,7 @@ import unittest.mock
 
 from registerMap import RegisterMap
 
-from ..registerMap import OutputBase
+from ..output import OutputBase
 
 
 class MockOutput( OutputBase ) :
@@ -46,7 +46,8 @@ class TestOutputBase( unittest.TestCase ) :
 
 
     def testOutputDirectoryProperty( self ) :
-        with unittest.mock.patch('registerMap.utility.export.base.registerMap.OutputBase._OutputBase__validateOutputDirectory'):
+        with unittest.mock.patch(
+                'registerMap.utility.export.base.output.OutputBase._OutputBase__validateOutputDirectory' ) :
             outputUnderTest = MockOutput( self.filePath )
 
             self.assertEqual( self.filePath, outputUnderTest.outputDirectory )

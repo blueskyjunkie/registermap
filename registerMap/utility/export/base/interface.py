@@ -24,3 +24,17 @@ class LanguageParser( metaclass = abc.ABCMeta ) :
     @abc.abstractmethod
     def acquireOptions( self, parserProcessedArguments ) :
         pass
+
+
+class OutputInterface( metaclass = abc.ABCMeta ) :
+
+
+    @abc.abstractmethod
+    def generate( self, registerMap, registerMapName ) :
+        """
+        Export a child specific representation of the given register map.
+
+        :param registerMap: RegisterMap object to be exported.
+        :param registerMapName: Language specific name of register map.
+        """
+        pass

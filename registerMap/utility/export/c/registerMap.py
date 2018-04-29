@@ -65,23 +65,18 @@ class Output( OutputBase ) :
 
 
     def __createDirectories( self, registerMapName ) :
-        def createDirectory( thisDir ) :
-            os.makedirs( thisDir,
-                         exist_ok = True )
-            self.createdDirectories.append( thisDir )
-            log.debug( 'Created directory, {0}'.format( self.createdDirectories[ -1 ] ) )
 
 
         self.includePath = os.path.join( self.outputDirectory, 'include', registerMapName )
 
         self.memoryDirectory = os.path.join( self.includePath, 'memory' )
-        createDirectory( self.memoryDirectory )
+        self.createDirectory( self.memoryDirectory )
 
         self.moduleDirectory = os.path.join( self.includePath, 'modules' )
-        createDirectory( self.moduleDirectory )
+        self.createDirectory( self.moduleDirectory )
 
         self.sourceDirectory = os.path.join( self.outputDirectory, 'source' )
-        createDirectory( self.sourceDirectory )
+        self.createDirectory( self.sourceDirectory )
 
 
     def generate( self, registerMap, registerMapName ) :

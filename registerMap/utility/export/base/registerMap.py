@@ -18,7 +18,10 @@
 #
 
 import abc
-import os
+import logging
+
+
+log = logging.getLogger( __name__ )
 
 
 class RegisterMapModulesIndirection :
@@ -57,37 +60,3 @@ class RegisterMapBase( metaclass = abc.ABCMeta ) :
             self.__ModuleType,
             self.__RegisterType,
             self.__FieldType )
-
-
-class OutputBase( metaclass = abc.ABCMeta ) :
-    def __init__( self, outputDirectory,
-                  licenseTextLines = list() ) :
-        self.createdDirectories = list()
-        self.createdFiles = list()
-
-        self.licenseTextLines = licenseTextLines
-
-        self.__outputDirectory = outputDirectory
-
-        self.__validateOutputDirectory()
-
-
-    def __validateOutputDirectory( self ) :
-        if not os.path.isdir( self.__outputDirectory ) :
-            raise RuntimeError( 'Output directory is not a directory, {0}'.format( self.__outputDirectory ) )
-
-
-    @property
-    def outputDirectory( self ) :
-        return self.__outputDirectory
-
-
-    @abc.abstractmethod
-    def generate( self, registerMap, registerMapName ) :
-        """
-        Export a child specific representation of the given register map.
-
-        :param registerMap: RegisterMap object to be exported.
-        :param registerMapName: Language specific name of register map.
-        """
-        pass

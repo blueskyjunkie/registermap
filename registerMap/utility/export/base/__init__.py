@@ -23,6 +23,5 @@ from .register import \
     RegisterContiguousFieldIntervals
 from .memory import MemoryBase
 from .module import ModuleBase
-from .registerMap import \
-    OutputBase, \
-    RegisterMapBase
+from .output import OutputBase
+from .registerMap import RegisterMapBase

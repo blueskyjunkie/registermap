@@ -217,7 +217,7 @@ class TestCppOutputAttributes( unittest.TestCase ) :
     def testBadDirRaises( self ) :
         outputDir = 'some/path'
 
-        with unittest.mock.patch( 'registerMap.utility.export.base.registerMap.os.path.isdir',
+        with unittest.mock.patch( 'registerMap.utility.export.base.output.os.path.isdir',
                                   return_value = False ) :
             with self.assertRaisesRegex( RuntimeError, '^Output directory is not a directory' ) :
                 COutput( outputDir )
@@ -229,7 +229,7 @@ class TestCppOutputAttributes( unittest.TestCase ) :
         here = os.path.dirname( __file__ )
         expectedValue = os.path.realpath( os.path.abspath( os.path.join( here, '..', 'templates', 'idiomatic' ) ) )
 
-        with unittest.mock.patch( 'registerMap.utility.export.base.registerMap.os.path.isdir',
+        with unittest.mock.patch( 'registerMap.utility.export.base.output.os.path.isdir',
                                   return_value = True ) :
             outputUnderTest = COutput( outputDir )
             actualValue = outputUnderTest.templateDirectory
@@ -240,7 +240,7 @@ class TestCppOutputAttributes( unittest.TestCase ) :
     def testInitialCreatedDirectories( self ) :
         outputDir = 'some/path'
 
-        with unittest.mock.patch( 'registerMap.utility.export.base.registerMap.os.path.isdir',
+        with unittest.mock.patch( 'registerMap.utility.export.base.output.os.path.isdir',
                                   return_value = True ) :
             outputUnderTest = COutput( outputDir )
 
@@ -250,7 +250,7 @@ class TestCppOutputAttributes( unittest.TestCase ) :
     def testInitialCreatedFiles( self ) :
         outputDir = 'some/path'
 
-        with unittest.mock.patch( 'registerMap.utility.export.base.registerMap.os.path.isdir',
+        with unittest.mock.patch( 'registerMap.utility.export.base.output.os.path.isdir',
                                   return_value = True ) :
             outputUnderTest = COutput( outputDir )
 
@@ -278,7 +278,7 @@ class TestCppOutputGenerated( unittest.TestCase ) :
 
         self.mockOpenSideEffect = TestCppOutputGenerated.OpenSideEffect()
 
-        with unittest.mock.patch( 'registerMap.utility.export.base.registerMap.os.path.isdir',
+        with unittest.mock.patch( 'registerMap.utility.export.base.output.os.path.isdir',
                                   return_value = True ) :
             self.outputUnderTest = COutput( 'some/path' )
 
