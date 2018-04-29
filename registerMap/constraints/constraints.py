@@ -37,7 +37,8 @@ class AbstractConstraint( metaclass = abc.ABCMeta ) :
                         'address' : 1 }
 
 
-    @abc.abstractproperty
+    @property
+    @abc.abstractmethod
     def value( self ) :
         pass
 
@@ -86,7 +87,7 @@ class AlignmentMemoryUnits( AbstractConstraint,
 
 
     def __init__( self, memorySpace, constraintValue = None ) :
-        super( ).__init__( )
+        super().__init__()
 
         self.__observer = ConstraintObserver( self )
 
@@ -178,7 +179,7 @@ class FixedAddress( AbstractConstraint ) :
 
     def __init__( self, memorySpace,
                   constraintValue = None ) :
-        super( ).__init__( )
+        super().__init__()
 
         self.__observer = ConstraintObserver( self )
 
@@ -273,7 +274,7 @@ class FixedSizeMemoryUnits( AbstractConstraint ) :
 
 
     def __init__( self, memorySpace, constraintValue = None ) :
-        super( ).__init__( )
+        super().__init__()
 
         self.__observer = ConstraintObserver( self )
 
