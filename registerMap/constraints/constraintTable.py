@@ -143,31 +143,6 @@ class ConstraintTable( yaml.Import, yaml.Export ) :
         return newSize
 
 
-    def __validateFixedAddress( self, address ) :
-        if 'alignmentMemoryUnits' in self.__constraints.keys() :
-            alignedValue = self.__constraints[ 'alignmentMemoryUnits' ].calculate( address )
-            if address != alignedValue :
-                raise ConstraintError( 'Fixed address conflicts with existing, fixedValue '
-                                       + repr( address )
-                                       + ' aligns to '
-                                       + repr( alignedValue ) )
-
-        validatePositive( address, 'Fixed address' )
-
-
-    def __validateAlignment( self, alignmentValue ) :
-        if (alignmentValue is not None) and ('fixedAddress' in self.__constraints.keys()) :
-            address = self.__constraints[ 'fixedAddress' ]
-            alignedValue = calculateAddressAlignment( address, alignmentValue )
-            if address != alignedValue :
-                raise ConstraintError( 'Alignment conflicts with existing fixed address, fixedValue '
-                                       + repr( address )
-                                       + ' aligns to '
-                                       + repr( alignedValue ) )
-
-        validatePositiveNonZero( alignmentValue, 'Alignment' )
-
-
     @classmethod
     def from_yamlData( cls, yamlData, memorySpace,
                        optional = False ) :
