@@ -75,7 +75,7 @@ class TestModule( unittest.TestCase ) :
 
         self.assertIsNone( self.testModule.baseAddress )
         self.assertIsNone( self.testModule.previousElement )
-        self.assertIsNone( self.testModule.spanMemoryUnits )
+        self.assertEqual( 0, self.testModule.spanMemoryUnits )
         self.assertEqual( 0, self.testModule.assignedMemoryUnits )
 
 
@@ -86,7 +86,7 @@ class TestModule( unittest.TestCase ) :
 
         self.assertIsNone( self.testModule.baseAddress )
         self.assertIsNone( self.testModule.previousElement )
-        self.assertIsNone( self.testModule.spanMemoryUnits )
+        self.assertEqual( 0, self.testModule.spanMemoryUnits )
         self.assertEqual( 1, self.testModule.assignedMemoryUnits )
         self.assertEqual( 'module.r1', r.canonicalId )
 
@@ -403,26 +403,26 @@ class TestModuleSizePreviousNoneAddresses( unittest.TestCase ) :
 
 
     def testDiscontiguousRegisters( self ) :
-        self.assertIsNone( self.testModule.spanMemoryUnits )
+        self.assertEqual( 0, self.testModule.spanMemoryUnits )
         self.assertEqual( 0, self.testModule.assignedMemoryUnits )
         self.assertEqual( 8, self.testSpace.memoryUnitBits )
         self.assertIsNone( self.testModule.baseAddress )
 
         r1 = self.testModule.addRegister( 'r1' )
         r1.addField( 'f1', [ 0, 10 ], (0, 10) )
-        self.assertIsNone( self.testModule.spanMemoryUnits )
+        self.assertEqual( 0, self.testModule.spanMemoryUnits )
         self.assertEqual( 2, self.testModule.assignedMemoryUnits )
 
         r2 = self.testModule.addRegister( 'r2' )
         self.assertEqual( 1, r2.sizeMemoryUnits )
-        self.assertIsNone( self.testModule.spanMemoryUnits )
+        self.assertEqual( 0, self.testModule.spanMemoryUnits )
         self.assertEqual( 3, self.testModule.assignedMemoryUnits )
 
         expectedAddress = 0x15
         r2[ 'constraints' ][ 'fixedAddress' ] = expectedAddress
 
         self.assertEqual( r2.address, expectedAddress )
-        self.assertIsNone( self.testModule.spanMemoryUnits )
+        self.assertEqual( 0, self.testModule.spanMemoryUnits )
         self.assertEqual( 3, self.testModule.assignedMemoryUnits )
 
 

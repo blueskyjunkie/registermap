@@ -22,7 +22,9 @@ import logging
 from registerMap.exceptions import \
     ConfigurationError, \
     ParseError
-from registerMap.structure.memory.element import AddressableMemoryElement
+from registerMap.structure.memory.element import \
+    AddressableMemoryElement, \
+    Size
 from registerMap.utility.io.yaml.parameters.encode import parameter
 from registerMap.utility.io.yaml.parameters.parse import complexParameter
 from registerMap.utility.observer import \
@@ -49,6 +51,7 @@ class Module( IdentityElement,
               AddressObservableInterface,
               SizeObservableInterface ) :
     __DEFAULT_INSTANCES = 1
+    __DEFAULT_MODULE_SIZE = 0
     __YAML_NAME = 'module'
 
 
@@ -76,7 +79,6 @@ class Module( IdentityElement,
             'summary' : Parameter( 'summary', '' ),
         }
         self.__coreData[ 'registers' ].addObserver( self.__sizeObserver )
-
         self.__coreData[ 'instances' ].addObserver( self.__sizeObserver )
 
         self.__userData = dict()
@@ -86,14 +88,17 @@ class Module( IdentityElement,
 
     def __initialiseElements( self ) :
         # Must be the same as __coreData['instances'] but cannot reference that directly because it does not exist yet.
-        self.__element = [ AddressableMemoryElement( self.__memory ) for x in range( self.__DEFAULT_INSTANCES ) ]
+        # Assume the module instances are uniform size, for now.
+        self.__moduleInstanceSize = Size()
+        self.__moduleInstanceSize.value = self.__DEFAULT_MODULE_SIZE
 
-        for index in range( self.__DEFAULT_INSTANCES ) :
-            self.__element[ index ].sizeMemoryUnits = None
+        self.__element = { x : AddressableMemoryElement( self.__memory, sizeObject = self.__moduleInstanceSize )
+                           for x in range( self.__DEFAULT_INSTANCES ) }
 
 
     def __registerConstraintNotifiers( self ) :
         self.__memory.addressChangeNotifier.addObserver( self.__addressObserver )
+
         self.__coreData[ 'constraints' ].value.addressChangeNotifier.addObserver( self.__addressObserver )
         self.__coreData[ 'constraints' ].value.sizeChangeNotifier.addObserver( self.__sizeObserver )
 
@@ -128,7 +133,11 @@ class Module( IdentityElement,
 
     @property
     def endAddress( self ) :
-        return self.__element[ -1 ].endAddress
+        """
+        The last address of the last module instance.
+        """
+        maxIndex = max( self.__element.keys() )
+        return self.__element[ maxIndex ].endAddress
 
 
     @property
@@ -163,7 +172,7 @@ class Module( IdentityElement,
         """
         :return: The current number of memory units spanned by the registers in the module.
         """
-        return self.__element[ 0 ].sizeMemoryUnits
+        return self.__calculateTotalSpan()
 
 
     def addRegister( self, name ) :
@@ -191,7 +200,7 @@ class Module( IdentityElement,
 
     def __validateAddedRegister( self, register ) :
         def checkSpan() :
-            currentSpan = self.__calculateRegisterSpan()
+            currentSpan = self.__calculateRegisterOnlySingleModuleSpan()
             if currentSpan is not None :
                 newSpan = currentSpan + register.sizeMemoryUnits
                 constrainedSize = self.__coreData[ 'constraints' ].value.applySizeConstraints( newSpan )
@@ -202,8 +211,8 @@ class Module( IdentityElement,
 
 
         def checkUniqueName() :
-            foundRegisters = [ x[ 'name' ] for x in self.__coreData[ 'registers' ].value.values() if
-                               x[ 'name' ] == register[ 'name' ] ]
+            foundRegisters = [ x[ 'name' ] for x in self.__coreData[ 'registers' ].value.values()
+                               if x[ 'name' ] == register[ 'name' ] ]
 
             if len( foundRegisters ) != 0 :
                 raise ConfigurationError(
@@ -215,9 +224,19 @@ class Module( IdentityElement,
 
 
     def reviewSizeChange( self ) :
-        newSpan = self.__calculateSpan()
-        if newSpan != self.__element[ 0 ].sizeMemoryUnits :
-            self.__element[ 0 ].sizeMemoryUnits = newSpan
+        numberInstances = self.__coreData[ 'instances' ].value
+        if len( self.__element ) != numberInstances :
+            # Number of instances has changed.
+            # Can only increase the size, for now.
+            assert self.__coreData[ 'instances' ].value > len( self.__element )
+
+            for x in range( len( self.__element ), numberInstances ) :
+                self.__element[ x ] = AddressableMemoryElement( self.__memory,
+                                                                sizeObject = self.__moduleInstanceSize )
+
+        newSpan = self.__calculateSingleModuleSpan()
+        if newSpan != self.__moduleInstanceSize :
+            self.__moduleInstanceSize.value = newSpan
             self.sizeChangeNotifier.notifyObservers()
 
 
@@ -230,12 +249,24 @@ class Module( IdentityElement,
 
 
         newStartAddress = self.__calculateStartAddress()
-        if newStartAddress != self.__element[ 0 ].startAddress :
+        if (newStartAddress is not None) \
+                and (newStartAddress != self.__element[ 0 ].startAddress) :
             self.__element[ 0 ].startAddress = newStartAddress
             updateFirstRegister()
             self.reviewSizeChange()
 
             self.addressChangeNotifier.notifyObservers()
+
+
+    def __recalculateInstanceStartAddresses( self, singleInstanceSize ) :
+        assert (len( self.__element ) == self.__coreData[ 'instances' ].value), \
+            'Number of instances defined and instances realized is not the same'
+
+        for index in range( 0, (len( self.__element ) - 1) ) :
+            nextInstanceStartAddress = self.__coreData[ 'constraints' ].value.applyAddressConstraints(
+                self.__element[ index ].startAddress + singleInstanceSize )
+
+            self.__element[ index + 1 ].startAddress = nextInstanceStartAddress
 
 
     def __calculateStartAddress( self ) :
@@ -251,9 +282,38 @@ class Module( IdentityElement,
         return newAddress
 
 
-    def __calculateRegisterSpan( self ) :
+    def __calculateTotalSpan( self ) :
+        singleModuleSpan = self.__calculateSingleModuleSpan()
+
+        if (singleModuleSpan is not None) \
+                and (singleModuleSpan > self.__DEFAULT_MODULE_SIZE) :
+            self.__recalculateInstanceStartAddresses( singleModuleSpan )
+
+            maxIndex = max( self.__element.keys() )
+            finalSize = self.__element[ maxIndex ].endAddress - self.__element[ 0 ].startAddress + 1
+        else :
+            finalSize = self.__DEFAULT_MODULE_SIZE
+
+        return finalSize
+
+
+    def __calculateSingleModuleSpan( self ) :
         """
-        Calculate the number of memory units spanned by the registers in the module.
+        Calculate the span of a single module including size constraints.
+        """
+        singleInstanceSize = self.__calculateRegisterOnlySingleModuleSpan()
+        singleModuleSpan = self.__coreData[ 'constraints' ].value.applySizeConstraints( singleInstanceSize )
+
+        return singleModuleSpan
+
+
+    def __calculateRegisterOnlySingleModuleSpan( self ) :
+        """
+        Calculate the span of a single module for registers only (no size constraints).
+
+        Assume all module are identical and do the calculation on the first module only.
+
+        :return: number of memory units spanned.
         """
 
 
@@ -285,17 +345,6 @@ class Module( IdentityElement,
             moduleRegisterSpan = None
 
         return moduleRegisterSpan
-
-
-    def __calculateSpan( self ) :
-        """
-        Calculate the number of memory units spanned by the registers in the module, including any module size constraints.
-        """
-        moduleRegisterSpan = self.__calculateRegisterSpan()
-
-        finalSize = self.__coreData[ 'constraints' ].value.applySizeConstraints( moduleRegisterSpan )
-
-        return finalSize
 
 
     def __getitem__( self, item ) :
