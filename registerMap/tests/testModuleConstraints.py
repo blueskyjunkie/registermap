@@ -79,6 +79,8 @@ class TestModuleFixedSizeConstraint( unittest.TestCase ) :
         for i in range( 0, moduleSize ) :
             self.moduleUnderTest.addRegister( 'r{0}'.format( i ) )
 
+        self.assertEqual( moduleSize, self.moduleUnderTest.spanMemoryUnits )
+
         # Attempting to constrain the size smaller than the allocated registers raises
         with self.assertRaisesRegex( ConstraintError, '^Fixed size exceeded' ) :
             self.moduleUnderTest[ 'constraints' ][ 'fixedSizeMemoryUnits' ] = moduleSize - 1
