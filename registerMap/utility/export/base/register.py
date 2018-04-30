@@ -37,6 +37,10 @@ class RegisterFieldsIndirection :
 
 
 class RegisterBase( metaclass = abc.ABCMeta ) :
+    """
+    `RegisterBase` just represents the assigned fields in the export. See `RegisterContiguousFieldIntervals` for a
+    representation including unassigned and reserved bit intervals.
+    """
     def __init__( self, element, FieldType ) :
         super().__init__()
 
@@ -65,6 +69,10 @@ class RegisterBase( metaclass = abc.ABCMeta ) :
 
 
 class RegisterContiguousFieldIntervals( RegisterBase ) :
+    """
+    Represent the register with a field for every bit interval, including unassigned or reserved ranges. For C and
+    C++ idiomatic export,.
+    """
     def __init__( self, element, FieldType ) :
         super().__init__( element, FieldType )
 
