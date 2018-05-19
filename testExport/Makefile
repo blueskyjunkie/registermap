@@ -18,7 +18,7 @@
 #
 
 VENV_PATH := /venv/bin
-YAML_DIR := ../yaml
+YAML_DIR := yaml
 
 export-yaml:
 	$(VENV_PATH)/python3 \

@@ -17,4 +17,28 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from ..base import RegisterContiguousFieldIntervals as Register
+from registerMap.utility.export.base import MemoryBase
+
+
+class Memory( MemoryBase ) :
+    __knownTypes = {
+        8 : 'uint_least8_t',
+        16 : 'uint_least16_t',
+        32 : 'uint_least32_t',
+        64 : 'uint_least64_t',
+    }
+
+
+    def __init__( self, memoryElement, memorySize ) :
+        super().__init__( memoryElement, memorySize )
+
+
+    @property
+    def sizeType( self ) :
+        assert self.memoryUnitBits <= max( [ x for x in self.__knownTypes.keys() ] )
+
+        leastSize = min( [ x for x in self.__knownTypes.keys() if x >= self.memoryUnitBits ] )
+
+        thisType = self.__knownTypes[ leastSize ]
+
+        return thisType

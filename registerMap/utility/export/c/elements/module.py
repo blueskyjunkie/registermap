@@ -17,7 +17,7 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from ..base import ModuleBase
+from registerMap.utility.export.base import ModuleBase
 
 from .field import Field
 from .register import Register
@@ -31,16 +31,3 @@ class Module( ModuleBase ) :
     @property
     def hexAddress( self ) :
         return hex( self._element.baseAddress )
-
-
-def outputModule( thisModule, memory, fileObject, jinjaEnvironment,
-                  licenseText = list(),
-                  registerMapName = 'registerMap' ) :
-    template = jinjaEnvironment.get_template( 'module_template.h' )
-
-    text = template.render( licenseText = licenseText,
-                            memory = memory,
-                            module = Module( thisModule, Register, Field ),
-                            registerMapName = registerMapName )
-
-    fileObject.write( text )

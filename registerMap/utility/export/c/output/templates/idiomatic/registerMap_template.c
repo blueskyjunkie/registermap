@@ -2,13 +2,15 @@
  *
  * {{ registerMap.name }}
  *
+ {%- if licenseText is not none %}
  {%- for line in licenseText %}
  * {{ line }}
  {%- endfor %}
+ {%- endif %}
  *
  */
 
-#include "{{ registerMap.name }}/externMacro.h"
+#include "{{ registerMap.name }}/macro/extern.h"
 #include "{{ registerMap.name }}/registerMap.h"
 #include "{{ registerMap.name }}/memory/memory.h"
 

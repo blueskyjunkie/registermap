@@ -17,28 +17,7 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from ..base import FieldBase
-
-
-class Field( FieldBase ) :
-    __knownTypes = {
-        8 : 'uint_least8_t',
-        16 : 'uint_least16_t',
-        32 : 'uint_least32_t',
-        64 : 'uint_least64_t',
-    }
-
-
-    def __init__( self, fieldElement ) :
-        super().__init__( fieldElement )
-
-
-    @property
-    def type( self ) :
-        assert self._element[ 'size' ] <= max( [ x for x in self.__knownTypes.keys() ] )
-
-        leastSize = min( [ x for x in self.__knownTypes.keys() if x >= self._element[ 'size' ] ] )
-
-        thisType = self.__knownTypes[ leastSize ]
-
-        return thisType
+from .macro import MacroTemplates
+from .memory import MemoryTemplates
+from .module import ModuleTemplates
+from .registerMap import RegisterMapTemplates

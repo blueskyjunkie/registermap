@@ -17,63 +17,43 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-import jinja2
 import logging
 import os
 
 from ..base import \
-    OutputBase, \
-    RegisterMapBase
+    OutputBase
 
-from .field import Field
-from .memory import Memory
-from .module import \
-    Module, \
-    outputModule
-from .register import Register
-
+from .elements import Memory
+from .output import \
+    MacroTemplates, \
+    MemoryTemplates, \
+    ModuleTemplates, \
+    RegisterMapTemplates
 
 log = logging.getLogger( __name__ )
 
 
-class RegisterMap( RegisterMapBase ) :
-    def __init__( self, registerMapName, registerMap ) :
-        super().__init__( registerMapName, registerMap, Module, Register, Field )
-
-
 class Output( OutputBase ) :
+    """
+    Export a C source code representation of the register map.
+    """
+
+
     def __init__( self, outputDirectory,
                   licenseTextLines = list() ) :
         super().__init__( outputDirectory,
                           licenseTextLines = licenseTextLines )
 
+        self.encapsulatedMemory = None
         self.includePath = None
-        self.memoryDirectory = None
-        self.moduleDirectory = None
         self.sourceDirectory = None
-        self.templateDirectory = None
 
-        self.__constructTemplateDirectoryPath()
-
-        self.__environment = jinja2.Environment( autoescape = jinja2.select_autoescape( [ 'h', 'c' ] ),
-                                                 loader = jinja2.FileSystemLoader( self.templateDirectory ) )
-
-
-    def __constructTemplateDirectoryPath( self ) :
-        here = os.path.dirname( __file__ )
-        self.templateDirectory = os.path.realpath( os.path.join( here, 'templates', 'idiomatic' ) )
+        self.suffixes = [ '.h', '.c' ]
 
 
     def __createDirectories( self, registerMapName ) :
-
-
         self.includePath = os.path.join( self.outputDirectory, 'include', registerMapName )
-
-        self.memoryDirectory = os.path.join( self.includePath, 'memory' )
-        self.createDirectory( self.memoryDirectory )
-
-        self.moduleDirectory = os.path.join( self.includePath, 'modules' )
-        self.createDirectory( self.moduleDirectory )
+        self.createDirectory( self.includePath )
 
         self.sourceDirectory = os.path.join( self.outputDirectory, 'source' )
         self.createDirectory( self.sourceDirectory )
@@ -81,84 +61,42 @@ class Output( OutputBase ) :
 
     def generate( self, registerMap, registerMapName ) :
         """
-        Export a C++ representation of the given register map.
+        Export the register map representation.
 
-        :param registerMap:
+        :param registerMap: A RegisterMap instance for export.
+        :param registerMapName: A public name for the register map used in source code file structure and object names.
         """
         self.__createDirectories( registerMapName )
 
-        encapsulatedMemory = Memory( registerMap.memory, registerMap.spanMemoryUnits )
+        self.encapsulatedMemory = Memory( registerMap.memory, registerMap.spanMemoryUnits )
 
-        moduleElements = list( registerMap[ 'modules' ].values() )
-        self.__createModuleFiles( registerMapName, encapsulatedMemory, moduleElements )
+        buildOrder = [
+            MacroTemplates( self.includePath,
+                            self.sourceDirectory,
+                            registerMapName,
+                            licenseTextLines = self.licenseTextLines,
+                            suffixes = self.suffixes ),
+            MemoryTemplates( self.includePath,
+                             self.sourceDirectory,
+                             registerMapName,
+                             self.encapsulatedMemory,
+                             licenseTextLines = self.licenseTextLines,
+                             suffixes = self.suffixes ),
+            ModuleTemplates( self.includePath,
+                             self.sourceDirectory,
+                             registerMap,
+                             registerMapName,
+                             self.encapsulatedMemory,
+                             licenseTextLines = self.licenseTextLines,
+                             suffixes = self.suffixes ),
+            RegisterMapTemplates( self.includePath,
+                                  self.sourceDirectory,
+                                  registerMap,
+                                  registerMapName,
+                                  self.encapsulatedMemory,
+                                  licenseTextLines = self.licenseTextLines,
+                                  suffixes = self.suffixes ),
+        ]
 
-        encapsulatedRegisterMap = RegisterMap( registerMapName, registerMap )
-
-        assert len( encapsulatedRegisterMap.modules ) == len( registerMap[ 'modules' ] )
-
-        self.__createExternMacroHeader( registerMapName )
-        self.__createRegisterMapHeader( encapsulatedRegisterMap )
-        self.__createRegisterMapSource( encapsulatedRegisterMap, encapsulatedMemory )
-
-        self.__createMemoryHeader( encapsulatedRegisterMap, encapsulatedMemory )
-
-
-    def __createModuleFiles( self, registerMapName, memory, moduleElements ) :
-        for thisModule in moduleElements :
-            thisModuleFile = os.path.join( self.moduleDirectory, '{0}.h'.format( thisModule[ 'name' ] ) )
-
-            with open( thisModuleFile, 'w' ) as moduleFile :
-                outputModule( thisModule, memory, moduleFile, self.__environment,
-                              licenseText = self.licenseTextLines,
-                              registerMapName = registerMapName )
-
-            self.createdFiles.append( thisModuleFile )
-
-
-    def __createRegisterMapHeader( self, registerMap ) :
-        registerMapHeader = os.path.join( self.includePath, 'registerMap.h' )
-
-        template = self.__environment.get_template( 'registerMap_template.h' )
-        with open( registerMapHeader, 'w' ) as headerFile :
-            text = template.render( installationDirectory = self.outputDirectory,
-                                    licenseText = self.licenseTextLines,
-                                    registerMap = registerMap )
-            headerFile.write( text )
-
-            self.createdFiles.append( registerMapHeader )
-
-
-    def __createExternMacroHeader( self, registerMapName ) :
-        registerMapHeader = os.path.join( self.includePath, 'externMacro.h' )
-
-        template = self.__environment.get_template( 'macro_template.h' )
-        with open( registerMapHeader, 'w' ) as headerFile :
-            text = template.render( registerMapName = registerMapName,
-                                    licenseText = self.licenseTextLines )
-            headerFile.write( text )
-
-            self.createdFiles.append( registerMapHeader )
-
-
-    def __createRegisterMapSource( self, registerMap, memory ) :
-        registerMapSource = os.path.join( self.sourceDirectory, '{0}.c'.format( registerMap.name ) )
-
-        template = self.__environment.get_template( 'registerMap_template.c' )
-        with open( registerMapSource, 'w' ) as sourceFile :
-            text = template.render( licenseText = self.licenseTextLines,
-                                    memory = memory,
-                                    registerMap = registerMap )
-            sourceFile.write( text )
-            self.createdFiles.append( registerMapSource )
-
-
-    def __createMemoryHeader( self, registerMap, memory ) :
-        targetSource = os.path.join( self.memoryDirectory, 'memory.h' )
-
-        template = self.__environment.get_template( 'memory_template.h' )
-        with open( targetSource, 'w' ) as sourceFile :
-            text = template.render( licenseText = self.licenseTextLines,
-                                    memory = memory,
-                                    registerMap = registerMap )
-            sourceFile.write( text )
-            self.createdFiles.append( targetSource )
+        for build in buildOrder :
+            build.apply()

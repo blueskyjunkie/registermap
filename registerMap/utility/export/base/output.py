@@ -16,16 +16,17 @@
 # You should have received a copy of the GNU General Public License
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
+
 import logging
 import os
 
 from .interface import OutputInterface
 
-
 log = logging.getLogger( __name__ )
 
 
 class OutputBase( OutputInterface ) :
+
     def __init__( self, outputDirectory,
                   licenseTextLines = list() ) :
         self.createdDirectories = list()

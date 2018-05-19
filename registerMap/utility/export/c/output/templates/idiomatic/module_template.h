@@ -2,9 +2,11 @@
  *
  * Module: {{ module.name }}
  *
+ {%- if licenseText is not none %}
  {%- for line in licenseText %}
  * {{ line }}
  {%- endfor %}
+ {%- endif %}
  *
  */
 
@@ -13,7 +15,7 @@
 
 #include <stdint.h>
 
-#include "{{ registerMapName }}/externMacro.h"
+#include "{{ registerMapName }}/macro/extern.h"
 #include "{{ registerMapName }}/registerMap.h"
 #include "{{ registerMapName }}/memory/memory.h"
 

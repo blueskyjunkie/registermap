@@ -1,22 +1,24 @@
 /*
  *
- * {{ registerMap.name }}
+ * {{ registerMapName }}
  *
+ {%- if licenseText is not none %}
  {%- for line in licenseText %}
  * {{ line }}
  {%- endfor %}
+ {%- endif %}
  *
  */
 
-#ifndef {{ registerMap.name|upper }}_MEMORY_H
-#define {{ registerMap.name|upper }}_MEMORY_H
+#ifndef {{ registerMapName|upper }}_MEMORY_H
+#define {{ registerMapName|upper }}_MEMORY_H
 
 #include <stdint.h>
 
-#include "{{ registerMap.name }}/externMacro.h"
+#include "{{ registerMapName }}/macro/extern.h"
 
 
-{{ registerMap.name|upper }}_OPEN_EXTERN_C
+{{ registerMapName|upper }}_OPEN_EXTERN_C
 
 {% set memoryPointerType = memory.sizeType~'* const' -%}
 struct MemorySpace_t
@@ -34,6 +36,6 @@ struct MemorySpace_t
 #endif
 };
 
-{{ registerMap.name|upper }}_CLOSE_EXTERN_C
+{{ registerMapName|upper }}_CLOSE_EXTERN_C
 
 #endif

@@ -26,13 +26,13 @@ REGISTERMAP_NAME := myRegisterMap
 include tests/idiomatic/idiomatic.mk
 
 
-all: idiomatic-tests
+all: clean idiomatic-tests
 
 
 .PHONY: idiomatic-tests
 idiomatic-tests: OUTPUT_FILE=c-idiomatic-tests
 idiomatic-tests: TEST_SOURCE=$(IDIOMATIC_TEST_SOURCE) main.cpp
-idiomatic-tests: export build-tests run-tests
+idiomatic-tests: clean export build-tests run-tests
 
 
 .PHONY: export
@@ -59,3 +59,10 @@ build-tests:
 .PHONY: run-tests
 run-tests:
 	./$(OUTPUT_FILE)
+
+
+.PHONY: clean
+clean:
+	@rm -rf ./include/$(REGISTERMAP_NAME)
+	@rm -rf ./source/*
+	@rm -f ./c-idiomatic-tests

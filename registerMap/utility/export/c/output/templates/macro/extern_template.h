@@ -1,13 +1,15 @@
 /*
  *
- {% for line in licenseText %}
+ {%- if licenseText is not none %}
+ {%- for line in licenseText %}
  * {{ line }}
- {% endfor %}
+ {%- endfor %}
+ {%- endif %}
  *
  */
 
-#ifndef {{ registerMapName|upper }}_MACRO_H
-#define {{ registerMapName|upper }}_MACRO_H
+#ifndef {{ registerMapName|upper }}_EXTERN_H
+#define {{ registerMapName|upper }}_EXTERN_H
 
 #ifdef __cplusplus
 
