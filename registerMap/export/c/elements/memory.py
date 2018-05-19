@@ -17,7 +17,7 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from registerMap.utility.export.base import MemoryBase
+from registerMap.export.base import MemoryBase
 
 
 class Memory( MemoryBase ) :

@@ -47,7 +47,7 @@ class TestOutputBase( unittest.TestCase ) :
 
     def testOutputDirectoryProperty( self ) :
         with unittest.mock.patch(
-                'registerMap.utility.export.base.output.OutputBase._OutputBase__validateOutputDirectory' ) :
+                'registerMap.export.base.output.OutputBase._OutputBase__validateOutputDirectory' ) :
             outputUnderTest = MockOutput( self.filePath )
 
             self.assertEqual( self.filePath, outputUnderTest.outputDirectory )

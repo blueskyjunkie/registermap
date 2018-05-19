@@ -28,7 +28,7 @@ from ..memory import Memory
 from ..module import outputModule
 
 
-thisPackage = 'registerMap.utility.export.cpp'
+thisPackage = 'registerMap.export.cpp'
 templateDir = os.path.join( 'templates', 'idiomatic' )
 
 

@@ -23,7 +23,7 @@ import unittest.mock
 
 from registerMap import RegisterMap
 
-from registerMap.utility.export.c.registerMap import Output as COutput
+from registerMap.export.c.registerMap import Output as COutput
 
 
 class TestCRegisterMapHeaderSource( unittest.TestCase ) :
@@ -54,15 +54,15 @@ class TestCRegisterMapHeaderSource( unittest.TestCase ) :
 
     def testExecution( self ) :
         with unittest.mock.patch(
-                'registerMap.utility.export.c.registerMap.OutputBase._OutputBase__validateOutputDirectory' ), \
-             unittest.mock.patch( 'registerMap.utility.export.c.registerMap.MacroTemplates' ) as mock_MacroTemplate, \
+                'registerMap.export.c.registerMap.OutputBase._OutputBase__validateOutputDirectory' ), \
+             unittest.mock.patch( 'registerMap.export.c.registerMap.MacroTemplates' ) as mock_MacroTemplate, \
                 unittest.mock.patch(
-                    'registerMap.utility.export.c.registerMap.MemoryTemplates' ) as mock_MemoryTemplate, \
+                    'registerMap.export.c.registerMap.MemoryTemplates' ) as mock_MemoryTemplate, \
                 unittest.mock.patch(
-                    'registerMap.utility.export.c.registerMap.ModuleTemplates' ) as mock_ModuleTemplate, \
-                unittest.mock.patch( 'registerMap.utility.export.c.registerMap.RegisterMapTemplates' ) as \
+                    'registerMap.export.c.registerMap.ModuleTemplates' ) as mock_ModuleTemplate, \
+                unittest.mock.patch( 'registerMap.export.c.registerMap.RegisterMapTemplates' ) as \
                         mock_RegisterMapTemplate, \
-                unittest.mock.patch( 'registerMap.utility.export.c.registerMap.Output._Output__createDirectories' ) :
+                unittest.mock.patch( 'registerMap.export.c.registerMap.Output._Output__createDirectories' ) :
             outputUnderTest = COutput( self.outputDir )
 
             # Mock created directory paths

@@ -73,7 +73,7 @@ class TestCppOutputAttributes( unittest.TestCase ) :
 
         expectedValue = 'some/path'
 
-        with unittest.mock.patch( 'registerMap.utility.export.c.output.template.os.makedirs' ) as mock_makedirs :
+        with unittest.mock.patch( 'registerMap.export.c.output.template.os.makedirs' ) as mock_makedirs :
             outputUnderTest.createDirectory( expectedValue )
 
             mock_makedirs.assert_called_once_with( expectedValue,

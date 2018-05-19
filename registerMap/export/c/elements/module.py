@@ -17,13 +17,17 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from registerMap.utility.export.base import RegisterMapBase
+from registerMap.export.base import ModuleBase
 
 from .field import Field
-from .module import Module
 from .register import Register
 
 
-class RegisterMap( RegisterMapBase ) :
-    def __init__( self, registerMapName, registerMap ) :
-        super().__init__( registerMapName, registerMap, Module, Register, Field )
+class Module( ModuleBase ) :
+    def __init__( self, moduleElement, RegisterType, FieldType ) :
+        super().__init__( moduleElement, RegisterType, FieldType )
+
+
+    @property
+    def hexAddress( self ) :
+        return hex( self._element.baseAddress )

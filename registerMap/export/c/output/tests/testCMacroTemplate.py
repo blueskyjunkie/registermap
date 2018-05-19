@@ -25,10 +25,10 @@ from .common import doTemplateTest
 
 from ..macro import MacroTemplates
 
-import registerMap.utility.export.c.output.template
+import registerMap.export.c.output.template
 
-CREATE_DIRECTORY_MODULE_PATH = 'registerMap.utility.export.c.output.macro.MacroTemplates.createDirectory'
-OPEN_MODULE_PATH = 'registerMap.utility.export.c.output.macro.open'
+CREATE_DIRECTORY_MODULE_PATH = 'registerMap.export.c.output.macro.MacroTemplates.createDirectory'
+OPEN_MODULE_PATH = 'registerMap.export.c.output.macro.open'
 
 
 class TestMacroTemplate( unittest.TestCase ) :
@@ -60,7 +60,7 @@ class TestMacroTemplate( unittest.TestCase ) :
         with unittest.mock.patch( CREATE_DIRECTORY_MODULE_PATH,
                                   return_value = True ) as mock_createDirectory, \
                 unittest.mock.patch( OPEN_MODULE_PATH ), \
-                unittest.mock.patch.object( registerMap.utility.export.c.output.template.jinja2.Environment,
+                unittest.mock.patch.object( registerMap.export.c.output.template.jinja2.Environment,
                                             'get_template',
                                             return_value = mock_template ) :
             outputUnderTest.apply()
@@ -93,7 +93,7 @@ class TestAssertMacroTemplate( unittest.TestCase ) :
 
 
     def testAssertMacroOutput( self ) :
-        with unittest.mock.patch( 'registerMap.utility.export.c.output.macro.MacroTemplates'
+        with unittest.mock.patch( 'registerMap.export.c.output.macro.MacroTemplates'
                                   '._MacroTemplates__createExternHeader' ) :
             outputUnderTest = MacroTemplates( self.includeDirectory,
                                               self.sourceDirectory,
@@ -154,7 +154,7 @@ class TestExternMacroTemplate( unittest.TestCase ) :
 
 
     def testExternMacroOutput( self ) :
-        with unittest.mock.patch( 'registerMap.utility.export.c.output.macro.MacroTemplates'
+        with unittest.mock.patch( 'registerMap.export.c.output.macro.MacroTemplates'
                                   '._MacroTemplates__createAssertHeader' ) :
             outputUnderTest = MacroTemplates( self.includeDirectory,
                                               self.sourceDirectory,

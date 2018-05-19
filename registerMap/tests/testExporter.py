@@ -25,8 +25,8 @@ from ..exporter import \
     acquireRegisterMap, \
     main
 from ..registerMap import RegisterMap
-from ..utility.export.arguments import parseArguments
-from ..utility.export.cpp.registerMap import Output
+from ..export.arguments import parseArguments
+from ..export.cpp.registerMap import Output
 
 
 class ParseArgumentsSideEffect :

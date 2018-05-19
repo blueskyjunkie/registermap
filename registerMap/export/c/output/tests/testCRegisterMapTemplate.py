@@ -22,20 +22,20 @@ import unittest.mock
 
 from registerMap import RegisterMap
 
-from registerMap.utility.export.c.elements.memory import Memory
+from registerMap.export.c.elements.memory import Memory
 
 from .common import doTemplateTest
 
 from ..registerMap import RegisterMapTemplates
 
-import registerMap.utility.export.c.output.template
+import registerMap.export.c.output.template
 
 
-CREATE_DIRECTORY_MODULE_PATH = 'registerMap.utility.export.c.output.registerMap.RegisterMapTemplates.createDirectory'
-OPEN_MODULE_PATH = 'registerMap.utility.export.c.output.registerMap.open'
+CREATE_DIRECTORY_MODULE_PATH = 'registerMap.export.c.output.registerMap.RegisterMapTemplates.createDirectory'
+OPEN_MODULE_PATH = 'registerMap.export.c.output.registerMap.open'
 
-HEADER_MODULE_PATH = 'registerMap.utility.export.c.output.registerMap.RegisterMapTemplates._RegisterMapTemplates__createRegisterMapHeader'
-SOURCE_MODULE_PATH = 'registerMap.utility.export.c.output.registerMap.RegisterMapTemplates._RegisterMapTemplates__createRegisterMapSource'
+HEADER_MODULE_PATH = 'registerMap.export.c.output.registerMap.RegisterMapTemplates._RegisterMapTemplates__createRegisterMapHeader'
+SOURCE_MODULE_PATH = 'registerMap.export.c.output.registerMap.RegisterMapTemplates._RegisterMapTemplates__createRegisterMapSource'
 
 
 class TestCRegisterMapTemplates( unittest.TestCase ) :
@@ -74,7 +74,7 @@ class TestCRegisterMapTemplates( unittest.TestCase ) :
         with unittest.mock.patch( CREATE_DIRECTORY_MODULE_PATH,
                                   return_value = True ), \
              unittest.mock.patch( OPEN_MODULE_PATH ), \
-             unittest.mock.patch.object( registerMap.utility.export.c.output.template.jinja2.Environment,
+             unittest.mock.patch.object( registerMap.export.c.output.template.jinja2.Environment,
                                          'get_template',
                                          return_value = mock_template ) :
             outputUnderTest.apply()

@@ -26,7 +26,7 @@ log = logging.getLogger( __name__ )
 
 
 class TemplateBase :
-    __THIS_PACKAGE = 'registerMap.utility.export.c.output'
+    __THIS_PACKAGE = 'registerMap.export.c.output'
 
     def __init__( self, includeDirectory, sourceDirectory,
                   licenseTextLines = None,

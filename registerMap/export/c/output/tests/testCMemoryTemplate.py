@@ -21,17 +21,17 @@ import jinja2
 import os
 import unittest.mock
 
-from registerMap.utility.export.c.elements import Memory
+from registerMap.export.c.elements import Memory
 
 from .common import doTemplateTest
 
 from ..memory import MemoryTemplates
 
-import registerMap.utility.export.c.output.template
+import registerMap.export.c.output.template
 
 
-CREATE_DIRECTORY_MODULE_PATH = 'registerMap.utility.export.c.output.memory.MemoryTemplates.createDirectory'
-OPEN_MODULE_PATH = 'registerMap.utility.export.c.output.memory.open'
+CREATE_DIRECTORY_MODULE_PATH = 'registerMap.export.c.output.memory.MemoryTemplates.createDirectory'
+OPEN_MODULE_PATH = 'registerMap.export.c.output.memory.open'
 
 
 class TestCMemoryTemplates( unittest.TestCase ) :
@@ -70,7 +70,7 @@ class TestCMemoryTemplates( unittest.TestCase ) :
         with unittest.mock.patch( CREATE_DIRECTORY_MODULE_PATH,
                                   return_value = True ) as mock_createDirectory, \
              unittest.mock.patch( OPEN_MODULE_PATH ), \
-             unittest.mock.patch.object( registerMap.utility.export.c.output.template.jinja2.Environment,
+             unittest.mock.patch.object( registerMap.export.c.output.template.jinja2.Environment,
                                          'get_template',
                                          return_value = mock_template ) :
             outputUnderTest.apply()

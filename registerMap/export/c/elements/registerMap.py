@@ -17,4 +17,13 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from registerMap.utility.export.base import RegisterContiguousFieldIntervals as Register
+from registerMap.export.base import RegisterMapBase
+
+from .field import Field
+from .module import Module
+from .register import Register
+
+
+class RegisterMap( RegisterMapBase ) :
+    def __init__( self, registerMapName, registerMap ) :
+        super().__init__( registerMapName, registerMap, Module, Register, Field )

@@ -111,17 +111,17 @@ class TestCppRegisterMapHeaderSource( unittest.TestCase ) :
         ]
 
         with unittest.mock.patch(
-                'registerMap.utility.export.cpp.registerMap.OutputBase._OutputBase__validateOutputDirectory' ), \
-             unittest.mock.patch( 'registerMap.utility.export.cpp.registerMap.Output._Output__createDirectories' ), \
+                'registerMap.export.cpp.registerMap.OutputBase._OutputBase__validateOutputDirectory' ), \
+             unittest.mock.patch( 'registerMap.export.cpp.registerMap.Output._Output__createDirectories' ), \
              unittest.mock.patch(
-                 'registerMap.utility.export.cpp.registerMap.Output._Output__createModuleFiles' ), \
+                 'registerMap.export.cpp.registerMap.Output._Output__createModuleFiles' ), \
              unittest.mock.patch(
-                 'registerMap.utility.export.cpp.registerMap.Output._Output__createMemoryHeader' ), \
+                 'registerMap.export.cpp.registerMap.Output._Output__createMemoryHeader' ), \
              unittest.mock.patch(
-                 'registerMap.utility.export.cpp.registerMap.Output._Output__createMemorySource' ), \
+                 'registerMap.export.cpp.registerMap.Output._Output__createMemorySource' ), \
              unittest.mock.patch(
-                 'registerMap.utility.export.cpp.registerMap.Output._Output__createRegisterMapSource' ), \
-             unittest.mock.patch( 'registerMap.utility.export.cpp.registerMap.open',
+                 'registerMap.export.cpp.registerMap.Output._Output__createRegisterMapSource' ), \
+             unittest.mock.patch( 'registerMap.export.cpp.registerMap.open',
                                   side_effect = self.openSideEffect ) :
             outputUnderTest = CppOutput( self.outputDir )
 
@@ -158,17 +158,17 @@ class TestCppRegisterMapHeaderSource( unittest.TestCase ) :
         ]
 
         with unittest.mock.patch(
-                'registerMap.utility.export.cpp.registerMap.OutputBase._OutputBase__validateOutputDirectory' ), \
-             unittest.mock.patch( 'registerMap.utility.export.cpp.registerMap.Output._Output__createDirectories' ), \
+                'registerMap.export.cpp.registerMap.OutputBase._OutputBase__validateOutputDirectory' ), \
+             unittest.mock.patch( 'registerMap.export.cpp.registerMap.Output._Output__createDirectories' ), \
              unittest.mock.patch(
-                 'registerMap.utility.export.cpp.registerMap.Output._Output__createModuleFiles' ), \
+                 'registerMap.export.cpp.registerMap.Output._Output__createModuleFiles' ), \
              unittest.mock.patch(
-                 'registerMap.utility.export.cpp.registerMap.Output._Output__createMemoryHeader' ), \
+                 'registerMap.export.cpp.registerMap.Output._Output__createMemoryHeader' ), \
              unittest.mock.patch(
-                 'registerMap.utility.export.cpp.registerMap.Output._Output__createMemorySource' ), \
+                 'registerMap.export.cpp.registerMap.Output._Output__createMemorySource' ), \
              unittest.mock.patch(
-                 'registerMap.utility.export.cpp.registerMap.Output._Output__createRegisterMapHeader' ), \
-             unittest.mock.patch( 'registerMap.utility.export.cpp.registerMap.open',
+                 'registerMap.export.cpp.registerMap.Output._Output__createRegisterMapHeader' ), \
+             unittest.mock.patch( 'registerMap.export.cpp.registerMap.open',
                                   side_effect = self.openSideEffect ) :
             outputUnderTest = CppOutput( self.outputDir )
 
@@ -185,7 +185,7 @@ class TestCppOutputAttributes( unittest.TestCase ) :
     def testBadDirRaises( self ) :
         outputDir = 'some/path'
 
-        with unittest.mock.patch( 'registerMap.utility.export.base.output.os.path.isdir',
+        with unittest.mock.patch( 'registerMap.export.base.output.os.path.isdir',
                                   return_value = False ) :
             with self.assertRaisesRegex( RuntimeError, '^Output directory is not a directory' ) :
                 CppOutput( outputDir )
@@ -197,7 +197,7 @@ class TestCppOutputAttributes( unittest.TestCase ) :
         here = os.path.dirname( __file__ )
         expectedValue = os.path.realpath( os.path.abspath( os.path.join( here, '..', 'templates', 'idiomatic' ) ) )
 
-        with unittest.mock.patch( 'registerMap.utility.export.base.output.os.path.isdir',
+        with unittest.mock.patch( 'registerMap.export.base.output.os.path.isdir',
                                   return_value = True ) :
             outputUnderTest = CppOutput( outputDir )
             actualValue = outputUnderTest.templateDirectory
@@ -208,7 +208,7 @@ class TestCppOutputAttributes( unittest.TestCase ) :
     def testInitialCreatedDirectories( self ) :
         outputDir = 'some/path'
 
-        with unittest.mock.patch( 'registerMap.utility.export.base.output.os.path.isdir',
+        with unittest.mock.patch( 'registerMap.export.base.output.os.path.isdir',
                                   return_value = True ) :
             outputUnderTest = CppOutput( outputDir )
 
@@ -218,7 +218,7 @@ class TestCppOutputAttributes( unittest.TestCase ) :
     def testInitialCreatedFiles( self ) :
         outputDir = 'some/path'
 
-        with unittest.mock.patch( 'registerMap.utility.export.base.output.os.path.isdir',
+        with unittest.mock.patch( 'registerMap.export.base.output.os.path.isdir',
                                   return_value = True ) :
             outputUnderTest = CppOutput( outputDir )
 
@@ -246,7 +246,7 @@ class TestCppOutputGenerated( unittest.TestCase ) :
 
         self.mockOpenSideEffect = TestCppOutputGenerated.OpenSideEffect()
 
-        with unittest.mock.patch( 'registerMap.utility.export.base.output.os.path.isdir',
+        with unittest.mock.patch( 'registerMap.export.base.output.os.path.isdir',
                                   return_value = True ) :
             self.outputUnderTest = CppOutput( 'some/path' )
 
@@ -269,8 +269,8 @@ class TestCppOutputGenerated( unittest.TestCase ) :
             os.path.join( expectedCreatedDirectories[ 2 ], 'registerMapName.cpp' ),
             os.path.join( expectedCreatedDirectories[ 2 ], 'registerMapNameMemory.cpp' ),
         }
-        with unittest.mock.patch( 'registerMap.utility.export.cpp.registerMap.os.makedirs' ), \
-             unittest.mock.patch( 'registerMap.utility.export.cpp.registerMap.open',
+        with unittest.mock.patch( 'registerMap.export.cpp.registerMap.os.makedirs' ), \
+             unittest.mock.patch( 'registerMap.export.cpp.registerMap.open',
                                   side_effect = self.mockOpenSideEffect ) :
             self.outputUnderTest.generate( self.registerMap, expectedRegisterMapName )
 
