@@ -28,11 +28,13 @@ SCENARIO( "field values", "[field]" )
 
   GIVEN( "A field in a multi memory unit register" )
   {
-    std::uint_least16_t* memoryValue =
-      reinterpret_cast<std::uint_least16_t*>( myRegisterMap::myRegisterMap.memory.off_target_memory );
+    std::uint_least16_t volatile* memoryValue =
+      reinterpret_cast<std::uint_least16_t volatile*>( myRegisterMap::myRegisterMap.memory.off_target_memory );
     *(memoryValue) = static_cast<std::uint_least16_t>( 0x18e5 );
 
-    REQUIRE( 0xe5 == myRegisterMap::myRegisterMap.m1.r1->f1 );
+    auto f1 = static_cast<std::uint_least32_t>( myRegisterMap::myRegisterMap.m1.r1->f1 );
+
+    REQUIRE( 0xe5 == f1 );
 
     WHEN( "the field is written to " )
     {
@@ -52,13 +54,14 @@ SCENARIO( "field values can be read from", "[field]" )
 
   GIVEN( "A field in a register with a non-zero value " )
   {
-    std::uint_least16_t* memoryValue =
-      reinterpret_cast<std::uint_least16_t*>( myRegisterMap::myRegisterMap.memory.off_target_memory );
+    std::uint_least16_t volatile* memoryValue =
+      reinterpret_cast<std::uint_least16_t volatile*>( myRegisterMap::myRegisterMap.memory.off_target_memory );
     *(memoryValue) = static_cast<std::uint_least16_t>( 0x1aac );
 
     std::uint_least16_t const expectedValue = 0x2ac;
+    auto f1 = static_cast<std::uint_least32_t>( myRegisterMap::myRegisterMap.m1.r1->f1 );
 
-    REQUIRE( expectedValue == myRegisterMap::myRegisterMap.m1.r1->f1 );
+    REQUIRE( expectedValue == f1 );
 
     WHEN( "the field is read from" ) {
       std::uint_least16_t const actualValue = myRegisterMap::myRegisterMap.m1.r1->f1;
@@ -82,8 +85,8 @@ SCENARIO( "Non contiguous fields", "[field]" )
     std::uint_least8_t f4_mask = 0x0c;
     std::uint_least8_t f5_mask = 0xe0;
 
-    std::uint_least8_t* memoryValue =
-      reinterpret_cast<std::uint_least8_t*>( &(myRegisterMap::myRegisterMap.memory.off_target_memory[r3_offset]) );
+    std::uint_least8_t volatile* memoryValue =
+      reinterpret_cast<std::uint_least8_t volatile*>( &(myRegisterMap::myRegisterMap.memory.off_target_memory[r3_offset]) );
     *(memoryValue) = static_cast<std::uint_least8_t>( 0xb8 );
 
 
@@ -92,8 +95,11 @@ SCENARIO( "Non contiguous fields", "[field]" )
 
       THEN( "the fields contain the new values" )
       {
-        REQUIRE( 0x2 == myRegisterMap::myRegisterMap.m2.r3->f4 );
-        REQUIRE( 0x5 == myRegisterMap::myRegisterMap.m2.r3->f5 );
+        auto f4 = static_cast<std::uint_least32_t>( myRegisterMap::myRegisterMap.m2.r3->f4 );
+        auto f5 = static_cast<std::uint_least32_t>( myRegisterMap::myRegisterMap.m2.r3->f5 );
+
+        REQUIRE( 0x2 == f4 );
+        REQUIRE( 0x5 == f5 );
       }
     }
 

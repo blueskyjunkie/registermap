@@ -79,9 +79,9 @@ namespace registerMap
     class r1_t
     {
       public:
-        std::uint_least8_t f1:3;
-        std::uint_least8_t f2:2;
-        std::uint_least16_t f3:11;
+        std::uint_least8_t volatile f1:3;
+        std::uint_least8_t volatile f2:2;
+        std::uint_least16_t volatile f3:11;
     };
 
   }
@@ -91,10 +91,10 @@ namespace registerMap
   {
     public:
       m1_t( MemorySpace& thisMemory ) :
-        r1( reinterpret_cast<m1::r1_t* const>( thisMemory.base + 0x0 ) )
+        r1( reinterpret_cast<m1::r1_t volatile* const>( thisMemory.base + 0x0 ) )
       {};
 
-      m1::r1_t* const r1;
+      m1::r1_t volatile* const r1;
   };
 
 }
@@ -156,11 +156,11 @@ namespace registerMap
     class r1_t
     {
       public:
-        std::uint_least8_t f1:2;
-        std::uint_least8_t :2;
-        std::uint_least8_t f2:2;
-        std::uint_least8_t :1;
-        std::uint_least8_t f3:1;
+        std::uint_least8_t volatile f1:2;
+        std::uint_least8_t volatile :2;
+        std::uint_least8_t volatile f2:2;
+        std::uint_least8_t volatile :1;
+        std::uint_least8_t volatile f3:1;
     };
 
   }
@@ -170,10 +170,10 @@ namespace registerMap
   {
     public:
       m1_t( MemorySpace& thisMemory ) :
-        r1( reinterpret_cast<m1::r1_t* const>( thisMemory.base + 0x0 ) )
+        r1( reinterpret_cast<m1::r1_t volatile* const>( thisMemory.base + 0x0 ) )
       {};
 
-      m1::r1_t* const r1;
+      m1::r1_t volatile* const r1;
   };
 
 }
@@ -224,11 +224,11 @@ namespace registerMap
     class r1_t
     {
       public:
-        std::uint_least8_t :2;
-        std::uint_least8_t f1:3;
-        std::uint_least8_t f2:1;
-        std::uint_least8_t :1;
-        std::uint_least8_t f3:1;
+        std::uint_least8_t volatile :2;
+        std::uint_least8_t volatile f1:3;
+        std::uint_least8_t volatile f2:1;
+        std::uint_least8_t volatile :1;
+        std::uint_least8_t volatile f3:1;
     };
 
   }
@@ -238,10 +238,10 @@ namespace registerMap
   {
     public:
       m1_t( MemorySpace& thisMemory ) :
-        r1( reinterpret_cast<m1::r1_t* const>( thisMemory.base + 0x0 ) )
+        r1( reinterpret_cast<m1::r1_t volatile* const>( thisMemory.base + 0x0 ) )
       {};
 
-      m1::r1_t* const r1;
+      m1::r1_t volatile* const r1;
   };
 
 }
@@ -282,12 +282,12 @@ namespace registerMap
     class r1_t
     {
       public:
-        std::uint_least8_t f1:2;
-        std::uint_least8_t :2;
-        std::uint_least8_t f2:2;
-        std::uint_least8_t :1;
-        std::uint_least8_t f3:3;
-        std::uint_least8_t :6;
+        std::uint_least8_t volatile f1:2;
+        std::uint_least8_t volatile :2;
+        std::uint_least8_t volatile f2:2;
+        std::uint_least8_t volatile :1;
+        std::uint_least8_t volatile f3:3;
+        std::uint_least8_t volatile :6;
     };
 
   }
@@ -297,10 +297,10 @@ namespace registerMap
   {
     public:
       m1_t( MemorySpace& thisMemory ) :
-        r1( reinterpret_cast<m1::r1_t* const>( thisMemory.base + 0x0 ) )
+        r1( reinterpret_cast<m1::r1_t volatile* const>( thisMemory.base + 0x0 ) )
       {};
 
-      m1::r1_t* const r1;
+      m1::r1_t volatile* const r1;
   };
 
 }

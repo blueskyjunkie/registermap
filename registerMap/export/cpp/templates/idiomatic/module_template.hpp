@@ -27,7 +27,7 @@ namespace {{ registerMapName }}
     {
       public:
       {%- for bitField in thisRegister.fields %}
-        {{ bitField.type }} {{ bitField.name }}:{{ bitField.size }};
+        {{ bitField.type }} volatile {{ bitField.name }}:{{ bitField.size }};
       {%- endfor %}
     };
 
@@ -41,12 +41,12 @@ namespace {{ registerMapName }}
     public:
       {{ module.name }}_t( MemorySpace& thisMemory ) :
 {%- for thisRegister in module.registers %}
-{%- set pointerType = thisRegister.name~'_t* const' %}
+{%- set pointerType = thisRegister.name~'_t volatile* const' %}
         {{ thisRegister.name }}( reinterpret_cast<{{ module.name }}::{{ pointerType }}>( thisMemory.base + {{ thisRegister.hexOffset }} ) ){{ "," if not loop.last }}
 {%- endfor %}
       {};
 {% for thisRegister in module.registers %}
-{%- set pointerType = thisRegister.name~'_t* const' %}
+{%- set pointerType = thisRegister.name~'_t volatile* const' %}
       {{ module.name }}::{{ pointerType }} {{ thisRegister.name }};
 {%- endfor %}
   };
