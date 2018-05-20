@@ -30,7 +30,6 @@ from ..module import ModuleTemplates
 
 import registerMap.export.c.output.template
 
-
 CREATE_DIRECTORY_MODULE_PATH = 'registerMap.export.c.output.module.ModuleTemplates.createDirectory'
 OPEN_MODULE_PATH = 'registerMap.export.c.output.module.open'
 
@@ -70,10 +69,10 @@ class TestCModuleTemplates( unittest.TestCase ) :
         mock_template = unittest.mock.create_autospec( jinja2.Template )
         with unittest.mock.patch( CREATE_DIRECTORY_MODULE_PATH,
                                   return_value = True ) as mock_createDirectory, \
-             unittest.mock.patch( OPEN_MODULE_PATH ), \
-             unittest.mock.patch.object( registerMap.export.c.output.template.jinja2.Environment,
-                                         'get_template',
-                                         return_value = mock_template ) :
+                unittest.mock.patch( OPEN_MODULE_PATH ), \
+                unittest.mock.patch.object( registerMap.export.c.output.template.jinja2.Environment,
+                                            'get_template',
+                                            return_value = mock_template ) :
             outputUnderTest.apply()
 
         expectedFiles = [
@@ -110,7 +109,7 @@ class TestCModuleTemplates( unittest.TestCase ) :
 
 SOMENAME_OPEN_EXTERN_C
 
-struct r1_t
+struct m1_r1_t
 {
   uint_least8_t f1:3;
   uint_least8_t f2:2;
@@ -120,7 +119,7 @@ struct r1_t
 
 struct m1_t
 {
-  struct r1_t* const r1;
+  struct m1_r1_t* const r1;
 };
 
 SOMENAME_CLOSE_EXTERN_C
@@ -136,7 +135,8 @@ SOMENAME_CLOSE_EXTERN_C
                                       OPEN_MODULE_PATH,
                                       CREATE_DIRECTORY_MODULE_PATH )
 
-        self.assertEqual( expectedText.splitlines( keepends = True ), actualLines )
+        actualText = '{}'.format( ''.join( actualLines ) )
+        self.assertEqual( expectedText, actualText )
 
 
 class TestNoncontiguousRegisterOutput( unittest.TestCase ) :
@@ -181,7 +181,7 @@ class TestNoncontiguousRegisterOutput( unittest.TestCase ) :
 
 SOMENAME_OPEN_EXTERN_C
 
-struct r1_t
+struct m1_r1_t
 {
   uint_least8_t f1:2;
   uint_least8_t :2;
@@ -193,7 +193,7 @@ struct r1_t
 
 struct m1_t
 {
-  struct r1_t* const r1;
+  struct m1_r1_t* const r1;
 };
 
 SOMENAME_CLOSE_EXTERN_C
@@ -239,7 +239,7 @@ SOMENAME_CLOSE_EXTERN_C
 
 SOMENAME_OPEN_EXTERN_C
 
-struct r1_t
+struct m1_r1_t
 {
   uint_least8_t :2;
   uint_least8_t f1:3;
@@ -251,7 +251,7 @@ struct r1_t
 
 struct m1_t
 {
-  struct r1_t* const r1;
+  struct m1_r1_t* const r1;
 };
 
 SOMENAME_CLOSE_EXTERN_C
@@ -297,7 +297,7 @@ SOMENAME_CLOSE_EXTERN_C
 
 SOMENAME_OPEN_EXTERN_C
 
-struct r1_t
+struct m1_r1_t
 {
   uint_least8_t f1:2;
   uint_least8_t :2;
@@ -310,7 +310,7 @@ struct r1_t
 
 struct m1_t
 {
-  struct r1_t* const r1;
+  struct m1_r1_t* const r1;
 };
 
 SOMENAME_CLOSE_EXTERN_C

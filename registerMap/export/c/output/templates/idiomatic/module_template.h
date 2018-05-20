@@ -22,8 +22,10 @@
 
 {{ registerMapName|upper }}_OPEN_EXTERN_C
 {%- for thisRegister in module.registers %}
+{%- set canonicalRegisterName = module.name~'_'~thisRegister.name %}
+{%- set typeName = canonicalRegisterName~'_t' %}
 
-struct {{ thisRegister.name }}_t
+struct {{ typeName }}
 {
 {%- for bitField in thisRegister.fields %}
   {{ bitField.type }} {{ bitField.name }}:{{ bitField.size }};
@@ -35,7 +37,9 @@ struct {{ thisRegister.name }}_t
 struct {{ module.name }}_t
 {
 {%- for thisRegister in module.registers %}
-{%- set pointerType = thisRegister.name~'_t* const' %}
+{%- set canonicalRegisterName = module.name~'_'~thisRegister.name %}
+{%- set typeName = canonicalRegisterName~'_t' %}
+{%- set pointerType = typeName~'* const' %}
   struct {{ pointerType }} {{ thisRegister.name }};
 {% endfor -%}
 };

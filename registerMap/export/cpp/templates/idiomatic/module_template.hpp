@@ -18,16 +18,22 @@
 
 namespace {{ registerMapName }}
 {
-  {%- for thisRegister in module.registers %}
 
-  class {{ thisRegister.name }}_t
+  namespace {{ module.name }}
   {
-    public:
-    {%- for bitField in thisRegister.fields %}
-      {{ bitField.type }} {{ bitField.name }}:{{ bitField.size }};
+    {%- for thisRegister in module.registers %}
+
+    class {{ thisRegister.name }}_t
+    {
+      public:
+      {%- for bitField in thisRegister.fields %}
+        {{ bitField.type }} {{ bitField.name }}:{{ bitField.size }};
+      {%- endfor %}
+    };
+
     {%- endfor %}
-  };
-  {%- endfor %}
+
+  }
 {% if  module.registers|count != 0 %}
 
   class {{ module.name }}_t
@@ -36,12 +42,12 @@ namespace {{ registerMapName }}
       {{ module.name }}_t( MemorySpace& thisMemory ) :
 {%- for thisRegister in module.registers %}
 {%- set pointerType = thisRegister.name~'_t* const' %}
-        {{ thisRegister.name }}( reinterpret_cast<{{ pointerType }}>( thisMemory.base + {{ thisRegister.hexOffset }} ) ){{ "," if not loop.last }}
+        {{ thisRegister.name }}( reinterpret_cast<{{ module.name }}::{{ pointerType }}>( thisMemory.base + {{ thisRegister.hexOffset }} ) ){{ "," if not loop.last }}
 {%- endfor %}
       {};
 {% for thisRegister in module.registers %}
 {%- set pointerType = thisRegister.name~'_t* const' %}
-      {{ pointerType }} {{ thisRegister.name }};
+      {{ module.name }}::{{ pointerType }} {{ thisRegister.name }};
 {%- endfor %}
   };
 

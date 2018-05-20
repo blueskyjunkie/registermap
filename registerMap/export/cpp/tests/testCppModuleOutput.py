@@ -73,23 +73,28 @@ class TestRegisterOutput( unittest.TestCase ) :
 namespace registerMap
 {
 
-  class r1_t
+  namespace m1
   {
-    public:
-      std::uint_least8_t f1:3;
-      std::uint_least8_t f2:2;
-      std::uint_least16_t f3:11;
-  };
+
+    class r1_t
+    {
+      public:
+        std::uint_least8_t f1:3;
+        std::uint_least8_t f2:2;
+        std::uint_least16_t f3:11;
+    };
+
+  }
 
 
   class m1_t
   {
     public:
       m1_t( MemorySpace& thisMemory ) :
-        r1( reinterpret_cast<r1_t* const>( thisMemory.base + 0x0 ) )
+        r1( reinterpret_cast<m1::r1_t* const>( thisMemory.base + 0x0 ) )
       {};
 
-      r1_t* const r1;
+      m1::r1_t* const r1;
   };
 
 }
@@ -145,25 +150,30 @@ class TestNoncontiguousRegisterOutput( unittest.TestCase ) :
 namespace registerMap
 {
 
-  class r1_t
+  namespace m1
   {
-    public:
-      std::uint_least8_t f1:2;
-      std::uint_least8_t :2;
-      std::uint_least8_t f2:2;
-      std::uint_least8_t :1;
-      std::uint_least8_t f3:1;
-  };
+
+    class r1_t
+    {
+      public:
+        std::uint_least8_t f1:2;
+        std::uint_least8_t :2;
+        std::uint_least8_t f2:2;
+        std::uint_least8_t :1;
+        std::uint_least8_t f3:1;
+    };
+
+  }
 
 
   class m1_t
   {
     public:
       m1_t( MemorySpace& thisMemory ) :
-        r1( reinterpret_cast<r1_t* const>( thisMemory.base + 0x0 ) )
+        r1( reinterpret_cast<m1::r1_t* const>( thisMemory.base + 0x0 ) )
       {};
 
-      r1_t* const r1;
+      m1::r1_t* const r1;
   };
 
 }
@@ -208,25 +218,30 @@ namespace registerMap
 namespace registerMap
 {
 
-  class r1_t
+  namespace m1
   {
-    public:
-      std::uint_least8_t :2;
-      std::uint_least8_t f1:3;
-      std::uint_least8_t f2:1;
-      std::uint_least8_t :1;
-      std::uint_least8_t f3:1;
-  };
+
+    class r1_t
+    {
+      public:
+        std::uint_least8_t :2;
+        std::uint_least8_t f1:3;
+        std::uint_least8_t f2:1;
+        std::uint_least8_t :1;
+        std::uint_least8_t f3:1;
+    };
+
+  }
 
 
   class m1_t
   {
     public:
       m1_t( MemorySpace& thisMemory ) :
-        r1( reinterpret_cast<r1_t* const>( thisMemory.base + 0x0 ) )
+        r1( reinterpret_cast<m1::r1_t* const>( thisMemory.base + 0x0 ) )
       {};
 
-      r1_t* const r1;
+      m1::r1_t* const r1;
   };
 
 }
@@ -261,26 +276,31 @@ namespace registerMap
 namespace registerMap
 {
 
-  class r1_t
+  namespace m1
   {
-    public:
-      std::uint_least8_t f1:2;
-      std::uint_least8_t :2;
-      std::uint_least8_t f2:2;
-      std::uint_least8_t :1;
-      std::uint_least8_t f3:3;
-      std::uint_least8_t :6;
-  };
+
+    class r1_t
+    {
+      public:
+        std::uint_least8_t f1:2;
+        std::uint_least8_t :2;
+        std::uint_least8_t f2:2;
+        std::uint_least8_t :1;
+        std::uint_least8_t f3:3;
+        std::uint_least8_t :6;
+    };
+
+  }
 
 
   class m1_t
   {
     public:
       m1_t( MemorySpace& thisMemory ) :
-        r1( reinterpret_cast<r1_t* const>( thisMemory.base + 0x0 ) )
+        r1( reinterpret_cast<m1::r1_t* const>( thisMemory.base + 0x0 ) )
       {};
 
-      r1_t* const r1;
+      m1::r1_t* const r1;
   };
 
 }
@@ -323,6 +343,11 @@ class TestEmptyModuleOutput( unittest.TestCase ) :
 
 namespace registerMap
 {
+
+  namespace m1
+  {
+
+  }
 }
 
 #endif"""
@@ -358,6 +383,11 @@ namespace registerMap
 
 namespace registerMap
 {
+
+  namespace m1
+  {
+
+  }
 }
 
 #endif"""

@@ -46,3 +46,25 @@ SCENARIO( "register offsets", "[register]" )
     }
   }
 }
+
+
+SCENARIO( "register names are local to a module", "[register]" )
+{
+
+  GIVEN( "Registers with the same name in two modules" )
+  {
+
+    WHEN( "a value is assigned to one register" )
+    {
+      myRegisterMap.m2.r2->f2 = 5;
+      myRegisterMap.m3.r2->f6 = 7;
+
+      THEN( "the other register holds its own value" )
+      {
+        REQUIRE( myRegisterMap.m3.r2->f6 == 7 );
+        REQUIRE( myRegisterMap.m2.r2->f2 == 5 );
+        REQUIRE( myRegisterMap.m3.r2->f6 != myRegisterMap.m2.r2->f2 );
+      }
+    }
+  }
+}

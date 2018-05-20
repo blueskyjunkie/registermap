@@ -166,7 +166,7 @@ struct MemorySpace_t myRegisterMap_memory = {
 
 struct someName_t someName = {
   .m1 = {
-    .r1 = ( r1_t* const )( someName_memory.base + 0x0 ),
+    .r1 = ( m1_r1_t* const )( someName_memory.base + 0x0 ),
   },
 };
 

@@ -48,14 +48,21 @@ def main() :
     m2 = rm.addModule( 'm2' )
 
     # Define a multi field single byte register
-    r2 = m2.addRegister( 'r2' )
-    f2 = r2.addField( 'f2', (0, 3) )
-    f3 = r2.addField( 'f3', (4, 6) )
+    m2r2 = m2.addRegister( 'r2' )
+    f2 = m2r2.addField( 'f2', (0, 3) )
+    f3 = m2r2.addField( 'f3', (4, 6) )
 
     # Define a multi field register with non contiguous fields
     r3 = m2.addRegister( 'r3' )
     f4 = r3.addField( 'f4', (2, 3) )
     f5 = r3.addField( 'f5', (5, 7) )
+
+    m3 = rm.addModule( 'm3' )
+
+    # Define a register with the same name as a register in another module
+    m3r2 = m3.addRegister( 'r2' )
+    # Define the field as the same size as m2.r2.f2 for convenience of comparing in a test.
+    f6 = m3r2.addField( 'f6', (0, 3) )
 
     yamlData = rm.to_yamlData()
     with open( os.path.join( outputDir, 'test-export.yml' ), 'w' ) as fileObject :

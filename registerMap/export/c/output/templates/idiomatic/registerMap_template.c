@@ -37,7 +37,7 @@ struct {{ registerMap.name }}_t {{ registerMap.name }} = {
 {%- for thisModule in registerMap.modules %}
   .{{ thisModule.name }} = {
 {%- for thisRegister in thisModule.registers %}
-{%- set pointerType = thisRegister.name~'_t* const' %}
+{%- set pointerType = thisModule.name~'_'~thisRegister.name~'_t* const' %}
     .{{ thisRegister.name }} = ( {{ pointerType }} )( {{ registerMap.name }}_memory.base + {{ thisRegister.hexOffset }} ),
 {%- endfor %}
   },
