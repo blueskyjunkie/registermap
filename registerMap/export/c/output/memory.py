@@ -19,7 +19,7 @@
 
 import os
 
-from .template import TemplateBase
+from export.base.template import TemplateBase
 from .interface import TemplateInterface
 
 

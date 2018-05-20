@@ -28,7 +28,7 @@ from .common import doTemplateTest
 
 from ..module import ModuleTemplates
 
-import registerMap.export.c.output.template
+import export.base.template
 
 CREATE_DIRECTORY_MODULE_PATH = 'registerMap.export.c.output.module.ModuleTemplates.createDirectory'
 OPEN_MODULE_PATH = 'registerMap.export.c.output.module.open'
@@ -70,7 +70,7 @@ class TestCModuleTemplates( unittest.TestCase ) :
         with unittest.mock.patch( CREATE_DIRECTORY_MODULE_PATH,
                                   return_value = True ) as mock_createDirectory, \
                 unittest.mock.patch( OPEN_MODULE_PATH ), \
-                unittest.mock.patch.object( registerMap.export.c.output.template.jinja2.Environment,
+                unittest.mock.patch.object( export.base.template.jinja2.Environment,
                                             'get_template',
                                             return_value = mock_template ) :
             outputUnderTest.apply()

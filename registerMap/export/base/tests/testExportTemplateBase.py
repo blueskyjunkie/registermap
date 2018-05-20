@@ -20,10 +20,10 @@
 import os
 import unittest.mock
 
-from ..template import TemplateBase
+from export.base.template import TemplateBase
 
 
-class TestCppOutputAttributes( unittest.TestCase ) :
+class TestExportTemplateBase( unittest.TestCase ) :
 
     def setUp( self ) :
         self.includeDirectory = 'include/path'
@@ -73,7 +73,7 @@ class TestCppOutputAttributes( unittest.TestCase ) :
 
         expectedValue = 'some/path'
 
-        with unittest.mock.patch( 'registerMap.export.c.output.template.os.makedirs' ) as mock_makedirs :
+        with unittest.mock.patch( 'registerMap.export.base.template.os.makedirs' ) as mock_makedirs :
             outputUnderTest.createDirectory( expectedValue )
 
             mock_makedirs.assert_called_once_with( expectedValue,
