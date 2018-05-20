@@ -61,9 +61,12 @@ SCENARIO( "register names are local to a module", "[register]" )
 
       THEN( "the other register holds its own value" )
       {
-        REQUIRE( myRegisterMap.m3.r2->f6 == 7 );
-        REQUIRE( myRegisterMap.m2.r2->f2 == 5 );
-        REQUIRE( myRegisterMap.m3.r2->f6 != myRegisterMap.m2.r2->f2 );
+        auto f6 = static_cast<std::uint_least32_t>( myRegisterMap.m3.r2->f6 );
+        auto f2 = static_cast<std::uint_least32_t>( myRegisterMap.m2.r2->f2 );
+
+        REQUIRE( f6 == 7 );
+        REQUIRE( f2 == 5 );
+        REQUIRE( f6 != f2 );
       }
     }
   }

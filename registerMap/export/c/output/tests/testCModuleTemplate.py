@@ -111,15 +111,15 @@ SOMENAME_OPEN_EXTERN_C
 
 struct m1_r1_t
 {
-  uint_least8_t f1:3;
-  uint_least8_t f2:2;
-  uint_least16_t f3:11;
+  uint_least8_t volatile f1:3;
+  uint_least8_t volatile f2:2;
+  uint_least16_t volatile f3:11;
 };
 
 
 struct m1_t
 {
-  struct m1_r1_t* const r1;
+  struct m1_r1_t volatile* const r1;
 };
 
 SOMENAME_CLOSE_EXTERN_C
@@ -183,17 +183,17 @@ SOMENAME_OPEN_EXTERN_C
 
 struct m1_r1_t
 {
-  uint_least8_t f1:2;
-  uint_least8_t :2;
-  uint_least8_t f2:2;
-  uint_least8_t :1;
-  uint_least8_t f3:1;
+  uint_least8_t volatile f1:2;
+  uint_least8_t volatile :2;
+  uint_least8_t volatile f2:2;
+  uint_least8_t volatile :1;
+  uint_least8_t volatile f3:1;
 };
 
 
 struct m1_t
 {
-  struct m1_r1_t* const r1;
+  struct m1_r1_t volatile* const r1;
 };
 
 SOMENAME_CLOSE_EXTERN_C
@@ -241,17 +241,17 @@ SOMENAME_OPEN_EXTERN_C
 
 struct m1_r1_t
 {
-  uint_least8_t :2;
-  uint_least8_t f1:3;
-  uint_least8_t f2:1;
-  uint_least8_t :1;
-  uint_least8_t f3:1;
+  uint_least8_t volatile :2;
+  uint_least8_t volatile f1:3;
+  uint_least8_t volatile f2:1;
+  uint_least8_t volatile :1;
+  uint_least8_t volatile f3:1;
 };
 
 
 struct m1_t
 {
-  struct m1_r1_t* const r1;
+  struct m1_r1_t volatile* const r1;
 };
 
 SOMENAME_CLOSE_EXTERN_C
@@ -299,18 +299,18 @@ SOMENAME_OPEN_EXTERN_C
 
 struct m1_r1_t
 {
-  uint_least8_t f1:2;
-  uint_least8_t :2;
-  uint_least8_t f2:2;
-  uint_least8_t :1;
-  uint_least8_t f3:3;
-  uint_least8_t :6;
+  uint_least8_t volatile f1:2;
+  uint_least8_t volatile :2;
+  uint_least8_t volatile f2:2;
+  uint_least8_t volatile :1;
+  uint_least8_t volatile f3:3;
+  uint_least8_t volatile :6;
 };
 
 
 struct m1_t
 {
-  struct m1_r1_t* const r1;
+  struct m1_r1_t volatile* const r1;
 };
 
 SOMENAME_CLOSE_EXTERN_C

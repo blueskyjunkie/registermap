@@ -28,7 +28,7 @@
 struct {{ typeName }}
 {
 {%- for bitField in thisRegister.fields %}
-  {{ bitField.type }} {{ bitField.name }}:{{ bitField.size }};
+  {{ bitField.type }} volatile {{ bitField.name }}:{{ bitField.size }};
 {%- endfor %}
 };
 {% endfor %}
@@ -39,7 +39,7 @@ struct {{ module.name }}_t
 {%- for thisRegister in module.registers %}
 {%- set canonicalRegisterName = module.name~'_'~thisRegister.name %}
 {%- set typeName = canonicalRegisterName~'_t' %}
-{%- set pointerType = typeName~'* const' %}
+{%- set pointerType = typeName~' volatile* const' %}
   struct {{ pointerType }} {{ thisRegister.name }};
 {% endfor -%}
 };

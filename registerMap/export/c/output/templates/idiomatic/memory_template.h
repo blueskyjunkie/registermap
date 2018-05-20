@@ -20,14 +20,14 @@
 
 {{ registerMapName|upper }}_OPEN_EXTERN_C
 
-{% set memoryPointerType = memory.sizeType~'* const' -%}
+{% set memoryPointerType = memory.sizeType~' volatile* const' -%}
 struct MemorySpace_t
 {
 #ifdef OFF_TARGET_MEMORY
 
   uint_least32_t const allocated_memory_span;
 
-  {{ memory.sizeType }} base[ {{ memory.size }} ];
+  {{ memory.sizeType }} volatile base[ {{ memory.size }} ];
 
 #else
 

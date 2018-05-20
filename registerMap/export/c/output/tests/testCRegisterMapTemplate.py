@@ -30,12 +30,13 @@ from ..registerMap import RegisterMapTemplates
 
 import registerMap.export.c.output.template
 
-
 CREATE_DIRECTORY_MODULE_PATH = 'registerMap.export.c.output.registerMap.RegisterMapTemplates.createDirectory'
 OPEN_MODULE_PATH = 'registerMap.export.c.output.registerMap.open'
 
-HEADER_MODULE_PATH = 'registerMap.export.c.output.registerMap.RegisterMapTemplates._RegisterMapTemplates__createRegisterMapHeader'
-SOURCE_MODULE_PATH = 'registerMap.export.c.output.registerMap.RegisterMapTemplates._RegisterMapTemplates__createRegisterMapSource'
+HEADER_MODULE_PATH = 'registerMap.export.c.output.registerMap.RegisterMapTemplates' \
+                     '._RegisterMapTemplates__createRegisterMapHeader'
+SOURCE_MODULE_PATH = 'registerMap.export.c.output.registerMap.RegisterMapTemplates' \
+                     '._RegisterMapTemplates__createRegisterMapSource'
 
 
 class TestCRegisterMapTemplates( unittest.TestCase ) :
@@ -159,14 +160,14 @@ struct MemorySpace_t myRegisterMap_memory = {
 
 struct MemorySpace_t myRegisterMap_memory = {
   .allocated_memory_span = 2,
-  .base = ( uint_least8_t* const ) 0x20f0,
+  .base = ( uint_least8_t volatile* const ) 0x20f0,
 };
 
 #endif
 
 struct someName_t someName = {
   .m1 = {
-    .r1 = ( m1_r1_t* const )( someName_memory.base + 0x0 ),
+    .r1 = ( m1_r1_t volatile* const )( someName_memory.base + 0x0 ),
   },
 };
 
@@ -183,7 +184,8 @@ SOMENAME_CLOSE_EXTERN_C
                                       CREATE_DIRECTORY_MODULE_PATH,
                                       suppressModulePath = HEADER_MODULE_PATH )
 
-        self.assertEqual( expectedText.splitlines( keepends = True ), actualLines )
+        actualText = ''.join( actualLines )
+        self.assertEqual( expectedText, actualText )
 
 
 if __name__ == '__main__' :
