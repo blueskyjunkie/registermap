@@ -61,8 +61,11 @@ class TestCModuleTemplates( unittest.TestCase ) :
 
 
     def testInitialCreatedFiles( self ) :
-        outputUnderTest = ModuleTemplates( self.includeDirectory,
-                                           self.sourceDirectory,
+        paths = ModuleTemplates.CPaths()
+        paths.includeDirectory = self.includeDirectory
+        paths.sourceDirectory = self.includeDirectory
+
+        outputUnderTest = ModuleTemplates( paths,
                                            self.registerMap,
                                            self.expectedName,
                                            self.memory )
@@ -126,8 +129,11 @@ SOMENAME_CLOSE_EXTERN_C
 
 #endif
 """
-        outputUnderTest = ModuleTemplates( self.includeDirectory,
-                                           self.sourceDirectory,
+        paths = ModuleTemplates.CPaths()
+        paths.includeDirectory = self.includeDirectory
+        paths.sourceDirectory = self.includeDirectory
+
+        outputUnderTest = ModuleTemplates( paths,
                                            self.registerMap,
                                            self.expectedName,
                                            self.memory )
@@ -200,8 +206,11 @@ SOMENAME_CLOSE_EXTERN_C
 
 #endif
 """
-        outputUnderTest = ModuleTemplates( self.includeDirectory,
-                                           self.sourceDirectory,
+        paths = ModuleTemplates.CPaths()
+        paths.includeDirectory = self.includeDirectory
+        paths.sourceDirectory = self.includeDirectory
+
+        outputUnderTest = ModuleTemplates( paths,
                                            self.registerMap,
                                            self.expectedName,
                                            self.memory )
@@ -258,8 +267,11 @@ SOMENAME_CLOSE_EXTERN_C
 
 #endif
 """
-        outputUnderTest = ModuleTemplates( self.includeDirectory,
-                                           self.sourceDirectory,
+        paths = ModuleTemplates.CPaths()
+        paths.includeDirectory = self.includeDirectory
+        paths.sourceDirectory = self.includeDirectory
+
+        outputUnderTest = ModuleTemplates( paths,
                                            self.registerMap,
                                            self.expectedName,
                                            self.memory )
@@ -317,8 +329,11 @@ SOMENAME_CLOSE_EXTERN_C
 
 #endif
 """
-        outputUnderTest = ModuleTemplates( self.includeDirectory,
-                                           self.sourceDirectory,
+        paths = ModuleTemplates.CPaths()
+        paths.includeDirectory = self.includeDirectory
+        paths.sourceDirectory = self.includeDirectory
+
+        outputUnderTest = ModuleTemplates( paths,
                                            self.registerMap,
                                            self.expectedName,
                                            self.memory )
@@ -370,9 +385,11 @@ SOMENAME_CLOSE_EXTERN_C
 
 #endif
 """
+        paths = ModuleTemplates.CPaths()
+        paths.includeDirectory = self.includeDirectory
+        paths.sourceDirectory = self.includeDirectory
 
-        outputUnderTest = ModuleTemplates( self.includeDirectory,
-                                           self.sourceDirectory,
+        outputUnderTest = ModuleTemplates( paths,
                                            self.registerMap,
                                            self.expectedName,
                                            self.memory )
@@ -417,8 +434,11 @@ SOMENAME_CLOSE_EXTERN_C
             'Or any other distribution limitations.',
         ]
 
-        outputUnderTest = ModuleTemplates( self.includeDirectory,
-                                           self.sourceDirectory,
+        paths = ModuleTemplates.CPaths()
+        paths.includeDirectory = self.includeDirectory
+        paths.sourceDirectory = self.includeDirectory
+
+        outputUnderTest = ModuleTemplates( paths,
                                            self.registerMap,
                                            self.expectedName,
                                            self.memory,

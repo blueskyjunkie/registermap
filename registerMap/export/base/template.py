@@ -21,14 +21,18 @@ import jinja2
 import logging
 import os
 
-
 log = logging.getLogger( __name__ )
 
 
 class TemplateBase :
-    __THIS_PACKAGE = 'registerMap.export.c.output'
+    class Paths :
 
-    def __init__( self, includeDirectory, sourceDirectory,
+        def __init__( self ) :
+            self.includeDirectory = None
+            self.sourceDirectory = None
+            self.templatePackagePath = None
+
+    def __init__( self, paths,
                   licenseTextLines = None,
                   subdir = None,
                   suffixes = list() ) :
@@ -37,13 +41,13 @@ class TemplateBase :
         self.createdDirectories = list()
         self.createdFiles = list()
 
+        self.licenseTextLines = licenseTextLines
+        self.paths = paths
+
         self.environment = jinja2.Environment( autoescape = jinja2.select_autoescape( suffixes ),
                                                keep_trailing_newline = True,
-                                               loader = jinja2.PackageLoader( self.__THIS_PACKAGE, self.templateDirectory ) )
-
-        self.includeDirectory = includeDirectory
-        self.licenseTextLines = licenseTextLines
-        self.sourceDirectory = sourceDirectory
+                                               loader = jinja2.PackageLoader( self.paths.templatePackagePath,
+                                                                              self.templateDirectory ) )
 
 
     def __constructTemplateDirectoryPath( self, subdir ) :

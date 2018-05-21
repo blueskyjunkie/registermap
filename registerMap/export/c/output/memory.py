@@ -19,24 +19,24 @@
 
 import os
 
-from registerMap.export.base import TemplateBase
+from .base import CTemplateBase
 from .interface import TemplateInterface
 
 
-class MemoryTemplates( TemplateInterface, TemplateBase ) :
+class MemoryTemplates( TemplateInterface, CTemplateBase ) :
     __MEMORY_HEADER_TEMPLATE_NAME = 'memory_template.h'
 
 
-    def __init__( self, includeDirectory, sourceDirectory, registerMapName, encapsulatedMemory,
+    def __init__( self, paths, registerMapName, encapsulatedMemory,
                   licenseTextLines = None,
                   suffixes = list() ) :
-        super().__init__( includeDirectory, sourceDirectory,
+        super().__init__( paths,
                           licenseTextLines = licenseTextLines,
                           subdir = 'idiomatic',
                           suffixes = suffixes )
 
         self.encapsulatedMemory = encapsulatedMemory
-        self.memoryDirectory = os.path.join( self.includeDirectory, 'memory' )
+        self.memoryDirectory = os.path.join( self.paths.includeDirectory, 'memory' )
         self.registerMapName = registerMapName
 
 

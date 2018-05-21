@@ -70,27 +70,27 @@ class Output( OutputBase ) :
 
         self.encapsulatedMemory = Memory( registerMap.memory, registerMap.spanMemoryUnits )
 
+        paths = MacroTemplates.CPaths()
+        paths.includeDirectory = self.includePath
+        paths.sourceDirectory = self.sourceDirectory
+
         buildOrder = [
-            MacroTemplates( self.includePath,
-                            self.sourceDirectory,
+            MacroTemplates( paths,
                             registerMapName,
                             licenseTextLines = self.licenseTextLines,
                             suffixes = self.suffixes ),
-            MemoryTemplates( self.includePath,
-                             self.sourceDirectory,
+            MemoryTemplates( paths,
                              registerMapName,
                              self.encapsulatedMemory,
                              licenseTextLines = self.licenseTextLines,
                              suffixes = self.suffixes ),
-            ModuleTemplates( self.includePath,
-                             self.sourceDirectory,
+            ModuleTemplates( paths,
                              registerMap,
                              registerMapName,
                              self.encapsulatedMemory,
                              licenseTextLines = self.licenseTextLines,
                              suffixes = self.suffixes ),
-            RegisterMapTemplates( self.includePath,
-                                  self.sourceDirectory,
+            RegisterMapTemplates( paths,
                                   registerMap,
                                   registerMapName,
                                   self.encapsulatedMemory,

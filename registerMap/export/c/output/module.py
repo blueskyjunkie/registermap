@@ -24,18 +24,18 @@ from ..elements import \
     Module, \
     Register
 
-from registerMap.export.base import TemplateBase
+from .base import CTemplateBase
 from .interface import TemplateInterface
 
 
-class ModuleTemplates( TemplateInterface, TemplateBase ) :
+class ModuleTemplates( TemplateInterface, CTemplateBase ) :
     __MODULE_HEADER_TEMPLATE_NAME = 'module_template.h'
 
 
-    def __init__( self, includeDirectory, sourceDirectory, registerMap, registerMapName, encapsulatedMemory,
+    def __init__( self, paths, registerMap, registerMapName, encapsulatedMemory,
                   licenseTextLines = None,
                   suffixes  = list() ) :
-        super().__init__( includeDirectory, sourceDirectory,
+        super().__init__( paths,
                           licenseTextLines = licenseTextLines,
                           subdir = 'idiomatic',
                           suffixes = suffixes )
@@ -47,7 +47,7 @@ class ModuleTemplates( TemplateInterface, TemplateBase ) :
 
 
     def apply( self ) :
-        self.moduleDirectory = os.path.join( self.includeDirectory, 'modules' )
+        self.moduleDirectory = os.path.join( self.paths.includeDirectory, 'modules' )
         self.createDirectory( self.moduleDirectory )
 
         moduleElements = list( self.registerMap[ 'modules' ].values() )

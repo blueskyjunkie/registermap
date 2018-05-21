@@ -50,8 +50,11 @@ class TestCMemoryTemplates( unittest.TestCase ) :
         expectedMemoryDirectory = os.path.join( self.includeDirectory, 'memory' )
         expectedTemplateDirectory = os.path.join( 'templates', 'idiomatic' )
 
-        outputUnderTest = MemoryTemplates( self.includeDirectory,
-                                           self.sourceDirectory,
+        paths = MemoryTemplates.CPaths()
+        paths.includeDirectory = self.includeDirectory
+        paths.sourceDirectory = self.sourceDirectory
+
+        outputUnderTest = MemoryTemplates( paths,
                                            self.expectedName,
                                            self.mock_Memory )
 
@@ -62,8 +65,11 @@ class TestCMemoryTemplates( unittest.TestCase ) :
 
 
     def testInitialCreatedFiles( self ) :
-        outputUnderTest = MemoryTemplates( self.includeDirectory,
-                                           self.sourceDirectory,
+        paths = MemoryTemplates.CPaths()
+        paths.includeDirectory = self.includeDirectory
+        paths.sourceDirectory = self.sourceDirectory
+
+        outputUnderTest = MemoryTemplates( paths,
                                            self.expectedName,
                                            self.mock_Memory )
         mock_template = unittest.mock.create_autospec( jinja2.Template )
@@ -89,8 +95,11 @@ class TestCMemoryTemplates( unittest.TestCase ) :
 
 
     def testMemoryOutput( self ) :
-        outputUnderTest = MemoryTemplates( self.includeDirectory,
-                                           self.sourceDirectory,
+        paths = MemoryTemplates.CPaths()
+        paths.includeDirectory = self.includeDirectory
+        paths.sourceDirectory = self.sourceDirectory
+
+        outputUnderTest = MemoryTemplates( paths,
                                            self.expectedName,
                                            self.mock_Memory )
         actualLines = doTemplateTest( outputUnderTest,

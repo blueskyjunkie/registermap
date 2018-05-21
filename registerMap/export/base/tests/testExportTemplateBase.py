@@ -34,11 +34,16 @@ class TestExportTemplateBase( unittest.TestCase ) :
         here = os.path.abspath( os.path.dirname( __file__ ) )
         expectedTemplateDir = 'templates'
 
-        outputUnderTest = TemplateBase( self.includeDirectory, self.sourceDirectory )
+        paths = TemplateBase.Paths()
+        paths.includeDirectory = self.includeDirectory
+        paths.sourceDirectory = self.sourceDirectory
+        paths.templatePackagePath = 'registerMap.export.c.output'
+
+        outputUnderTest = TemplateBase( paths )
 
         self.assertEqual( expectedTemplateDir, outputUnderTest.templateDirectory )
-        self.assertEqual( self.includeDirectory, outputUnderTest.includeDirectory )
-        self.assertEqual( self.sourceDirectory, outputUnderTest.sourceDirectory )
+        self.assertEqual( self.includeDirectory, outputUnderTest.paths.includeDirectory )
+        self.assertEqual( self.sourceDirectory, outputUnderTest.paths.sourceDirectory )
         self.assertEqual( list(), outputUnderTest.createdDirectories )
         self.assertEqual( list(), outputUnderTest.createdFiles )
 
@@ -49,7 +54,12 @@ class TestExportTemplateBase( unittest.TestCase ) :
             'another line',
         ]
 
-        outputUnderTest = TemplateBase( self.includeDirectory, self.sourceDirectory,
+        paths = TemplateBase.Paths()
+        paths.includeDirectory = self.includeDirectory
+        paths.sourceDirectory = self.sourceDirectory
+        paths.templatePackagePath = 'registerMap.export.c.output'
+
+        outputUnderTest = TemplateBase( paths,
                                         licenseTextLines = lines )
 
         self.assertEqual( lines, outputUnderTest.licenseTextLines )
@@ -60,7 +70,12 @@ class TestExportTemplateBase( unittest.TestCase ) :
 
         expectedValue = os.path.join( 'templates', subdir )
 
-        outputUnderTest = TemplateBase( self.includeDirectory, self.sourceDirectory,
+        paths = TemplateBase.Paths()
+        paths.includeDirectory = self.includeDirectory
+        paths.sourceDirectory = self.sourceDirectory
+        paths.templatePackagePath = 'registerMap.export.c.output'
+
+        outputUnderTest = TemplateBase( paths,
                                         subdir = subdir )
 
         actualValue = outputUnderTest.templateDirectory
@@ -69,7 +84,12 @@ class TestExportTemplateBase( unittest.TestCase ) :
 
 
     def testCreateDirectorry( self ) :
-        outputUnderTest = TemplateBase( self.includeDirectory, self.sourceDirectory )
+        paths = TemplateBase.Paths()
+        paths.includeDirectory = self.includeDirectory
+        paths.sourceDirectory = self.sourceDirectory
+        paths.templatePackagePath = 'registerMap.export.c.output'
+
+        outputUnderTest = TemplateBase( paths )
 
         expectedValue = 'some/path'
 

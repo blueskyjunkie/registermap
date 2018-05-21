@@ -66,8 +66,11 @@ class TestCRegisterMapTemplates( unittest.TestCase ) :
 
 
     def testInitialCreatedFiles( self ) :
-        outputUnderTest = RegisterMapTemplates( self.includeDirectory,
-                                                self.sourceDirectory,
+        paths = RegisterMapTemplates.CPaths()
+        paths.includeDirectory = self.includeDirectory
+        paths.sourceDirectory = self.sourceDirectory
+
+        outputUnderTest = RegisterMapTemplates( paths,
                                                 self.registerMap,
                                                 self.expectedName,
                                                 self.memory )
@@ -121,9 +124,11 @@ SOMENAME_CLOSE_EXTERN_C
 
 #endif
 """
+        paths = RegisterMapTemplates.CPaths()
+        paths.includeDirectory = self.includeDirectory
+        paths.sourceDirectory = self.sourceDirectory
 
-        outputUnderTest = RegisterMapTemplates( self.includeDirectory,
-                                                self.sourceDirectory,
+        outputUnderTest = RegisterMapTemplates( paths,
                                                 self.registerMap,
                                                 self.expectedName,
                                                 self.memory )
@@ -173,9 +178,11 @@ struct someName_t someName = {
 
 SOMENAME_CLOSE_EXTERN_C
 """
+        paths = RegisterMapTemplates.CPaths()
+        paths.includeDirectory = self.includeDirectory
+        paths.sourceDirectory = self.sourceDirectory
 
-        outputUnderTest = RegisterMapTemplates( self.includeDirectory,
-                                                self.sourceDirectory,
+        outputUnderTest = RegisterMapTemplates( paths,
                                                 self.registerMap,
                                                 self.expectedName,
                                                 self.memory )

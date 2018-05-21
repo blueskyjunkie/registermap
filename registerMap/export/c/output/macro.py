@@ -19,21 +19,21 @@
 
 import os
 
+from .base import CTemplateBase
 from .interface import TemplateInterface
-from registerMap.export.base import TemplateBase
 
 
-class MacroTemplates( TemplateInterface, TemplateBase ) :
+class MacroTemplates( TemplateInterface, CTemplateBase ) :
 
-    def __init__( self, includeDirectory, sourceDirectory, registerMapName,
+    def __init__( self, paths, registerMapName,
                   licenseTextLines = None,
                   suffixes = list() ) :
-        super().__init__( includeDirectory, sourceDirectory,
+        super().__init__( paths,
                           licenseTextLines = licenseTextLines,
                           subdir = 'macro',
                           suffixes = suffixes )
 
-        self.macroDirectory = os.path.join( self.includeDirectory, 'macro' )
+        self.macroDirectory = os.path.join( self.paths.includeDirectory, 'macro' )
         self.registerMapName = registerMapName
 
 

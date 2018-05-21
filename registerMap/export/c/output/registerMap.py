@@ -19,18 +19,18 @@
 
 import os
 
-from registerMap.export.base import TemplateBase
+from .base import CTemplateBase
 from .interface import TemplateInterface
 
 from ..elements import RegisterMap
 
 
-class RegisterMapTemplates( TemplateInterface, TemplateBase ) :
+class RegisterMapTemplates( TemplateInterface, CTemplateBase ) :
 
-    def __init__( self, includeDirectory, sourceDirectory, registerMap, registerMapName, encapsulatedMemory,
+    def __init__( self, paths, registerMap, registerMapName, encapsulatedMemory,
                   licenseTextLines = None,
                   suffixes = list() ) :
-        super().__init__( includeDirectory, sourceDirectory,
+        super().__init__( paths,
                           licenseTextLines = licenseTextLines,
                           subdir = 'idiomatic',
                           suffixes = suffixes )
@@ -47,7 +47,7 @@ class RegisterMapTemplates( TemplateInterface, TemplateBase ) :
 
 
     def __createRegisterMapHeader( self, registerMap ) :
-        registerMapHeader = os.path.join( self.includeDirectory, 'registerMap.h' )
+        registerMapHeader = os.path.join( self.paths.includeDirectory, 'registerMap.h' )
 
         template = self.environment.get_template( 'registerMap_template.h' )
         with open( registerMapHeader, 'w' ) as headerFile :
@@ -59,7 +59,7 @@ class RegisterMapTemplates( TemplateInterface, TemplateBase ) :
 
 
     def __createRegisterMapSource( self, registerMap, memory ) :
-        registerMapSource = os.path.join( self.sourceDirectory, '{0}.c'.format( registerMap.name ) )
+        registerMapSource = os.path.join( self.paths.sourceDirectory, '{0}.c'.format( registerMap.name ) )
 
         template = self.environment.get_template( 'registerMap_template.c' )
         with open( registerMapSource, 'w' ) as sourceFile :
