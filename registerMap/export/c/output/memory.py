@@ -19,7 +19,7 @@
 
 import os
 
-from export.base.template import TemplateBase
+from registerMap.export.base import TemplateBase
 from .interface import TemplateInterface
 
 

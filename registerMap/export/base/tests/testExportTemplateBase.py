@@ -20,7 +20,7 @@
 import os
 import unittest.mock
 
-from export.base.template import TemplateBase
+from registerMap.export.base.template import TemplateBase
 
 
 class TestExportTemplateBase( unittest.TestCase ) :

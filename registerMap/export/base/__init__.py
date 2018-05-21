@@ -25,3 +25,4 @@ from .memory import MemoryBase
 from .module import ModuleBase
 from .output import OutputBase
 from .registerMap import RegisterMapBase
+from .template import TemplateBase

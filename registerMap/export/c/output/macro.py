@@ -20,7 +20,7 @@
 import os
 
 from .interface import TemplateInterface
-from export.base.template import TemplateBase
+from registerMap.export.base import TemplateBase
 
 
 class MacroTemplates( TemplateInterface, TemplateBase ) :
