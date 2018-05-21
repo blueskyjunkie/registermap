@@ -17,22 +17,5 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from registerMap.export.base import TemplateBase
 
-
-class CTemplateBase( TemplateBase ) :
-    class CPaths( TemplateBase.Paths ) :
-
-        def __init__( self ) :
-            super().__init__()
-
-            self.templatePackagePath = 'registerMap.export.c.output'
-
-    def __init__( self, paths,
-                  licenseTextLines = None,
-                  subdir = None,
-                  suffixes = list() ) :
-        super().__init__( paths,
-                          licenseTextLines = licenseTextLines,
-                          subdir = subdir,
-                          suffixes = suffixes )
+C_TEMPLATE_PACKAGE = 'registerMap.export.c.output'

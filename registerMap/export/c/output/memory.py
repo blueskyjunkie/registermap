@@ -17,46 +17,23 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-import os
+from registerMap.export.commonCppC.output import MemoryTemplatesBase
 
-from registerMap.export.base import TemplateInterface
-
-from .base import CTemplateBase
+from .base import C_TEMPLATE_PACKAGE
 
 
-class MemoryTemplates( TemplateInterface, CTemplateBase ) :
-    __MEMORY_HEADER_TEMPLATE_NAME = 'memory_template.h'
+MEMORY_TEMPLATE_CONFIGURATION = {
+    'memory' : 'memory.h',
+    'memory-template' : 'memory_template.h',
+    'template-package' : C_TEMPLATE_PACKAGE,
+}
 
+
+class MemoryTemplates( MemoryTemplatesBase ) :
 
     def __init__( self, paths, registerMapName, encapsulatedMemory,
                   licenseTextLines = None,
                   suffixes = list() ) :
-        super().__init__( paths,
+        super().__init__( paths, MEMORY_TEMPLATE_CONFIGURATION, registerMapName, encapsulatedMemory,
                           licenseTextLines = licenseTextLines,
-                          subdir = 'idiomatic',
                           suffixes = suffixes )
-
-        self.encapsulatedMemory = encapsulatedMemory
-        self.memoryDirectory = os.path.join( self.paths.includeDirectory, 'memory' )
-        self.registerMapName = registerMapName
-
-
-    def apply( self ) :
-        assert self.memoryDirectory is not None
-
-        self.createDirectory( self.memoryDirectory )
-
-        self.__createMemoryHeader()
-
-
-    def __createMemoryHeader( self ) :
-        targetSource = os.path.join( self.memoryDirectory, 'memory.h' )
-
-        template = self.environment.get_template( self.__MEMORY_HEADER_TEMPLATE_NAME )
-        with open( targetSource, 'w' ) as sourceFile :
-            text = template.render( licenseText = self.licenseTextLines,
-                                    memory = self.encapsulatedMemory,
-                                    registerMapName = self.registerMapName )
-            sourceFile.write( text )
-
-            self.createdFiles.append( targetSource )

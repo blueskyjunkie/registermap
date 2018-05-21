@@ -31,7 +31,7 @@ import registerMap.export.base.template
 
 
 CREATE_DIRECTORY_MODULE_PATH = 'registerMap.export.c.output.memory.MemoryTemplates.createDirectory'
-OPEN_MODULE_PATH = 'registerMap.export.c.output.memory.open'
+OPEN_MODULE_PATH = 'registerMap.export.commonCppC.output.memory.open'
 
 
 class TestCMemoryTemplates( unittest.TestCase ) :
@@ -50,7 +50,7 @@ class TestCMemoryTemplates( unittest.TestCase ) :
         expectedMemoryDirectory = os.path.join( self.includeDirectory, 'memory' )
         expectedTemplateDirectory = os.path.join( 'templates', 'idiomatic' )
 
-        paths = MemoryTemplates.CPaths()
+        paths = MemoryTemplates.Paths()
         paths.includeDirectory = self.includeDirectory
         paths.sourceDirectory = self.sourceDirectory
 
@@ -65,7 +65,7 @@ class TestCMemoryTemplates( unittest.TestCase ) :
 
 
     def testInitialCreatedFiles( self ) :
-        paths = MemoryTemplates.CPaths()
+        paths = MemoryTemplates.Paths()
         paths.includeDirectory = self.includeDirectory
         paths.sourceDirectory = self.sourceDirectory
 
@@ -95,7 +95,7 @@ class TestCMemoryTemplates( unittest.TestCase ) :
 
 
     def testMemoryOutput( self ) :
-        paths = MemoryTemplates.CPaths()
+        paths = MemoryTemplates.Paths()
         paths.includeDirectory = self.includeDirectory
         paths.sourceDirectory = self.sourceDirectory
 

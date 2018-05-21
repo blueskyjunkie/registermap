@@ -31,12 +31,12 @@ from ..registerMap import RegisterMapTemplates
 import registerMap.export.base.template
 
 CREATE_DIRECTORY_MODULE_PATH = 'registerMap.export.c.output.registerMap.RegisterMapTemplates.createDirectory'
-OPEN_MODULE_PATH = 'registerMap.export.c.output.registerMap.open'
+OPEN_MODULE_PATH = 'registerMap.export.commonCppC.output.registerMap.open'
 
-HEADER_MODULE_PATH = 'registerMap.export.c.output.registerMap.RegisterMapTemplates' \
-                     '._RegisterMapTemplates__createRegisterMapHeader'
-SOURCE_MODULE_PATH = 'registerMap.export.c.output.registerMap.RegisterMapTemplates' \
-                     '._RegisterMapTemplates__createRegisterMapSource'
+HEADER_MODULE_PATH = 'registerMap.export.c.output.registerMap.RegisterMapTemplatesBase' \
+                     '._RegisterMapTemplatesBase__createRegisterMapHeader'
+SOURCE_MODULE_PATH = 'registerMap.export.c.output.registerMap.RegisterMapTemplatesBase' \
+                     '._RegisterMapTemplatesBase__createRegisterMapSource'
 
 
 class TestCRegisterMapTemplates( unittest.TestCase ) :
@@ -66,7 +66,7 @@ class TestCRegisterMapTemplates( unittest.TestCase ) :
 
 
     def testInitialCreatedFiles( self ) :
-        paths = RegisterMapTemplates.CPaths()
+        paths = RegisterMapTemplates.Paths()
         paths.includeDirectory = self.includeDirectory
         paths.sourceDirectory = self.sourceDirectory
 
@@ -124,7 +124,7 @@ SOMENAME_CLOSE_EXTERN_C
 
 #endif
 """
-        paths = RegisterMapTemplates.CPaths()
+        paths = RegisterMapTemplates.Paths()
         paths.includeDirectory = self.includeDirectory
         paths.sourceDirectory = self.sourceDirectory
 
@@ -178,7 +178,7 @@ struct someName_t someName = {
 
 SOMENAME_CLOSE_EXTERN_C
 """
-        paths = RegisterMapTemplates.CPaths()
+        paths = RegisterMapTemplates.Paths()
         paths.includeDirectory = self.includeDirectory
         paths.sourceDirectory = self.sourceDirectory
 

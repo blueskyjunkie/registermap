@@ -17,53 +17,25 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-import os
+from registerMap.export.commonCppC.output import MacroTemplatesBase
 
-from registerMap.export.base import TemplateInterface
-
-from .base import CTemplateBase
+from .base import C_TEMPLATE_PACKAGE
 
 
-class MacroTemplates( TemplateInterface, CTemplateBase ) :
+MACRO_TEMPLATE_CONFIGURATION = {
+    'assert' : 'assert.h',
+    'assert-template' : 'assert_template.h',
+    'extern' : 'extern.h',
+    'extern-template' : 'extern_template.h',
+    'template-package' : C_TEMPLATE_PACKAGE,
+}
+
+
+class MacroTemplates( MacroTemplatesBase ) :
 
     def __init__( self, paths, registerMapName,
                   licenseTextLines = None,
                   suffixes = list() ) :
-        super().__init__( paths,
+        super().__init__( paths, MACRO_TEMPLATE_CONFIGURATION, registerMapName,
                           licenseTextLines = licenseTextLines,
-                          subdir = 'macro',
                           suffixes = suffixes )
-
-        self.macroDirectory = os.path.join( self.paths.includeDirectory, 'macro' )
-        self.registerMapName = registerMapName
-
-
-    def apply( self ) :
-        self.createDirectory( self.macroDirectory )
-
-        self.__createAssertHeader()
-        self.__createExternHeader()
-
-
-    def __createAssertHeader( self ) :
-        assertHeader = os.path.join( self.macroDirectory, 'assert.h' )
-
-        template = self.environment.get_template( 'assert_template.h' )
-        with open( assertHeader, 'w' ) as headerFile :
-            text = template.render( registerMapName = self.registerMapName,
-                                    licenseText = self.licenseTextLines )
-            headerFile.write( text )
-
-            self.createdFiles.append( assertHeader )
-
-
-    def __createExternHeader( self ) :
-        externHeader = os.path.join( self.macroDirectory, 'extern.h' )
-
-        template = self.environment.get_template( 'extern_template.h' )
-        with open( externHeader, 'w' ) as headerFile :
-            text = template.render( registerMapName = self.registerMapName,
-                                    licenseText = self.licenseTextLines )
-            headerFile.write( text )
-
-            self.createdFiles.append( externHeader )

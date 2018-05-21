@@ -28,7 +28,7 @@ from ..macro import MacroTemplates
 import registerMap.export.base.template
 
 CREATE_DIRECTORY_MODULE_PATH = 'registerMap.export.c.output.macro.MacroTemplates.createDirectory'
-OPEN_MODULE_PATH = 'registerMap.export.c.output.macro.open'
+OPEN_MODULE_PATH = 'registerMap.export.commonCppC.output.macro.open'
 
 
 class TestMacroTemplate( unittest.TestCase ) :
@@ -43,7 +43,7 @@ class TestMacroTemplate( unittest.TestCase ) :
         expectedMacroDirectory = os.path.join( self.includeDirectory, 'macro' )
         expectedTemplateDirectory = os.path.join( 'templates', 'macro' )
 
-        paths = MacroTemplates.CPaths()
+        paths = MacroTemplates.Paths()
         paths.includeDirectory = self.includeDirectory
         paths.sourceDirectory = self.sourceDirectory
 
@@ -56,7 +56,7 @@ class TestMacroTemplate( unittest.TestCase ) :
 
 
     def testInitialCreatedFiles( self ) :
-        paths = MacroTemplates.CPaths()
+        paths = MacroTemplates.Paths()
         paths.includeDirectory = self.includeDirectory
         paths.sourceDirectory = self.sourceDirectory
 
@@ -99,12 +99,12 @@ class TestAssertMacroTemplate( unittest.TestCase ) :
 
 
     def testAssertMacroOutput( self ) :
-        paths = MacroTemplates.CPaths()
+        paths = MacroTemplates.Paths()
         paths.includeDirectory = self.includeDirectory
         paths.sourceDirectory = self.sourceDirectory
 
-        with unittest.mock.patch( 'registerMap.export.c.output.macro.MacroTemplates'
-                                  '._MacroTemplates__createExternHeader' ) :
+        with unittest.mock.patch( 'registerMap.export.c.output.macro.MacroTemplatesBase'
+                                  '._MacroTemplatesBase__createExternHeader' ) :
             outputUnderTest = MacroTemplates( paths,
                                               self.expectedName )
             actualLines = doTemplateTest( outputUnderTest,
@@ -163,12 +163,12 @@ class TestExternMacroTemplate( unittest.TestCase ) :
 
 
     def testExternMacroOutput( self ) :
-        paths = MacroTemplates.CPaths()
+        paths = MacroTemplates.Paths()
         paths.includeDirectory = self.includeDirectory
         paths.sourceDirectory = self.sourceDirectory
 
-        with unittest.mock.patch( 'registerMap.export.c.output.macro.MacroTemplates'
-                                  '._MacroTemplates__createAssertHeader' ) :
+        with unittest.mock.patch( 'registerMap.export.c.output.macro.MacroTemplatesBase'
+                                  '._MacroTemplatesBase__createAssertHeader' ) :
             outputUnderTest = MacroTemplates( paths,
                                               self.expectedName )
             actualLines = doTemplateTest( outputUnderTest,

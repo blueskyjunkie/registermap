@@ -19,53 +19,30 @@
 
 import os
 
-from registerMap.export.base import TemplateInterface
+from registerMap.export.commonCppC.output import RegisterMapTemplatesBase
 
 from ..elements import RegisterMap
 
-from .base import CTemplateBase
+from .base import C_TEMPLATE_PACKAGE
 
 
-class RegisterMapTemplates( TemplateInterface, CTemplateBase ) :
+REGISTERMAP_TEMPLATE_CONFIGURATION = {
+    'registermap' : 'registerMap.h',
+    'header-template' : 'registerMap_template.h',
+    'source-template' : 'registerMap_template.c',
+    'source-suffix' : 'c',
+    'registermap-type' : RegisterMap,
+    'template-package' : C_TEMPLATE_PACKAGE,
+}
+
+
+class RegisterMapTemplates( RegisterMapTemplatesBase ) :
 
     def __init__( self, paths, registerMap, registerMapName, encapsulatedMemory,
                   licenseTextLines = None,
                   suffixes = list() ) :
-        super().__init__( paths,
+        paths.templatePackagePath = REGISTERMAP_TEMPLATE_CONFIGURATION[ 'template-package' ]
+
+        super().__init__( paths, REGISTERMAP_TEMPLATE_CONFIGURATION, registerMap, registerMapName, encapsulatedMemory,
                           licenseTextLines = licenseTextLines,
-                          subdir = 'idiomatic',
                           suffixes = suffixes )
-
-        self.encapsulatedMemory = encapsulatedMemory
-        self.encapsulatedRegisterMap = RegisterMap( registerMapName, registerMap )
-
-        assert len( self.encapsulatedRegisterMap.modules ) == len( registerMap[ 'modules' ] )
-
-
-    def apply( self ) :
-        self.__createRegisterMapHeader( self.encapsulatedRegisterMap )
-        self.__createRegisterMapSource( self.encapsulatedRegisterMap, self.encapsulatedMemory )
-
-
-    def __createRegisterMapHeader( self, registerMap ) :
-        registerMapHeader = os.path.join( self.paths.includeDirectory, 'registerMap.h' )
-
-        template = self.environment.get_template( 'registerMap_template.h' )
-        with open( registerMapHeader, 'w' ) as headerFile :
-            text = template.render( licenseText = self.licenseTextLines,
-                                    registerMap = registerMap )
-            headerFile.write( text )
-
-            self.createdFiles.append( registerMapHeader )
-
-
-    def __createRegisterMapSource( self, registerMap, memory ) :
-        registerMapSource = os.path.join( self.paths.sourceDirectory, '{0}.c'.format( registerMap.name ) )
-
-        template = self.environment.get_template( 'registerMap_template.c' )
-        with open( registerMapSource, 'w' ) as sourceFile :
-            text = template.render( licenseText = self.licenseTextLines,
-                                    memory = memory,
-                                    registerMap = registerMap )
-            sourceFile.write( text )
-            self.createdFiles.append( registerMapSource )

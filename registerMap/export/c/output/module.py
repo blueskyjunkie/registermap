@@ -17,54 +17,31 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-import os
-
-from registerMap.export.base import TemplateInterface
+from registerMap.export.commonCppC.output import ModuleTemplatesBase
 
 from ..elements import \
     Field, \
     Module, \
     Register
 
-from .base import CTemplateBase
+from .base import C_TEMPLATE_PACKAGE
 
 
-class ModuleTemplates( TemplateInterface, CTemplateBase ) :
-    __MODULE_HEADER_TEMPLATE_NAME = 'module_template.h'
+MODULE_TEMPLATE_CONFIGURATION = {
+    'module-template' : 'module_template.h',
+    'header-suffix' : 'h',
+    'template-package' : C_TEMPLATE_PACKAGE,
+    'field-type' : Field,
+    'module-type' : Module,
+    'register-type' : Register,
+}
 
+
+class ModuleTemplates( ModuleTemplatesBase ) :
 
     def __init__( self, paths, registerMap, registerMapName, encapsulatedMemory,
                   licenseTextLines = None,
-                  suffixes  = list() ) :
-        super().__init__( paths,
+                  suffixes = list() ) :
+        super().__init__( paths, MODULE_TEMPLATE_CONFIGURATION, registerMap, registerMapName, encapsulatedMemory,
                           licenseTextLines = licenseTextLines,
-                          subdir = 'idiomatic',
                           suffixes = suffixes )
-
-        self.encapsulatedMemory = encapsulatedMemory
-        self.moduleDirectory = None
-        self.registerMap = registerMap
-        self.registerMapName = registerMapName
-
-
-    def apply( self ) :
-        self.moduleDirectory = os.path.join( self.paths.includeDirectory, 'modules' )
-        self.createDirectory( self.moduleDirectory )
-
-        moduleElements = list( self.registerMap[ 'modules' ].values() )
-        self.__createModuleFiles( self.registerMapName, self.encapsulatedMemory, moduleElements )
-
-
-    def __createModuleFiles( self, registerMapName, memory, moduleElements ) :
-        template = self.environment.get_template( self.__MODULE_HEADER_TEMPLATE_NAME )
-        for thisModule in moduleElements :
-            thisModuleFile = os.path.join( self.moduleDirectory, '{0}.h'.format( thisModule[ 'name' ] ) )
-
-            with open( thisModuleFile, 'w' ) as sourceFile :
-                text = template.render( licenseText = self.licenseTextLines,
-                                        memory = memory,
-                                        module = Module( thisModule, Register, Field ),
-                                        registerMapName = registerMapName )
-                sourceFile.write( text )
-
-            self.createdFiles.append( thisModuleFile )

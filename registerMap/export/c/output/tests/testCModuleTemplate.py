@@ -31,7 +31,7 @@ from ..module import ModuleTemplates
 import registerMap.export.base.template
 
 CREATE_DIRECTORY_MODULE_PATH = 'registerMap.export.c.output.module.ModuleTemplates.createDirectory'
-OPEN_MODULE_PATH = 'registerMap.export.c.output.module.open'
+OPEN_MODULE_PATH = 'registerMap.export.commonCppC.output.module.open'
 
 
 class TestCModuleTemplates( unittest.TestCase ) :
@@ -61,7 +61,7 @@ class TestCModuleTemplates( unittest.TestCase ) :
 
 
     def testInitialCreatedFiles( self ) :
-        paths = ModuleTemplates.CPaths()
+        paths = ModuleTemplates.Paths()
         paths.includeDirectory = self.includeDirectory
         paths.sourceDirectory = self.includeDirectory
 
@@ -129,7 +129,7 @@ SOMENAME_CLOSE_EXTERN_C
 
 #endif
 """
-        paths = ModuleTemplates.CPaths()
+        paths = ModuleTemplates.Paths()
         paths.includeDirectory = self.includeDirectory
         paths.sourceDirectory = self.includeDirectory
 
@@ -206,7 +206,7 @@ SOMENAME_CLOSE_EXTERN_C
 
 #endif
 """
-        paths = ModuleTemplates.CPaths()
+        paths = ModuleTemplates.Paths()
         paths.includeDirectory = self.includeDirectory
         paths.sourceDirectory = self.includeDirectory
 
@@ -267,7 +267,7 @@ SOMENAME_CLOSE_EXTERN_C
 
 #endif
 """
-        paths = ModuleTemplates.CPaths()
+        paths = ModuleTemplates.Paths()
         paths.includeDirectory = self.includeDirectory
         paths.sourceDirectory = self.includeDirectory
 
@@ -329,7 +329,7 @@ SOMENAME_CLOSE_EXTERN_C
 
 #endif
 """
-        paths = ModuleTemplates.CPaths()
+        paths = ModuleTemplates.Paths()
         paths.includeDirectory = self.includeDirectory
         paths.sourceDirectory = self.includeDirectory
 
@@ -385,7 +385,7 @@ SOMENAME_CLOSE_EXTERN_C
 
 #endif
 """
-        paths = ModuleTemplates.CPaths()
+        paths = ModuleTemplates.Paths()
         paths.includeDirectory = self.includeDirectory
         paths.sourceDirectory = self.includeDirectory
 
@@ -434,7 +434,7 @@ SOMENAME_CLOSE_EXTERN_C
             'Or any other distribution limitations.',
         ]
 
-        paths = ModuleTemplates.CPaths()
+        paths = ModuleTemplates.Paths()
         paths.includeDirectory = self.includeDirectory
         paths.sourceDirectory = self.includeDirectory
 
