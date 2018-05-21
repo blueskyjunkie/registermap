@@ -23,7 +23,7 @@ import unittest.mock
 
 from registerMap.export.c.elements import Memory
 
-from .common import doTemplateTest
+from registerMap.export.commonCppC.output.tests.common import doTemplateTest
 
 from ..memory import MemoryTemplates
 

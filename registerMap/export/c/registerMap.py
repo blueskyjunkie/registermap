@@ -70,7 +70,7 @@ class Output( OutputBase ) :
 
         self.encapsulatedMemory = Memory( registerMap.memory, registerMap.spanMemoryUnits )
 
-        paths = MacroTemplates.CPaths()
+        paths = MacroTemplates.Paths()
         paths.includeDirectory = self.includePath
         paths.sourceDirectory = self.sourceDirectory
 

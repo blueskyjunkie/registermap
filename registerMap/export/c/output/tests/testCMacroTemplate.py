@@ -21,7 +21,7 @@ import jinja2
 import os
 import unittest.mock
 
-from .common import doTemplateTest
+from registerMap.export.commonCppC.output.tests.common import doTemplateTest
 
 from ..macro import MacroTemplates
 
