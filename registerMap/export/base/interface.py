@@ -21,13 +21,13 @@ import abc
 
 
 class LanguageParser( metaclass = abc.ABCMeta ) :
+
     @abc.abstractmethod
     def acquireOptions( self, parserProcessedArguments ) :
         pass
 
 
 class OutputInterface( metaclass = abc.ABCMeta ) :
-
 
     @abc.abstractmethod
     def generate( self, registerMap, registerMapName ) :
@@ -37,4 +37,11 @@ class OutputInterface( metaclass = abc.ABCMeta ) :
         :param registerMap: RegisterMap object to be exported.
         :param registerMapName: Language specific name of register map.
         """
+        pass
+
+
+class TemplateInterface( metaclass = abc.ABCMeta ) :
+
+    @abc.abstractmethod
+    def apply( self ) :
         pass

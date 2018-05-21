@@ -18,6 +18,7 @@
 #
 
 from .field import FieldBase
+from .interface import TemplateInterface
 from .register import \
     RegisterBase, \
     RegisterContiguousFieldIntervals

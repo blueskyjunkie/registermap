@@ -19,8 +19,9 @@
 
 import os
 
+from registerMap.export.base import TemplateInterface
+
 from .base import CTemplateBase
-from .interface import TemplateInterface
 
 
 class MemoryTemplates( TemplateInterface, CTemplateBase ) :

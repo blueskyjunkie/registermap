@@ -19,10 +19,11 @@
 
 import os
 
-from .base import CTemplateBase
-from .interface import TemplateInterface
+from registerMap.export.base import TemplateInterface
 
 from ..elements import RegisterMap
+
+from .base import CTemplateBase
 
 
 class RegisterMapTemplates( TemplateInterface, CTemplateBase ) :
