@@ -67,8 +67,8 @@ def anyOverlap( intervals ) :
 
     intervalSet = set( intervals )
 
-    reviewingInterval = intervalSet.pop()
-
-    reviewedOverlap.add( any( { isOverlap( reviewingInterval, x ) for x in intervalSet } ) )
+    while intervalSet:
+        reviewingInterval = intervalSet.pop()
+        reviewedOverlap.add( any( { isOverlap( reviewingInterval, x ) for x in intervalSet } ) )
 
     return any( reviewedOverlap )
