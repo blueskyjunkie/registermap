@@ -1,10 +1,12 @@
 /*
  *
- * {{ registerMap.name }}
+ * {{ registerMapName }}
  *
+ {%- if licenseText is not none %}
  {%- for line in licenseText %}
  * {{ line }}
  {%- endfor %}
+ {%- endif %}
  *
  */
 
@@ -14,7 +16,7 @@
 #include <cstdint>
 
 
-namespace {{ registerMap.name }}
+namespace {{ registerMapName }}
 {
 
 {% set memoryPointerType = memory.sizeType~' volatile* const' -%}

@@ -17,7 +17,7 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from ..base import FieldBase
+from registerMap.export.base import FieldBase
 
 
 class Field( FieldBase ) :

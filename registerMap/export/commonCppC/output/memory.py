@@ -41,19 +41,39 @@ class MemoryTemplatesBase( TemplateInterface, TemplateBase ) :
         self.memoryDirectory = os.path.join( self.paths.includeDirectory, 'memory' )
         self.registerMapName = registerMapName
 
+        self.__TEMPLATE_GENERATORS = {
+            'header': self.__createHeader,
+            'source': self.__createSource,
+        }
+
 
     def apply( self ) :
         assert self.memoryDirectory is not None
 
         self.createDirectory( self.memoryDirectory )
 
-        self.__createMemoryHeader()
+        for id, createFileMethod in self.__TEMPLATE_GENERATORS.items():
+            for thisTemplate in self.configuration[ id ] :
+                createFileMethod( thisTemplate[ 'file' ], thisTemplate[ 'template' ] )
 
 
-    def __createMemoryHeader( self ) :
-        targetSource = os.path.join( self.memoryDirectory, self.configuration[ 'memory' ] )
+    def __createHeader( self, file, template ) :
+        targetSource = os.path.join( self.memoryDirectory, file )
 
-        template = self.environment.get_template( self.configuration[ 'memory-template' ] )
+        template = self.environment.get_template( template )
+        with open( targetSource, 'w' ) as sourceFile :
+            text = template.render( licenseText = self.licenseTextLines,
+                                    memory = self.encapsulatedMemory,
+                                    registerMapName = self.registerMapName )
+            sourceFile.write( text )
+
+            self.createdFiles.append( targetSource )
+
+
+    def __createSource( self, file, template ) :
+        targetSource = os.path.join( self.paths.sourceDirectory, file )
+
+        template = self.environment.get_template( template )
         with open( targetSource, 'w' ) as sourceFile :
             text = template.render( licenseText = self.licenseTextLines,
                                     memory = self.encapsulatedMemory,

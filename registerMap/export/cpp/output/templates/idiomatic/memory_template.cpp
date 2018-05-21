@@ -1,20 +1,22 @@
 /*
  *
- * {{ registerMap.name }}
+ * {{ registerMapName }}
  *
+ {%- if licenseText is not none %}
  {%- for line in licenseText %}
  * {{ line }}
  {%- endfor %}
+ {%- endif %}
  *
  */
 
 #include <cstdint>
 
-#include "{{ registerMap.name }}/memory/memory.hpp"
+#include "{{ registerMapName }}/memory/memory.hpp"
 
 
 {% set memoryPointerType = memory.sizeType~' volatile* const' -%}
-namespace {{ registerMap.name }}
+namespace {{ registerMapName }}
 {
 
 #ifndef OFF_TARGET_MEMORY

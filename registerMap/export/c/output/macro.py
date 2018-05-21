@@ -23,10 +23,16 @@ from .base import C_TEMPLATE_PACKAGE
 
 
 MACRO_TEMPLATE_CONFIGURATION = {
-    'assert' : 'assert.h',
-    'assert-template' : 'assert_template.h',
-    'extern' : 'extern.h',
-    'extern-template' : 'extern_template.h',
+    'files' : [
+        {
+            'file' : 'assert.h',
+            'template' : 'assert_template.h',
+        },
+        {
+            'file' : 'extern.h',
+            'template' : 'extern_template.h',
+        },
+    ],
     'template-package' : C_TEMPLATE_PACKAGE,
 }
 

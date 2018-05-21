@@ -44,29 +44,17 @@ class MacroTemplatesBase( TemplateInterface, TemplateBase ) :
     def apply( self ) :
         self.createDirectory( self.macroDirectory )
 
-        self.__createAssertHeader()
-        self.__createExternHeader()
+        for thisTemplate in self.configuration[ 'files' ] :
+            self.__createHeader( thisTemplate[ 'file' ], thisTemplate[ 'template' ] )
 
 
-    def __createAssertHeader( self ) :
-        assertHeader = os.path.join( self.macroDirectory, self.configuration[ 'assert' ] )
+    def __createHeader( self, file, template ) :
+        assertHeader = os.path.join( self.macroDirectory, file )
 
-        template = self.environment.get_template( self.configuration[ 'assert-template' ] )
+        template = self.environment.get_template( template )
         with open( assertHeader, 'w' ) as headerFile :
             text = template.render( registerMapName = self.registerMapName,
                                     licenseText = self.licenseTextLines )
             headerFile.write( text )
 
             self.createdFiles.append( assertHeader )
-
-
-    def __createExternHeader( self ) :
-        externHeader = os.path.join( self.macroDirectory, self.configuration[ 'extern' ] )
-
-        template = self.environment.get_template( self.configuration[ 'extern-template' ] )
-        with open( externHeader, 'w' ) as headerFile :
-            text = template.render( registerMapName = self.registerMapName,
-                                    licenseText = self.licenseTextLines )
-            headerFile.write( text )
-
-            self.createdFiles.append( externHeader )

@@ -17,8 +17,6 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-import os
-
 from registerMap.export.commonCppC.output import RegisterMapTemplatesBase
 
 from ..elements import RegisterMap

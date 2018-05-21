@@ -17,15 +17,19 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+import copy
 import jinja2
 import os
 import unittest.mock
 
 from registerMap.export.commonCppC.output.tests.common import doTemplateTest
 
-from ..macro import MacroTemplates
+from ..macro import \
+    MACRO_TEMPLATE_CONFIGURATION, \
+    MacroTemplates
 
 import registerMap.export.base.template
+
 
 CREATE_DIRECTORY_MODULE_PATH = 'registerMap.export.c.output.macro.MacroTemplates.createDirectory'
 OPEN_MODULE_PATH = 'registerMap.export.commonCppC.output.macro.open'
@@ -97,19 +101,22 @@ class TestAssertMacroTemplate( unittest.TestCase ) :
         self.includeDirectory = 'include/path'
         self.sourceDirectory = 'source/path'
 
+        self.templateConfig = copy.deepcopy( MACRO_TEMPLATE_CONFIGURATION )
+        self.templateConfig[ 'files' ] = [ self.templateConfig[ 'files' ][ 0 ] ]
+
 
     def testAssertMacroOutput( self ) :
         paths = MacroTemplates.Paths()
         paths.includeDirectory = self.includeDirectory
         paths.sourceDirectory = self.sourceDirectory
 
-        with unittest.mock.patch( 'registerMap.export.c.output.macro.MacroTemplatesBase'
-                                  '._MacroTemplatesBase__createExternHeader' ) :
-            outputUnderTest = MacroTemplates( paths,
-                                              self.expectedName )
-            actualLines = doTemplateTest( outputUnderTest,
-                                          OPEN_MODULE_PATH,
-                                          CREATE_DIRECTORY_MODULE_PATH )
+        outputUnderTest = MacroTemplates( paths,
+                                          self.expectedName )
+        outputUnderTest.configuration = self.templateConfig
+
+        actualLines = doTemplateTest( outputUnderTest,
+                                      OPEN_MODULE_PATH,
+                                      CREATE_DIRECTORY_MODULE_PATH )
 
         expectedLines = [
             '/*\n',
@@ -161,19 +168,22 @@ class TestExternMacroTemplate( unittest.TestCase ) :
         self.includeDirectory = 'include/path'
         self.sourceDirectory = 'source/path'
 
+        self.templateConfig = copy.deepcopy( MACRO_TEMPLATE_CONFIGURATION )
+        self.templateConfig[ 'files' ] = [ self.templateConfig[ 'files' ][ 1 ] ]
+
 
     def testExternMacroOutput( self ) :
         paths = MacroTemplates.Paths()
         paths.includeDirectory = self.includeDirectory
         paths.sourceDirectory = self.sourceDirectory
 
-        with unittest.mock.patch( 'registerMap.export.c.output.macro.MacroTemplatesBase'
-                                  '._MacroTemplatesBase__createAssertHeader' ) :
-            outputUnderTest = MacroTemplates( paths,
-                                              self.expectedName )
-            actualLines = doTemplateTest( outputUnderTest,
-                                          OPEN_MODULE_PATH,
-                                          CREATE_DIRECTORY_MODULE_PATH )
+        outputUnderTest = MacroTemplates( paths,
+                                          self.expectedName )
+        outputUnderTest.configuration = self.templateConfig
+
+        actualLines = doTemplateTest( outputUnderTest,
+                                      OPEN_MODULE_PATH,
+                                      CREATE_DIRECTORY_MODULE_PATH )
 
         expectedLines = [
             '/*\n',

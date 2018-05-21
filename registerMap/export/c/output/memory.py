@@ -23,8 +23,15 @@ from .base import C_TEMPLATE_PACKAGE
 
 
 MEMORY_TEMPLATE_CONFIGURATION = {
-    'memory' : 'memory.h',
-    'memory-template' : 'memory_template.h',
+    'header' : [
+        {
+            'file' : 'memory.h',
+            'template' : 'memory_template.h',
+        },
+    ],
+    'source' : [
+        # There are no source files for the C memory implementation.
+    ],
     'template-package' : C_TEMPLATE_PACKAGE,
 }
 

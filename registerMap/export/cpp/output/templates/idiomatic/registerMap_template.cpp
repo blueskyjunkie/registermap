@@ -2,9 +2,11 @@
  *
  * {{ registerMap.name }}
  *
+ {%- if licenseText is not none %}
  {%- for line in licenseText %}
  * {{ line }}
  {%- endfor %}
+ {%- endif %}
  *
  */
 
