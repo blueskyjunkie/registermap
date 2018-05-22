@@ -58,8 +58,8 @@ class ModuleBase( metaclass = abc.ABCMeta ) :
 
     @property
     @abc.abstractmethod
-    def hexAddress( self ) :
+    def address( self ) :
         """
-        The hexadecimal base address of the module.
+        The absolute base address of the module formatted for the target language.
         """
         pass

@@ -42,7 +42,7 @@ class MockRegister( RegisterBase ) :
 
 
     @property
-    def hexAddress( self ) :
+    def address( self ) :
         return self.expectedAddress
 
 
@@ -54,5 +54,5 @@ class MockModule( ModuleBase ) :
 
 
     @property
-    def hexAddress( self ) :
+    def address( self ) :
         return self.expectedAddress

@@ -24,10 +24,14 @@ from .register import Register
 
 
 class Module( ModuleBase ) :
+
     def __init__( self, moduleElement, RegisterType, FieldType ) :
         super().__init__( moduleElement, RegisterType, FieldType )
 
 
     @property
-    def hexAddress( self ) :
+    def address( self ) :
+        """
+        The absolute base address of the module formatted for C++, in hexadecimal.
+        """
         return hex( self._element.baseAddress )

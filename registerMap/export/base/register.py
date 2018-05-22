@@ -59,7 +59,7 @@ class RegisterBase( metaclass = abc.ABCMeta ) :
 
 
     @property
-    def hexAddress( self ) :
+    def address( self ) :
         return hex( self._element.address )
 
 
