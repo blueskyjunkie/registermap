@@ -18,8 +18,9 @@
 #
 
 import logging
-import unittest
+import unittest.mock
 
+from registerMap.elements.module import Module
 from registerMap.elements.tests.mockObserver import MockObserver
 from registerMap.exceptions import ConstraintError
 from registerMap.set import SetCollection
@@ -311,6 +312,43 @@ class TestRegisterOffset( unittest.TestCase ) :
         self.assertEqual( inputValue, self.registerUnderTest.address )
 
         self.assertEqual( expectedValue, self.registerUnderTest.offset )
+
+
+class TestRegisterModuleOffset( unittest.TestCase ) :
+    def setUp( self ) :
+        self.observer = MockObserver()
+        self.previousRegister = MockPreviousRegister()
+        self.testBitFieldSet = SetCollection()
+        self.testSpace = MemorySpace()
+        self.testSpace.baseAddress = 0x20f0
+        self.mockModule = unittest.mock.create_autospec(Module)
+        self.mockModule.baseAddress = 0x21f0
+
+        self.registerUnderTest = RegisterInstance( self.testSpace,
+                                                   parent = self.mockModule,
+                                                   setCollection = self.testBitFieldSet )
+
+        self.registerUnderTest.previousElement = self.previousRegister
+
+        self.registerUnderTest.sizeChangeNotifier.addObserver( self.observer )
+        self.registerUnderTest.addressChangeNotifier.addObserver( self.observer )
+
+
+    def testDefaultValue( self ) :
+        self.assertIsNone( self.registerUnderTest.offset )
+
+
+    def testDataAssignment( self ) :
+        expectedValue = 0xde
+        inputValue = self.mockModule.baseAddress + expectedValue
+
+        self.assertNotEqual( expectedValue, self.registerUnderTest.moduleOffset )
+
+        self.registerUnderTest[ 'constraints' ][ 'fixedAddress' ] = inputValue
+
+        self.assertEqual( inputValue, self.registerUnderTest.address )
+
+        self.assertEqual( expectedValue, self.registerUnderTest.moduleOffset )
 
 
 if __name__ == '__main__' :

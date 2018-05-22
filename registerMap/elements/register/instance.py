@@ -54,6 +54,7 @@ class RegisterInstance( IdentityElement,
         self.addressChangeNotifier = Observable()
 
         self.__addressObserver = AddressChangeObserver( self )
+        self.__memory = memorySpace
         self.__sizeObserver = SizeChangeObserver( self )
         if register is None :
             # parent is still optional.
@@ -117,6 +118,20 @@ class RegisterInstance( IdentityElement,
         The last memory unit (the largest numerical address value) used by the register.
         """
         return self.__element.endAddress
+
+
+    @property
+    def moduleOffset( self ) :
+        """
+        The offset of the register instance relative to its parent module.
+        """
+        if (self.__register.parent is not None) \
+                and (self.__element.startAddress is not None) :
+            value = self.__element.startAddress - self.__register.parent.baseAddress
+        else :
+            value = None
+
+        return value
 
 
     @property
