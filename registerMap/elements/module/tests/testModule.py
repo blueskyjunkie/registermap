@@ -38,6 +38,7 @@ log = logging.getLogger( __name__ )
 
 
 class TestFirstRegister( unittest.TestCase ) :
+
     def setUp( self ) :
         pass
 
@@ -59,6 +60,7 @@ class TestFirstRegister( unittest.TestCase ) :
 
 
 class TestModule( unittest.TestCase ) :
+
     def setUp( self ) :
         self.observer = MockObserver()
         self.setCollection = SetCollection()
@@ -117,6 +119,7 @@ class TestModule( unittest.TestCase ) :
 
 
 class TestModuleWithPreviousModule( unittest.TestCase ) :
+
     def setUp( self ) :
         self.previousModule = MockPreviousModule( endAddress = 0x10 )
         self.observer = MockObserver()
@@ -149,6 +152,7 @@ class TestModuleWithPreviousModule( unittest.TestCase ) :
 
 
 class TestModuleConstraints( unittest.TestCase ) :
+
     def setUp( self ) :
         self.previousModule = MockPreviousModule( endAddress = 0x10 )
         self.observer = MockObserver()
@@ -207,6 +211,7 @@ class TestModuleConstraints( unittest.TestCase ) :
 
 
 class TestModuleDescription( unittest.TestCase ) :
+
     def setUp( self ) :
         self.observer = MockObserver()
         self.setCollection = SetCollection()
@@ -222,6 +227,7 @@ class TestModuleDescription( unittest.TestCase ) :
 
 
 class TestModuleName( unittest.TestCase ) :
+
     def setUp( self ) :
         self.observer = MockObserver()
         self.setCollection = SetCollection()
@@ -236,7 +242,35 @@ class TestModuleName( unittest.TestCase ) :
         self.assertIsNone( self.testModule[ 'name' ] )
 
 
+class TestModuleOffsetProperty( unittest.TestCase ) :
+
+    def setUp( self ) :
+        self.setCollection = SetCollection()
+        self.testSpace = MemorySpace()
+
+        self.moduleUnderTest = Module( self.testSpace, self.setCollection )
+
+        self.moduleUnderTest.addRegister( 'r1' )
+
+
+    def testDefault( self ) :
+        self.moduleUnderTest[ 'constraints' ][ 'fixedAddress' ] = 0
+
+        self.assertEqual( 0, self.testSpace.baseAddress )
+
+        self.assertEqual( 0, self.moduleUnderTest.offset )
+
+
+    def testAddressChanged( self ) :
+        self.moduleUnderTest[ 'constraints' ][ 'fixedAddress' ] = 0x1e5
+
+        self.assertEqual( 0, self.testSpace.baseAddress )
+
+        self.assertEqual( 0x1e5, self.moduleUnderTest.offset )
+
+
 class TestModulePageRegisterInteraction( unittest.TestCase ) :
+
     def setUp( self ) :
         self.setCollection = SetCollection()
         self.testSpace = MemorySpace()
@@ -269,6 +303,7 @@ class TestModulePageRegisterInteraction( unittest.TestCase ) :
 
 
 class TestModulePreviousModule( unittest.TestCase ) :
+
     def setUp( self ) :
         self.observer = MockObserver()
         self.setCollection = SetCollection()
@@ -301,9 +336,12 @@ class TestModulePreviousModule( unittest.TestCase ) :
 
 
 class TestModuleSizePreviousConcreteAddresses( unittest.TestCase ) :
-    # Module size is the number of memory units spanned by registers from the lowest memory unit to the highest memory unit.
+
+    # Module size is the number of memory units spanned by registers from the lowest memory unit to the highest
+    # memory unit.
     # - If a module has a fixed address then the lowest memory unit is always the fixed address.
-    # - If a page size is specified, then register addresses must miss paging registers (a fixed address on a page register must raise).
+    # - If a page size is specified, then register addresses must miss paging registers (a fixed address on a page
+    # register must raise).
     def setUp( self ) :
         self.observer = MockObserver()
         self.previousModule = MockPreviousModule( endAddress = 0x10 )
@@ -389,6 +427,7 @@ class TestModuleSizePreviousConcreteAddresses( unittest.TestCase ) :
 
 
 class TestModuleSizePreviousNoneAddresses( unittest.TestCase ) :
+
     def setUp( self ) :
         self.observer = MockObserver()
         self.previousModule = MockPreviousModule( endAddress = None )
@@ -427,6 +466,7 @@ class TestModuleSizePreviousNoneAddresses( unittest.TestCase ) :
 
 
 class TestModuleSpanPreviousAddressChange( unittest.TestCase ) :
+
     def setUp( self ) :
         self.previousModule = MockPreviousModule( endAddress = 0x0 )
         self.setCollection = SetCollection()

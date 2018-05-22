@@ -68,7 +68,8 @@ class Module( IdentityElement,
         self.__memory = memorySpace
         self.__previousModule = None
 
-        # __element initialisation must be done before __coreData initialisation because it is needed by RegistersParameter.
+        # __element initialisation must be done before __coreData initialisation because it is needed by
+        # RegistersParameter.
         self.__initialiseElements()
         self.__coreData = {
             'constraints' : ConstraintsParameter( self.__memory ),
@@ -146,6 +147,14 @@ class Module( IdentityElement,
         :return: Module local alias of for the memory space definitions of the register map.
         """
         return self.__memory
+
+
+    @property
+    def offset( self ) :
+        """
+        :return: The offset of the module relative to the base address of the register map.
+        """
+        return self.baseAddress - self.__memory.baseAddress
 
 
     @property
@@ -320,7 +329,8 @@ class Module( IdentityElement,
         def sizeCalculationWithAddresses() :
             nonlocal self
 
-            # Module size is the difference between the address of the first memory unit and the last memory unit consumed by the last register
+            # Module size is the difference between the address of the first memory unit and the last memory unit
+            # consumed by the last register
             startAddress = self.__element[ 0 ].startAddress
             endAddress = startAddress
 
