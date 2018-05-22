@@ -41,11 +41,17 @@ class MockRegister( RegisterBase ) :
         super().__init__( registerElement, FieldType )
 
         self.expectedAddress = '0x2f0d'
+        self.expectedOffset = '0xf0d'
 
 
     @property
     def address( self ) :
         return self.expectedAddress
+
+
+    @property
+    def offset( self ) :
+        return self.expectedOffset
 
 
 class MockModule( ModuleBase ) :

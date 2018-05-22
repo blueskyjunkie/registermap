@@ -60,11 +60,18 @@ class RegisterBase( metaclass = abc.ABCMeta ) :
 
     @property
     def address( self ) :
+        """
+        The absolute address of the register in the register map, formatted for text output in hexadecimal.
+        """
         return hex( self._element.address )
 
 
     @property
-    def hexOffset( self ) :
+    def offset( self ) :
+        """
+        The offset of the register in the register map, relative to the base address of the register map,
+        formatted for text output in hexadecimal.
+        """
         return hex( self._element.offset )
 
 

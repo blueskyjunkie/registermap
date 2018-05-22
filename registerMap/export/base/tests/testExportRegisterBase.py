@@ -44,8 +44,12 @@ class TestExportRegisterBase( unittest.TestCase ) :
         self.assertEqual( 0, len( self.exportUnderTest.fields ) )
 
 
-    def testHexAddress( self ) :
+    def testAddressProperty( self ) :
         self.assertEqual( self.exportUnderTest.expectedAddress, self.exportUnderTest.address )
+
+
+    def testOffsetProperty( self ) :
+        self.assertEqual( self.exportUnderTest.expectedOffset, self.exportUnderTest.offset )
 
 
     def testFields( self ) :
