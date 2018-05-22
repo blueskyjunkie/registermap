@@ -34,11 +34,11 @@ SCENARIO( "register offsets", "[register]" )
       std::uintptr_t const baseAddress = reinterpret_cast<std::uintptr_t>( myRegisterMap::myRegisterMap.memory.base );
 
       std::uintptr_t const r1_offset =
-        reinterpret_cast<std::uintptr_t>( myRegisterMap::myRegisterMap.m1.r1 ) - baseAddress;
+        reinterpret_cast<std::uintptr_t>( &myRegisterMap::myRegisterMap.m1->r1 ) - baseAddress;
       std::uintptr_t const r2_offset =
-        reinterpret_cast<std::uintptr_t>( myRegisterMap::myRegisterMap.m2.r2 ) - baseAddress;
+        reinterpret_cast<std::uintptr_t>( &myRegisterMap::myRegisterMap.m2->r2 ) - baseAddress;
       std::uintptr_t const r3_offset =
-        reinterpret_cast<std::uintptr_t>( myRegisterMap::myRegisterMap.m2.r3 ) - baseAddress;
+        reinterpret_cast<std::uintptr_t>( &myRegisterMap::myRegisterMap.m2->r3 ) - baseAddress;
 
       THEN( "the register offsets are as expected" )
       {

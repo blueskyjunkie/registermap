@@ -28,12 +28,14 @@ namespace {{ registerMap.name }}
       MemorySpace memory;
 
       {{ registerMapType }}() :
-        {%- for thisModule in registerMap.modules %}
-          {{ thisModule.name }}( memory ){{ "," if not loop.last }}
-        {%- endfor %}
-      {};
+      {%- for thisModule in registerMap.modules %}
+      {%- set pointerType = thisModule.name~'_t volatile* const' %}
+          {{ thisModule.name }}( reinterpret_cast<{{ pointerType }}>( memory.base + {{ thisModule.offset }} ) ){{ "," if not loop.last }}
+      {%- endfor %}
+        {};
 {% for thisModule in registerMap.modules %}
-      {{ thisModule.name }}_t {{ thisModule.name }};
+      {%- set pointerType = thisModule.name~'_t volatile* const' %}
+      {{ pointerType }} {{ thisModule.name }};
 {%- endfor %}
   };
 

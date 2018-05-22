@@ -41,15 +41,8 @@ namespace {{ registerMapName }}
   class {{ module.name }}_t
   {
     public:
-      {{ module.name }}_t( MemorySpace& thisMemory ) :
-{%- for thisRegister in module.registers %}
-{%- set pointerType = thisRegister.name~'_t volatile* const' %}
-        {{ thisRegister.name }}( reinterpret_cast<{{ module.name }}::{{ pointerType }}>( thisMemory.base + {{ thisRegister.hexOffset }} ) ){{ "," if not loop.last }}
-{%- endfor %}
-      {};
 {% for thisRegister in module.registers %}
-{%- set pointerType = thisRegister.name~'_t volatile* const' %}
-      {{ module.name }}::{{ pointerType }} {{ thisRegister.name }};
+      {{ module.name }}::{{ thisRegister.name }}_t volatile {{ thisRegister.name }};
 {%- endfor %}
   };
 

@@ -122,7 +122,7 @@ struct m1_r1_t
 
 struct m1_t
 {
-  struct m1_r1_t volatile* const r1;
+  struct m1_r1_t volatile r1;
 };
 
 SOMENAME_CLOSE_EXTERN_C
@@ -199,7 +199,7 @@ struct m1_r1_t
 
 struct m1_t
 {
-  struct m1_r1_t volatile* const r1;
+  struct m1_r1_t volatile r1;
 };
 
 SOMENAME_CLOSE_EXTERN_C
@@ -260,7 +260,7 @@ struct m1_r1_t
 
 struct m1_t
 {
-  struct m1_r1_t volatile* const r1;
+  struct m1_r1_t volatile r1;
 };
 
 SOMENAME_CLOSE_EXTERN_C
@@ -322,7 +322,7 @@ struct m1_r1_t
 
 struct m1_t
 {
-  struct m1_r1_t volatile* const r1;
+  struct m1_r1_t volatile r1;
 };
 
 SOMENAME_CLOSE_EXTERN_C

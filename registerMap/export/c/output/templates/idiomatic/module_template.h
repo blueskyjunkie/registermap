@@ -38,9 +38,8 @@ struct {{ module.name }}_t
 {
 {%- for thisRegister in module.registers %}
 {%- set canonicalRegisterName = module.name~'_'~thisRegister.name %}
-{%- set typeName = canonicalRegisterName~'_t' %}
-{%- set pointerType = typeName~' volatile* const' %}
-  struct {{ pointerType }} {{ thisRegister.name }};
+{%- set typeName = canonicalRegisterName~'_t volatile' %}
+  struct {{ typeName }} {{ thisRegister.name }};
 {% endfor -%}
 };
 {% endif %}

@@ -33,9 +33,9 @@ SCENARIO( "register offsets", "[register]" )
     {
       uintptr_t const baseAddress = (uintptr_t)( myRegisterMap_memory.base );
 
-      uintptr_t const r1_offset = (uintptr_t)( myRegisterMap.m1.r1 ) - baseAddress;
-      uintptr_t const r2_offset = (uintptr_t)( myRegisterMap.m2.r2 ) - baseAddress;
-      uintptr_t const r3_offset = (uintptr_t)( myRegisterMap.m2.r3 ) - baseAddress;
+      uintptr_t const r1_offset = (uintptr_t)( &myRegisterMap.m1->r1 ) - baseAddress;
+      uintptr_t const r2_offset = (uintptr_t)( &myRegisterMap.m2->r2 ) - baseAddress;
+      uintptr_t const r3_offset = (uintptr_t)( &myRegisterMap.m2->r3 ) - baseAddress;
 
       THEN( "the register offsets are as expected" )
       {
@@ -56,13 +56,13 @@ SCENARIO( "register names are local to a module", "[register]" )
 
     WHEN( "a value is assigned to one register" )
     {
-      myRegisterMap.m2.r2->f2 = 5;
-      myRegisterMap.m3.r2->f6 = 7;
+      myRegisterMap.m2->r2.f2 = 5;
+      myRegisterMap.m3->r2.f6 = 7;
 
       THEN( "the other register holds its own value" )
       {
-        auto f6 = static_cast<std::uint_least32_t>( myRegisterMap.m3.r2->f6 );
-        auto f2 = static_cast<std::uint_least32_t>( myRegisterMap.m2.r2->f2 );
+        auto f6 = static_cast<std::uint_least32_t>( myRegisterMap.m3->r2.f6 );
+        auto f2 = static_cast<std::uint_least32_t>( myRegisterMap.m2->r2.f2 );
 
         REQUIRE( f6 == 7 );
         REQUIRE( f2 == 5 );

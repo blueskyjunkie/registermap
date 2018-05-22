@@ -112,7 +112,7 @@ SOMENAME_OPEN_EXTERN_C
 
 struct someName_t
 {
-  struct m1_t m1;
+  struct m1_t volatile* const m1;
 };
 
 
@@ -171,9 +171,7 @@ struct MemorySpace_t myRegisterMap_memory = {
 #endif
 
 struct someName_t someName = {
-  .m1 = {
-    .r1 = ( m1_r1_t volatile* const )( someName_memory.base + 0x0 ),
-  },
+  .m1 = ( m1_t volatile* const )( someName_memory.base + 0x0 ),
 };
 
 SOMENAME_CLOSE_EXTERN_C

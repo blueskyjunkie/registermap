@@ -47,6 +47,10 @@ class TestExportModuleBase( unittest.TestCase ) :
         self.assertEqual( self.exportUnderTest.expectedAddress, self.exportUnderTest.address )
 
 
+    def testOffset( self ) :
+        self.assertEqual( self.exportUnderTest.expectedOffset, self.exportUnderTest.offset )
+
+
     def testRegisters( self ) :
         self.register1 = self.module1.addRegister( 'r1' )
         self.register1.addField( 'f1', (0, 2) )

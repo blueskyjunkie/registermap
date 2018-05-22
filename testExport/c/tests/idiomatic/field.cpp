@@ -34,13 +34,13 @@ SCENARIO( "field values", "[field]" )
       reinterpret_cast<std::uint_least16_t volatile*>( myRegisterMap_memory.base );
     *(memoryValue) = static_cast<std::uint_least16_t>( 0x18e5 );
 
-    auto f1 = static_cast<std::uint_least16_t>( myRegisterMap.m1.r1->f1 );
+    auto f1 = static_cast<std::uint_least16_t>( myRegisterMap.m1->r1.f1 );
 
     REQUIRE( 0xe5 == f1 );
 
     WHEN( "the field is written to " )
     {
-      myRegisterMap.m1.r1->f1 = 0x2ac;
+      myRegisterMap.m1->r1.f1 = 0x2ac;
 
       THEN( "the register map contains the new values" )
       {
@@ -62,12 +62,12 @@ SCENARIO( "field values can be read from", "[field]" )
 
     std::uint_least16_t const expectedValue = 0x2ac;
 
-    auto f1 = static_cast<std::uint_least32_t>( myRegisterMap.m1.r1->f1 );
+    auto f1 = static_cast<std::uint_least32_t>( myRegisterMap.m1->r1.f1 );
 
     REQUIRE( expectedValue == f1 );
 
     WHEN( "the field is read from" ) {
-      std::uint_least16_t const actualValue = myRegisterMap.m1.r1->f1;
+      std::uint_least16_t const actualValue = myRegisterMap.m1->r1.f1;
 
       THEN( "the read value is the expected value" )
       {
@@ -98,8 +98,8 @@ SCENARIO( "Non contiguous fields", "[field]" )
 
       THEN( "the fields contain the new values" )
       {
-        auto f4 = static_cast<std::uint_least32_t>( myRegisterMap.m2.r3->f4 );
-        auto f5 = static_cast<std::uint_least32_t>( myRegisterMap.m2.r3->f5 );
+        auto f4 = static_cast<std::uint_least32_t>( myRegisterMap.m2->r3.f4 );
+        auto f5 = static_cast<std::uint_least32_t>( myRegisterMap.m2->r3.f5 );
 
         REQUIRE( 0x2 == f4 );
         REQUIRE( 0x5 == f5 );
@@ -108,8 +108,8 @@ SCENARIO( "Non contiguous fields", "[field]" )
 
     WHEN( "the field is written to " )
     {
-      myRegisterMap.m2.r3->f4 = 0x1;
-      myRegisterMap.m2.r3->f5 = 0x3;
+      myRegisterMap.m2->r3.f4 = 0x1;
+      myRegisterMap.m2->r3.f5 = 0x3;
 
       THEN( "the register map contains the new values" )
       {

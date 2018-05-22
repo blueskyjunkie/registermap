@@ -23,6 +23,7 @@ from ..module import ModuleBase
 
 
 class MockField( FieldBase ) :
+
     def __init__( self, fieldElement ) :
         super().__init__( fieldElement )
 
@@ -35,6 +36,7 @@ class MockField( FieldBase ) :
 
 
 class MockRegister( RegisterBase ) :
+
     def __init__( self, registerElement, FieldType ) :
         super().__init__( registerElement, FieldType )
 
@@ -47,12 +49,19 @@ class MockRegister( RegisterBase ) :
 
 
 class MockModule( ModuleBase ) :
+
     def __init__( self, moduleElement, RegisterType, FieldType ) :
         super().__init__( moduleElement, RegisterType, FieldType )
 
         self.expectedAddress = '0x20f0'
+        self.expectedOffset = '0xf0'
 
 
     @property
     def address( self ) :
         return self.expectedAddress
+
+
+    @property
+    def offset( self ) :
+        return self.expectedOffset

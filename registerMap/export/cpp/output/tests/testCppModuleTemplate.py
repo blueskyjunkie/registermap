@@ -129,11 +129,8 @@ namespace someName
   class m1_t
   {
     public:
-      m1_t( MemorySpace& thisMemory ) :
-        r1( reinterpret_cast<m1::r1_t volatile* const>( thisMemory.base + 0x0 ) )
-      {};
 
-      m1::r1_t volatile* const r1;
+      m1::r1_t volatile r1;
   };
 
 }
@@ -216,11 +213,8 @@ namespace someName
   class m1_t
   {
     public:
-      m1_t( MemorySpace& thisMemory ) :
-        r1( reinterpret_cast<m1::r1_t volatile* const>( thisMemory.base + 0x0 ) )
-      {};
 
-      m1::r1_t volatile* const r1;
+      m1::r1_t volatile r1;
   };
 
 }
@@ -287,11 +281,8 @@ namespace someName
   class m1_t
   {
     public:
-      m1_t( MemorySpace& thisMemory ) :
-        r1( reinterpret_cast<m1::r1_t volatile* const>( thisMemory.base + 0x0 ) )
-      {};
 
-      m1::r1_t volatile* const r1;
+      m1::r1_t volatile r1;
   };
 
 }
@@ -359,11 +350,8 @@ namespace someName
   class m1_t
   {
     public:
-      m1_t( MemorySpace& thisMemory ) :
-        r1( reinterpret_cast<m1::r1_t volatile* const>( thisMemory.base + 0x0 ) )
-      {};
 
-      m1::r1_t volatile* const r1;
+      m1::r1_t volatile r1;
   };
 
 }
