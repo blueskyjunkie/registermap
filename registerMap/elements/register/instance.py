@@ -121,6 +121,14 @@ class RegisterInstance( IdentityElement,
 
 
     @property
+    def memory( self ) :
+        """
+        The memory space defining the register map memory.
+        """
+        return self.__register.memory
+
+
+    @property
     def moduleOffset( self ) :
         """
         The offset of the register instance relative to its parent module.
