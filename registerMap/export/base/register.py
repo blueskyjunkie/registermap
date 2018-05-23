@@ -23,6 +23,7 @@ from registerMap.structure.interval import makeContiguous
 
 
 class RegisterFieldsIndirection :
+
     def __init__( self, fieldElements, FieldType ) :
         self.__elements = fieldElements
         self.__FieldType = FieldType
@@ -41,6 +42,8 @@ class RegisterBase( metaclass = abc.ABCMeta ) :
     `RegisterBase` just represents the assigned fields in the export. See `RegisterContiguousFieldIntervals` for a
     representation including unassigned and reserved bit intervals.
     """
+
+
     def __init__( self, element, FieldType ) :
         super().__init__()
 
@@ -75,11 +78,34 @@ class RegisterBase( metaclass = abc.ABCMeta ) :
         return hex( self._element.offset )
 
 
+    @property
+    def moduleOffset( self ) :
+        """
+        The offset of the register in the register map, relative to its parent module, formatted for text output in
+        hexadecimal.
+        """
+        return hex( self._element.moduleOffset )
+
+
+    @property
+    def precedingGapBytes( self ) :
+        """
+        The size of any gap between the end address of the preceding register and the start address of this register.
+
+        For sequential registers the start address would be one more than the end address of the preceding register,
+        resulting in a gap of zero.
+        """
+        memoryUnitBytes = self._element.memory.memoryUnitBits / 8
+        return (self._element.address - self._element.previousElement.endAddress - 1) * memoryUnitBytes
+
+
 class RegisterContiguousFieldIntervals( RegisterBase ) :
     """
     Represent the register with a field for every bit interval, including unassigned or reserved ranges. For C and
     C++ idiomatic export,.
     """
+
+
     def __init__( self, element, FieldType ) :
         super().__init__( element, FieldType )
 

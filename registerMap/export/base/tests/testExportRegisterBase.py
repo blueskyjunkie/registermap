@@ -21,12 +21,15 @@ import unittest
 
 from registerMap import RegisterMap
 
+from ..register import RegisterBase
+
 from .mocks import \
     MockField, \
     MockRegister
 
 
 class TestExportRegisterBase( unittest.TestCase ) :
+
     def setUp( self ) :
         self.registerMap = RegisterMap()
         self.module1 = self.registerMap.addModule( 'm1' )
@@ -61,6 +64,51 @@ class TestExportRegisterBase( unittest.TestCase ) :
                                                           self.exportUnderTest.fields ) :
             self.assertEqual( expectedName, thisField.name )
             self.assertEqual( expectedSize, thisField.size )
+
+
+class TestRegisterBasePrecedingGapProperty( unittest.TestCase ) :
+
+    def setUp( self ) :
+        self.registerMap = RegisterMap()
+        self.module1 = self.registerMap.addModule( 'm1' )
+
+        self.register1 = self.module1.addRegister( 'r1' )
+
+        self.assertEqual( 0, self.register1.address )
+
+
+    def testZeroGap( self ) :
+        r2 = self.module1.addRegister( 'r2' )
+
+        self.assertEqual( 1, r2.address )
+
+        exportUnderTest = RegisterBase( r2, MockField )
+
+        self.assertEqual( 0, exportUnderTest.precedingGapBytes )
+
+
+    def testNonZeroGap( self ) :
+        r2 = self.module1.addRegister( 'r2' )
+        r2[ 'constraints' ][ 'fixedAddress' ] = 0x10
+
+        self.assertEqual( 0x10, r2.address )
+
+        exportUnderTest = RegisterBase( r2, MockField )
+
+        self.assertEqual( (0x10 - 1), exportUnderTest.precedingGapBytes )
+
+
+    def testNonZeroGap16BitMemoryUnit( self ) :
+        self.module1.memory.memoryUnitBits = 16
+
+        r2 = self.module1.addRegister( 'r2' )
+        r2[ 'constraints' ][ 'fixedAddress' ] = 0x10
+
+        self.assertEqual( 0x10, r2.address )
+
+        exportUnderTest = RegisterBase( r2, MockField )
+
+        self.assertEqual( ((0x10 - 1) * 2), exportUnderTest.precedingGapBytes )
 
 
 if __name__ == '__main__' :
