@@ -77,6 +77,16 @@ class TestRegisterBasePrecedingGapProperty( unittest.TestCase ) :
         self.assertEqual( 0, self.register1.address )
 
 
+    def testType( self ) :
+        r2 = self.module1.addRegister( 'r2' )
+
+        self.assertEqual( 1, r2.address )
+
+        exportUnderTest = RegisterBase( r2, MockField )
+
+        self.assertTrue( isinstance( exportUnderTest.precedingGapBytes, int ) )
+
+
     def testZeroGap( self ) :
         r2 = self.module1.addRegister( 'r2' )
 

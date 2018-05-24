@@ -64,6 +64,12 @@ def main() :
     # Define the field as the same size as m2.r2.f2 for convenience of comparing in a test.
     f6 = m3r2.addField( 'f6', (0, 3) )
 
+    # Define a register at a fixed address such that there is a gap between it and the previous register.
+    r4 = m3.addRegister( 'r4' )
+    r4[ 'constraints' ][ 'fixedAddress' ] = 0x20
+
+    f7 = r4.addField( 'f7', (0, 31) )
+
     yamlData = rm.to_yamlData()
     with open( os.path.join( outputDir, 'test-export.yml' ), 'w' ) as fileObject :
         yaml.dump( yamlData, fileObject )

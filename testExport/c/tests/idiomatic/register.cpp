@@ -70,4 +70,26 @@ SCENARIO( "register names are local to a module", "[register]" )
       }
     }
   }
+
+
+  GIVEN( "Registers with an unused gap between them" )
+  {
+
+    WHEN( "the register offset is acquired" )
+    {
+      uintptr_t const baseAddress = (uintptr_t)( myRegisterMap_memory.base );
+
+      uintptr_t const r2_offset = (uintptr_t)( &myRegisterMap.m3->r2 ) - baseAddress;
+      uintptr_t const r4_offset = (uintptr_t)( &myRegisterMap.m3->r4 ) - baseAddress;
+
+      THEN( "the register offsets are as expected" )
+      {
+        uintptr_t const expectedOffset_r2 = 0x4;
+        uintptr_t const expectedOffset_r4 = 0x20;
+
+        REQUIRE( expectedOffset_r2 == r2_offset );
+        REQUIRE( expectedOffset_r4 == r4_offset );
+      }
+    }
+  }
 }

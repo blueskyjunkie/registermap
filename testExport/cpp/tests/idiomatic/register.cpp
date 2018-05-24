@@ -48,4 +48,28 @@ SCENARIO( "register offsets", "[register]" )
       }
     }
   }
+
+
+  GIVEN( "Registers with an unused gap between them" )
+  {
+
+    WHEN( "the register offset is acquired" )
+    {
+      std::uintptr_t const baseAddress = reinterpret_cast<std::uintptr_t>( myRegisterMap::myRegisterMap.memory.base );
+
+      std::uintptr_t const r2_offset =
+        reinterpret_cast<std::uintptr_t>( &myRegisterMap::myRegisterMap.m3->r2 ) - baseAddress;
+      std::uintptr_t const r4_offset =
+        reinterpret_cast<std::uintptr_t>( &myRegisterMap::myRegisterMap.m3->r4 ) - baseAddress;
+
+      THEN( "the register offsets are as expected" )
+      {
+        std::uintptr_t const expectedOffset_r2 = 0x4;
+        std::uintptr_t const expectedOffset_r4 = 0x20;
+
+        REQUIRE( expectedOffset_r2 == r2_offset );
+        REQUIRE( expectedOffset_r4 == r4_offset );
+      }
+    }
+  }
 }

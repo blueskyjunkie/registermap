@@ -42,6 +42,9 @@ namespace {{ registerMapName }}
   {
     public:
 {% for thisRegister in module.registers %}
+{%- if thisRegister.precedingGapBytes != 0 %}
+      uint8_t gap_{{ thisRegister.name }}[{{ thisRegister.precedingGapBytes }}];
+{%- endif %}
       {{ module.name }}::{{ thisRegister.name }}_t volatile {{ thisRegister.name }};
 {%- endfor %}
   };

@@ -37,6 +37,9 @@ struct {{ typeName }}
 struct {{ module.name }}_t
 {
 {%- for thisRegister in module.registers %}
+{%- if thisRegister.precedingGapBytes != 0 %}
+  uint8_t gap_{{ thisRegister.name }}[{{ thisRegister.precedingGapBytes }}];
+{%- endif %}
 {%- set canonicalRegisterName = module.name~'_'~thisRegister.name %}
 {%- set typeName = canonicalRegisterName~'_t volatile' %}
   struct {{ typeName }} {{ thisRegister.name }};

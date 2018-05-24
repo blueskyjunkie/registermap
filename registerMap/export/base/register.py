@@ -95,7 +95,7 @@ class RegisterBase( metaclass = abc.ABCMeta ) :
         For sequential registers the start address would be one more than the end address of the preceding register,
         resulting in a gap of zero.
         """
-        memoryUnitBytes = self._element.memory.memoryUnitBits / 8
+        memoryUnitBytes = int( self._element.memory.memoryUnitBits / 8 )
         return (self._element.address - self._element.previousElement.endAddress - 1) * memoryUnitBytes
 
 
