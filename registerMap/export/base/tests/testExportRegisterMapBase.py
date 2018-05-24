@@ -38,6 +38,12 @@ class TestRegisterMapBase( unittest.TestCase ) :
         m1 = self.registerMap.addModule( 'm2' )
 
 
+    def testMemoryProperty( self ) :
+        exporterUnderTest = RegisterMapBase( 'thisRegisterMap', self.registerMap, MockModule, MockRegister, MockField )
+
+        self.assertEqual( self.registerMap.memory, exporterUnderTest.memory )
+
+
     def testModuleIndirection( self ) :
         exporterUnderTest = RegisterMapBase( 'thisRegisterMap', self.registerMap, MockModule, MockRegister, MockField )
 

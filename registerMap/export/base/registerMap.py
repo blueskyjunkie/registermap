@@ -25,6 +25,7 @@ log = logging.getLogger( __name__ )
 
 
 class RegisterMapModulesIndirection :
+
     def __init__( self, moduleElements, ModuleType, RegisterType, FieldType ) :
         self.__elements = moduleElements
 
@@ -42,6 +43,7 @@ class RegisterMapModulesIndirection :
 
 
 class RegisterMapBase( metaclass = abc.ABCMeta ) :
+
     def __init__( self, name, registerMapElement, ModuleType, RegisterType, FieldType ) :
         super().__init__()
 
@@ -51,6 +53,11 @@ class RegisterMapBase( metaclass = abc.ABCMeta ) :
         self.__ModuleType = ModuleType
         self.__RegisterType = RegisterType
         self.__FieldType = FieldType
+
+
+    @property
+    def memory( self ) :
+        return self._element.memory
 
 
     @property
