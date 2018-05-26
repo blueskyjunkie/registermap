@@ -26,7 +26,7 @@ from registerMap.export.base import \
 
 class RegisterMapTemplatesBase( TemplateInterface, TemplateBase ) :
 
-    def __init__( self, paths, configuration, encapsulatedRegisterMap, encapsulatedMemory,
+    def __init__( self, paths, configuration, encapsulatedRegisterMap,
                   licenseTextLines = None,
                   suffixes = list() ) :
         super().__init__( paths,
@@ -35,13 +35,12 @@ class RegisterMapTemplatesBase( TemplateInterface, TemplateBase ) :
                           suffixes = suffixes )
 
         self.configuration = configuration
-        self.encapsulatedMemory = encapsulatedMemory
         self.encapsulatedRegisterMap = encapsulatedRegisterMap
 
 
     def apply( self ) :
         self.__createRegisterMapHeader( self.encapsulatedRegisterMap )
-        self.__createRegisterMapSource( self.encapsulatedRegisterMap, self.encapsulatedMemory )
+        self.__createRegisterMapSource( self.encapsulatedRegisterMap, self.encapsulatedRegisterMap.memory )
 
 
     def __createRegisterMapHeader( self, registerMap ) :

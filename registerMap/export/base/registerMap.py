@@ -48,29 +48,27 @@ class RegisterMapBase( metaclass = abc.ABCMeta ) :
     """
 
 
-    def __init__( self, name, registerMapElement, ModuleType, RegisterType, FieldType ) :
+    def __init__( self, name, registerMapElement, typeConfiguration ) :
         super().__init__()
 
         self.name = name
         self._element = registerMapElement
 
-        self.__ModuleType = ModuleType
-        self.__RegisterType = RegisterType
-        self.__FieldType = FieldType
+        self.__typeConfiguration = typeConfiguration
 
 
     @property
     def memory( self ) :
-        return self._element.memory
+        return self.__typeConfiguration[ 'memory' ]( self._element.memory, self._element.spanMemoryUnits )
 
 
     @property
     def modules( self ) :
         return RegisterMapModulesIndirection(
             list( self._element[ 'modules' ].values() ),
-            self.__ModuleType,
-            self.__RegisterType,
-            self.__FieldType )
+            self.__typeConfiguration[ 'module' ],
+            self.__typeConfiguration[ 'register' ],
+            self.__typeConfiguration[ 'field' ] )
 
 
     @property

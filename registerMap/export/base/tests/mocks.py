@@ -18,8 +18,9 @@
 #
 
 from ..field import FieldBase
-from ..register import RegisterBase
+from ..memory import MemoryBase
 from ..module import ModuleBase
+from ..register import RegisterBase
 
 
 class MockField( FieldBase ) :
@@ -71,3 +72,14 @@ class MockModule( ModuleBase ) :
     @property
     def offset( self ) :
         return self.expectedOffset
+
+
+class MockMemory( MemoryBase ) :
+
+    def __init__( self, memoryElement, memorySize ) :
+        super().__init__( memoryElement, memorySize )
+
+
+    @property
+    def sizeType( self ) :
+        return 'someValue'

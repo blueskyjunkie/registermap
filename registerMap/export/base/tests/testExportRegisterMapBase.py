@@ -22,11 +22,21 @@ import unittest.mock
 from registerMap import RegisterMap
 
 from ..registerMap import RegisterMapBase
+from ..memory import MemoryBase
 
 from .mocks import \
     MockField, \
+    MockMemory, \
     MockModule, \
     MockRegister
+
+
+MOCK_TYPE_CONFIGURATION = {
+    'field' : MockField,
+    'memory' : MockMemory,
+    'module' : MockModule,
+    'register' : MockRegister,
+}
 
 
 class TestRegisterMapBase( unittest.TestCase ) :
@@ -39,20 +49,21 @@ class TestRegisterMapBase( unittest.TestCase ) :
 
 
     def testMemoryProperty( self ) :
-        exporterUnderTest = RegisterMapBase( 'thisRegisterMap', self.registerMap, MockModule, MockRegister, MockField )
+        exporterUnderTest = RegisterMapBase( 'thisRegisterMap', self.registerMap, MOCK_TYPE_CONFIGURATION )
 
-        self.assertEqual( self.registerMap.memory, exporterUnderTest.memory )
+        self.assertTrue( isinstance( exporterUnderTest.memory, MemoryBase ) )
+        self.assertEqual(self.registerMap.spanMemoryUnits, exporterUnderTest.memory.size)
 
 
     def testModuleIndirection( self ) :
-        exporterUnderTest = RegisterMapBase( 'thisRegisterMap', self.registerMap, MockModule, MockRegister, MockField )
+        exporterUnderTest = RegisterMapBase( 'thisRegisterMap', self.registerMap, MOCK_TYPE_CONFIGURATION )
 
         for expectedName, thisModule in zip( [ 'm1', 'm2' ], exporterUnderTest.modules ) :
             self.assertEqual( expectedName, thisModule.name )
 
 
     def testSpanMemoryUnitsProperty( self ) :
-        exporterUnderTest = RegisterMapBase( 'thisRegisterMap', self.registerMap, MockModule, MockRegister, MockField )
+        exporterUnderTest = RegisterMapBase( 'thisRegisterMap', self.registerMap, MOCK_TYPE_CONFIGURATION )
 
         self.assertEqual( self.registerMap.spanMemoryUnits, exporterUnderTest.spanMemoryUnits )
 

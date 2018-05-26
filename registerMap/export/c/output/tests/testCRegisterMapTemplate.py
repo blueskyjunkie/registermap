@@ -49,8 +49,6 @@ class TestCRegisterMapTemplates( unittest.TestCase ) :
 
         self.__setupRegisterMap()
 
-        self.memory = Memory( self.registerMap.memory, self.registerMap._element.spanMemoryUnits )
-
 
     def __setupRegisterMap( self ) :
         registerMap = ImportedRegisterMap()
@@ -74,8 +72,7 @@ class TestCRegisterMapTemplates( unittest.TestCase ) :
         paths.sourceDirectory = self.sourceDirectory
 
         outputUnderTest = RegisterMapTemplates( paths,
-                                                self.registerMap,
-                                                self.memory )
+                                                self.registerMap )
         mock_template = unittest.mock.create_autospec( jinja2.Template )
         with unittest.mock.patch( CREATE_DIRECTORY_MODULE_PATH,
                                   return_value = True ), \
@@ -131,8 +128,7 @@ SOMENAME_CLOSE_EXTERN_C
         paths.sourceDirectory = self.sourceDirectory
 
         outputUnderTest = RegisterMapTemplates( paths,
-                                                self.registerMap,
-                                                self.memory )
+                                                self.registerMap )
         actualLines = doTemplateTest( outputUnderTest,
                                       OPEN_MODULE_PATH,
                                       CREATE_DIRECTORY_MODULE_PATH,
@@ -182,8 +178,7 @@ SOMENAME_CLOSE_EXTERN_C
         paths.sourceDirectory = self.sourceDirectory
 
         outputUnderTest = RegisterMapTemplates( paths,
-                                                self.registerMap,
-                                                self.memory )
+                                                self.registerMap )
         actualLines = doTemplateTest( outputUnderTest,
                                       OPEN_MODULE_PATH,
                                       CREATE_DIRECTORY_MODULE_PATH,

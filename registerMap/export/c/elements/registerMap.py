@@ -20,10 +20,20 @@
 from registerMap.export.base import RegisterMapBase
 
 from .field import Field
+from .memory import Memory
 from .module import Module
 from .register import Register
 
 
+C_TYPE_CONFIGURATION = {
+    'field' : Field,
+    'memory' : Memory,
+    'module' : Module,
+    'register' : Register,
+}
+
+
 class RegisterMap( RegisterMapBase ) :
+
     def __init__( self, registerMapName, registerMap ) :
-        super().__init__( registerMapName, registerMap, Module, Register, Field )
+        super().__init__( registerMapName, registerMap, C_TYPE_CONFIGURATION )

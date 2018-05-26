@@ -70,7 +70,6 @@ class Output( OutputBase ) :
         """
         self.__createDirectories( registerMapName )
 
-        encapsulatedMemory = Memory( registerMap.memory, registerMap.spanMemoryUnits )
         encapsulatedRegisterMap = RegisterMap( registerMapName, registerMap )
 
         paths = MacroTemplates.Paths()
@@ -83,18 +82,15 @@ class Output( OutputBase ) :
                             licenseTextLines = self.licenseTextLines,
                             suffixes = self.suffixes ),
             MemoryTemplates( paths,
-                             registerMapName,
-                             encapsulatedMemory,
+                             registerMapName, encapsulatedRegisterMap.memory,
                              licenseTextLines = self.licenseTextLines,
                              suffixes = self.suffixes ),
             ModuleTemplates( paths,
-                             encapsulatedRegisterMap,
-                             encapsulatedMemory,
+                             encapsulatedRegisterMap, encapsulatedRegisterMap.memory,
                              licenseTextLines = self.licenseTextLines,
                              suffixes = self.suffixes ),
             RegisterMapTemplates( paths,
                                   encapsulatedRegisterMap,
-                                  encapsulatedMemory,
                                   licenseTextLines = self.licenseTextLines,
                                   suffixes = self.suffixes ),
         ]
