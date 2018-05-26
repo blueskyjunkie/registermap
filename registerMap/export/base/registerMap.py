@@ -43,6 +43,10 @@ class RegisterMapModulesIndirection :
 
 
 class RegisterMapBase( metaclass = abc.ABCMeta ) :
+    """
+    Representation of a RegisterMap for output using jinja2.
+    """
+
 
     def __init__( self, name, registerMapElement, ModuleType, RegisterType, FieldType ) :
         super().__init__()

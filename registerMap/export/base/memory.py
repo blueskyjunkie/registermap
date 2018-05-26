@@ -21,6 +21,11 @@ import abc
 
 
 class MemoryBase( metaclass = abc.ABCMeta ) :
+    """
+    Representation of MemorySpace for output using jinja2.
+    """
+
+
     def __init__( self, memoryElement, memorySize ) :
         super().__init__()
 

@@ -39,6 +39,8 @@ class RegisterFieldsIndirection :
 
 class RegisterBase( metaclass = abc.ABCMeta ) :
     """
+    Representation of a Register for output using jinja2.
+
     `RegisterBase` just represents the assigned fields in the export. See `RegisterContiguousFieldIntervals` for a
     representation including unassigned and reserved bit intervals.
     """

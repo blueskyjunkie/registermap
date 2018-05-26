@@ -21,6 +21,11 @@ import abc
 
 
 class FieldBase( metaclass = abc.ABCMeta ) :
+    """
+    Representation of a Field for output using jinja2.
+    """
+
+
     def __init__( self, element ) :
         super().__init__()
 
@@ -49,6 +54,7 @@ class FieldBase( metaclass = abc.ABCMeta ) :
         """
         The data type to be used in the declaration of the bit field.
 
-        Many languages require a type to be declared for the bit field element, so this method is added to provide for that.
+        Many languages require a type to be declared for the bit field element, so this method is added to provide
+        for that.
         """
         pass

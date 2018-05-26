@@ -21,6 +21,10 @@ import abc
 
 
 class LanguageParser( metaclass = abc.ABCMeta ) :
+    """
+    Interface of output language command line argument parsing for the `export-map` tool.
+    """
+
 
     @abc.abstractmethod
     def acquireOptions( self, parserProcessedArguments ) :
@@ -28,6 +32,10 @@ class LanguageParser( metaclass = abc.ABCMeta ) :
 
 
 class OutputInterface( metaclass = abc.ABCMeta ) :
+    """
+    Interface for register map export to a language.
+    """
+
 
     @abc.abstractmethod
     def generate( self, registerMap, registerMapName ) :
@@ -41,6 +49,10 @@ class OutputInterface( metaclass = abc.ABCMeta ) :
 
 
 class TemplateInterface( metaclass = abc.ABCMeta ) :
+    """
+    Interface for template management.
+    """
+
 
     @abc.abstractmethod
     def apply( self ) :

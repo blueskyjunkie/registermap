@@ -21,16 +21,23 @@ import jinja2
 import logging
 import os
 
+
 log = logging.getLogger( __name__ )
 
 
 class TemplateBase :
+    """
+    Base functionality for management of templates.
+    """
+    
+
     class Paths :
 
         def __init__( self ) :
             self.includeDirectory = None
             self.sourceDirectory = None
             self.templatePackagePath = None
+
 
     def __init__( self, paths,
                   licenseTextLines = None,

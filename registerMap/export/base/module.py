@@ -21,6 +21,7 @@ import abc
 
 
 class ModuleRegistersIndirection :
+
     def __init__( self, registerElements, RegisterType, FieldType ) :
         self.__elements = registerElements
 
@@ -37,6 +38,11 @@ class ModuleRegistersIndirection :
 
 
 class ModuleBase( metaclass = abc.ABCMeta ) :
+    """
+    Representation of a Module for output using jinja2.
+    """
+
+
     def __init__( self, moduleElement, RegisterType, FieldType ) :
         self._element = moduleElement
 
