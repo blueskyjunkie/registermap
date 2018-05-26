@@ -51,5 +51,11 @@ class TestRegisterMapBase( unittest.TestCase ) :
             self.assertEqual( expectedName, thisModule.name )
 
 
+    def testSpanMemoryUnitsProperty( self ) :
+        exporterUnderTest = RegisterMapBase( 'thisRegisterMap', self.registerMap, MockModule, MockRegister, MockField )
+
+        self.assertEqual( self.registerMap.spanMemoryUnits, exporterUnderTest.spanMemoryUnits )
+
+
 if __name__ == '__main__' :
     unittest.main()

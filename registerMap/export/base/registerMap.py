@@ -67,3 +67,8 @@ class RegisterMapBase( metaclass = abc.ABCMeta ) :
             self.__ModuleType,
             self.__RegisterType,
             self.__FieldType )
+
+
+    @property
+    def spanMemoryUnits( self ) :
+        return self._element.spanMemoryUnits
