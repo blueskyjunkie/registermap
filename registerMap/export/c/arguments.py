@@ -32,7 +32,7 @@ class CArgumentParser( LanguageParser ) :
                                   help = 'Directory to place the generated files. Created if not present.' )
         self.parser.add_argument( '--pack',
                                   default = None,
-                                  help = 'Directory to place the generated files. Created if not present.',
+                                  help = 'Pragma pack alignment value. Default None.',
                                   nargs = 1,
                                   type = int )
 
