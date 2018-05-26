@@ -94,7 +94,7 @@ class TestExporter( unittest.TestCase ) :
 
             # Check that the generator was instantiated correctly.
             self.parserSideEffect.mock_generator.assert_called_once_with(
-                self.parserSideEffect.options.languageOptions.output,
+                self.parserSideEffect.options.languageOptions,
                 licenseTextLines = expectedLicenseLines )
 
             # Check that the generate method was called correctly.

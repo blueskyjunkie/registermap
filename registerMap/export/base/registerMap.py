@@ -55,11 +55,12 @@ class RegisterMapBase( metaclass = abc.ABCMeta ) :
         self._element = registerMapElement
 
         self.__typeConfiguration = typeConfiguration
+        self.__memory = self.__typeConfiguration[ 'memory' ]( self._element.memory, self._element.spanMemoryUnits )
 
 
     @property
     def memory( self ) :
-        return self.__typeConfiguration[ 'memory' ]( self._element.memory, self._element.spanMemoryUnits )
+        return self.__memory
 
 
     @property

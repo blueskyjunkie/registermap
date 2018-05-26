@@ -27,26 +27,26 @@ log = logging.getLogger( __name__ )
 
 class OutputBase( OutputInterface ) :
 
-    def __init__( self, outputDirectory,
+    def __init__( self, outputOptions,
                   licenseTextLines = list() ) :
         self.createdDirectories = list()
         self.createdFiles = list()
 
         self.licenseTextLines = licenseTextLines
 
-        self.__outputDirectory = outputDirectory
+        self.outputOptions = outputOptions
 
         self.__validateOutputDirectory()
 
 
     def __validateOutputDirectory( self ) :
-        if not os.path.isdir( self.__outputDirectory ) :
-            raise RuntimeError( 'Output directory is not a directory, {0}'.format( self.__outputDirectory ) )
+        if not os.path.isdir( self.outputOptions.output ) :
+            raise RuntimeError( 'Output directory is not a directory, {0}'.format( self.outputOptions.output ) )
 
 
     @property
     def outputDirectory( self ) :
-        return self.__outputDirectory
+        return self.outputOptions.output
 
 
     def createDirectory( self, thisDir ) :

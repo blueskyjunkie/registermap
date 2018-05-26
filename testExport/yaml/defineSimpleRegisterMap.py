@@ -65,8 +65,9 @@ def main() :
     f6 = m3r2.addField( 'f6', (0, 3) )
 
     # Define a register at a fixed address such that there is a gap between it and the previous register.
+    # Make sure the fixed address is not on a word boundary.
     r4 = m3.addRegister( 'r4' )
-    r4[ 'constraints' ][ 'fixedAddress' ] = 0x20
+    r4[ 'constraints' ][ 'fixedAddress' ] = 0x21
 
     f7 = r4.addField( 'f7', (0, 31) )
 

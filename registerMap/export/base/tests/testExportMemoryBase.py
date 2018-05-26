@@ -25,6 +25,7 @@ from ..memory import MemoryBase
 
 
 class MockMemory( MemoryBase ) :
+
     def __init__( self, memoryElement, memorySize ) :
         super().__init__( memoryElement, memorySize )
 
@@ -37,6 +38,7 @@ class MockMemory( MemoryBase ) :
 
 
 class TestMemory( unittest.TestCase ) :
+
     def setUp( self ) :
         self.memorySpace = MemorySpace()
         self.memorySize = 10

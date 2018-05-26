@@ -65,7 +65,7 @@ SCENARIO( "register offsets", "[register]" )
       THEN( "the register offsets are as expected" )
       {
         std::uintptr_t const expectedOffset_r2 = 0x4;
-        std::uintptr_t const expectedOffset_r4 = 0x20;
+        std::uintptr_t const expectedOffset_r4 = 0x21;
 
         REQUIRE( expectedOffset_r2 == r2_offset );
         REQUIRE( expectedOffset_r4 == r4_offset );

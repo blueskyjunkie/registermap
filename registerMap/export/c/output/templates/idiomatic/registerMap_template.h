@@ -24,6 +24,8 @@
 {%- set registerMapType = registerMap.name~'_t' %}
 {%- if registerMap.modules|count != 0 %}
 
+#pragma pack( {{ registerMap.memory.alignment }} )
+
 struct {{ registerMapType }}
 {
 {%- for thisModule in registerMap.modules %}
@@ -31,6 +33,8 @@ struct {{ registerMapType }}
   struct {{ pointerType }} {{ thisModule.name }};
 {%- endfor %}
 };
+
+#pragma pack()
 
 
 // Declare the register map instance for users.

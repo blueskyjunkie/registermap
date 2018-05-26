@@ -17,7 +17,7 @@
 
 #include "{{ registerMapName }}/memory/memory.hpp"
 
-
+{% if  module.registers|count != 0 %}
 namespace {{ registerMapName }}
 {
 
@@ -36,7 +36,9 @@ namespace {{ registerMapName }}
     {%- endfor %}
 
   }
-{% if  module.registers|count != 0 %}
+
+
+#pragma pack( {{ registerMapMemoryAlignment }} )
 
   class {{ module.name }}_t
   {
@@ -49,8 +51,12 @@ namespace {{ registerMapName }}
 {%- endfor %}
   };
 
-{% endif -%}
+
+#pragma pack()
 
 }
+{% else %}
+// {{ registerMapName }}::{{ module.name }} is an empty module
+{%- endif %}
 
 #endif

@@ -108,6 +108,8 @@ class TestRegisterMapTemplates( unittest.TestCase ) :
             'namespace someName\n',
             '{\n',
             '\n',
+            '#pragma pack( 10 )\n',
+            '\n',
             '  class someName_t\n',
             '  {\n',
             '    public:\n',
@@ -119,6 +121,8 @@ class TestRegisterMapTemplates( unittest.TestCase ) :
             '\n',
             '      m1_t volatile* const m1;\n',
             '  };\n',
+            '\n',
+            '#pragma pack()\n',
             '\n',
             '\n',
             '  // Declare the register map instance for users.\n',
@@ -133,6 +137,8 @@ class TestRegisterMapTemplates( unittest.TestCase ) :
         paths = RegisterMapTemplates.Paths()
         paths.includeDirectory = self.includeDirectory
         paths.sourceDirectory = self.sourceDirectory
+
+        self.registerMap.memory.alignment = 10
 
         outputUnderTest = RegisterMapTemplates( paths,
                                                 self.registerMap )

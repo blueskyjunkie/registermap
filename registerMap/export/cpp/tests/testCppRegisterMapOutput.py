@@ -21,6 +21,7 @@ import unittest.mock
 
 from registerMap import RegisterMap
 
+from ..options import CppOptions
 from ..registerMap import Output as CppOutput
 
 
@@ -33,6 +34,10 @@ class TestCRegisterMapHeaderSource( unittest.TestCase ) :
         self.outputDir = 'some/path'
 
         self.__setupRegisterMap()
+
+        self.mock_options = CppOptions()
+        self.mock_options.output = self.outputDir
+        self.mock_options.packAlignment = 10
 
 
     def __setupRegisterMap( self ) :
@@ -66,7 +71,7 @@ class TestCRegisterMapHeaderSource( unittest.TestCase ) :
                 unittest.mock.patch( '{0}.RegisterMapTemplates'.format( BASE_MODULE_PATH ) ) as \
                         mock_RegisterMapTemplate, \
                 unittest.mock.patch( '{0}.Output._Output__createDirectories'.format( BASE_MODULE_PATH ) ) :
-            outputUnderTest = CppOutput( self.outputDir )
+            outputUnderTest = CppOutput( self.mock_options )
 
             # Mock created directory paths
             outputUnderTest.includePath = 'some/include'

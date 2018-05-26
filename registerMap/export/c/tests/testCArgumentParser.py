@@ -24,6 +24,7 @@ from ..arguments import CArgumentParser
 
 
 class TestCppArgumentParser( unittest.TestCase ) :
+
     def setUp( self ) :
         self.argumentParser = argparse.ArgumentParser()
 
@@ -50,6 +51,20 @@ class TestCppArgumentParser( unittest.TestCase ) :
         ]
         with self.assertRaises( SystemExit ) :
             self.argumentParser.parse_args( inputValue )
+
+
+    def testPack( self ) :
+        inputValue = [
+            'c',
+            'some/path',
+            '--pack',
+            '2'
+        ]
+        args = self.argumentParser.parse_args( inputValue )
+
+        actualValue = self.parserUnderTest.acquireOptions( args )
+
+        self.assertEqual( int( inputValue[ 3 ] ), actualValue.packAlignment )
 
 
 if __name__ == '__main__' :

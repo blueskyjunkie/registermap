@@ -85,7 +85,7 @@ SCENARIO( "register names are local to a module", "[register]" )
       THEN( "the register offsets are as expected" )
       {
         uintptr_t const expectedOffset_r2 = 0x4;
-        uintptr_t const expectedOffset_r4 = 0x20;
+        uintptr_t const expectedOffset_r4 = 0x21;
 
         REQUIRE( expectedOffset_r2 == r2_offset );
         REQUIRE( expectedOffset_r4 == r4_offset );

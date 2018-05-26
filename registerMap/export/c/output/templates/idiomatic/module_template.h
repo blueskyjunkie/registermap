@@ -16,10 +16,10 @@
 #include <stdint.h>
 
 #include "{{ registerMapName }}/macro/extern.h"
-#include "{{ registerMapName }}/registerMap.h"
 #include "{{ registerMapName }}/memory/memory.h"
+#include "{{ registerMapName }}/registerMap.h"
 
-
+{% if module.registers|count != 0 %}
 {{ registerMapName|upper }}_OPEN_EXTERN_C
 {%- for thisRegister in module.registers %}
 {%- set canonicalRegisterName = module.name~'_'~thisRegister.name %}
@@ -32,7 +32,8 @@ struct {{ typeName }}
 {%- endfor %}
 };
 {% endfor %}
-{%- if  module.registers|count != 0 %}
+
+#pragma pack( {{ registerMapMemoryAlignment }} )
 
 struct {{ module.name }}_t
 {
@@ -45,7 +46,13 @@ struct {{ module.name }}_t
   struct {{ typeName }} {{ thisRegister.name }};
 {% endfor -%}
 };
-{% endif %}
+
+#pragma pack()
+
+
 {{ registerMapName|upper }}_CLOSE_EXTERN_C
+{%- else %}
+// {{ registerMapName }}_{{ module.name }} is an empty module
+{%- endif %}
 
 #endif

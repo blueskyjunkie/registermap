@@ -63,6 +63,7 @@ class ModuleTemplatesBase( TemplateInterface, TemplateBase ) :
                 text = template.render( licenseText = self.licenseTextLines,
                                         memory = memory,
                                         module = thisModule,
+                                        registerMapMemoryAlignment = self.encapsulatedRegisterMap.memory.alignment,
                                         registerMapName = registerMapName )
                 sourceFile.write( text )
 

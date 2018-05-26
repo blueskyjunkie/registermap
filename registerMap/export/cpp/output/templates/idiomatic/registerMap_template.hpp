@@ -22,6 +22,8 @@ namespace {{ registerMap.name }}
 {
   {%- if registerMap.modules|count != 0 %}
 
+#pragma pack( {{ registerMap.memory.alignment }} )
+
   class {{ registerMapType }}
   {
     public:
@@ -38,6 +40,8 @@ namespace {{ registerMap.name }}
       {{ pointerType }} {{ thisModule.name }};
 {%- endfor %}
   };
+
+#pragma pack()
 
 
   // Declare the register map instance for users.

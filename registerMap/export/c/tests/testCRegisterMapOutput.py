@@ -17,13 +17,12 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-import io
-import os
 import unittest.mock
 
 from registerMap import RegisterMap
 
-from registerMap.export.c.registerMap import Output as COutput
+from ..options import COptions
+from ..registerMap import Output as COutput
 
 
 class TestCRegisterMapHeaderSource( unittest.TestCase ) :
@@ -32,6 +31,10 @@ class TestCRegisterMapHeaderSource( unittest.TestCase ) :
         self.outputDir = 'some/path'
 
         self.__setupRegisterMap()
+
+        self.mock_options = COptions()
+        self.mock_options.output = self.outputDir
+        self.mock_options.packAlignment = 10
 
 
     def __setupRegisterMap( self ) :
@@ -63,7 +66,7 @@ class TestCRegisterMapHeaderSource( unittest.TestCase ) :
                 unittest.mock.patch( 'registerMap.export.c.registerMap.RegisterMapTemplates' ) as \
                         mock_RegisterMapTemplate, \
                 unittest.mock.patch( 'registerMap.export.c.registerMap.Output._Output__createDirectories' ) :
-            outputUnderTest = COutput( self.outputDir )
+            outputUnderTest = COutput( self.mock_options )
 
             # Mock created directory paths
             outputUnderTest.includePath = 'some/include'

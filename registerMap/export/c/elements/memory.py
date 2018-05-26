@@ -32,6 +32,8 @@ class Memory( MemoryBase ) :
     def __init__( self, memoryElement, memorySize ) :
         super().__init__( memoryElement, memorySize )
 
+        self.alignment = ''
+
 
     @property
     def sizeType( self ) :

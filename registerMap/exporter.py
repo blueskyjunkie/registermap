@@ -60,7 +60,7 @@ def main( commandLineArguments ) :
     if registerMap is None :
         log.warning( 'Empty register map exports no code, {0}'.format( exporterOptions.registerMapFile ) )
     else :
-        thisGenerator = exporterOptions.languageOptions.generator( exporterOptions.languageOptions.output,
+        thisGenerator = exporterOptions.languageOptions.generator( exporterOptions.languageOptions,
                                                                    licenseTextLines = licenseText )
 
         thisGenerator.generate( registerMap, exporterOptions.registerMapName )

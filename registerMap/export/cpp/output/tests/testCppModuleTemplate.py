@@ -128,6 +128,8 @@ namespace someName
   }
 
 
+#pragma pack(  )
+
   class m1_t
   {
     public:
@@ -135,7 +137,11 @@ namespace someName
       m1::r1_t volatile r1;
   };
 
+
+#pragma pack()
+
 }
+
 
 #endif
 """
@@ -211,6 +217,8 @@ namespace someName
   }
 
 
+#pragma pack(  )
+
   class m1_t
   {
     public:
@@ -218,7 +226,11 @@ namespace someName
       m1::r1_t volatile r1;
   };
 
+
+#pragma pack()
+
 }
+
 
 #endif
 """
@@ -277,6 +289,8 @@ namespace someName
   }
 
 
+#pragma pack(  )
+
   class m1_t
   {
     public:
@@ -284,7 +298,11 @@ namespace someName
       m1::r1_t volatile r1;
   };
 
+
+#pragma pack()
+
 }
+
 
 #endif
 """
@@ -344,6 +362,8 @@ namespace someName
   }
 
 
+#pragma pack(  )
+
   class m1_t
   {
     public:
@@ -351,7 +371,11 @@ namespace someName
       m1::r1_t volatile r1;
   };
 
+
+#pragma pack()
+
 }
+
 
 #endif
 """
@@ -365,7 +389,8 @@ namespace someName
                                       OPEN_MODULE_PATH,
                                       CREATE_DIRECTORY_MODULE_PATH )
 
-        self.assertEqual( expectedText.splitlines( keepends = True ), actualLines )
+        actualText = ''.join(actualLines)
+        self.assertEqual( expectedText, actualText )
 
 
 class TestEmptyModuleOutput( unittest.TestCase ) :
@@ -402,14 +427,7 @@ class TestEmptyModuleOutput( unittest.TestCase ) :
 #include "someName/memory/memory.hpp"
 
 
-namespace someName
-{
-
-  namespace m1
-  {
-
-  }
-}
+// someName::m1 is an empty module
 
 #endif
 """
@@ -447,14 +465,7 @@ namespace someName
 #include "someName/memory/memory.hpp"
 
 
-namespace someName
-{
-
-  namespace m1
-  {
-
-  }
-}
+// someName::m1 is an empty module
 
 #endif
 """

@@ -24,10 +24,18 @@ from registerMap import RegisterMap
 from ..output import OutputBase
 
 
+class MockOptions :
+
+    def __init__( self ) :
+        self.output = None
+        self.packAlignment = None
+
+
 class MockOutput( OutputBase ) :
-    def __init__( self, outputDirectory,
+
+    def __init__( self, outputOptions,
                   licenseTextLines = list() ) :
-        super().__init__( outputDirectory,
+        super().__init__( outputOptions,
                           licenseTextLines = licenseTextLines )
 
 
@@ -46,11 +54,25 @@ class TestOutputBase( unittest.TestCase ) :
 
 
     def testOutputDirectoryProperty( self ) :
+        mockOptions = MockOptions()
+        mockOptions.output = self.filePath
+
         with unittest.mock.patch(
                 'registerMap.export.base.output.OutputBase._OutputBase__validateOutputDirectory' ) :
-            outputUnderTest = MockOutput( self.filePath )
+            outputUnderTest = MockOutput( mockOptions )
 
             self.assertEqual( self.filePath, outputUnderTest.outputDirectory )
+
+
+    def testPackAlignmentOption( self ) :
+        mockOptions = MockOptions()
+        mockOptions.packAlignment = 10
+
+        with unittest.mock.patch(
+                'registerMap.export.base.output.OutputBase._OutputBase__validateOutputDirectory' ) :
+            outputUnderTest = MockOutput( mockOptions )
+
+            self.assertEqual( mockOptions.packAlignment, outputUnderTest.outputOptions.packAlignment )
 
 
 if __name__ == '__main__' :

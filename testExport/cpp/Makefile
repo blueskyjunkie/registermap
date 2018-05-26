@@ -43,7 +43,8 @@ export:
 	  $(REGISTERMAP_YAML_FILE) \
 	  --registermap-name $(REGISTERMAP_NAME) \
 	  c++ \
-	  .
+	  . \
+	  --pack 1
 
 
 .PHONY: build-tests

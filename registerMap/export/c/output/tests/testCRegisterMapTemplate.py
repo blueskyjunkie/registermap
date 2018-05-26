@@ -109,10 +109,14 @@ class TestCRegisterMapTemplates( unittest.TestCase ) :
 
 SOMENAME_OPEN_EXTERN_C
 
+#pragma pack( 10 )
+
 struct someName_t
 {
   struct m1_t volatile* const m1;
 };
+
+#pragma pack()
 
 
 // Declare the register map instance for users.
@@ -127,6 +131,8 @@ SOMENAME_CLOSE_EXTERN_C
         paths.includeDirectory = self.includeDirectory
         paths.sourceDirectory = self.sourceDirectory
 
+        self.registerMap.memory.alignment = 10
+
         outputUnderTest = RegisterMapTemplates( paths,
                                                 self.registerMap )
         actualLines = doTemplateTest( outputUnderTest,
@@ -134,7 +140,8 @@ SOMENAME_CLOSE_EXTERN_C
                                       CREATE_DIRECTORY_MODULE_PATH,
                                       suppressModulePath = SOURCE_MODULE_PATH )
 
-        self.assertEqual( expectedText.splitlines( keepends = True ), actualLines )
+        actualText = ''.join(actualLines)
+        self.assertEqual( expectedText, actualText )
 
 
     def testSource( self ) :

@@ -18,5 +18,8 @@
 #
 
 class COptions :
+
     def __init__( self ) :
+        self.generator = None
         self.output = None
+        self.packAlignment = None

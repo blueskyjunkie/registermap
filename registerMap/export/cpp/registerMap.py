@@ -42,9 +42,9 @@ class Output( OutputBase ) :
     """
 
 
-    def __init__( self, outputDirectory,
+    def __init__( self, outputOptions,
                   licenseTextLines = list() ) :
-        super().__init__( outputDirectory,
+        super().__init__( outputOptions,
                           licenseTextLines = licenseTextLines )
 
         self.includePath = None
@@ -71,6 +71,7 @@ class Output( OutputBase ) :
         self.__createDirectories( registerMapName )
 
         encapsulatedRegisterMap = RegisterMap( registerMapName, registerMap )
+        encapsulatedRegisterMap.memory.alignment = self.outputOptions.packAlignment
 
         paths = MacroTemplates.Paths()
         paths.includeDirectory = self.includePath

@@ -33,7 +33,11 @@ class TestCppMemory( unittest.TestCase ) :
         self.memoryUnderTest = CppMemory( self.memorySpace, self.memorySize )
 
 
-    def test_something( self ) :
+    def testDefaultAlignmentProperty( self ) :
+        self.assertEqual( '', self.memoryUnderTest.alignment )
+
+
+    def testSizeTypeProperty( self ) :
         self.memorySpace.memoryUnitBits = 32
 
         self.assertEqual( 'std::uint_least32_t', self.memoryUnderTest.sizeType )

@@ -24,11 +24,17 @@ from .registerMap import Output
 
 
 class CArgumentParser( LanguageParser ) :
+
     def __init__( self, parentParser ) :
         self.parser = parentParser.add_parser( 'c' )
 
         self.parser.add_argument( 'output',
                                   help = 'Directory to place the generated files. Created if not present.' )
+        self.parser.add_argument( '--pack',
+                                  default = None,
+                                  help = 'Directory to place the generated files. Created if not present.',
+                                  nargs = 1,
+                                  type = int )
 
 
     def acquireOptions( self, parserProcessedArguments ) :
@@ -36,5 +42,9 @@ class CArgumentParser( LanguageParser ) :
 
         options.generator = Output
         options.output = parserProcessedArguments.output
+        if parserProcessedArguments.pack is not None:
+            options.packAlignment = parserProcessedArguments.pack[0]
+        else:
+            options.packAlignment = None
 
         return options

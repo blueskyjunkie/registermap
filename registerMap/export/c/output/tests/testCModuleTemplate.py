@@ -105,8 +105,8 @@ class TestCModuleTemplates( unittest.TestCase ) :
 #include <stdint.h>
 
 #include "someName/macro/extern.h"
-#include "someName/registerMap.h"
 #include "someName/memory/memory.h"
+#include "someName/registerMap.h"
 
 
 SOMENAME_OPEN_EXTERN_C
@@ -119,10 +119,15 @@ struct m1_r1_t
 };
 
 
+#pragma pack(  )
+
 struct m1_t
 {
   struct m1_r1_t volatile r1;
 };
+
+#pragma pack()
+
 
 SOMENAME_CLOSE_EXTERN_C
 
@@ -178,8 +183,8 @@ class TestNoncontiguousRegisterOutput( unittest.TestCase ) :
 #include <stdint.h>
 
 #include "someName/macro/extern.h"
-#include "someName/registerMap.h"
 #include "someName/memory/memory.h"
+#include "someName/registerMap.h"
 
 
 SOMENAME_OPEN_EXTERN_C
@@ -194,10 +199,15 @@ struct m1_r1_t
 };
 
 
+#pragma pack(  )
+
 struct m1_t
 {
   struct m1_r1_t volatile r1;
 };
+
+#pragma pack()
+
 
 SOMENAME_CLOSE_EXTERN_C
 
@@ -237,8 +247,8 @@ SOMENAME_CLOSE_EXTERN_C
 #include <stdint.h>
 
 #include "someName/macro/extern.h"
-#include "someName/registerMap.h"
 #include "someName/memory/memory.h"
+#include "someName/registerMap.h"
 
 
 SOMENAME_OPEN_EXTERN_C
@@ -253,10 +263,15 @@ struct m1_r1_t
 };
 
 
+#pragma pack(  )
+
 struct m1_t
 {
   struct m1_r1_t volatile r1;
 };
+
+#pragma pack()
+
 
 SOMENAME_CLOSE_EXTERN_C
 
@@ -271,8 +286,8 @@ SOMENAME_CLOSE_EXTERN_C
         actualLines = doTemplateTest( outputUnderTest,
                                       OPEN_MODULE_PATH,
                                       CREATE_DIRECTORY_MODULE_PATH )
-
-        self.assertEqual( expectedText.splitlines( keepends = True ), actualLines )
+        actualText = ''.join( actualLines )
+        self.assertEqual( expectedText, actualText )
 
 
     def testNoncontiguousFieldsMultiByteRegisterData( self ) :
@@ -296,8 +311,8 @@ SOMENAME_CLOSE_EXTERN_C
 #include <stdint.h>
 
 #include "someName/macro/extern.h"
-#include "someName/registerMap.h"
 #include "someName/memory/memory.h"
+#include "someName/registerMap.h"
 
 
 SOMENAME_OPEN_EXTERN_C
@@ -313,10 +328,15 @@ struct m1_r1_t
 };
 
 
+#pragma pack(  )
+
 struct m1_t
 {
   struct m1_r1_t volatile r1;
 };
+
+#pragma pack()
+
 
 SOMENAME_CLOSE_EXTERN_C
 
@@ -367,12 +387,11 @@ class TestEmptyModuleOutput( unittest.TestCase ) :
 #include <stdint.h>
 
 #include "someName/macro/extern.h"
-#include "someName/registerMap.h"
 #include "someName/memory/memory.h"
+#include "someName/registerMap.h"
 
 
-SOMENAME_OPEN_EXTERN_C
-SOMENAME_CLOSE_EXTERN_C
+// someName_m1 is an empty module
 
 #endif
 """
@@ -407,12 +426,11 @@ SOMENAME_CLOSE_EXTERN_C
 #include <stdint.h>
 
 #include "someName/macro/extern.h"
-#include "someName/registerMap.h"
 #include "someName/memory/memory.h"
+#include "someName/registerMap.h"
 
 
-SOMENAME_OPEN_EXTERN_C
-SOMENAME_CLOSE_EXTERN_C
+// someName_m1 is an empty module
 
 #endif
 """
