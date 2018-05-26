@@ -26,7 +26,7 @@ from registerMap.export.base import \
 
 class RegisterMapTemplatesBase( TemplateInterface, TemplateBase ) :
 
-    def __init__( self, paths, configuration, registerMap, registerMapName, encapsulatedMemory,
+    def __init__( self, paths, configuration, encapsulatedRegisterMap, encapsulatedMemory,
                   licenseTextLines = None,
                   suffixes = list() ) :
         super().__init__( paths,
@@ -36,9 +36,7 @@ class RegisterMapTemplatesBase( TemplateInterface, TemplateBase ) :
 
         self.configuration = configuration
         self.encapsulatedMemory = encapsulatedMemory
-        self.encapsulatedRegisterMap = self.configuration[ 'registermap-type' ]( registerMapName, registerMap )
-
-        assert len( self.encapsulatedRegisterMap.modules ) == len( registerMap[ 'modules' ] )
+        self.encapsulatedRegisterMap = encapsulatedRegisterMap
 
 
     def apply( self ) :

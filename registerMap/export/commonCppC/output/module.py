@@ -26,7 +26,7 @@ from registerMap.export.base import \
 
 class ModuleTemplatesBase( TemplateInterface, TemplateBase ) :
 
-    def __init__( self, paths, configuration, registerMap, registerMapName, encapsulatedMemory,
+    def __init__( self, paths, configuration, encapsulatedRegisterMap, encapsulatedMemory,
                   licenseTextLines = None,
                   suffixes = list() ) :
         paths.templatePackagePath = configuration[ 'template-package' ]
@@ -39,32 +39,30 @@ class ModuleTemplatesBase( TemplateInterface, TemplateBase ) :
 
         self.encapsulatedMemory = encapsulatedMemory
         self.moduleDirectory = None
-        self.registerMap = registerMap
-        self.registerMapName = registerMapName
+        self.encapsulatedRegisterMap = encapsulatedRegisterMap
 
 
     def apply( self ) :
         self.moduleDirectory = os.path.join( self.paths.includeDirectory, 'modules' )
         self.createDirectory( self.moduleDirectory )
 
-        moduleElements = list( self.registerMap[ 'modules' ].values() )
-        self.__createModuleFiles( self.registerMapName, self.encapsulatedMemory, moduleElements )
+        moduleElements = self.encapsulatedRegisterMap.modules
+        self.__createModuleFiles( self.encapsulatedRegisterMap.name, self.encapsulatedMemory, moduleElements )
 
 
     def __createModuleFiles( self, registerMapName, memory, moduleElements ) :
         template = self.environment.get_template( self.configuration[ 'module-template' ] )
         for thisModule in moduleElements :
-            thisModuleFile = os.path.join( self.moduleDirectory, '{0}.{1}'.format( thisModule[ 'name' ],
-                                                                                   self.configuration[ 'header-suffix' ]
-                                                                                   ) )
+            thisModuleFile = os.path.join( self.moduleDirectory,
+                                           '{0}.{1}'.format( thisModule.name,
+                                                             self.configuration[ 'header-suffix' ]
+                                                             )
+                                           )
 
             with open( thisModuleFile, 'w' ) as sourceFile :
                 text = template.render( licenseText = self.licenseTextLines,
                                         memory = memory,
-                                        module = self.configuration[ 'module-type' ](
-                                            thisModule,
-                                            self.configuration[ 'register-type' ],
-                                            self.configuration[ 'field-type' ] ),
+                                        module = thisModule,
                                         registerMapName = registerMapName )
                 sourceFile.write( text )
 

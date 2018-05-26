@@ -36,11 +36,11 @@ REGISTERMAP_TEMPLATE_CONFIGURATION = {
 
 class RegisterMapTemplates( RegisterMapTemplatesBase ) :
 
-    def __init__( self, paths, registerMap, registerMapName, encapsulatedMemory,
+    def __init__( self, paths, encapsulatedRegisterMap, encapsulatedMemory,
                   licenseTextLines = None,
                   suffixes = list() ) :
         paths.templatePackagePath = REGISTERMAP_TEMPLATE_CONFIGURATION[ 'template-package' ]
 
-        super().__init__( paths, REGISTERMAP_TEMPLATE_CONFIGURATION, registerMap, registerMapName, encapsulatedMemory,
+        super().__init__( paths, REGISTERMAP_TEMPLATE_CONFIGURATION, encapsulatedRegisterMap, encapsulatedMemory,
                           licenseTextLines = licenseTextLines,
                           suffixes = suffixes )

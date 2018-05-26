@@ -23,7 +23,9 @@ import os
 from ..base import \
     OutputBase
 
-from .elements import Memory
+from .elements import \
+    Memory, \
+    RegisterMap
 from .output import \
     MacroTemplates, \
     MemoryTemplates, \
@@ -44,7 +46,6 @@ class Output( OutputBase ) :
         super().__init__( outputDirectory,
                           licenseTextLines = licenseTextLines )
 
-        self.encapsulatedMemory = None
         self.includePath = None
         self.sourceDirectory = None
 
@@ -68,7 +69,8 @@ class Output( OutputBase ) :
         """
         self.__createDirectories( registerMapName )
 
-        self.encapsulatedMemory = Memory( registerMap.memory, registerMap.spanMemoryUnits )
+        encapsulatedMemory = Memory( registerMap.memory, registerMap.spanMemoryUnits )
+        encapsulatedRegisterMap = RegisterMap( registerMapName, registerMap )
 
         paths = MacroTemplates.Paths()
         paths.includeDirectory = self.includePath
@@ -81,19 +83,17 @@ class Output( OutputBase ) :
                             suffixes = self.suffixes ),
             MemoryTemplates( paths,
                              registerMapName,
-                             self.encapsulatedMemory,
+                             encapsulatedMemory,
                              licenseTextLines = self.licenseTextLines,
                              suffixes = self.suffixes ),
             ModuleTemplates( paths,
-                             registerMap,
-                             registerMapName,
-                             self.encapsulatedMemory,
+                             encapsulatedRegisterMap,
+                             encapsulatedMemory,
                              licenseTextLines = self.licenseTextLines,
                              suffixes = self.suffixes ),
             RegisterMapTemplates( paths,
-                                  registerMap,
-                                  registerMapName,
-                                  self.encapsulatedMemory,
+                                  encapsulatedRegisterMap,
+                                  encapsulatedMemory,
                                   licenseTextLines = self.licenseTextLines,
                                   suffixes = self.suffixes ),
         ]

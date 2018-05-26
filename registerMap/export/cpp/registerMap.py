@@ -23,7 +23,9 @@ import os
 from ..base import \
     OutputBase
 
-from .elements import Memory
+from .elements import \
+    Memory, \
+    RegisterMap
 from .output import \
     MacroTemplates, \
     MemoryTemplates, \
@@ -69,6 +71,7 @@ class Output( OutputBase ) :
         self.__createDirectories( registerMapName )
 
         encapsulatedMemory = Memory( registerMap.memory, registerMap.spanMemoryUnits )
+        encapsulatedRegisterMap = RegisterMap( registerMapName, registerMap )
 
         paths = MacroTemplates.Paths()
         paths.includeDirectory = self.includePath
@@ -85,14 +88,12 @@ class Output( OutputBase ) :
                              licenseTextLines = self.licenseTextLines,
                              suffixes = self.suffixes ),
             ModuleTemplates( paths,
-                             registerMap,
-                             registerMapName,
+                             encapsulatedRegisterMap,
                              encapsulatedMemory,
                              licenseTextLines = self.licenseTextLines,
                              suffixes = self.suffixes ),
             RegisterMapTemplates( paths,
-                                  registerMap,
-                                  registerMapName,
+                                  encapsulatedRegisterMap,
                                   encapsulatedMemory,
                                   licenseTextLines = self.licenseTextLines,
                                   suffixes = self.suffixes ),

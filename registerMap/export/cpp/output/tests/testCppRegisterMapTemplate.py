@@ -20,9 +20,10 @@
 import jinja2
 import unittest.mock
 
-from registerMap import RegisterMap
+from registerMap import RegisterMap as ImportedRegisterMap
 
 from registerMap.export.c.elements.memory import Memory
+from registerMap.export.c.elements.registerMap import RegisterMap
 
 from registerMap.export.commonCppC.output.tests.common import doTemplateTest
 
@@ -48,21 +49,23 @@ class TestRegisterMapTemplates( unittest.TestCase ) :
 
         self.__setupRegisterMap()
 
-        self.memory = Memory( self.registerMap.memory, self.registerMap.spanMemoryUnits )
+        self.memory = Memory( self.registerMap.memory, self.registerMap._element.spanMemoryUnits )
 
 
     def __setupRegisterMap( self ) :
-        self.registerMap = RegisterMap()
+        registerMap = ImportedRegisterMap()
 
-        self.registerMap.memory.baseAddress = 0x20f0
+        registerMap.memory.baseAddress = 0x20f0
 
-        self.m1 = self.registerMap.addModule( 'm1' )
+        self.m1 = registerMap.addModule( 'm1' )
 
         r1 = self.m1.addRegister( 'r1' )
 
         r1.addField( 'f1', (0, 2) )
         r1.addField( 'f2', (3, 4) )
         r1.addField( 'f3', (5, 15) )
+
+        self.registerMap = RegisterMap(self.expectedName, registerMap)
 
 
     def testInitialCreatedFiles( self ) :
@@ -72,7 +75,6 @@ class TestRegisterMapTemplates( unittest.TestCase ) :
 
         outputUnderTest = RegisterMapTemplates( paths,
                                                 self.registerMap,
-                                                self.expectedName,
                                                 self.memory )
         mock_template = unittest.mock.create_autospec( jinja2.Template )
         with unittest.mock.patch( CREATE_DIRECTORY_MODULE_PATH,
@@ -137,7 +139,6 @@ class TestRegisterMapTemplates( unittest.TestCase ) :
 
         outputUnderTest = RegisterMapTemplates( paths,
                                                 self.registerMap,
-                                                self.expectedName,
                                                 self.memory )
         actualLines = doTemplateTest( outputUnderTest,
                                       OPEN_MODULE_PATH,
@@ -172,7 +173,6 @@ namespace someName
 
         outputUnderTest = RegisterMapTemplates( paths,
                                                 self.registerMap,
-                                                self.expectedName,
                                                 self.memory )
         actualLines = doTemplateTest( outputUnderTest,
                                       OPEN_MODULE_PATH,
