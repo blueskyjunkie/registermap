@@ -45,8 +45,6 @@ class TestCModuleTemplates( unittest.TestCase ) :
 
         self.__setupRegisterMap()
 
-        self.memory = Memory( self.registerMap.memory, self.registerMap.spanMemoryUnits )
-
 
     def __setupRegisterMap( self ) :
         registerMap = ImportedRegisterMap()
@@ -69,8 +67,7 @@ class TestCModuleTemplates( unittest.TestCase ) :
         paths.sourceDirectory = self.includeDirectory
 
         outputUnderTest = ModuleTemplates( paths,
-                                           self.registerMap,
-                                           self.memory )
+                                           self.registerMap )
         mock_template = unittest.mock.create_autospec( jinja2.Template )
         with unittest.mock.patch( CREATE_DIRECTORY_MODULE_PATH,
                                   return_value = True ) as mock_createDirectory, \
@@ -136,8 +133,7 @@ SOMENAME_CLOSE_EXTERN_C
         paths.sourceDirectory = self.includeDirectory
 
         outputUnderTest = ModuleTemplates( paths,
-                                           self.registerMap,
-                                           self.memory )
+                                           self.registerMap )
         actualLines = doTemplateTest( outputUnderTest,
                                       OPEN_MODULE_PATH,
                                       CREATE_DIRECTORY_MODULE_PATH )
@@ -159,7 +155,6 @@ class TestNoncontiguousRegisterOutput( unittest.TestCase ) :
         self.m1 = registerMap.addModule( 'm1' )
 
         self.registerMap = RegisterMap( self.expectedName, registerMap )
-        self.memory = Memory( registerMap.memory, registerMap.spanMemoryUnits )
 
 
     def testNoncontiguousFieldsSingleByteRegisterData( self ) :
@@ -213,8 +208,7 @@ SOMENAME_CLOSE_EXTERN_C
         paths.sourceDirectory = self.includeDirectory
 
         outputUnderTest = ModuleTemplates( paths,
-                                           self.registerMap,
-                                           self.memory )
+                                           self.registerMap )
         actualLines = doTemplateTest( outputUnderTest,
                                       OPEN_MODULE_PATH,
                                       CREATE_DIRECTORY_MODULE_PATH )
@@ -273,8 +267,7 @@ SOMENAME_CLOSE_EXTERN_C
         paths.sourceDirectory = self.includeDirectory
 
         outputUnderTest = ModuleTemplates( paths,
-                                           self.registerMap,
-                                           self.memory )
+                                           self.registerMap )
         actualLines = doTemplateTest( outputUnderTest,
                                       OPEN_MODULE_PATH,
                                       CREATE_DIRECTORY_MODULE_PATH )
@@ -334,8 +327,7 @@ SOMENAME_CLOSE_EXTERN_C
         paths.sourceDirectory = self.includeDirectory
 
         outputUnderTest = ModuleTemplates( paths,
-                                           self.registerMap,
-                                           self.memory )
+                                           self.registerMap )
         actualLines = doTemplateTest( outputUnderTest,
                                       OPEN_MODULE_PATH,
                                       CREATE_DIRECTORY_MODULE_PATH )
@@ -358,7 +350,6 @@ class TestEmptyModuleOutput( unittest.TestCase ) :
         self.moduleUnderTest = m1
 
         self.registerMap = RegisterMap( self.expectedName, registerMap )
-        self.memory = Memory( registerMap.memory, registerMap.spanMemoryUnits )
 
 
     def testNoRegistersEmptyFile( self ) :
@@ -390,8 +381,7 @@ SOMENAME_CLOSE_EXTERN_C
         paths.sourceDirectory = self.includeDirectory
 
         outputUnderTest = ModuleTemplates( paths,
-                                           self.registerMap,
-                                           self.memory )
+                                           self.registerMap )
         actualLines = doTemplateTest( outputUnderTest,
                                       OPEN_MODULE_PATH,
                                       CREATE_DIRECTORY_MODULE_PATH )
@@ -439,7 +429,6 @@ SOMENAME_CLOSE_EXTERN_C
 
         outputUnderTest = ModuleTemplates( paths,
                                            self.registerMap,
-                                           self.memory,
                                            licenseTextLines = inputLicense )
         actualLines = doTemplateTest( outputUnderTest,
                                       OPEN_MODULE_PATH,

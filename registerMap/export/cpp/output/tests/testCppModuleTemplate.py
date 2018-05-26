@@ -144,8 +144,7 @@ namespace someName
         paths.sourceDirectory = self.includeDirectory
 
         outputUnderTest = ModuleTemplates( paths,
-                                           self.registerMap,
-                                           self.memory )
+                                           self.registerMap )
         actualLines = doTemplateTest( outputUnderTest,
                                       OPEN_MODULE_PATH,
                                       CREATE_DIRECTORY_MODULE_PATH )
@@ -228,8 +227,7 @@ namespace someName
         paths.sourceDirectory = self.includeDirectory
 
         outputUnderTest = ModuleTemplates( paths,
-                                           self.registerMap,
-                                           self.memory )
+                                           self.registerMap )
         actualLines = doTemplateTest( outputUnderTest,
                                       OPEN_MODULE_PATH,
                                       CREATE_DIRECTORY_MODULE_PATH )
@@ -295,8 +293,7 @@ namespace someName
         paths.sourceDirectory = self.includeDirectory
 
         outputUnderTest = ModuleTemplates( paths,
-                                           self.registerMap,
-                                           self.memory )
+                                           self.registerMap )
         actualLines = doTemplateTest( outputUnderTest,
                                       OPEN_MODULE_PATH,
                                       CREATE_DIRECTORY_MODULE_PATH )
@@ -363,8 +360,7 @@ namespace someName
         paths.sourceDirectory = self.includeDirectory
 
         outputUnderTest = ModuleTemplates( paths,
-                                           self.registerMap,
-                                           self.memory )
+                                           self.registerMap )
         actualLines = doTemplateTest( outputUnderTest,
                                       OPEN_MODULE_PATH,
                                       CREATE_DIRECTORY_MODULE_PATH )
@@ -387,7 +383,6 @@ class TestEmptyModuleOutput( unittest.TestCase ) :
         self.moduleUnderTest = m1
 
         self.registerMap = RegisterMap( self.expectedName, registerMap )
-        self.memory = Memory( self.registerMap.memory, self.registerMap.spanMemoryUnits )
 
 
     def testNoRegistersEmptyFile( self ) :
@@ -423,8 +418,7 @@ namespace someName
         paths.sourceDirectory = self.includeDirectory
 
         outputUnderTest = ModuleTemplates( paths,
-                                           self.registerMap,
-                                           self.memory )
+                                           self.registerMap )
         actualLines = doTemplateTest( outputUnderTest,
                                       OPEN_MODULE_PATH,
                                       CREATE_DIRECTORY_MODULE_PATH )
@@ -477,7 +471,6 @@ namespace someName
 
         outputUnderTest = ModuleTemplates( paths,
                                            self.registerMap,
-                                           self.memory,
                                            licenseTextLines = inputLicense )
         actualLines = doTemplateTest( outputUnderTest,
                                       OPEN_MODULE_PATH,

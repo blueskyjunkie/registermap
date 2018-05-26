@@ -39,9 +39,9 @@ MODULE_TEMPLATE_CONFIGURATION = {
 
 class ModuleTemplates( ModuleTemplatesBase ) :
 
-    def __init__( self, paths, encapsulatedRegisterMap, encapsulatedMemory,
+    def __init__( self, paths, encapsulatedRegisterMap,
                   licenseTextLines = None,
                   suffixes = list() ) :
-        super().__init__( paths, MODULE_TEMPLATE_CONFIGURATION, encapsulatedRegisterMap, encapsulatedMemory,
+        super().__init__( paths, MODULE_TEMPLATE_CONFIGURATION, encapsulatedRegisterMap,
                           licenseTextLines = licenseTextLines,
                           suffixes = suffixes )

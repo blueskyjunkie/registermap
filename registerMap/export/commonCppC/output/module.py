@@ -26,7 +26,7 @@ from registerMap.export.base import \
 
 class ModuleTemplatesBase( TemplateInterface, TemplateBase ) :
 
-    def __init__( self, paths, configuration, encapsulatedRegisterMap, encapsulatedMemory,
+    def __init__( self, paths, configuration, encapsulatedRegisterMap,
                   licenseTextLines = None,
                   suffixes = list() ) :
         paths.templatePackagePath = configuration[ 'template-package' ]
@@ -37,7 +37,6 @@ class ModuleTemplatesBase( TemplateInterface, TemplateBase ) :
                           subdir = 'idiomatic',
                           suffixes = suffixes )
 
-        self.encapsulatedMemory = encapsulatedMemory
         self.moduleDirectory = None
         self.encapsulatedRegisterMap = encapsulatedRegisterMap
 
@@ -47,7 +46,8 @@ class ModuleTemplatesBase( TemplateInterface, TemplateBase ) :
         self.createDirectory( self.moduleDirectory )
 
         moduleElements = self.encapsulatedRegisterMap.modules
-        self.__createModuleFiles( self.encapsulatedRegisterMap.name, self.encapsulatedMemory, moduleElements )
+        self.__createModuleFiles( self.encapsulatedRegisterMap.name, self.encapsulatedRegisterMap.memory,
+                                  moduleElements )
 
 
     def __createModuleFiles( self, registerMapName, memory, moduleElements ) :

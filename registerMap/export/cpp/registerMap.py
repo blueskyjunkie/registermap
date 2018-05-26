@@ -86,7 +86,7 @@ class Output( OutputBase ) :
                              licenseTextLines = self.licenseTextLines,
                              suffixes = self.suffixes ),
             ModuleTemplates( paths,
-                             encapsulatedRegisterMap, encapsulatedRegisterMap.memory,
+                             encapsulatedRegisterMap,
                              licenseTextLines = self.licenseTextLines,
                              suffixes = self.suffixes ),
             RegisterMapTemplates( paths,
