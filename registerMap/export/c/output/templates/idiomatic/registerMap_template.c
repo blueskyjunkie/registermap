@@ -11,8 +11,8 @@
  */
 
 #include "{{ registerMap.name }}/macro/extern.h"
-#include "{{ registerMap.name }}/registerMap.h"
 #include "{{ registerMap.name }}/memory/memory.h"
+#include "{{ registerMap.name }}/registerMap.h"
 
 
 {{ registerMap.name|upper }}_OPEN_EXTERN_C

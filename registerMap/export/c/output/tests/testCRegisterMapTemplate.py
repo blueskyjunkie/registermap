@@ -153,8 +153,8 @@ SOMENAME_CLOSE_EXTERN_C
  */
 
 #include "someName/macro/extern.h"
-#include "someName/registerMap.h"
 #include "someName/memory/memory.h"
+#include "someName/registerMap.h"
 
 
 SOMENAME_OPEN_EXTERN_C
