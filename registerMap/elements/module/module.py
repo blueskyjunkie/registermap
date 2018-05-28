@@ -41,13 +41,15 @@ from ..base.parameter import \
     Parameter
 from ..register import RegisterInstance
 
+from .interface import ModuleInterface
 from .parameters import RegistersParameter
 
 
 log = logging.getLogger( __name__ )
 
 
-class Module( IdentityElement,
+class Module( ModuleInterface,
+              IdentityElement,
               AddressObservableInterface,
               SizeObservableInterface ) :
     __DEFAULT_INSTANCES = 1
