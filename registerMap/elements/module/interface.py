@@ -69,6 +69,26 @@ class ModuleInterface( metaclass = abc.ABCMeta ) :
 
     @property
     @abc.abstractmethod
+    def previousElement( self ) :
+        """
+        The element preceding this element in the register map.
+        """
+        pass
+
+
+    @previousElement.setter
+    @abc.abstractmethod
+    def previousElement( self, value ) :
+        """
+        Set the element preceding this element in the register map.
+        :param value:
+        :return:
+        """
+        pass
+
+
+    @property
+    @abc.abstractmethod
     def spanMemoryUnits( self ) :
         """
         The total number of memory units spanned by the module or module instance; including any gaps of unassigned
