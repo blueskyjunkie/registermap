@@ -60,6 +60,15 @@ class ModuleInterface( metaclass = abc.ABCMeta ) :
 
     @property
     @abc.abstractmethod
+    def memory( self ) :
+        """
+        Register map memory space.
+        """
+        return self.__memory
+
+
+    @property
+    @abc.abstractmethod
     def offset( self ) :
         """
         The offset of the module or module instance relative to the base address of the register map.
