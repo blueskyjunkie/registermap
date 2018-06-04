@@ -57,7 +57,7 @@ class TestConstraintTable( unittest.TestCase ) :
 
 
     def testQueryEmptyConstraintTableRaises( self ) :
-        for thisName in ConstraintTable.validConstraints.keys() :
+        for thisName in ConstraintTable.VALID_CONSTRAINTS.keys() :
             with self.assertRaisesRegex( ConstraintError, '^Constraint not applied' ) :
                 self.constraints[ thisName ]
 

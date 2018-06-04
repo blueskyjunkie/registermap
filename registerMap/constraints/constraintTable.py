@@ -46,9 +46,9 @@ class ConstraintTable( yaml.Import, yaml.Export ) :
     The constraint table notifies registered observers about changes to address or size. The notifications are triggered
      by user modification of a constraint in the table.
     """
-    validConstraints = collections.OrderedDict( [ ('fixedAddress', FixedAddress),
-                                                  ('alignmentMemoryUnits', AlignmentMemoryUnits),
-                                                  ('fixedSizeMemoryUnits', FixedSizeMemoryUnits) ] )
+    VALID_CONSTRAINTS = collections.OrderedDict( [ ('fixedAddress', FixedAddress),
+                                                   ('alignmentMemoryUnits', AlignmentMemoryUnits),
+                                                   ('fixedSizeMemoryUnits', FixedSizeMemoryUnits) ] )
 
 
     def __init__( self, memory ) :
@@ -98,13 +98,13 @@ class ConstraintTable( yaml.Import, yaml.Export ) :
     def __setitem__( self, key, value ) :
         log.debug( 'Setting constraint value, ' + repr( key ) + ', ' + repr( value ) )
         self.__validateConstraintName( key )
-        self.__constraints[ key ] = self.validConstraints[ key ]( self.__memory, value )
+        self.__constraints[ key ] = self.VALID_CONSTRAINTS[ key ]( self.__memory, value )
         self.__validateAddressConstraintConsistency()
         self.__notifiers[ key ]( key )
 
 
     def __validateConstraintName( self, name ) :
-        if name not in self.validConstraints.keys() :
+        if name not in self.VALID_CONSTRAINTS.keys() :
             raise ConstraintError( 'Not a valid constraint, ' + repr( name ) )
 
 
@@ -169,7 +169,7 @@ class ConstraintTable( yaml.Import, yaml.Export ) :
 
             # All constraints are optional
             # Expecting a list of constraints
-            for constraintClass in self.validConstraints.values() :
+            for constraintClass in self.VALID_CONSTRAINTS.values() :
                 constraint = constraintClass.from_yamlData( thisData, memorySpace,
                                                             optional = True )
                 if constraint is not None :
