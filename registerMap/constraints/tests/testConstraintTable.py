@@ -381,5 +381,53 @@ class TestLoadSave( unittest.TestCase ) :
         self.assertTrue( table.isEmpty )
 
 
+class TestLimitedConstraintSet( unittest.TestCase ) :
+
+    def setUp( self ) :
+        self.memory = MemorySpace()
+
+
+    def testDefaultValidConstraints( self ) :
+        self.constraints = ConstraintTable( self.memory )
+
+        self.assertEqual( set( self.constraints.VALID_CONSTRAINTS.keys() ), self.constraints.currentlyValidConstraints )
+
+
+    def testLimitedConstraintAppliesConstraint( self ) :
+        """
+        Applying a constraint in the limited constraint set applies the constraint.
+        """
+
+        limitedConstraints = { 'fixedAddress' }
+
+        self.constraints = ConstraintTable( self.memory,
+                                            validConstraints = limitedConstraints )
+
+        expectedAddress = 0x11
+
+        self.constraints[ 'fixedAddress' ] = expectedAddress
+
+        actualAddress = self.constraints.applyAddressConstraints( expectedAddress )
+
+        self.assertEqual( actualAddress, expectedAddress )
+
+
+    def testExcludedConstraintRaises( self ) :
+        """
+        Applying a constraint that has been excluded raises an exception
+        """
+
+        excludedConstraint = 'fixedSizeMemoryUnits'
+        limitedConstraints = { 'fixedAddress' }
+
+        self.assertNotIn( excludedConstraint, limitedConstraints )
+
+        self.constraints = ConstraintTable( self.memory,
+                                            validConstraints = limitedConstraints )
+
+        with self.assertRaisesRegex( ConstraintError, '^Constraint has been excluded from this ConstraintTable' ) :
+            self.constraints[ excludedConstraint ] = 10
+
+
 if __name__ == '__main__' :
     unittest.main()

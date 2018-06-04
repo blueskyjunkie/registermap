@@ -23,6 +23,7 @@ from registerMap.exceptions import ParseError
 
 
 class Parameter( Observable ) :
+
     def __init__( self,
                   name = None,
                   value = None ) :
@@ -83,8 +84,10 @@ class ConstraintsParameter( Parameter ) :
     __parameterName = 'constraints'
 
 
-    def __init__( self, memorySpace ) :
-        super().__init__( self.__parameterName, ConstraintTable( memorySpace ) )
+    def __init__( self, memorySpace,
+                  validConstraints = None ) :
+        super().__init__( self.__parameterName, ConstraintTable( memorySpace,
+                                                                 validConstraints = validConstraints ) )
 
 
     @classmethod

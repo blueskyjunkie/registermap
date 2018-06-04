@@ -51,7 +51,8 @@ class ConstraintTable( yaml.Import, yaml.Export ) :
                                                    ('fixedSizeMemoryUnits', FixedSizeMemoryUnits) ] )
 
 
-    def __init__( self, memory ) :
+    def __init__( self, memory,
+                  validConstraints = None ) :
         super().__init__()
 
         self.addressChangeNotifier = rmo.Observable()
@@ -64,6 +65,14 @@ class ConstraintTable( yaml.Import, yaml.Export ) :
             'fixedAddress' : self.addressChangeNotifier.notifyObservers,
             'fixedSizeMemoryUnits' : self.sizeChangeNotifier.notifyObservers
         }
+
+        if validConstraints is None :
+            self.currentlyValidConstraints = self.VALID_CONSTRAINTS.keys()
+        else :
+            assert all( { x in self.VALID_CONSTRAINTS for x in validConstraints } ), \
+                'Constraints must be in the master constraint list, {0}'.format( validConstraints )
+
+            self.currentlyValidConstraints = validConstraints
 
 
     @property
@@ -105,7 +114,10 @@ class ConstraintTable( yaml.Import, yaml.Export ) :
 
     def __validateConstraintName( self, name ) :
         if name not in self.VALID_CONSTRAINTS.keys() :
-            raise ConstraintError( 'Not a valid constraint, ' + repr( name ) )
+            raise ConstraintError( 'Not a valid constraint, {0}'.format( name ) )
+
+        if name not in self.currentlyValidConstraints :
+            raise ConstraintError( 'Constraint has been excluded from this ConstraintTable, {0}'.format( name ) )
 
 
     def __validateAddressConstraintConsistency( self ) :
