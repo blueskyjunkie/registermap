@@ -19,9 +19,13 @@ import logging
 import math
 import unittest
 
-import registerMap.constraints.constraintTable as rmc
-import registerMap.structure.memory.space as rmm
+from registerMap.structure.memory.space import MemorySpace
+
 from registerMap.elements.tests.mockObserver import MockObserver
+
+from ..constraintTable import \
+    ConstraintError, \
+    ConstraintTable
 
 
 log = logging.getLogger( __name__ )
@@ -33,7 +37,7 @@ class MockItem :
     """
 
 
-    def __init__( self, initialAddress, sizeValue, memory = rmm.MemorySpace( ) ) :
+    def __init__( self, initialAddress, sizeValue, memory = MemorySpace() ) :
         self.__memory = memory
 
 
@@ -43,22 +47,23 @@ class MockItem :
 
 
 class TestConstraintTable( unittest.TestCase ) :
+
     def setUp( self ) :
-        self.memory = rmm.MemorySpace( )
-        self.constraints = rmc.ConstraintTable( self.memory )
-        self.observer = MockObserver( )
+        self.memory = MemorySpace()
+        self.constraints = ConstraintTable( self.memory )
+        self.observer = MockObserver()
 
         self.constraints.addressChangeNotifier.addObserver( self.observer )
 
 
     def testQueryEmptyConstraintTableRaises( self ) :
-        for thisName in rmc.ConstraintTable.validConstraints.keys( ) :
-            with self.assertRaisesRegex( rmc.ConstraintError, '^Constraint not applied' ) :
+        for thisName in ConstraintTable.validConstraints.keys() :
+            with self.assertRaisesRegex( ConstraintError, '^Constraint not applied' ) :
                 self.constraints[ thisName ]
 
 
     def testInvalidConstraintNameRaises( self ) :
-        with self.assertRaisesRegex( rmc.ConstraintError, '^Not a valid constraint' ) :
+        with self.assertRaisesRegex( ConstraintError, '^Not a valid constraint' ) :
             self.constraints[ 'badName' ]
 
 
@@ -71,7 +76,7 @@ class TestConstraintTable( unittest.TestCase ) :
 
 
     def testAddInvalidConstraintRaises( self ) :
-        with self.assertRaisesRegex( rmc.ConstraintError, '^Not a valid constraint' ) :
+        with self.assertRaisesRegex( ConstraintError, '^Not a valid constraint' ) :
             self.constraints[ 'badName' ] = 0x10
 
 
@@ -86,7 +91,7 @@ class TestConstraintTable( unittest.TestCase ) :
         del self.constraints[ constraintName ]
         self.assertEqual( self.observer.updateCount, 2 )
 
-        with self.assertRaisesRegex( rmc.ConstraintError, '^Constraint not applied' ) :
+        with self.assertRaisesRegex( ConstraintError, '^Constraint not applied' ) :
             self.constraints[ constraintName ]
 
 
@@ -115,14 +120,14 @@ class TestConstraintTable( unittest.TestCase ) :
     def testAddBadFixedAddressAgainstAlignmentRaises( self ) :
         expectedAddress = 0x1
         self.constraints[ 'alignmentMemoryUnits' ] = 4
-        with self.assertRaisesRegex( rmc.ConstraintError, '^Address constraints conflict' ) :
+        with self.assertRaisesRegex( ConstraintError, '^Address constraints conflict' ) :
             self.constraints[ 'fixedAddress' ] = expectedAddress
 
 
     def testAddAlignmentAgainstBadFixedAddressRaises( self ) :
         expectedAddress = 0x1
         self.constraints[ 'fixedAddress' ] = expectedAddress
-        with self.assertRaisesRegex( rmc.ConstraintError, '^Address constraints conflict' ) :
+        with self.assertRaisesRegex( ConstraintError, '^Address constraints conflict' ) :
             self.constraints[ 'alignmentMemoryUnits' ] = 4
 
 
@@ -132,19 +137,19 @@ class TestConstraintTable( unittest.TestCase ) :
         pageAddresses = [ (self.memory.pageSize - x + 0x800) for x in range( 1, (numberMemoryUnits + 1) ) ]
 
         for address in pageAddresses :
-            with self.assertRaisesRegex( rmc.ConstraintError, '^Cannot constrain address to page register' ) :
+            with self.assertRaisesRegex( ConstraintError, '^Cannot constrain address to page register' ) :
                 self.constraints[ 'fixedAddress' ] = address
 
 
     def testDeleteInvalidConstraintRaises( self ) :
         constraintName = 'badName'
-        with self.assertRaisesRegex( rmc.ConstraintError, '^Not a valid constraint' ) :
+        with self.assertRaisesRegex( ConstraintError, '^Not a valid constraint' ) :
             del self.constraints[ constraintName ]
 
 
     def testDeleteValidConstraintNoAppliedRaises( self ) :
         constraintName = 'fixedAddress'
-        with self.assertRaisesRegex( rmc.ConstraintError, '^Constraint not applied' ) :
+        with self.assertRaisesRegex( ConstraintError, '^Constraint not applied' ) :
             del self.constraints[ constraintName ]
 
 
@@ -157,10 +162,11 @@ class TestConstraintTable( unittest.TestCase ) :
 
 
 class TestApplyConstraints( unittest.TestCase ) :
+
     def setUp( self ) :
-        self.memory = rmm.MemorySpace( )
-        self.constraints = rmc.ConstraintTable( self.memory )
-        self.observer = MockObserver( )
+        self.memory = MemorySpace()
+        self.constraints = ConstraintTable( self.memory )
+        self.observer = MockObserver()
 
         self.constraints.addressChangeNotifier.addObserver( self.observer )
 
@@ -184,10 +190,11 @@ class TestApplyConstraints( unittest.TestCase ) :
 
 
 class TestApplyFixedAddress( unittest.TestCase ) :
+
     def setUp( self ) :
-        self.memory = rmm.MemorySpace( )
-        self.constraints = rmc.ConstraintTable( self.memory )
-        self.observer = MockObserver( )
+        self.memory = MemorySpace()
+        self.constraints = ConstraintTable( self.memory )
+        self.observer = MockObserver()
 
         self.constraints.addressChangeNotifier.addObserver( self.observer )
 
@@ -202,7 +209,7 @@ class TestApplyFixedAddress( unittest.TestCase ) :
 
 
     def testNegativeRaises( self ) :
-        with self.assertRaisesRegex( rmc.ConstraintError, '^Fixed address constraint must be a positive integer' ) :
+        with self.assertRaisesRegex( ConstraintError, '^Fixed address constraint must be a positive integer' ) :
             self.constraints[ 'fixedAddress' ] = -1
 
 
@@ -212,7 +219,7 @@ class TestApplyFixedAddress( unittest.TestCase ) :
 
         self.constraints[ 'fixedAddress' ] = fixedAddress
 
-        with self.assertRaisesRegex( rmc.ConstraintError, '^Fixed address exceeded' ) :
+        with self.assertRaisesRegex( ConstraintError, '^Fixed address exceeded' ) :
             self.constraints.applyAddressConstraints( currentAddress )
 
 
@@ -237,10 +244,11 @@ class TestApplyFixedAddress( unittest.TestCase ) :
 
 
 class TestApplyAddressAlignment( unittest.TestCase ) :
+
     def setUp( self ) :
-        self.memory = rmm.MemorySpace( )
-        self.constraints = rmc.ConstraintTable( self.memory )
-        self.observer = MockObserver( )
+        self.memory = MemorySpace()
+        self.constraints = ConstraintTable( self.memory )
+        self.observer = MockObserver()
 
         self.constraints.addressChangeNotifier.addObserver( self.observer )
 
@@ -275,20 +283,21 @@ class TestApplyAddressAlignment( unittest.TestCase ) :
 
 
     def testZeroRaises( self ) :
-        with self.assertRaisesRegex( rmc.ConstraintError, '^Alignment must be a positive non-zero integer' ) :
+        with self.assertRaisesRegex( ConstraintError, '^Alignment must be a positive non-zero integer' ) :
             self.constraints[ 'alignmentMemoryUnits' ] = 0
 
 
     def testNegativeRaises( self ) :
-        with self.assertRaisesRegex( rmc.ConstraintError, '^Alignment must be a positive non-zero integer' ) :
+        with self.assertRaisesRegex( ConstraintError, '^Alignment must be a positive non-zero integer' ) :
             self.constraints[ 'alignmentMemoryUnits' ] = -1
 
 
 class TestApplySize( unittest.TestCase ) :
+
     def setUp( self ) :
-        self.memory = rmm.MemorySpace( )
-        self.constraints = rmc.ConstraintTable( self.memory )
-        self.observer = MockObserver( )
+        self.memory = MemorySpace()
+        self.constraints = ConstraintTable( self.memory )
+        self.observer = MockObserver()
 
         self.constraints.sizeChangeNotifier.addObserver( self.observer )
 
@@ -304,7 +313,7 @@ class TestApplySize( unittest.TestCase ) :
 
 
     def testNegativeRaises( self ) :
-        with self.assertRaisesRegex( rmc.ConstraintError, '^Fixed size must be a positive integer' ) :
+        with self.assertRaisesRegex( ConstraintError, '^Fixed size must be a positive integer' ) :
             self.constraints[ 'fixedSizeMemoryUnits' ] = -1
 
 
@@ -316,15 +325,16 @@ class TestApplySize( unittest.TestCase ) :
 
         self.constraints[ 'fixedSizeMemoryUnits' ] = fixedSize
 
-        with self.assertRaisesRegex( rmc.ConstraintError, '^Fixed size exceeded' ) :
+        with self.assertRaisesRegex( ConstraintError, '^Fixed size exceeded' ) :
             self.constraints.applySizeConstraints( currentSize )
 
 
 class TestConstraintTableLen( unittest.TestCase ) :
+
     def setUp( self ) :
-        self.memory = rmm.MemorySpace( )
-        self.constraints = rmc.ConstraintTable( self.memory )
-        self.observer = MockObserver( )
+        self.memory = MemorySpace()
+        self.constraints = ConstraintTable( self.memory )
+        self.observer = MockObserver()
 
         self.constraints.addressChangeNotifier.addObserver( self.observer )
 
@@ -341,10 +351,11 @@ class TestConstraintTableLen( unittest.TestCase ) :
 
 
 class TestLoadSave( unittest.TestCase ) :
+
     def setUp( self ) :
-        self.memory = rmm.MemorySpace( )
-        self.constraints = rmc.ConstraintTable( self.memory )
-        self.observer = MockObserver( )
+        self.memory = MemorySpace()
+        self.constraints = ConstraintTable( self.memory )
+        self.observer = MockObserver()
 
         self.constraints.addressChangeNotifier.addObserver( self.observer )
 
@@ -354,9 +365,9 @@ class TestLoadSave( unittest.TestCase ) :
         self.constraints[ 'fixedSizeMemoryUnits' ] = 0x7
         self.constraints[ 'alignmentMemoryUnits' ] = 2
 
-        encodedYamlData = self.constraints.to_yamlData( )
+        encodedYamlData = self.constraints.to_yamlData()
         log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
-        decodedData = rmc.ConstraintTable.from_yamlData( encodedYamlData, self.memory )
+        decodedData = ConstraintTable.from_yamlData( encodedYamlData, self.memory )
 
         self.assertEqual( decodedData[ 'fixedAddress' ], self.constraints[ 'fixedAddress' ] )
         self.assertEqual( decodedData[ 'fixedSizeMemoryUnits' ], self.constraints[ 'fixedSizeMemoryUnits' ] )
@@ -365,10 +376,10 @@ class TestLoadSave( unittest.TestCase ) :
 
     def testDecodeEmpty( self ) :
         emptyConstraintsYamlData = { 'constraints' : { } }
-        table = rmc.ConstraintTable.from_yamlData( emptyConstraintsYamlData, self.memory )
+        table = ConstraintTable.from_yamlData( emptyConstraintsYamlData, self.memory )
 
         self.assertTrue( table.isEmpty )
 
 
 if __name__ == '__main__' :
-    unittest.main( )
+    unittest.main()
