@@ -19,7 +19,7 @@ Unit test Module class
 #
 
 import logging
-import unittest
+import unittest.mock
 
 from registerMap.exceptions import ConstraintError
 from registerMap.set import SetCollection
@@ -31,6 +31,7 @@ from ..module import \
     Module, \
     RegistersParameter
 
+from .commonModuleInterfaceTests import CommonModuleInterfaceTests
 from .mocks import MockPreviousModule
 
 
@@ -151,63 +152,38 @@ class TestModuleWithPreviousModule( unittest.TestCase ) :
         self.assertEqual( 1, self.testModule.assignedMemoryUnits )
 
 
-class TestModuleConstraints( unittest.TestCase ) :
+class TestModuleConstraints( CommonModuleInterfaceTests.TestModuleConstraints ) :
 
-    def setUp( self ) :
-        self.previousModule = MockPreviousModule( endAddress = 0x10 )
-        self.observer = MockObserver()
-        self.setCollection = SetCollection()
-        self.testSpace = MemorySpace()
-        self.testModule = Module( self.testSpace, self.setCollection )
+    def constructInstanceUnderTest( self ) :
 
-        self.testModule.previousElement = self.previousModule
+        testModule = Module( self.mock_memory, self.mock_setCollection )
+        self.mock_observer = MockObserver()
 
-        self.testModule.sizeChangeNotifier.addObserver( self.observer )
-        self.testModule.addressChangeNotifier.addObserver( self.observer )
+        testModule.sizeChangeNotifier.addObserver( self.mock_observer )
+        testModule.addressChangeNotifier.addObserver( self.mock_observer )
 
-
-    def testFixedAddress( self ) :
-        expectedValue = 0x15
-
-        self.assertGreater( expectedValue, self.previousModule.endAddress )
-        self.assertNotEqual( expectedValue, self.testModule.baseAddress )
-
-        self.testModule[ 'constraints' ][ 'fixedAddress' ] = expectedValue
-
-        self.assertEqual( expectedValue, self.testModule.baseAddress )
-
-
-    def testAlignedAddress( self ) :
-        alignmentValue = 2
-        expectedValue = self.previousModule.endAddress + 2
-
-        self.assertEqual( 0, (expectedValue % alignmentValue) )
-        self.assertLess( self.testModule.baseAddress, expectedValue )
-
-        self.assertNotEqual( expectedValue, self.testModule.baseAddress )
-
-        self.testModule[ 'constraints' ][ 'alignmentMemoryUnits' ] = alignmentValue
-
-        self.assertEqual( expectedValue, self.testModule.baseAddress )
+        return testModule
 
 
     def testAddRegisterOverFixedSizeRaises( self ) :
-        self.assertEqual( 0, self.testModule.spanMemoryUnits )
-        self.assertEqual( 0, self.testModule.assignedMemoryUnits )
-        self.assertEqual( 8, self.testSpace.memoryUnitBits )
+        self.assertEqual( 0, self.moduleUnderTest.spanMemoryUnits )
+        self.assertEqual( 0, self.moduleUnderTest.assignedMemoryUnits )
+        self.assertEqual( 8, self.mock_memory.memoryUnitBits )
+        
+        self.mock_previousElement.endAddress = 0x10
 
-        self.testModule[ 'constraints' ][ 'fixedSizeMemoryUnits' ] = 3
+        self.moduleUnderTest[ 'constraints' ][ 'fixedSizeMemoryUnits' ] = 3
 
-        r1 = self.testModule.addRegister( 'r1' )
+        r1 = self.moduleUnderTest.addRegister( 'r1' )
         r1.addField( 'f1', [ 0, 10 ], (0, 10) )
-        self.testModule.addRegister( 'r2' )
+        self.moduleUnderTest.addRegister( 'r2' )
 
-        self.assertEqual( 3, self.testModule.spanMemoryUnits )
+        self.assertEqual( 3, self.moduleUnderTest.spanMemoryUnits )
 
         with self.assertRaisesRegex( ConstraintError, '^Fixed size exceeded' ) :
             # A register has a size of one memory unit even if it has no bit fields.
             # So adding a third register must exceed the size limit
-            self.testModule.addRegister( 'r3' )
+            self.moduleUnderTest.addRegister( 'r3' )
 
 
 class TestModuleDescription( unittest.TestCase ) :
