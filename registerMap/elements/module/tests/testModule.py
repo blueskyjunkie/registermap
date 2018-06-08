@@ -155,7 +155,6 @@ class TestModuleWithPreviousModule( unittest.TestCase ) :
 class TestModuleConstraints( CommonModuleInterfaceTests.TestModuleConstraints ) :
 
     def constructInstanceUnderTest( self ) :
-
         testModule = Module( self.mock_memory, self.mock_setCollection )
         self.mock_observer = MockObserver()
 
@@ -169,7 +168,7 @@ class TestModuleConstraints( CommonModuleInterfaceTests.TestModuleConstraints ) 
         self.assertEqual( 0, self.moduleUnderTest.spanMemoryUnits )
         self.assertEqual( 0, self.moduleUnderTest.assignedMemoryUnits )
         self.assertEqual( 8, self.mock_memory.memoryUnitBits )
-        
+
         self.mock_previousElement.endAddress = 0x10
 
         self.moduleUnderTest[ 'constraints' ][ 'fixedSizeMemoryUnits' ] = 3
@@ -218,31 +217,14 @@ class TestModuleName( unittest.TestCase ) :
         self.assertIsNone( self.testModule[ 'name' ] )
 
 
-class TestModuleOffsetProperty( unittest.TestCase ) :
+class TestModuleOffsetProperty( CommonModuleInterfaceTests.TestModuleOffsetProperty ) :
 
-    def setUp( self ) :
-        self.setCollection = SetCollection()
-        self.testSpace = MemorySpace()
+    def constructInstanceUnderTest( self ) :
+        moduleUnderTest = Module( self.testSpace, self.setCollection )
 
-        self.moduleUnderTest = Module( self.testSpace, self.setCollection )
+        moduleUnderTest.addRegister( 'r1' )
 
-        self.moduleUnderTest.addRegister( 'r1' )
-
-
-    def testDefault( self ) :
-        self.moduleUnderTest[ 'constraints' ][ 'fixedAddress' ] = 0
-
-        self.assertEqual( 0, self.testSpace.baseAddress )
-
-        self.assertEqual( 0, self.moduleUnderTest.offset )
-
-
-    def testAddressChanged( self ) :
-        self.moduleUnderTest[ 'constraints' ][ 'fixedAddress' ] = 0x1e5
-
-        self.assertEqual( 0, self.testSpace.baseAddress )
-
-        self.assertEqual( 0x1e5, self.moduleUnderTest.offset )
+        return moduleUnderTest
 
 
 class TestModulePageRegisterInteraction( unittest.TestCase ) :

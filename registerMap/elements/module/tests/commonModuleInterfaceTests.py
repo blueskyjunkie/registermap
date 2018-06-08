@@ -29,6 +29,18 @@ from ..module import Module
 
 
 class CommonModuleInterfaceTests :
+    class CommonTestInterface( metaclass = abc.ABCMeta ) :
+
+        @abc.abstractmethod
+        def constructInstanceUnderTest( self ) :
+            """
+            Instantiate the module class object to be tested.
+
+            :return: Instance of module class under test.
+            """
+            pass
+
+
     class TestModuleConstraints( unittest.TestCase,
                                  metaclass = abc.ABCMeta ) :
 
@@ -94,4 +106,46 @@ class CommonModuleInterfaceTests :
 
             self.moduleUnderTest[ 'constraints' ][ 'fixedAddress' ] = expectedValue
 
-            self.assertEqual(expectedValue, self.moduleUnderTest.baseAddress )
+            self.assertEqual( expectedValue, self.moduleUnderTest.baseAddress )
+
+
+    class TestModuleOffsetProperty( unittest.TestCase,
+                                    CommonTestInterface ) :
+
+        def setUp( self ) :
+            self.setCollection = SetCollection()
+            self.testSpace = MemorySpace()
+            self.testSpace.baseAddress = 0x100
+
+            self.mock_previousElement = MockPreviousModule( endAddress = 0xff )
+
+            self.moduleUnderTest = self.constructInstanceUnderTest()
+
+            self.moduleUnderTest.previousElement = self.mock_previousElement
+
+
+        def testDefault( self ) :
+            self.moduleUnderTest[ 'constraints' ][ 'fixedAddress' ] = self.testSpace.baseAddress
+
+            self.assertEqual( self.testSpace.baseAddress, self.moduleUnderTest.baseAddress )
+            self.assertEqual( 0, self.moduleUnderTest.offset )
+
+
+        def testAddressChanged( self ) :
+            expectedAddress = 0x300
+            expectedOffset = expectedAddress - self.testSpace.baseAddress
+
+            self.moduleUnderTest[ 'constraints' ][ 'fixedAddress' ] = expectedAddress
+
+            self.assertEqual( expectedAddress, self.moduleUnderTest.baseAddress )
+            self.assertEqual( expectedOffset, self.moduleUnderTest.offset )
+
+
+        def testOffsetProperty( self ) :
+            self.mock_previousElement.endAddress = 0x1ff
+
+            expectedOffset = 0x100
+            expectedAddress = 0x200
+
+            self.assertEqual( expectedOffset, self.moduleUnderTest.offset )
+            self.assertEqual( expectedAddress, self.moduleUnderTest.baseAddress )
