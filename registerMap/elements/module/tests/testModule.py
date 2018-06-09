@@ -201,20 +201,16 @@ class TestModuleDescription( unittest.TestCase ) :
         self.assertEqual( '', self.testModule[ 'description' ] )
 
 
-class TestModuleName( unittest.TestCase ) :
+class TestModuleNameParameter( CommonModuleInterfaceTests.TestModuleNameParameter ) :
 
-    def setUp( self ) :
+    def constructInstanceUnderTest( self ) :
+        testModule = Module( self.mock_memory, self.setCollection )
+
         self.observer = MockObserver()
-        self.setCollection = SetCollection()
-        self.testSpace = MemorySpace()
-        self.testModule = Module( self.testSpace, self.setCollection )
+        testModule.sizeChangeNotifier.addObserver( self.observer )
+        testModule.addressChangeNotifier.addObserver( self.observer )
 
-        self.testModule.sizeChangeNotifier.addObserver( self.observer )
-        self.testModule.addressChangeNotifier.addObserver( self.observer )
-
-
-    def testDefaultValue( self ) :
-        self.assertIsNone( self.testModule[ 'name' ] )
+        return testModule
 
 
 class TestModuleOffsetProperty( CommonModuleInterfaceTests.TestModuleOffsetProperty ) :

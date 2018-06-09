@@ -188,3 +188,24 @@ class CommonModuleInterfaceTests :
             previousModule.endAddress = expectedAddress - 1
 
             self.assertEqual( expectedAddress, self.moduleUnderTest.baseAddress )
+
+
+    class TestModuleNameParameter( unittest.TestCase, CommonTestInterface ) :
+
+        def setUp( self ) :
+            self.setCollection = SetCollection()
+            self.mock_memory = MemorySpace()
+
+            self.moduleUnderTest = self.constructInstanceUnderTest()
+
+
+        def testDefaultValue( self ) :
+            self.assertIsNone( self.moduleUnderTest[ 'name' ] )
+
+
+        def testNameAssignment( self ) :
+            expectedValue = 'some-name'
+
+            self.moduleUnderTest[ 'name' ] = expectedValue
+
+            self.assertEqual( expectedValue, self.moduleUnderTest[ 'name' ] )
