@@ -40,7 +40,7 @@ class TestCMemory( unittest.TestCase ) :
     def testMemorySizeType( self ) :
         self.memorySpace.memoryUnitBits = 32
 
-        self.assertEqual( 'uint_least32_t', self.memoryUnderTest.sizeType )
+        self.assertEqual( 'uint32_t', self.memoryUnderTest.sizeType )
 
 
 if __name__ == '__main__' :

@@ -22,10 +22,10 @@ from registerMap.export.base import FieldBase
 
 class Field( FieldBase ) :
     __knownTypes = {
-        8 : 'std::uint_least8_t',
-        16 : 'std::uint_least16_t',
-        32 : 'std::uint_least32_t',
-        64 : 'std::uint_least64_t',
+        8 : 'std::uint8_t',
+        16 : 'std::uint16_t',
+        32 : 'std::uint32_t',
+        64 : 'std::uint64_t',
     }
 
 

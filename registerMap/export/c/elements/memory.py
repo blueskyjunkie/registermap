@@ -22,10 +22,10 @@ from registerMap.export.base import MemoryBase
 
 class Memory( MemoryBase ) :
     __knownTypes = {
-        8 : 'uint_least8_t',
-        16 : 'uint_least16_t',
-        32 : 'uint_least32_t',
-        64 : 'uint_least64_t',
+        8 : 'uint8_t',
+        16 : 'uint16_t',
+        32 : 'uint32_t',
+        64 : 'uint64_t',
     }
 
 

@@ -35,31 +35,31 @@ class TestCppExportField( unittest.TestCase ) :
         expectedValues = [
             {
                 'size' : 8,
-                'type' : 'std::uint_least8_t',
+                'type' : 'std::uint8_t',
             },
             {
                 'size' : 9,
-                'type' : 'std::uint_least16_t',
+                'type' : 'std::uint16_t',
             },
             {
                 'size' : 16,
-                'type' : 'std::uint_least16_t',
+                'type' : 'std::uint16_t',
             },
             {
                 'size' : 17,
-                'type' : 'std::uint_least32_t',
+                'type' : 'std::uint32_t',
             },
             {
                 'size' : 32,
-                'type' : 'std::uint_least32_t',
+                'type' : 'std::uint32_t',
             },
             {
                 'size' : 33,
-                'type' : 'std::uint_least64_t',
+                'type' : 'std::uint64_t',
             },
             {
                 'size' : 64,
-                'type' : 'std::uint_least64_t',
+                'type' : 'std::uint64_t',
             },
         ]
         for thisValue in expectedValues :

@@ -120,9 +120,9 @@ namespace someName
     class r1_t
     {
       public:
-        std::uint_least8_t volatile f1:3;
-        std::uint_least8_t volatile f2:2;
-        std::uint_least16_t volatile f3:11;
+        std::uint8_t volatile f1:3;
+        std::uint8_t volatile f2:2;
+        std::uint16_t volatile f3:11;
     };
 
   }
@@ -207,11 +207,11 @@ namespace someName
     class r1_t
     {
       public:
-        std::uint_least8_t volatile f1:2;
-        std::uint_least8_t volatile :2;
-        std::uint_least8_t volatile f2:2;
-        std::uint_least8_t volatile :1;
-        std::uint_least8_t volatile f3:1;
+        std::uint8_t volatile f1:2;
+        std::uint8_t volatile :2;
+        std::uint8_t volatile f2:2;
+        std::uint8_t volatile :1;
+        std::uint8_t volatile f3:1;
     };
 
   }
@@ -279,11 +279,11 @@ namespace someName
     class r1_t
     {
       public:
-        std::uint_least8_t volatile :2;
-        std::uint_least8_t volatile f1:3;
-        std::uint_least8_t volatile f2:1;
-        std::uint_least8_t volatile :1;
-        std::uint_least8_t volatile f3:1;
+        std::uint8_t volatile :2;
+        std::uint8_t volatile f1:3;
+        std::uint8_t volatile f2:1;
+        std::uint8_t volatile :1;
+        std::uint8_t volatile f3:1;
     };
 
   }
@@ -351,12 +351,12 @@ namespace someName
     class r1_t
     {
       public:
-        std::uint_least8_t volatile f1:2;
-        std::uint_least8_t volatile :2;
-        std::uint_least8_t volatile f2:2;
-        std::uint_least8_t volatile :1;
-        std::uint_least8_t volatile f3:3;
-        std::uint_least8_t volatile :6;
+        std::uint8_t volatile f1:2;
+        std::uint8_t volatile :2;
+        std::uint8_t volatile f2:2;
+        std::uint8_t volatile :1;
+        std::uint8_t volatile f3:3;
+        std::uint8_t volatile :6;
     };
 
   }

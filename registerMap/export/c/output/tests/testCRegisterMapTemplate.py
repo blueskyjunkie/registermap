@@ -169,7 +169,7 @@ struct MemorySpace_t myRegisterMap_memory = {
 
 struct MemorySpace_t myRegisterMap_memory = {
   .allocated_memory_span = 2,
-  .base = ( uint_least8_t volatile* const ) 0x20f0,
+  .base = ( uint8_t volatile* const ) 0x20f0,
 };
 
 #endif

@@ -35,31 +35,31 @@ class TestCExportField( unittest.TestCase ) :
         expectedValues = [
             {
                 'size' : 8,
-                'type' : 'uint_least8_t',
+                'type' : 'uint8_t',
             },
             {
                 'size' : 9,
-                'type' : 'uint_least16_t',
+                'type' : 'uint16_t',
             },
             {
                 'size' : 16,
-                'type' : 'uint_least16_t',
+                'type' : 'uint16_t',
             },
             {
                 'size' : 17,
-                'type' : 'uint_least32_t',
+                'type' : 'uint32_t',
             },
             {
                 'size' : 32,
-                'type' : 'uint_least32_t',
+                'type' : 'uint32_t',
             },
             {
                 'size' : 33,
-                'type' : 'uint_least64_t',
+                'type' : 'uint64_t',
             },
             {
                 'size' : 64,
-                'type' : 'uint_least64_t',
+                'type' : 'uint64_t',
             },
         ]
         for thisValue in expectedValues :
