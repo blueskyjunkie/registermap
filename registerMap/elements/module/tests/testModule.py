@@ -260,37 +260,16 @@ class TestModulePageRegisterInteraction( unittest.TestCase ) :
         self.assertEqual( 0x280, self.testModule.baseAddress )
 
 
-class TestModulePreviousModule( unittest.TestCase ) :
+class TestModulePreviousModule( CommonModuleInterfaceTests.TestModulePreviousElementProperty ) :
 
-    def setUp( self ) :
+    def constructInstanceUnderTest( self ) :
+        testModule = Module( self.mock_memory, self.setCollection )
+
         self.observer = MockObserver()
-        self.setCollection = SetCollection()
-        self.testSpace = MemorySpace()
-        self.testModule = Module( self.testSpace, self.setCollection )
+        testModule.sizeChangeNotifier.addObserver( self.observer )
+        testModule.addressChangeNotifier.addObserver( self.observer )
 
-        self.testModule.sizeChangeNotifier.addObserver( self.observer )
-        self.testModule.addressChangeNotifier.addObserver( self.observer )
-
-
-    def testDefaultValue( self ) :
-        self.assertIsNone( self.testModule.previousElement )
-
-
-    def testAssignPreviousModuleNoneEndAddress( self ) :
-        previousModule = MockPreviousModule()
-        self.testModule.previousElement = previousModule
-
-        self.assertIsNone( self.testModule.endAddress )
-
-
-    def testUpdatePreviousModuleEndAddress( self ) :
-        previousModule = MockPreviousModule()
-        self.testModule.previousElement = previousModule
-
-        expectedAddress = 0x10
-        previousModule.endAddress = expectedAddress - 1
-
-        self.assertEqual( self.testModule.baseAddress, expectedAddress )
+        return testModule
 
 
 class TestModuleSizePreviousConcreteAddresses( unittest.TestCase ) :

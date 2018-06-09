@@ -149,3 +149,42 @@ class CommonModuleInterfaceTests :
 
             self.assertEqual( expectedOffset, self.moduleUnderTest.offset )
             self.assertEqual( expectedAddress, self.moduleUnderTest.baseAddress )
+
+
+    class TestModulePreviousElementProperty( unittest.TestCase, CommonTestInterface ) :
+
+        def setUp( self ) :
+            self.setCollection = SetCollection()
+            self.mock_memory = MemorySpace()
+            self.mock_memory.baseAddress = 0x100
+
+            self.mock_previousElement = MockPreviousModule( endAddress = 0xff )
+
+            self.moduleUnderTest = self.constructInstanceUnderTest()
+
+
+        def testPreviousElementAssignment( self ) :
+            self.moduleUnderTest.previousElement = self.mock_previousElement
+
+            self.assertEqual( self.mock_previousElement, self.moduleUnderTest.previousElement )
+
+
+        def testDefaultValue( self ) :
+            self.assertIsNone( self.moduleUnderTest.previousElement )
+
+
+        def testAssignPreviousModuleNoneEndAddress( self ) :
+            previousModule = MockPreviousModule()
+            self.moduleUnderTest.previousElement = previousModule
+
+            self.assertIsNone( self.moduleUnderTest.endAddress )
+
+
+        def testUpdatePreviousModuleEndAddress( self ) :
+            previousModule = MockPreviousModule()
+            self.moduleUnderTest.previousElement = previousModule
+
+            expectedAddress = 0x10
+            previousModule.endAddress = expectedAddress - 1
+
+            self.assertEqual( expectedAddress, self.moduleUnderTest.baseAddress )
