@@ -22,7 +22,7 @@ Now that the register map is defined, it can be saved.
    myMap.save( myMap, 'mymap.yml' )
 
 Creating a module
-~~~~~~~~~~~~~~~~~
+^^^^^^^^^^^^^^^^^
 
 .. code-block:: python
 
@@ -30,7 +30,7 @@ Creating a module
 
 
 Creating a register
-~~~~~~~~~~~~~~~~~~~
+^^^^^^^^^^^^^^^^^^^
 
 .. code-block:: python
 
@@ -39,7 +39,7 @@ Creating a register
 A register may contain references to local or global fields. See below for details on local or global fields.
 
 Creating a local field
-~~~~~~~~~~~~~~~~~~~~~~
+^^^^^^^^^^^^^^^^^^^^^^
 
 Local fields have no limitation on the name, but can only be used by a single register.
 
@@ -65,7 +65,7 @@ The default above is implicitly the same as this operation.
    myField = myRegister.addField( 'my-local-field', [2, 4], (0, 2) )
 
 Creating a global field
-~~~~~~~~~~~~~~~~~~~~~~~
+^^^^^^^^^^^^^^^^^^^^^^^
 
 Global fields can be shared by multiple registers and the name must be globally unique within the register map. There can
 be no module, register or field with the same name as the global field.

@@ -15,7 +15,7 @@ C and C++ these would be the necessary `include` and `source` folders, for examp
 
 
 C/C++ export
-~~~~~~~~~~~~
+------------
 
 C/C++ export includes the concept of "off target" vs "on target". On target means being compiled into the target
 architecture, while off target means being compiled into architecture other than the target - usually a generic PC system
