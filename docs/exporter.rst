@@ -26,3 +26,19 @@ some start address up to an end address. The end address is the last used addres
 corresponds to the register map "span".
 
 Use the define `-D OFF_TARGET_MEMORY` to compile off target.
+
+
+C/C++ export options
+^^^^^^^^^^^^^^^^^^^^
+
+For the most part the C and C++ export options are the same. It will be noted in the text where any differences exist.
+
++-----------------------------+----------------------------------------------------------------------------------------+
+| Command line option         | Description                                                                            |
++=============================+========================================================================================+
+| output (mandatory)          | The directory to output generated headers and source files. The directory is created   |
+|                             | if not present, along with any necessary subdirectories.                               |
++-----------------------------+----------------------------------------------------------------------------------------+
+| --pack <integer> (optional) | The memory alignment size specified using `#pragma pack`. The packing value is enabled |
+|                             | only for the registermap.                                                              |
++-----------------------------+----------------------------------------------------------------------------------------+
