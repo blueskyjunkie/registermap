@@ -67,11 +67,10 @@ class TestModuleTemplates( unittest.TestCase ) :
     def testInitialCreatedFiles( self ) :
         paths = ModuleTemplates.Paths()
         paths.includeDirectory = self.includeDirectory
+        paths.includePrefix = 'this/prefix'
         paths.sourceDirectory = self.includeDirectory
 
-        outputUnderTest = ModuleTemplates( paths,
-                                           self.registerMap,
-                                           self.memory )
+        outputUnderTest = ModuleTemplates( paths, self.registerMap )
         mock_template = unittest.mock.create_autospec( jinja2.Template )
         with unittest.mock.patch( CREATE_DIRECTORY_MODULE_PATH,
                                   return_value = True ) as mock_createDirectory, \
@@ -108,7 +107,7 @@ class TestModuleTemplates( unittest.TestCase ) :
 
 #include <cstdint>
 
-#include "someName/memory/memory.hpp"
+#include "this/prefix/memory/memory.hpp"
 
 
 namespace someName
@@ -147,10 +146,10 @@ namespace someName
 """
         paths = ModuleTemplates.Paths()
         paths.includeDirectory = self.includeDirectory
+        paths.includePrefix = 'this/prefix'
         paths.sourceDirectory = self.includeDirectory
 
-        outputUnderTest = ModuleTemplates( paths,
-                                           self.registerMap )
+        outputUnderTest = ModuleTemplates( paths, self.registerMap )
         actualLines = doTemplateTest( outputUnderTest,
                                       OPEN_MODULE_PATH,
                                       CREATE_DIRECTORY_MODULE_PATH )
@@ -195,7 +194,7 @@ class TestNoncontiguousRegisterOutput( unittest.TestCase ) :
 
 #include <cstdint>
 
-#include "someName/memory/memory.hpp"
+#include "this/prefix/memory/memory.hpp"
 
 
 namespace someName
@@ -236,10 +235,10 @@ namespace someName
 """
         paths = ModuleTemplates.Paths()
         paths.includeDirectory = self.includeDirectory
+        paths.includePrefix = 'this/prefix'
         paths.sourceDirectory = self.includeDirectory
 
-        outputUnderTest = ModuleTemplates( paths,
-                                           self.registerMap )
+        outputUnderTest = ModuleTemplates( paths, self.registerMap )
         actualLines = doTemplateTest( outputUnderTest,
                                       OPEN_MODULE_PATH,
                                       CREATE_DIRECTORY_MODULE_PATH )
@@ -267,7 +266,7 @@ namespace someName
 
 #include <cstdint>
 
-#include "someName/memory/memory.hpp"
+#include "this/prefix/memory/memory.hpp"
 
 
 namespace someName
@@ -308,10 +307,10 @@ namespace someName
 """
         paths = ModuleTemplates.Paths()
         paths.includeDirectory = self.includeDirectory
+        paths.includePrefix = 'this/prefix'
         paths.sourceDirectory = self.includeDirectory
 
-        outputUnderTest = ModuleTemplates( paths,
-                                           self.registerMap )
+        outputUnderTest = ModuleTemplates( paths, self.registerMap )
         actualLines = doTemplateTest( outputUnderTest,
                                       OPEN_MODULE_PATH,
                                       CREATE_DIRECTORY_MODULE_PATH )
@@ -339,7 +338,7 @@ namespace someName
 
 #include <cstdint>
 
-#include "someName/memory/memory.hpp"
+#include "this/prefix/memory/memory.hpp"
 
 
 namespace someName
@@ -381,15 +380,15 @@ namespace someName
 """
         paths = ModuleTemplates.Paths()
         paths.includeDirectory = self.includeDirectory
+        paths.includePrefix = 'this/prefix'
         paths.sourceDirectory = self.includeDirectory
 
-        outputUnderTest = ModuleTemplates( paths,
-                                           self.registerMap )
+        outputUnderTest = ModuleTemplates( paths, self.registerMap )
         actualLines = doTemplateTest( outputUnderTest,
                                       OPEN_MODULE_PATH,
                                       CREATE_DIRECTORY_MODULE_PATH )
 
-        actualText = ''.join(actualLines)
+        actualText = ''.join( actualLines )
         self.assertEqual( expectedText, actualText )
 
 
@@ -424,7 +423,7 @@ class TestEmptyModuleOutput( unittest.TestCase ) :
 
 #include <cstdint>
 
-#include "someName/memory/memory.hpp"
+#include "this/prefix/memory/memory.hpp"
 
 
 // someName::m1 is an empty module
@@ -433,10 +432,10 @@ class TestEmptyModuleOutput( unittest.TestCase ) :
 """
         paths = ModuleTemplates.Paths()
         paths.includeDirectory = self.includeDirectory
+        paths.includePrefix = 'this/prefix'
         paths.sourceDirectory = self.includeDirectory
 
-        outputUnderTest = ModuleTemplates( paths,
-                                           self.registerMap )
+        outputUnderTest = ModuleTemplates( paths, self.registerMap )
         actualLines = doTemplateTest( outputUnderTest,
                                       OPEN_MODULE_PATH,
                                       CREATE_DIRECTORY_MODULE_PATH )
@@ -462,7 +461,7 @@ class TestEmptyModuleOutput( unittest.TestCase ) :
 
 #include <cstdint>
 
-#include "someName/memory/memory.hpp"
+#include "this/prefix/memory/memory.hpp"
 
 
 // someName::m1 is an empty module
@@ -478,10 +477,10 @@ class TestEmptyModuleOutput( unittest.TestCase ) :
 
         paths = ModuleTemplates.Paths()
         paths.includeDirectory = self.includeDirectory
+        paths.includePrefix = 'this/prefix'
         paths.sourceDirectory = self.includeDirectory
 
-        outputUnderTest = ModuleTemplates( paths,
-                                           self.registerMap,
+        outputUnderTest = ModuleTemplates( paths, self.registerMap,
                                            licenseTextLines = inputLicense )
         actualLines = doTemplateTest( outputUnderTest,
                                       OPEN_MODULE_PATH,

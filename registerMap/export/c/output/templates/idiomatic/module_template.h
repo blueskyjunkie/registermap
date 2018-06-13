@@ -15,9 +15,9 @@
 
 #include <stdint.h>
 
-#include "{{ registerMapName }}/macro/extern.h"
-#include "{{ registerMapName }}/memory/memory.h"
-#include "{{ registerMapName }}/registerMap.h"
+#include "{{ prefixPath }}/macro/extern.h"
+#include "{{ prefixPath }}/memory/memory.h"
+#include "{{ prefixPath }}/registerMap.h"
 
 {% if module.registers|count != 0 %}
 {{ registerMapName|upper }}_OPEN_EXTERN_C

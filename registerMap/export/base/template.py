@@ -29,12 +29,13 @@ class TemplateBase :
     """
     Base functionality for management of templates.
     """
-    
+
 
     class Paths :
 
         def __init__( self ) :
             self.includeDirectory = None
+            self.includePrefix = None
             self.sourceDirectory = None
             self.templatePackagePath = None
 

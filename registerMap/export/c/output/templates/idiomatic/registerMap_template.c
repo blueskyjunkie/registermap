@@ -10,9 +10,9 @@
  *
  */
 
-#include "{{ registerMap.name }}/macro/extern.h"
-#include "{{ registerMap.name }}/memory/memory.h"
-#include "{{ registerMap.name }}/registerMap.h"
+#include "{{ prefixPath }}/macro/extern.h"
+#include "{{ prefixPath }}/memory/memory.h"
+#include "{{ prefixPath }}/registerMap.h"
 
 
 {{ registerMap.name|upper }}_OPEN_EXTERN_C

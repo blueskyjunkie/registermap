@@ -12,7 +12,7 @@
 
 #include <cstdint>
 
-#include "{{ registerMapName }}/memory/memory.hpp"
+#include "{{ prefixPath }}/memory/memory.hpp"
 
 
 {% set memoryPointerType = memory.sizeType~' volatile* const' -%}

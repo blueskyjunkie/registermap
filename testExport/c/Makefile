@@ -44,7 +44,8 @@ export:
 	  --registermap-name $(REGISTERMAP_NAME) \
 	  c \
 	  . \
-	  --pack 1
+	  --pack 1 \
+	  --include-prefix some/path
 
 
 .PHONY: build-tests

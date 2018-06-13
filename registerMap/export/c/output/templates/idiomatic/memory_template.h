@@ -15,7 +15,7 @@
 
 #include <stdint.h>
 
-#include "{{ registerMapName }}/macro/extern.h"
+#include "{{ prefixPath }}/macro/extern.h"
 
 
 {{ registerMapName|upper }}_OPEN_EXTERN_C

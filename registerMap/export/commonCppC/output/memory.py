@@ -42,8 +42,8 @@ class MemoryTemplatesBase( TemplateInterface, TemplateBase ) :
         self.registerMapName = registerMapName
 
         self.__TEMPLATE_GENERATORS = {
-            'header': self.__createHeader,
-            'source': self.__createSource,
+            'header' : self.__createHeader,
+            'source' : self.__createSource,
         }
 
 
@@ -52,7 +52,7 @@ class MemoryTemplatesBase( TemplateInterface, TemplateBase ) :
 
         self.createDirectory( self.memoryDirectory )
 
-        for id, createFileMethod in self.__TEMPLATE_GENERATORS.items():
+        for id, createFileMethod in self.__TEMPLATE_GENERATORS.items() :
             for thisTemplate in self.configuration[ id ] :
                 createFileMethod( thisTemplate[ 'file' ], thisTemplate[ 'template' ] )
 
@@ -64,6 +64,7 @@ class MemoryTemplatesBase( TemplateInterface, TemplateBase ) :
         with open( targetSource, 'w' ) as sourceFile :
             text = template.render( licenseText = self.licenseTextLines,
                                     memory = self.encapsulatedMemory,
+                                    prefixPath = self.paths.includePrefix,
                                     registerMapName = self.registerMapName )
             sourceFile.write( text )
 
@@ -77,6 +78,7 @@ class MemoryTemplatesBase( TemplateInterface, TemplateBase ) :
         with open( targetSource, 'w' ) as sourceFile :
             text = template.render( licenseText = self.licenseTextLines,
                                     memory = self.encapsulatedMemory,
+                                    prefixPath = self.paths.includePrefix,
                                     registerMapName = self.registerMapName )
             sourceFile.write( text )
 

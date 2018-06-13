@@ -35,6 +35,11 @@ class CppArgumentParser( LanguageParser ) :
                                   help = 'Pragma pack alignment value. Default None.',
                                   nargs = 1,
                                   type = int )
+        self.parser.add_argument( '--include-prefix',
+                                  default = [ '' ],
+                                  help = 'Prefix path to register map include files. Default None.',
+                                  nargs = 1,
+                                  type = str )
 
 
     def acquireOptions( self, parserProcessedArguments ) :
@@ -46,5 +51,9 @@ class CppArgumentParser( LanguageParser ) :
             options.packAlignment = parserProcessedArguments.pack[ 0 ]
         else :
             options.packAlignment = None
+        if parserProcessedArguments.include_prefix is not None :
+            options.includePrefix = parserProcessedArguments.include_prefix[ 0 ]
+        else :
+            options.includePrefix = None
 
         return options

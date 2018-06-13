@@ -49,6 +49,7 @@ class RegisterMapTemplatesBase( TemplateInterface, TemplateBase ) :
         template = self.environment.get_template( self.configuration[ 'header-template' ] )
         with open( registerMapHeader, 'w' ) as headerFile :
             text = template.render( licenseText = self.licenseTextLines,
+                                    prefixPath = self.paths.includePrefix,
                                     registerMap = registerMap )
             headerFile.write( text )
 
@@ -65,6 +66,7 @@ class RegisterMapTemplatesBase( TemplateInterface, TemplateBase ) :
         with open( registerMapSource, 'w' ) as sourceFile :
             text = template.render( licenseText = self.licenseTextLines,
                                     memory = memory,
+                                    prefixPath = self.paths.includePrefix,
                                     registerMap = registerMap )
             sourceFile.write( text )
             self.createdFiles.append( registerMapSource )

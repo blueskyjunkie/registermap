@@ -31,6 +31,7 @@ from ..registerMap import RegisterMapTemplates
 
 import registerMap.export.base.template
 
+
 CREATE_DIRECTORY_MODULE_PATH = 'registerMap.export.cpp.output.registerMap.RegisterMapTemplates.createDirectory'
 OPEN_MODULE_PATH = 'registerMap.export.commonCppC.output.registerMap.open'
 
@@ -63,7 +64,7 @@ class TestRegisterMapTemplates( unittest.TestCase ) :
         r1.addField( 'f2', (3, 4) )
         r1.addField( 'f3', (5, 15) )
 
-        self.registerMap = RegisterMap(self.expectedName, registerMap)
+        self.registerMap = RegisterMap( self.expectedName, registerMap )
 
 
     def testInitialCreatedFiles( self ) :
@@ -102,7 +103,7 @@ class TestRegisterMapTemplates( unittest.TestCase ) :
             '#ifndef SOMENAME_HPP\n',
             '#define SOMENAME_HPP\n',
             '\n',
-            '#include "someName/modules/m1.hpp"\n',
+            '#include "this/prefix/modules/m1.hpp"\n',
             '\n',
             '\n',
             'namespace someName\n',
@@ -136,6 +137,7 @@ class TestRegisterMapTemplates( unittest.TestCase ) :
 
         paths = RegisterMapTemplates.Paths()
         paths.includeDirectory = self.includeDirectory
+        paths.includePrefix = 'this/prefix'
         paths.sourceDirectory = self.sourceDirectory
 
         self.registerMap.memory.alignment = 10
@@ -146,8 +148,8 @@ class TestRegisterMapTemplates( unittest.TestCase ) :
                                       OPEN_MODULE_PATH,
                                       CREATE_DIRECTORY_MODULE_PATH,
                                       suppressModulePath = SOURCE_MODULE_PATH )
-        expectedText = ''.join(expectedLines)
-        actualText = ''.join(actualLines)
+        expectedText = ''.join( expectedLines )
+        actualText = ''.join( actualLines )
         self.assertEqual( expectedText, actualText )
 
 
@@ -159,7 +161,7 @@ class TestRegisterMapTemplates( unittest.TestCase ) :
  *
  */
 
-#include "someName/registerMap.hpp"
+#include "this/prefix/registerMap.hpp"
 
 
 namespace someName
@@ -171,6 +173,7 @@ namespace someName
 """
         paths = RegisterMapTemplates.Paths()
         paths.includeDirectory = self.includeDirectory
+        paths.includePrefix = 'this/prefix'
         paths.sourceDirectory = self.sourceDirectory
 
         outputUnderTest = RegisterMapTemplates( paths,

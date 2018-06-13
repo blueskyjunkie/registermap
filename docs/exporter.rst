@@ -38,7 +38,42 @@ For the most part the C and C++ export options are the same. It will be noted in
 +=============================+========================================================================================+
 | output (mandatory)          | The directory to output generated headers and source files. The directory is created   |
 |                             | if not present, along with any necessary subdirectories.                               |
+|                             | By default the following directory/file tree is created (in C these are `.h` and `.c`  |
+|                             | files instead of `.hpp` and `.cpp` files):                                             |
+|                             | |defaultTree|                                                                          |
 +-----------------------------+----------------------------------------------------------------------------------------+
 | --pack <integer> (optional) | The memory alignment size specified using `#pragma pack`. The packing value is enabled |
 |                             | only for the registermap.                                                              |
 +-----------------------------+----------------------------------------------------------------------------------------+
+| --include-prefix <value>    | A prefix path to be pre-pended to `#include` directives in the register map. The value |
+|      (optional)             | is also used as a prefix in the structure of the register map file hierarchy.          |
+|                             | The prefixed include tree looks like this:                                             |
+|                             | |prefixedTree|
++-----------------------------+----------------------------------------------------------------------------------------+
+
+.. |defaultTree| replace::
+   .
+   ├── include
+   │   └── < register map name >
+   │       ├── macro
+   │       ├── memory
+   │       ├── modules
+   │       └── registerMap.hpp
+   └── source
+       ├── memory.cpp
+       └── < register map name >.cpp
+
+
+.. |prefixedTree| replace::
+   .
+   ├── include
+   │   └── < prefix path >
+   │       └── < register map name >
+   │           ├── macro
+   │           ├── memory
+   │           ├── modules
+   │           └── registerMap.hpp
+   └── source
+       └── < register map name >
+           ├── memory.cpp
+           └── < register map name >.cpp

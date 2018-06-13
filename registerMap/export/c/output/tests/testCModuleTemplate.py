@@ -104,9 +104,9 @@ class TestCModuleTemplates( unittest.TestCase ) :
 
 #include <stdint.h>
 
-#include "someName/macro/extern.h"
-#include "someName/memory/memory.h"
-#include "someName/registerMap.h"
+#include "this/prefix/macro/extern.h"
+#include "this/prefix/memory/memory.h"
+#include "this/prefix/registerMap.h"
 
 
 SOMENAME_OPEN_EXTERN_C
@@ -135,6 +135,7 @@ SOMENAME_CLOSE_EXTERN_C
 """
         paths = ModuleTemplates.Paths()
         paths.includeDirectory = self.includeDirectory
+        paths.includePrefix = 'this/prefix'
         paths.sourceDirectory = self.includeDirectory
 
         outputUnderTest = ModuleTemplates( paths,
@@ -182,9 +183,9 @@ class TestNoncontiguousRegisterOutput( unittest.TestCase ) :
 
 #include <stdint.h>
 
-#include "someName/macro/extern.h"
-#include "someName/memory/memory.h"
-#include "someName/registerMap.h"
+#include "this/prefix/macro/extern.h"
+#include "this/prefix/memory/memory.h"
+#include "this/prefix/registerMap.h"
 
 
 SOMENAME_OPEN_EXTERN_C
@@ -215,6 +216,7 @@ SOMENAME_CLOSE_EXTERN_C
 """
         paths = ModuleTemplates.Paths()
         paths.includeDirectory = self.includeDirectory
+        paths.includePrefix = 'this/prefix'
         paths.sourceDirectory = self.includeDirectory
 
         outputUnderTest = ModuleTemplates( paths,
@@ -246,9 +248,9 @@ SOMENAME_CLOSE_EXTERN_C
 
 #include <stdint.h>
 
-#include "someName/macro/extern.h"
-#include "someName/memory/memory.h"
-#include "someName/registerMap.h"
+#include "this/prefix/macro/extern.h"
+#include "this/prefix/memory/memory.h"
+#include "this/prefix/registerMap.h"
 
 
 SOMENAME_OPEN_EXTERN_C
@@ -279,6 +281,7 @@ SOMENAME_CLOSE_EXTERN_C
 """
         paths = ModuleTemplates.Paths()
         paths.includeDirectory = self.includeDirectory
+        paths.includePrefix = 'this/prefix'
         paths.sourceDirectory = self.includeDirectory
 
         outputUnderTest = ModuleTemplates( paths,
@@ -310,9 +313,9 @@ SOMENAME_CLOSE_EXTERN_C
 
 #include <stdint.h>
 
-#include "someName/macro/extern.h"
-#include "someName/memory/memory.h"
-#include "someName/registerMap.h"
+#include "this/prefix/macro/extern.h"
+#include "this/prefix/memory/memory.h"
+#include "this/prefix/registerMap.h"
 
 
 SOMENAME_OPEN_EXTERN_C
@@ -344,6 +347,7 @@ SOMENAME_CLOSE_EXTERN_C
 """
         paths = ModuleTemplates.Paths()
         paths.includeDirectory = self.includeDirectory
+        paths.includePrefix = 'this/prefix'
         paths.sourceDirectory = self.includeDirectory
 
         outputUnderTest = ModuleTemplates( paths,
@@ -386,9 +390,9 @@ class TestEmptyModuleOutput( unittest.TestCase ) :
 
 #include <stdint.h>
 
-#include "someName/macro/extern.h"
-#include "someName/memory/memory.h"
-#include "someName/registerMap.h"
+#include "this/prefix/macro/extern.h"
+#include "this/prefix/memory/memory.h"
+#include "this/prefix/registerMap.h"
 
 
 // someName_m1 is an empty module
@@ -397,6 +401,7 @@ class TestEmptyModuleOutput( unittest.TestCase ) :
 """
         paths = ModuleTemplates.Paths()
         paths.includeDirectory = self.includeDirectory
+        paths.includePrefix = 'this/prefix'
         paths.sourceDirectory = self.includeDirectory
 
         outputUnderTest = ModuleTemplates( paths,
@@ -425,9 +430,9 @@ class TestEmptyModuleOutput( unittest.TestCase ) :
 
 #include <stdint.h>
 
-#include "someName/macro/extern.h"
-#include "someName/memory/memory.h"
-#include "someName/registerMap.h"
+#include "this/prefix/macro/extern.h"
+#include "this/prefix/memory/memory.h"
+#include "this/prefix/registerMap.h"
 
 
 // someName_m1 is an empty module
@@ -443,6 +448,7 @@ class TestEmptyModuleOutput( unittest.TestCase ) :
 
         paths = ModuleTemplates.Paths()
         paths.includeDirectory = self.includeDirectory
+        paths.includePrefix = 'this/prefix'
         paths.sourceDirectory = self.includeDirectory
 
         outputUnderTest = ModuleTemplates( paths,

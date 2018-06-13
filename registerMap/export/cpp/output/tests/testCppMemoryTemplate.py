@@ -162,6 +162,7 @@ class TestMemoryTemplates( unittest.TestCase ) :
     def testMemorySource( self ) :
         paths = MemoryTemplates.Paths()
         paths.includeDirectory = self.includeDirectory
+        paths.includePrefix = 'this/prefix'
         paths.sourceDirectory = self.sourceDirectory
 
         outputUnderTest = MemoryTemplates( paths,
@@ -185,7 +186,7 @@ class TestMemoryTemplates( unittest.TestCase ) :
             '\n',
             '#include <cstdint>\n',
             '\n',
-            '#include "someName/memory/memory.hpp"\n',
+            '#include "this/prefix/memory/memory.hpp"\n',
             '\n',
             '\n',
             'namespace someName\n',

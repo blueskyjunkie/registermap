@@ -13,11 +13,11 @@
 #ifndef {{ registerMap.name|upper }}_H
 #define {{ registerMap.name|upper }}_H
 
-#include "{{ registerMap.name }}/macro/extern.h"
-#include "{{ registerMap.name }}/memory/memory.h"
+#include "{{ prefixPath }}/macro/extern.h"
+#include "{{ prefixPath }}/memory/memory.h"
 
 {% for thisModule in registerMap.modules -%}
-#include "{{ registerMap.name }}/modules/{{ thisModule.name }}.h"
+#include "{{ prefixPath }}/modules/{{ thisModule.name }}.h"
 {% endfor %}
 
 {{ registerMap.name|upper }}_OPEN_EXTERN_C

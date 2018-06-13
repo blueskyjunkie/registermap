@@ -10,7 +10,7 @@
  *
  */
 
-#include "{{ registerMap.name }}/registerMap.hpp"
+#include "{{ prefixPath }}/registerMap.hpp"
 
 
 namespace {{ registerMap.name }}

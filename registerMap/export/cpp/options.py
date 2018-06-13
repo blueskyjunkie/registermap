@@ -21,5 +21,6 @@ class CppOptions :
 
     def __init__( self ) :
         self.generator = None
+        self.includePrefix = None
         self.output = None
         self.packAlignment = None

@@ -67,5 +67,31 @@ class TestCppArgumentParser( unittest.TestCase ) :
         self.assertEqual( int( inputValue[ 3 ] ), actualValue.packAlignment )
 
 
+    def testDefaultIncludePath( self ) :
+        inputValue = [
+            'c++',
+            'some/path',
+        ]
+        args = self.argumentParser.parse_args( inputValue )
+
+        actualValue = self.parserUnderTest.acquireOptions( args )
+
+        self.assertEqual( '', actualValue.includePrefix )
+
+
+    def testIncludePath( self ) :
+        inputValue = [
+            'c++',
+            'some/path',
+            '--include-prefix',
+            'some/include/path',
+        ]
+        args = self.argumentParser.parse_args( inputValue )
+
+        actualValue = self.parserUnderTest.acquireOptions( args )
+
+        self.assertEqual( inputValue[ 3 ], actualValue.includePrefix )
+
+
 if __name__ == '__main__' :
     unittest.main()

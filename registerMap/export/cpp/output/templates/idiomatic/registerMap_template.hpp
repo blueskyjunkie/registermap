@@ -14,7 +14,7 @@
 #define {{ registerMap.name|upper }}_HPP
 
 {% for thisModule in registerMap.modules -%}
-#include "{{ registerMap.name }}/modules/{{ thisModule.name }}.hpp"
+#include "{{ prefixPath }}/modules/{{ thisModule.name }}.hpp"
 {% endfor %}
 
 {% set registerMapType = registerMap.name~'_t' -%}

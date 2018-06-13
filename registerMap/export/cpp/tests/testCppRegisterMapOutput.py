@@ -36,6 +36,7 @@ class TestCRegisterMapHeaderSource( unittest.TestCase ) :
         self.__setupRegisterMap()
 
         self.mock_options = CppOptions()
+        self.mock_options.includePrefix = 'this/prefix'
         self.mock_options.output = self.outputDir
         self.mock_options.packAlignment = 10
 

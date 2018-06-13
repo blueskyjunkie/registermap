@@ -15,7 +15,7 @@
 
 #include <cstdint>
 
-#include "{{ registerMapName }}/memory/memory.hpp"
+#include "{{ prefixPath }}/memory/memory.hpp"
 
 {% if  module.registers|count != 0 %}
 namespace {{ registerMapName }}

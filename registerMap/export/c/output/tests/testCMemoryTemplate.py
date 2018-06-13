@@ -38,7 +38,7 @@ class TestCMemoryTemplates( unittest.TestCase ) :
 
     def setUp( self ) :
         self.expectedName = 'someName'
-        self.includeDirectory = 'include/path'
+        self.includeDirectory = 'include/this/path'
         self.sourceDirectory = 'source/path'
 
         self.mock_Memory = unittest.mock.create_autospec( Memory )
@@ -52,6 +52,7 @@ class TestCMemoryTemplates( unittest.TestCase ) :
 
         paths = MemoryTemplates.Paths()
         paths.includeDirectory = self.includeDirectory
+        paths.includePrefix = 'this/path'
         paths.sourceDirectory = self.sourceDirectory
 
         outputUnderTest = MemoryTemplates( paths,
@@ -67,22 +68,21 @@ class TestCMemoryTemplates( unittest.TestCase ) :
     def testInitialCreatedFiles( self ) :
         paths = MemoryTemplates.Paths()
         paths.includeDirectory = self.includeDirectory
+        paths.includePrefix = 'this/path'
         paths.sourceDirectory = self.sourceDirectory
 
-        outputUnderTest = MemoryTemplates( paths,
-                                           self.expectedName,
-                                           self.mock_Memory )
+        outputUnderTest = MemoryTemplates( paths, self.expectedName, self.mock_Memory )
         mock_template = unittest.mock.create_autospec( jinja2.Template )
         with unittest.mock.patch( CREATE_DIRECTORY_MODULE_PATH,
                                   return_value = True ) as mock_createDirectory, \
-             unittest.mock.patch( OPEN_MODULE_PATH ), \
-             unittest.mock.patch.object( registerMap.export.base.template.jinja2.Environment,
-                                         'get_template',
-                                         return_value = mock_template ) :
+                unittest.mock.patch( OPEN_MODULE_PATH ), \
+                unittest.mock.patch.object( registerMap.export.base.template.jinja2.Environment,
+                                            'get_template',
+                                            return_value = mock_template ) :
             outputUnderTest.apply()
 
         expectedFiles = [
-            'include/path/memory/memory.h'
+            'include/this/path/memory/memory.h'
         ]
 
         self.assertEqual( expectedFiles, outputUnderTest.createdFiles )
@@ -97,6 +97,7 @@ class TestCMemoryTemplates( unittest.TestCase ) :
     def testMemoryOutput( self ) :
         paths = MemoryTemplates.Paths()
         paths.includeDirectory = self.includeDirectory
+        paths.includePrefix = 'this/prefix'
         paths.sourceDirectory = self.sourceDirectory
 
         outputUnderTest = MemoryTemplates( paths,
@@ -119,7 +120,7 @@ class TestCMemoryTemplates( unittest.TestCase ) :
             '\n',
             '#include <stdint.h>\n',
             '\n',
-            '#include "someName/macro/extern.h"\n',
+            '#include "this/prefix/macro/extern.h"\n',
             '\n',
             '\n',
             'SOMENAME_OPEN_EXTERN_C\n',

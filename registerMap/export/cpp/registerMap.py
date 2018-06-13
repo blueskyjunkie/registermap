@@ -54,10 +54,13 @@ class Output( OutputBase ) :
 
 
     def __createDirectories( self, registerMapName ) :
-        self.includePath = os.path.join( self.outputDirectory, 'include', registerMapName )
+        self.includePath = os.path.join( self.outputDirectory,
+                                         'include',
+                                         self.outputOptions.includePrefix,
+                                         registerMapName )
         self.createDirectory( self.includePath )
 
-        self.sourceDirectory = os.path.join( self.outputDirectory, 'source' )
+        self.sourceDirectory = os.path.join( self.outputDirectory, 'source', registerMapName )
         self.createDirectory( self.sourceDirectory )
 
 
@@ -75,6 +78,7 @@ class Output( OutputBase ) :
 
         paths = MacroTemplates.Paths()
         paths.includeDirectory = self.includePath
+        paths.includePrefix = os.path.join( self.outputOptions.includePrefix, registerMapName )
         paths.sourceDirectory = self.sourceDirectory
 
         buildOrder = [

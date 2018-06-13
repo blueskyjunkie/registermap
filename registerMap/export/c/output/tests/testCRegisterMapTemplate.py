@@ -101,10 +101,10 @@ class TestCRegisterMapTemplates( unittest.TestCase ) :
 #ifndef SOMENAME_H
 #define SOMENAME_H
 
-#include "someName/macro/extern.h"
-#include "someName/memory/memory.h"
+#include "this/prefix/macro/extern.h"
+#include "this/prefix/memory/memory.h"
 
-#include "someName/modules/m1.h"
+#include "this/prefix/modules/m1.h"
 
 
 SOMENAME_OPEN_EXTERN_C
@@ -129,6 +129,7 @@ SOMENAME_CLOSE_EXTERN_C
 """
         paths = RegisterMapTemplates.Paths()
         paths.includeDirectory = self.includeDirectory
+        paths.includePrefix = 'this/prefix'
         paths.sourceDirectory = self.sourceDirectory
 
         self.registerMap.memory.alignment = 10
@@ -152,9 +153,9 @@ SOMENAME_CLOSE_EXTERN_C
  *
  */
 
-#include "someName/macro/extern.h"
-#include "someName/memory/memory.h"
-#include "someName/registerMap.h"
+#include "this/prefix/macro/extern.h"
+#include "this/prefix/memory/memory.h"
+#include "this/prefix/registerMap.h"
 
 
 SOMENAME_OPEN_EXTERN_C
@@ -182,6 +183,7 @@ SOMENAME_CLOSE_EXTERN_C
 """
         paths = RegisterMapTemplates.Paths()
         paths.includeDirectory = self.includeDirectory
+        paths.includePrefix = 'this/prefix'
         paths.sourceDirectory = self.sourceDirectory
 
         outputUnderTest = RegisterMapTemplates( paths,
