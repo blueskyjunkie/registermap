@@ -15,7 +15,8 @@ registerMap
    :target: http://registermap.readthedocs.io/en/latest/?badge=latest
    :alt: Documentation Status
 
-|pypiVersion| |doi0.4.0|
+|pypiVersion|
+|doi0.4.0| (v0.4.0)
 
 .. |pypiVersion| image:: https://badge.fury.io/py/registerMap.svg
    :target: https://badge.fury.io/py/registerMap
