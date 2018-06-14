@@ -16,6 +16,7 @@ registerMap
    :alt: Documentation Status
 
 |pypiVersion|
+
 |doi0.4.0| (v0.4.0)
 
 .. |pypiVersion| image:: https://badge.fury.io/py/registerMap.svg
@@ -64,10 +65,15 @@ Head over to readthedocs_
 DOI Archive
 ===========
 
-(v0.1.0) |doi0.1.0|
-(v0.2.0) |doi0.2.0|
-(v0.3.0) |doi0.3.0|
-(v0.4.0) |doi0.4.0|
++-------+------------+
+| 0.1.0 | |doi0.1.0| |
++-------+------------+
+| 0.2.0 | |doi0.2.0| |
++-------+------------+
+| 0.3.0 | |doi0.3.0| |
++-------+------------+
+| 0.4.0 | |doi0.4.0| |
++-------+------------+
 
 .. |doi0.1.0| image:: https://zenodo.org/badge/DOI/10.5281/zenodo.322502.svg
    :target: https://doi.org/10.5281/zenodo.322502
