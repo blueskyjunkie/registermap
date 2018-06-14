@@ -15,15 +15,11 @@ registerMap
    :target: http://registermap.readthedocs.io/en/latest/?badge=latest
    :alt: Documentation Status
 
-|pypiVersion| |doi0.3.0|
+|pypiVersion| |doi0.4.0|
 
 .. |pypiVersion| image:: https://badge.fury.io/py/registerMap.svg
    :target: https://badge.fury.io/py/registerMap
    :alt: PyPI version
-
-.. |doi0.3.0| image:: https://zenodo.org/badge/DOI/10.5281/zenodo.1098625.svg
-   :target: https://doi.org/10.5281/zenodo.1098625
-   :alt: DOI 0.3.0
 
 
 A Python 3 framework for creating and maintaining register maps for integrated circuit design and embedded
@@ -62,3 +58,28 @@ Documentation
 Head over to readthedocs_
 
 .. _readthedocs: http://registermap.readthedocs.io/
+
+
+DOI Archive
+===========
+
+(v0.1.0) |doi0.1.0|
+(v0.2.0) |doi0.2.0|
+(v0.3.0) |doi0.3.0|
+(v0.4.0) |doi0.4.0|
+
+.. |doi0.1.0| image:: https://zenodo.org/badge/DOI/10.5281/zenodo.322502.svg
+   :target: https://doi.org/10.5281/zenodo.322502
+   :alt: DOI 0.1.0
+
+.. |doi0.2.0| image:: https://zenodo.org/badge/DOI/10.5281/zenodo.1098625.svg
+   :target: https://doi.org/10.5281/zenodo.1098625
+   :alt: DOI 0.2.0
+
+.. |doi0.3.0| image:: https://zenodo.org/badge/DOI/10.5281/zenodo.1289354.svg
+   :target: https://doi.org/10.5281/zenodo.1289354
+   :alt: DOI 0.3.0
+
+.. |doi0.4.0| image:: https://zenodo.org/badge/DOI/10.5281/zenodo.1289364.svg
+   :target: https://doi.org/10.5281/zenodo.1289364
+   :alt: DOI 0.4.0
