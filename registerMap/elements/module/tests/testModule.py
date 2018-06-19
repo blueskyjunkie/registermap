@@ -216,7 +216,7 @@ class TestModuleNameParameter( CommonModuleInterfaceTests.TestModuleNameParamete
 class TestModuleOffsetProperty( CommonModuleInterfaceTests.TestModuleOffsetProperty ) :
 
     def constructInstanceUnderTest( self ) :
-        moduleUnderTest = Module( self.testSpace, self.setCollection )
+        moduleUnderTest = Module( self.mock_memory, self.setCollection )
 
         moduleUnderTest.addRegister( 'r1' )
 

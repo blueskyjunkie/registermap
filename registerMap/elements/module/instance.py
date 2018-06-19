@@ -43,11 +43,11 @@ class ModuleInstance( ModuleInterface ) :
     }
 
 
-    def __init__( self, parent, memorySpace ) :
+    def __init__( self, parent ) :
         super().__init__()
 
         self.__element = AddressableMemoryElement( parent.memory )
-        self.__memory = memorySpace
+        self.__memory = parent.memory
         self.__parent = parent
         self.__previousElement = None
 

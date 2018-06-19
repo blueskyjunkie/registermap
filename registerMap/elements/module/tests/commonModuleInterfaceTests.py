@@ -114,8 +114,8 @@ class CommonModuleInterfaceTests :
 
         def setUp( self ) :
             self.setCollection = SetCollection()
-            self.testSpace = MemorySpace()
-            self.testSpace.baseAddress = 0x100
+            self.mock_memory = MemorySpace()
+            self.mock_memory.baseAddress = 0x100
 
             self.mock_previousElement = MockPreviousModule( endAddress = 0xff )
 
@@ -125,15 +125,15 @@ class CommonModuleInterfaceTests :
 
 
         def testDefault( self ) :
-            self.moduleUnderTest[ 'constraints' ][ 'fixedAddress' ] = self.testSpace.baseAddress
+            self.moduleUnderTest[ 'constraints' ][ 'fixedAddress' ] = self.mock_memory.baseAddress
 
-            self.assertEqual( self.testSpace.baseAddress, self.moduleUnderTest.baseAddress )
+            self.assertEqual( self.mock_memory.baseAddress, self.moduleUnderTest.baseAddress )
             self.assertEqual( 0, self.moduleUnderTest.offset )
 
 
         def testAddressChanged( self ) :
             expectedAddress = 0x300
-            expectedOffset = expectedAddress - self.testSpace.baseAddress
+            expectedOffset = expectedAddress - self.mock_memory.baseAddress
 
             self.moduleUnderTest[ 'constraints' ][ 'fixedAddress' ] = expectedAddress
 

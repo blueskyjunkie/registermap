@@ -32,8 +32,9 @@ class TestModuleInstance( unittest.TestCase ) :
 
         self.mock_moduleParent = unittest.mock.create_autospec( Module )
         self.mock_moduleParent.canonicalId = 'one.two'
+        self.mock_moduleParent.memory = self.mock_memory
 
-        self.elementUnderTest = ModuleInstance( self.mock_moduleParent, self.mock_memory )
+        self.elementUnderTest = ModuleInstance( self.mock_moduleParent )
         self.elementUnderTest[ 'name' ] = 'm1'
 
 
@@ -68,8 +69,9 @@ class TestModuleInstanceBaseAddressProperty( unittest.TestCase ) :
 
         self.mock_moduleParent = unittest.mock.create_autospec( Module )
         self.mock_moduleParent.canonicalId = 'one.two'
+        self.mock_moduleParent.memory = self.mock_memory
 
-        self.elementUnderTest = ModuleInstance( self.mock_moduleParent, self.mock_memory )
+        self.elementUnderTest = ModuleInstance( self.mock_moduleParent )
         self.elementUnderTest[ 'name' ] = 'm1'
         self.elementUnderTest.previousElement = self.mock_previousElement
 
@@ -109,8 +111,9 @@ class TestModuleInstanceConstraints( CommonModuleInterfaceTests.TestModuleConstr
     def constructInstanceUnderTest( self ) :
         self.mock_moduleParent = unittest.mock.create_autospec( Module )
         self.mock_moduleParent.canonicalId = 'one.two'
+        self.mock_moduleParent.memory = self.mock_memory
 
-        elementUnderTest = ModuleInstance( self.mock_moduleParent, self.mock_memory )
+        elementUnderTest = ModuleInstance( self.mock_moduleParent )
         elementUnderTest[ 'name' ] = 'm1'
 
         return elementUnderTest
@@ -121,8 +124,9 @@ class TestModuleInstanceOffsetProperty( CommonModuleInterfaceTests.TestModuleOff
     def constructInstanceUnderTest( self ) :
         self.mock_moduleParent = unittest.mock.create_autospec( Module )
         self.mock_moduleParent.canonicalId = 'one.two'
+        self.mock_moduleParent.memory = self.mock_memory
 
-        moduleUnderTest = ModuleInstance( self.mock_moduleParent, self.testSpace )
+        moduleUnderTest = ModuleInstance( self.mock_moduleParent )
         moduleUnderTest[ 'name' ] = 'm1'
 
         return moduleUnderTest
@@ -132,8 +136,9 @@ class TestModuleInstancePreviousElementProperty( CommonModuleInterfaceTests.Test
 
     def constructInstanceUnderTest( self ) :
         self.mock_moduleParent = unittest.mock.create_autospec( Module )
+        self.mock_moduleParent.memory = self.mock_memory
 
-        elementUnderTest = ModuleInstance( self.mock_moduleParent, self.mock_memory )
+        elementUnderTest = ModuleInstance( self.mock_moduleParent )
         elementUnderTest[ 'name' ] = 'm1'
 
         return elementUnderTest
@@ -144,7 +149,7 @@ class TestModuleNameParameter( CommonModuleInterfaceTests.TestModuleNameParamete
     def constructInstanceUnderTest( self ) :
         self.mock_moduleParent = Module( self.mock_memory, self.setCollection )
 
-        elementUnderTest = ModuleInstance( self.mock_moduleParent, self.mock_memory )
+        elementUnderTest = ModuleInstance( self.mock_moduleParent )
 
         return elementUnderTest
 
