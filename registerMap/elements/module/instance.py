@@ -17,8 +17,6 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from registerMap.structure.memory.element import AddressableMemoryElement
-
 from ..base.parameter import \
     ConstraintsParameter
 
@@ -47,7 +45,6 @@ class ModuleInstance( IdentityElement,
     def __init__( self, parent ) :
         super().__init__()
 
-        self.__element = AddressableMemoryElement( parent.memory )
         self.__memory = parent.memory
         self.__parent = parent
         self.__previousElement = None
