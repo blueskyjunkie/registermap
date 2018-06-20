@@ -18,9 +18,6 @@
 #
 
 from registerMap.structure.memory.element import AddressableMemoryElement
-from registerMap.utility.observer import \
-    AddressChangeObserver, \
-    SizeChangeObserver
 
 from ..base.parameter import \
     ConstraintsParameter
