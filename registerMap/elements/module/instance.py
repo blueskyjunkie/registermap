@@ -32,7 +32,7 @@ class ModuleInstance( IdentityElement,
     Maintainer of RegisterInstances within a module. In a series module - a Module with multiple instances - there is a
     one to one correspondence between instances and ModuleInstance.
     """
-    __VALID_PARAMETERS = {
+    __INSTANCE_PARAMETERS = {
         'constraints',
     }
 
@@ -112,7 +112,7 @@ class ModuleInstance( IdentityElement,
 
 
     def __getitem__( self, item ) :
-        if item in self.__VALID_PARAMETERS :
+        if item in self.__INSTANCE_PARAMETERS :
             value = self.__coreData[ item ].value
         else :
             value = self.__parent[ item ]
@@ -121,7 +121,7 @@ class ModuleInstance( IdentityElement,
 
 
     def __setitem__( self, key, value ) :
-        if key in self.__VALID_PARAMETERS :
+        if key in self.__INSTANCE_PARAMETERS :
             self.__coreData[ key ].value = value
         else :
             self.__parent[ key ] = value
