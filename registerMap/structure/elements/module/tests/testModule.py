@@ -22,7 +22,7 @@ import logging
 import unittest.mock
 
 from registerMap.exceptions import ConstraintError
-from registerMap.set import SetCollection
+from registerMap.structure.set import SetCollection
 from registerMap.structure.memory.space import MemorySpace
 
 from registerMap.structure.elements.tests.mockObserver import MockObserver

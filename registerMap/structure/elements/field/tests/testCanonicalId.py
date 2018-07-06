@@ -21,7 +21,7 @@ import unittest
 
 from registerMap.structure.elements.module import Module
 from registerMap.structure.elements.register import RegisterInstance
-from registerMap.set.fieldSet import FieldSet
+from registerMap.structure.set.fieldSet import FieldSet
 from registerMap.structure.memory.space import MemorySpace
 
 from .. import Field

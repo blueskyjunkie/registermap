@@ -21,7 +21,7 @@ import unittest
 
 from registerMap.structure.elements.field import Field
 from registerMap.structure.elements.register import RegisterInstance
-from registerMap.set.fieldSet import \
+from registerMap.structure.set.fieldSet import \
     ConfigurationError, \
     FieldSet
 from registerMap.structure.memory.space import MemorySpace

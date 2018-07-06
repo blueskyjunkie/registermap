@@ -20,7 +20,7 @@
 import unittest
 
 from registerMap.structure.elements.module import Module
-from registerMap.set import SetCollection
+from registerMap.structure.set import SetCollection
 from registerMap.structure.memory.space import MemorySpace
 
 from ..parameters import ElementsParameter

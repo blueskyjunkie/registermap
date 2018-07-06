@@ -21,7 +21,7 @@ import registerMap.structure.elements.base as rmbs
 import registerMap.registerMap as rm
 import registerMap.structure.memory.space as rmm
 
-from registerMap.set import SetCollection
+from registerMap.structure.set import SetCollection
 
 
 class TestModulesParameter( unittest.TestCase ) :

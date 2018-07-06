@@ -31,7 +31,7 @@ from .exceptions import \
     ConfigurationError, \
     ParseError
 
-from .set import SetCollection
+from .structure.set import SetCollection
 
 from .structure.memory.element import AddressableMemoryElement
 from .structure.memory.space import MemorySpace

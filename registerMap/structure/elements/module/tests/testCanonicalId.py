@@ -19,7 +19,7 @@
 
 import unittest
 
-import registerMap.set.fieldSet as rmsfs
+import registerMap.structure.set.fieldSet as rmsfs
 import registerMap.structure.memory.space as rmm
 
 from .. import Module

@@ -17,15 +17,13 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-import unittest
-
 import collections
 import logging
 import unittest
 
 from registerMap.structure.elements.tests.mockObserver import MockObserver
 from registerMap.exceptions import ConfigurationError
-from registerMap.set import SetCollection
+from registerMap.structure.set import SetCollection
 from registerMap.structure.memory.space import MemorySpace
 
 

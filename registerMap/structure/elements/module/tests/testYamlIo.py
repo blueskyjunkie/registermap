@@ -24,7 +24,7 @@ from ..module import \
     Module, \
     ParseError
 from registerMap.structure.memory.space import MemorySpace
-from registerMap.set import SetCollection
+from registerMap.structure.set import SetCollection
 
 from registerMap.structure.elements.tests.mockObserver import MockObserver
 

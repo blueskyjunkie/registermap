@@ -20,12 +20,10 @@
 import abc
 import unittest.mock
 
-from registerMap.set import SetCollection
+from registerMap.structure.set import SetCollection
 from registerMap.structure.memory.space import MemorySpace
 
 from .mocks import MockPreviousModule
-
-from ..module import Module
 
 
 class CommonModuleInterfaceTests :

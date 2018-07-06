@@ -20,7 +20,7 @@
 import unittest
 
 from registerMap.structure.elements.register import RegisterInstance
-from registerMap.set import SetCollection
+from registerMap.structure.set import SetCollection
 from registerMap.structure.memory.space import MemorySpace
 
 from ..field import ConfigurationError
