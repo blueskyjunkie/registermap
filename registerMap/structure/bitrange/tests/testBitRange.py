@@ -21,7 +21,7 @@ import unittest
 import registerMap.exceptions as rme
 import registerMap.structure.bitrange as rmbr
 
-from registerMap.elements.tests.mockObserver import MockObserver
+from registerMap.structure.elements.tests.mockObserver import MockObserver
 
 
 log = logging.getLogger( __name__ )

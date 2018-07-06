@@ -21,7 +21,7 @@ import unittest
 
 from registerMap.structure.memory.space import MemorySpace
 
-from registerMap.elements.tests.mockObserver import MockObserver
+from registerMap.structure.elements.tests.mockObserver import MockObserver
 
 from ..constraintTable import \
     ConstraintError, \

@@ -17,10 +17,9 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-
-from ..elements.base import ElementList
-from ..elements.module import Module
-from ..elements.base.parameter import Parameter
+from ..structure.elements.base import ElementList
+from ..structure.elements.module import Module
+from ..structure.elements.base.parameter import Parameter
 from ..exceptions import ParseError
 
 from ..utility.observer import \

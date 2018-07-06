@@ -22,7 +22,7 @@ import logging
 import unittest
 
 import registerMap.structure.memory.space as rmm
-from registerMap.elements.tests.mockObserver import MockObserver
+from registerMap.structure.elements.tests.mockObserver import MockObserver
 
 
 log = logging.getLogger( __name__ )

@@ -19,8 +19,8 @@
 
 import unittest.mock
 
-from registerMap.elements.field import Field
-from registerMap.elements.register import RegisterInstance
+from registerMap.structure.elements.field import Field
+from registerMap.structure.elements.register import RegisterInstance
 from registerMap.structure.bitrange import BitRange
 
 from ..bitmap import \

@@ -17,7 +17,7 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from registerMap.elements.base import IdentityElement
+from registerMap.structure.elements.base import IdentityElement
 
 
 class MockBitStore( IdentityElement ) :

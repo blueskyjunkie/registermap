@@ -20,7 +20,7 @@
 import logging
 import unittest.mock
 
-from registerMap.elements.field import Field
+from registerMap.structure.elements.field import Field
 from registerMap.structure.bitrange import BitRange
 
 from .mocks import MockBitStore

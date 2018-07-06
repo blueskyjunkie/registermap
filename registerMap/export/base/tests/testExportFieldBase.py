@@ -19,7 +19,7 @@
 
 import unittest
 
-from registerMap.elements.field import Field as FieldElement
+from registerMap.structure.elements.field import Field as FieldElement
 
 from .mocks import MockField
 
