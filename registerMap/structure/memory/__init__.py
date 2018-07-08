@@ -17,5 +17,8 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from .element import AddressableMemoryElement, Size
+from .address import AddressQueryResult
+from .element import \
+    AddressableMemoryElement, \
+    Size
 from .configuration import MemoryConfiguration
