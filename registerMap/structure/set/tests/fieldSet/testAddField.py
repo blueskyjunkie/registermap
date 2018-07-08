@@ -25,7 +25,7 @@ from registerMap.structure.set.fieldSet import \
     ConfigurationError, \
     FieldSet
 
-from registerMap.structure.memory.space import MemorySpace
+from registerMap.structure.memory.configuration import MemorySpace
 
 
 class TestAddField( unittest.TestCase ) :

@@ -19,7 +19,7 @@
 
 import unittest.mock
 
-from registerMap.structure.memory.space import MemorySpace
+from registerMap.structure.memory.configuration import MemorySpace
 
 from ..memory import MemoryBase
 

@@ -34,7 +34,7 @@ from .exceptions import \
 from .structure.set import SetCollection
 
 from .structure.memory.element import AddressableMemoryElement
-from .structure.memory.space import MemorySpace
+from .structure.memory.configuration import MemorySpace
 
 from .utility.observer import AddressChangeObserver
 

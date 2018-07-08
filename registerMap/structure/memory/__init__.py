@@ -18,4 +18,4 @@
 #
 
 from .element import AddressableMemoryElement, Size
-from .space import MemorySpace
+from .configuration import MemorySpace

@@ -21,7 +21,7 @@ import unittest.mock
 
 from registerMap.structure.elements.tests.mockObserver import MockObserver
 from registerMap.structure.set import SetCollection
-from registerMap.structure.memory.space import MemorySpace
+from registerMap.structure.memory.configuration import MemorySpace
 
 from registerMap.structure.elements.register.tests.mocks import MockPreviousRegister
 

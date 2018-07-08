@@ -20,7 +20,7 @@
 import logging
 import unittest
 
-from registerMap.structure.memory.space import MemorySpace
+from registerMap.structure.memory.configuration import MemorySpace
 
 from ..constraints import \
     AbstractConstraint, \

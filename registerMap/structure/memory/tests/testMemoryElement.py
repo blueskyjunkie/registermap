@@ -21,7 +21,7 @@ import unittest
 from registerMap.exceptions import ConfigurationError
 
 from ..element import AddressableMemoryElement, Size
-from ..space import MemorySpace
+from ..configuration import MemorySpace
 
 
 log = logging.getLogger( __name__ )

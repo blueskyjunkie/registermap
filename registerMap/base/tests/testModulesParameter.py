@@ -19,7 +19,7 @@ import unittest
 
 import registerMap.structure.elements.base as rmbs
 import registerMap.registerMap as rm
-import registerMap.structure.memory.space as rmm
+import registerMap.structure.memory.configuration as rmm
 
 from registerMap.structure.set import SetCollection
 

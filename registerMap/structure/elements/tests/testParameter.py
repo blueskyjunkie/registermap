@@ -18,7 +18,7 @@
 import unittest
 
 from registerMap.constraints.constraintTable import ConstraintTable
-from registerMap.structure.memory.space import MemorySpace
+from registerMap.structure.memory.configuration import MemorySpace
 
 from ..base.parameter import ConstraintsParameter, Parameter, ParseError
 
