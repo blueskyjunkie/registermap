@@ -20,7 +20,7 @@
 import logging
 import unittest
 
-from registerMap.structure.memory.configuration import MemorySpace
+from registerMap.structure.memory.configuration import MemoryConfiguration
 
 from ..constraints import \
     AbstractConstraint, \
@@ -34,7 +34,7 @@ log = logging.getLogger( __name__ )
 
 class TestAlignmentMemoryUnits( unittest.TestCase ) :
     def setUp( self ) :
-        self.memory = MemorySpace()
+        self.memory = MemoryConfiguration()
 
         self.constraint = AlignmentMemoryUnits( self.memory )
 
@@ -68,7 +68,7 @@ def doZeroAddressNoRaise( self, methodUnderTest ) :
 
 class TestAlignmentMemoryUnitsConstructor( unittest.TestCase ) :
     def setUp( self ) :
-        self.memory = MemorySpace()
+        self.memory = MemoryConfiguration()
 
 
     def testDefaultConstructorNoRaise( self ) :
@@ -94,7 +94,7 @@ class TestAlignmentMemoryUnitsConstructor( unittest.TestCase ) :
 
 class TestAlignmentMemoryUnitsCalculation( unittest.TestCase ) :
     def setUp( self ) :
-        self.memory = MemorySpace()
+        self.memory = MemoryConfiguration()
 
         self.constraint = AlignmentMemoryUnits( self.memory )
 
@@ -142,7 +142,7 @@ class TestAlignmentMemoryUnitsCalculation( unittest.TestCase ) :
 
 class TestAlignmentMemoryUnitsValidation( unittest.TestCase ) :
     def setUp( self ) :
-        self.memory = MemorySpace()
+        self.memory = MemoryConfiguration()
 
         self.constraint = AlignmentMemoryUnits( self.memory )
 
@@ -161,7 +161,7 @@ class TestAlignmentMemoryUnitsValidation( unittest.TestCase ) :
 
 class TestAlignmentMemoryUnitsValueProperty( unittest.TestCase ) :
     def setUp( self ) :
-        self.memory = MemorySpace()
+        self.memory = MemoryConfiguration()
 
         self.constraint = AlignmentMemoryUnits( self.memory )
 
@@ -187,7 +187,7 @@ class TestAlignmentMemoryUnitsValueProperty( unittest.TestCase ) :
 
 class TestLoadSave( unittest.TestCase ) :
     def setUp( self ) :
-        self.memory = MemorySpace()
+        self.memory = MemoryConfiguration()
         self.constraint = AlignmentMemoryUnits( self.memory )
 
 

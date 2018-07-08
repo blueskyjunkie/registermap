@@ -19,7 +19,7 @@
 
 import unittest.mock
 
-from registerMap.structure.memory.configuration import MemorySpace
+from registerMap.structure.memory.configuration import MemoryConfiguration
 
 from ..memory import MemoryBase
 
@@ -40,7 +40,7 @@ class MockMemory( MemoryBase ) :
 class TestMemory( unittest.TestCase ) :
 
     def setUp( self ) :
-        self.memorySpace = MemorySpace()
+        self.memorySpace = MemoryConfiguration()
         self.memorySize = 10
 
         self.memoryUnderTest = MockMemory( self.memorySpace, self.memorySize )

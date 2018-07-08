@@ -23,7 +23,7 @@ import unittest
 from registerMap.structure.elements.tests.mockObserver import MockObserver
 from registerMap.exceptions import ParseError
 from registerMap.structure.set import SetCollection
-from registerMap.structure.memory.configuration import MemorySpace
+from registerMap.structure.memory.configuration import MemoryConfiguration
 
 from registerMap.structure.elements.register.tests.mocks import MockPreviousRegister
 
@@ -50,7 +50,7 @@ class CommonYamlIoTests :
 
         def setUp( self ) :
             self.sourceCollection = SetCollection()
-            self.testSpace = MemorySpace()
+            self.testSpace = MemoryConfiguration()
             self.testRegister = self.RegisterType( self.testSpace,
                                                    setCollection = self.sourceCollection )
 
@@ -217,7 +217,7 @@ class CommonYamlIoTests :
 
         def setUp( self ) :
             self.setCollection = SetCollection()
-            self.testSpace = MemorySpace()
+            self.testSpace = MemoryConfiguration()
             self.testRegister = self.RegisterType( self.testSpace,
                                                    setCollection = self.setCollection )
 
@@ -247,7 +247,7 @@ class CommonYamlIoTests :
 
         def setUp( self ) :
             self.sourceCollection = SetCollection()
-            self.space = MemorySpace()
+            self.space = MemoryConfiguration()
             self.module = MockModule( 'module' )
 
             self.acquiredCollection = SetCollection()
@@ -284,7 +284,7 @@ class CommonYamlIoTests :
 
         def setUp( self ) :
             self.sourceCollection = SetCollection()
-            self.testSpace = MemorySpace()
+            self.testSpace = MemoryConfiguration()
             self.registerUnderTest = self.RegisterType( self.testSpace,
                                                         setCollection = self.sourceCollection )
 

@@ -21,7 +21,7 @@ import unittest
 from registerMap.exceptions import ConfigurationError
 
 from ..element import AddressableMemoryElement, Size
-from ..configuration import MemorySpace
+from ..configuration import MemoryConfiguration
 
 
 log = logging.getLogger( __name__ )
@@ -30,7 +30,7 @@ log = logging.getLogger( __name__ )
 class TestDefaultConstructor( unittest.TestCase ) :
 
     def setUp( self ) :
-        self.memory = MemorySpace()
+        self.memory = MemoryConfiguration()
 
 
     def testDefaultArguments( self ) :
@@ -129,7 +129,7 @@ class TestDefaultConstructor( unittest.TestCase ) :
 
 class TestMemoryElementOffset( unittest.TestCase ) :
     def setUp( self ) :
-        self.memory = MemorySpace()
+        self.memory = MemoryConfiguration()
         self.memory.baseAddress = 0x2010
 
         self.elementUnderTest = AddressableMemoryElement( self.memory )
@@ -149,7 +149,7 @@ class TestMemoryElementOffset( unittest.TestCase ) :
 
 class TestMemoryElementStartAddress( unittest.TestCase ) :
     def setUp( self ) :
-        self.memory = MemorySpace()
+        self.memory = MemoryConfiguration()
         self.testElement = AddressableMemoryElement( self.memory )
 
 
@@ -217,7 +217,7 @@ class TestMemoryElementStartAddress( unittest.TestCase ) :
 
 class TestMemoryElementEndAddress( unittest.TestCase ) :
     def setUp( self ) :
-        self.memory = MemorySpace()
+        self.memory = MemoryConfiguration()
         self.testElement = AddressableMemoryElement( self.memory )
 
 
@@ -238,7 +238,7 @@ class TestMemoryElementEndAddress( unittest.TestCase ) :
 
 class TestMemoryElementSize( unittest.TestCase ) :
     def setUp( self ) :
-        self.memory = MemorySpace()
+        self.memory = MemoryConfiguration()
         self.testElement = AddressableMemoryElement( self.memory )
 
 
@@ -277,7 +277,7 @@ class TestMemoryElementSize( unittest.TestCase ) :
 class TestMemoryElementSizeProperty( unittest.TestCase ) :
 
     def setUp( self ) :
-        self.memory = MemorySpace()
+        self.memory = MemoryConfiguration()
         self.elementUnderTest = AddressableMemoryElement( self.memory )
 
 

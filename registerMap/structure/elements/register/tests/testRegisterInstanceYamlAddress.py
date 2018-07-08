@@ -21,7 +21,7 @@ import unittest.mock
 
 from registerMap.structure.elements.tests.mockObserver import MockObserver
 from registerMap.structure.set import SetCollection
-from registerMap.structure.memory.configuration import MemorySpace
+from registerMap.structure.memory.configuration import MemoryConfiguration
 
 from registerMap.structure.elements.register.tests.mocks import MockPreviousRegister
 
@@ -32,7 +32,7 @@ class TestRegisterInstanceYamlAddress( unittest.TestCase ) :
 
     def setUp( self ) :
         self.setCollection = SetCollection()
-        self.testSpace = MemorySpace()
+        self.testSpace = MemoryConfiguration()
         self.testRegister = RegisterInstance( self.testSpace,
                                               setCollection = self.setCollection )
 

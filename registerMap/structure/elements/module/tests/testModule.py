@@ -23,7 +23,7 @@ import unittest.mock
 
 from registerMap.exceptions import ConstraintError
 from registerMap.structure.set import SetCollection
-from registerMap.structure.memory.configuration import MemorySpace
+from registerMap.structure.memory.configuration import MemoryConfiguration
 
 from registerMap.structure.elements.tests.mockObserver import MockObserver
 
@@ -65,7 +65,7 @@ class TestModule( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()
         self.setCollection = SetCollection()
-        self.testSpace = MemorySpace()
+        self.testSpace = MemoryConfiguration()
         self.testModule = Module( self.testSpace, self.setCollection )
         self.testModule[ 'name' ] = 'module'
 
@@ -125,7 +125,7 @@ class TestModuleWithPreviousModule( unittest.TestCase ) :
         self.previousModule = MockPreviousModule( endAddress = 0x10 )
         self.observer = MockObserver()
         self.setCollection = SetCollection()
-        self.testSpace = MemorySpace()
+        self.testSpace = MemoryConfiguration()
         self.testModule = Module( self.testSpace, self.setCollection )
 
         self.testModule.previousElement = self.previousModule
@@ -190,7 +190,7 @@ class TestModuleDescription( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()
         self.setCollection = SetCollection()
-        self.testSpace = MemorySpace()
+        self.testSpace = MemoryConfiguration()
         self.testModule = Module( self.testSpace, self.setCollection )
 
         self.testModule.sizeChangeNotifier.addObserver( self.observer )
@@ -227,7 +227,7 @@ class TestModulePageRegisterInteraction( unittest.TestCase ) :
 
     def setUp( self ) :
         self.setCollection = SetCollection()
-        self.testSpace = MemorySpace()
+        self.testSpace = MemoryConfiguration()
         self.testModule = Module( self.testSpace, self.setCollection )
 
         self.previousModule = MockPreviousModule( endAddress = 0 )
@@ -279,7 +279,7 @@ class TestModuleSizePreviousConcreteAddresses( unittest.TestCase ) :
         self.observer = MockObserver()
         self.previousModule = MockPreviousModule( endAddress = 0x10 )
         self.setCollection = SetCollection()
-        self.testSpace = MemorySpace()
+        self.testSpace = MemoryConfiguration()
         self.testModule = Module( self.testSpace, self.setCollection )
 
         self.testModule.previousElement = self.previousModule
@@ -365,7 +365,7 @@ class TestModuleSizePreviousNoneAddresses( unittest.TestCase ) :
         self.observer = MockObserver()
         self.previousModule = MockPreviousModule( endAddress = None )
         self.setCollection = SetCollection()
-        self.testSpace = MemorySpace()
+        self.testSpace = MemoryConfiguration()
         self.testModule = Module( self.testSpace, self.setCollection )
 
         self.testModule.previousElement = self.previousModule
@@ -403,7 +403,7 @@ class TestModuleSpanPreviousAddressChange( unittest.TestCase ) :
     def setUp( self ) :
         self.previousModule = MockPreviousModule( endAddress = 0x0 )
         self.setCollection = SetCollection()
-        self.testSpace = MemorySpace()
+        self.testSpace = MemoryConfiguration()
         self.testModule = Module( self.testSpace, self.setCollection )
 
         self.testModule.previousElement = self.previousModule

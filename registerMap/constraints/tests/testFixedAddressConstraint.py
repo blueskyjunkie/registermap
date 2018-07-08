@@ -30,7 +30,7 @@ log = logging.getLogger( __name__ )
 
 class TestFixedAddress( unittest.TestCase ) :
     def setUp( self ) :
-        self.memory = rmm.MemorySpace( )
+        self.memory = rmm.MemoryConfiguration()
 
         self.constraint = rmc.FixedAddress( self.memory )
 
@@ -45,7 +45,7 @@ class TestFixedAddress( unittest.TestCase ) :
 
 class TestFixedAddressCalculation( unittest.TestCase ) :
     def setUp( self ) :
-        self.memory = rmm.MemorySpace( )
+        self.memory = rmm.MemoryConfiguration()
 
         self.constraint = rmc.FixedAddress( self.memory )
 
@@ -96,7 +96,7 @@ class TestFixedAddressCalculation( unittest.TestCase ) :
 
 class TestFixedAddressValidation( unittest.TestCase ) :
     def setUp( self ) :
-        self.memory = rmm.MemorySpace( )
+        self.memory = rmm.MemoryConfiguration()
 
         # Verify that the memory defaults are what are assumed in these tests.
         self.assertEqual( self.memory.addressBits, 32 )
@@ -144,7 +144,7 @@ class TestFixedAddressValidation( unittest.TestCase ) :
 
 class TestFixedAddressMemoryUnitsValueProperty( unittest.TestCase ) :
     def setUp( self ) :
-        self.memory = rmm.MemorySpace( )
+        self.memory = rmm.MemoryConfiguration()
 
         self.constraint = rmc.FixedAddress( self.memory )
 
@@ -174,7 +174,7 @@ class TestFixedAddressMemoryUnitsValueProperty( unittest.TestCase ) :
 
 class TestLoadSave( unittest.TestCase ) :
     def setUp( self ) :
-        self.memory = rmm.MemorySpace( )
+        self.memory = rmm.MemoryConfiguration()
         self.constraint = rmc.FixedAddress( self.memory )
 
 

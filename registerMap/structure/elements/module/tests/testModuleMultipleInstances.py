@@ -20,7 +20,7 @@
 import unittest
 
 from registerMap.structure.set import SetCollection
-from registerMap.structure.memory.configuration import MemorySpace
+from registerMap.structure.memory.configuration import MemoryConfiguration
 
 from registerMap.structure.elements.tests.mockObserver import MockObserver
 
@@ -37,7 +37,7 @@ class TestModuleMultipleInstances( unittest.TestCase ) :
         self.sizeObserver = MockObserver()
         self.addressObserver = MockObserver()
         self.setCollection = SetCollection()
-        self.testSpace = MemorySpace()
+        self.testSpace = MemoryConfiguration()
         self.moduleUnderTest = Module( self.testSpace, self.setCollection )
         self.moduleUnderTest[ 'name' ] = 'module'
 
@@ -96,7 +96,7 @@ class TestModuleInstanceAddresses( unittest.TestCase ) :
 
         self.observer = MockObserver()
         self.setCollection = SetCollection()
-        self.testSpace = MemorySpace()
+        self.testSpace = MemoryConfiguration()
         self.moduleUnderTest = Module( self.testSpace, self.setCollection )
         self.moduleUnderTest[ 'name' ] = 'm1'
 
@@ -130,7 +130,7 @@ class TestModuleInstancesConstraints( unittest.TestCase ) :
 
         self.observer = MockObserver()
         self.setCollection = SetCollection()
-        self.testSpace = MemorySpace()
+        self.testSpace = MemoryConfiguration()
         self.moduleUnderTest = Module( self.testSpace, self.setCollection )
         self.moduleUnderTest[ 'name' ] = 'module'
 

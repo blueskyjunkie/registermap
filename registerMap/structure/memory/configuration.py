@@ -29,7 +29,7 @@ from registerMap.utility.io import yaml
 from registerMap.exceptions import ConfigurationError, ParseError
 
 
-class MemorySpace( yaml.Export, yaml.Import ) :
+class MemoryConfiguration( yaml.Export, yaml.Import ) :
     def __init__( self ) :
         super().__init__()
 

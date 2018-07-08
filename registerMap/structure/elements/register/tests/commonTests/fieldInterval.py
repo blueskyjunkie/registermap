@@ -19,7 +19,7 @@
 
 import unittest
 
-from registerMap.structure.memory.configuration import MemorySpace
+from registerMap.structure.memory.configuration import MemoryConfiguration
 from registerMap.structure.set import SetCollection
 
 
@@ -31,7 +31,7 @@ class CommonFieldIntervalTests :
 
         def setUp( self ) :
             self.setCollection = SetCollection()
-            self.memorySpace = MemorySpace()
+            self.memorySpace = MemoryConfiguration()
 
             self.registerUnderTest = self.RegisterType( self.memorySpace,
                                                         setCollection = self.setCollection )

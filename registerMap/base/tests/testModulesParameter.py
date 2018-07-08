@@ -27,7 +27,7 @@ from registerMap.structure.set import SetCollection
 class TestModulesParameter( unittest.TestCase ) :
     def setUp( self ) :
         self.sourceFieldSet = SetCollection()
-        self.testMemory = rmm.MemorySpace()
+        self.testMemory = rmm.MemoryConfiguration()
         self.registerMap = rm.RegisterMap()
 
         self.acquiredFieldSet = SetCollection()

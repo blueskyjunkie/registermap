@@ -22,7 +22,7 @@ import unittest
 from registerMap.structure.elements.module import Module
 from registerMap.structure.elements.register import RegisterInstance
 from registerMap.structure.set.fieldSet import FieldSet
-from registerMap.structure.memory.configuration import MemorySpace
+from registerMap.structure.memory.configuration import MemoryConfiguration
 
 from .. import Field
 
@@ -30,7 +30,7 @@ from .. import Field
 class TestFieldCanonicalId( unittest.TestCase ) :
     def setUp( self ) :
         self.fieldSet = FieldSet()
-        self.memorySpace = MemorySpace()
+        self.memorySpace = MemoryConfiguration()
 
 
     def testGlobalCanonicalId( self ) :

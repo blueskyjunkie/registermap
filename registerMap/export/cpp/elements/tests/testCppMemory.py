@@ -19,7 +19,7 @@
 
 import unittest
 
-from registerMap.structure.memory.configuration import MemorySpace
+from registerMap.structure.memory.configuration import MemoryConfiguration
 
 from ..memory import Memory as CppMemory
 
@@ -27,7 +27,7 @@ from ..memory import Memory as CppMemory
 class TestCppMemory( unittest.TestCase ) :
 
     def setUp( self ) :
-        self.memorySpace = MemorySpace()
+        self.memorySpace = MemoryConfiguration()
         self.memorySize = 10
 
         self.memoryUnderTest = CppMemory( self.memorySpace, self.memorySize )

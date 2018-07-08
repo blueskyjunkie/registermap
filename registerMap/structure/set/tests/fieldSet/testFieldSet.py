@@ -23,7 +23,7 @@ from registerMap.structure.elements.field import Field
 from registerMap.structure.elements.register import RegisterInstance
 from registerMap.structure.set.fieldSet import FieldSet
 
-from registerMap.structure.memory.configuration import MemorySpace
+from registerMap.structure.memory.configuration import MemoryConfiguration
 
 from registerMap.structure.set.tests.elementSet import testElementSet as rmstes
 
@@ -73,7 +73,7 @@ class TestSetSingleElement( rmstes.TestElementSetSingleElement ) :
 
 
 class TestSetMultipleElements( rmstes.TestElementSetMultipleElements ) :
-    memory = MemorySpace()
+    memory = MemoryConfiguration()
     registers = list()
     fieldSet = FieldSet()
 

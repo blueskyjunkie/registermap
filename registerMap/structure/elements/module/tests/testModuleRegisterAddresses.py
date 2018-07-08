@@ -20,7 +20,7 @@
 import unittest
 
 from registerMap.structure.set import SetCollection
-from registerMap.structure.memory.configuration import MemorySpace
+from registerMap.structure.memory.configuration import MemoryConfiguration
 
 from registerMap.structure.elements.tests.mockObserver import MockObserver
 
@@ -37,7 +37,7 @@ class TestModuleAddRegisterNoneAddresses( unittest.TestCase ) :
         self.previousModule = MockPreviousModule( endAddress = None )
         self.observer = MockObserver()
         self.setCollection = SetCollection()
-        self.testSpace = MemorySpace()
+        self.testSpace = MemoryConfiguration()
         self.moduleUnderTest = Module( self.testSpace, self.setCollection )
 
         self.moduleUnderTest.previousElement = self.previousModule
@@ -91,7 +91,7 @@ class TestModuleAddRegisterConcreteAddresses( unittest.TestCase ) :
         self.previousModule = MockPreviousModule( endAddress = 0x10 )
         self.observer = MockObserver()
         self.setCollection = SetCollection()
-        self.testSpace = MemorySpace()
+        self.testSpace = MemoryConfiguration()
         self.moduleUnderTest = Module( self.testSpace, self.setCollection )
 
         self.moduleUnderTest.previousElement = self.previousModule

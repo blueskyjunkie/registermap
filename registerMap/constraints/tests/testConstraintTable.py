@@ -19,7 +19,7 @@ import logging
 import math
 import unittest
 
-from registerMap.structure.memory.configuration import MemorySpace
+from registerMap.structure.memory.configuration import MemoryConfiguration
 
 from registerMap.structure.elements.tests.mockObserver import MockObserver
 
@@ -37,7 +37,7 @@ class MockItem :
     """
 
 
-    def __init__( self, initialAddress, sizeValue, memory = MemorySpace() ) :
+    def __init__( self, initialAddress, sizeValue, memory = MemoryConfiguration() ) :
         self.__memory = memory
 
 
@@ -49,7 +49,7 @@ class MockItem :
 class TestConstraintTable( unittest.TestCase ) :
 
     def setUp( self ) :
-        self.memory = MemorySpace()
+        self.memory = MemoryConfiguration()
         self.constraints = ConstraintTable( self.memory )
         self.observer = MockObserver()
 
@@ -164,7 +164,7 @@ class TestConstraintTable( unittest.TestCase ) :
 class TestApplyConstraints( unittest.TestCase ) :
 
     def setUp( self ) :
-        self.memory = MemorySpace()
+        self.memory = MemoryConfiguration()
         self.constraints = ConstraintTable( self.memory )
         self.observer = MockObserver()
 
@@ -192,7 +192,7 @@ class TestApplyConstraints( unittest.TestCase ) :
 class TestApplyFixedAddress( unittest.TestCase ) :
 
     def setUp( self ) :
-        self.memory = MemorySpace()
+        self.memory = MemoryConfiguration()
         self.constraints = ConstraintTable( self.memory )
         self.observer = MockObserver()
 
@@ -246,7 +246,7 @@ class TestApplyFixedAddress( unittest.TestCase ) :
 class TestApplyAddressAlignment( unittest.TestCase ) :
 
     def setUp( self ) :
-        self.memory = MemorySpace()
+        self.memory = MemoryConfiguration()
         self.constraints = ConstraintTable( self.memory )
         self.observer = MockObserver()
 
@@ -295,7 +295,7 @@ class TestApplyAddressAlignment( unittest.TestCase ) :
 class TestApplySize( unittest.TestCase ) :
 
     def setUp( self ) :
-        self.memory = MemorySpace()
+        self.memory = MemoryConfiguration()
         self.constraints = ConstraintTable( self.memory )
         self.observer = MockObserver()
 
@@ -332,7 +332,7 @@ class TestApplySize( unittest.TestCase ) :
 class TestConstraintTableLen( unittest.TestCase ) :
 
     def setUp( self ) :
-        self.memory = MemorySpace()
+        self.memory = MemoryConfiguration()
         self.constraints = ConstraintTable( self.memory )
         self.observer = MockObserver()
 
@@ -353,7 +353,7 @@ class TestConstraintTableLen( unittest.TestCase ) :
 class TestLoadSave( unittest.TestCase ) :
 
     def setUp( self ) :
-        self.memory = MemorySpace()
+        self.memory = MemoryConfiguration()
         self.constraints = ConstraintTable( self.memory )
         self.observer = MockObserver()
 
@@ -384,7 +384,7 @@ class TestLoadSave( unittest.TestCase ) :
 class TestLimitedConstraintSet( unittest.TestCase ) :
 
     def setUp( self ) :
-        self.memory = MemorySpace()
+        self.memory = MemoryConfiguration()
 
 
     def testDefaultValidConstraints( self ) :

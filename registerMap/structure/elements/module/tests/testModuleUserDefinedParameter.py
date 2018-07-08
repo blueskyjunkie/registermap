@@ -20,7 +20,7 @@
 import unittest
 
 from registerMap.structure.set import SetCollection
-from registerMap.structure.memory.configuration import MemorySpace
+from registerMap.structure.memory.configuration import MemoryConfiguration
 
 from ..module import Module
 
@@ -28,7 +28,7 @@ from ..module import Module
 class TestModuleUserDefinedParameter( unittest.TestCase ) :
     def setUp( self ) :
         self.setCollection = SetCollection()
-        self.testSpace = MemorySpace()
+        self.testSpace = MemoryConfiguration()
 
         self.moduleUnderTest = Module( self.testSpace, self.setCollection )
 

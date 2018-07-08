@@ -21,7 +21,7 @@ import unittest
 
 from registerMap.structure.elements.tests.mockObserver import MockObserver
 from registerMap.structure.set import SetCollection
-from registerMap.structure.memory.configuration import MemorySpace
+from registerMap.structure.memory.configuration import MemoryConfiguration
 
 
 class CommonDescriptionParameterTests :
@@ -33,7 +33,7 @@ class CommonDescriptionParameterTests :
         def setUp( self ) :
             self.observer = MockObserver()
             self.setCollection = SetCollection()
-            self.testSpace = MemorySpace()
+            self.testSpace = MemoryConfiguration()
             self.registerUnderTest = self.RegisterType( self.testSpace,
                                                         setCollection = self.setCollection )
 

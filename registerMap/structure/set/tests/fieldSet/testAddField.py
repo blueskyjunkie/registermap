@@ -25,12 +25,12 @@ from registerMap.structure.set.fieldSet import \
     ConfigurationError, \
     FieldSet
 
-from registerMap.structure.memory.configuration import MemorySpace
+from registerMap.structure.memory.configuration import MemoryConfiguration
 
 
 class TestAddField( unittest.TestCase ) :
     def setUp( self ) :
-        self.memory = MemorySpace()
+        self.memory = MemoryConfiguration()
 
         self.setUnderTest = FieldSet()
 
@@ -118,7 +118,7 @@ class TestAddField( unittest.TestCase ) :
 
 class TestFieldSetMultipleElements( unittest.TestCase ) :
     def setUp( self ) :
-        self.memory = MemorySpace()
+        self.memory = MemoryConfiguration()
 
         self.setUnderTest = FieldSet()
 

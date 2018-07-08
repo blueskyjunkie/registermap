@@ -23,7 +23,7 @@ import unittest
 from ..module import \
     Module, \
     ParseError
-from registerMap.structure.memory.configuration import MemorySpace
+from registerMap.structure.memory.configuration import MemoryConfiguration
 from registerMap.structure.set import SetCollection
 
 from registerMap.structure.elements.tests.mockObserver import MockObserver
@@ -40,7 +40,7 @@ class TestModuleYamlLoadSave( unittest.TestCase ) :
         self.observer = MockObserver()
         self.previousModule = MockPreviousModule( endAddress = 0x0 )
         self.setCollection = SetCollection()
-        self.testSpace = MemorySpace()
+        self.testSpace = MemoryConfiguration()
         self.moduleUnderTest = Module( self.testSpace, self.setCollection )
 
         self.moduleUnderTest.previousElement = self.previousModule
@@ -110,7 +110,7 @@ class TestModuleYamlParameters( unittest.TestCase ) :
     def setUp( self ) :
         self.previousModule = MockPreviousModule( endAddress = 0x215 )
         self.setCollection = SetCollection()
-        self.testSpace = MemorySpace()
+        self.testSpace = MemoryConfiguration()
         self.moduleUnderTest = Module( self.testSpace, self.setCollection )
 
         self.moduleUnderTest.previousElement = self.previousModule
@@ -152,7 +152,7 @@ class TestLoadSaveUserDefinedParameters( unittest.TestCase ) :
     def setUp( self ) :
         self.previousModule = MockPreviousModule( endAddress = 0x0 )
         self.setCollection = SetCollection()
-        self.testSpace = MemorySpace()
+        self.testSpace = MemoryConfiguration()
         self.moduleUnderTest = Module( self.testSpace, self.setCollection )
 
         self.moduleUnderTest.previousElement = self.previousModule
@@ -181,7 +181,7 @@ class TestModuleYamlAddressRestoration( unittest.TestCase ) :
         self.observer = MockObserver()
         self.previousModule = MockPreviousModule( endAddress = 0x0 )
         self.setCollection = SetCollection()
-        self.testSpace = MemorySpace()
+        self.testSpace = MemoryConfiguration()
         self.moduleUnderTest = Module( self.testSpace, self.setCollection )
 
         self.moduleUnderTest.previousElement = self.previousModule

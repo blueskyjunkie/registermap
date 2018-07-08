@@ -24,7 +24,7 @@ from registerMap.structure.elements.module import Module
 from registerMap.structure.elements.tests.mockObserver import MockObserver
 from registerMap.exceptions import ConstraintError
 from registerMap.structure.set import SetCollection
-from registerMap.structure.memory.configuration import MemorySpace
+from registerMap.structure.memory.configuration import MemoryConfiguration
 
 from registerMap.structure.elements.register.tests.mocks import MockPreviousRegister
 
@@ -44,7 +44,7 @@ class TestRegisterAddressPreviousNoneAddress( unittest.TestCase ) :
         self.observer = MockObserver()
         self.previousRegister = MockPreviousRegister()
         self.testBitFieldSet = SetCollection()
-        self.testSpace = MemorySpace()
+        self.testSpace = MemoryConfiguration()
         self.registerUnderTest = RegisterInstance( self.testSpace,
                                                    setCollection = self.testBitFieldSet )
 
@@ -93,7 +93,7 @@ class TestRegisterAddressPreviousConcreteAddress( unittest.TestCase ) :
         self.previousRegister = MockPreviousRegister( startAddress = 0x10,
                                                       sizeMemoryUnits = 5 )
         self.testBitFieldSet = SetCollection()
-        self.testSpace = MemorySpace()
+        self.testSpace = MemoryConfiguration()
         self.registerUnderTest = RegisterInstance( self.testSpace,
                                                    setCollection = self.testBitFieldSet )
 
@@ -199,7 +199,7 @@ class TestRegisterAddressPreviousConcreteAddress( unittest.TestCase ) :
 class TestRegisterPageRegisterInteraction( unittest.TestCase ) :
     def setUp( self ) :
         self.testBitFieldSet = SetCollection()
-        self.testSpace = MemorySpace()
+        self.testSpace = MemoryConfiguration()
         self.registerUnderTest = RegisterInstance( self.testSpace,
                                                    setCollection = self.testBitFieldSet )
 
@@ -235,7 +235,7 @@ class TestRegisterPreviousRegister( unittest.TestCase ) :
     def setUp( self ) :
         self.observer = MockObserver()
         self.testBitFieldSet = SetCollection()
-        self.testSpace = MemorySpace()
+        self.testSpace = MemoryConfiguration()
         self.registerUnderTest = RegisterInstance( self.testSpace,
                                                    setCollection = self.testBitFieldSet )
 
@@ -285,7 +285,7 @@ class TestRegisterOffset( unittest.TestCase ) :
         self.observer = MockObserver()
         self.previousRegister = MockPreviousRegister()
         self.testBitFieldSet = SetCollection()
-        self.testSpace = MemorySpace()
+        self.testSpace = MemoryConfiguration()
         self.testSpace.baseAddress = 0x20f0
 
         self.registerUnderTest = RegisterInstance( self.testSpace,
@@ -319,7 +319,7 @@ class TestRegisterModuleOffset( unittest.TestCase ) :
         self.observer = MockObserver()
         self.previousRegister = MockPreviousRegister()
         self.testBitFieldSet = SetCollection()
-        self.testSpace = MemorySpace()
+        self.testSpace = MemoryConfiguration()
         self.testSpace.baseAddress = 0x20f0
         self.mockModule = unittest.mock.create_autospec(Module)
         self.mockModule.baseAddress = 0x21f0

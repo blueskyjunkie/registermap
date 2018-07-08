@@ -28,7 +28,7 @@ from .. import Module
 class TestModuleCananicalId( unittest.TestCase ) :
     def setUp( self ) :
         self.fieldSet = rmsfs.FieldSet()
-        self.memorySpace = rmm.MemorySpace()
+        self.memorySpace = rmm.MemoryConfiguration()
 
         self.testModule = Module( self.memorySpace, self.fieldSet )
 

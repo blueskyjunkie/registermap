@@ -21,7 +21,7 @@ import unittest
 
 from registerMap.structure.elements.module import Module
 from registerMap.structure.set import SetCollection
-from registerMap.structure.memory.configuration import MemorySpace
+from registerMap.structure.memory.configuration import MemoryConfiguration
 
 from ..parameters import ElementsParameter
 
@@ -42,7 +42,7 @@ class TestElementsParameter( unittest.TestCase ) :
             self.assertEqual( 'global-field', gf.canonicalId )
 
 
-        self.memorySpace = MemorySpace()
+        self.memorySpace = MemoryConfiguration()
         self.setCollection = SetCollection()
 
         setupSetCollection()

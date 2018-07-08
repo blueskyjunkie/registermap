@@ -30,7 +30,7 @@ log = logging.getLogger( __name__ )
 
 class TestBaseAddress( unittest.TestCase ) :
     def setUp( self ) :
-        self.thisSpace = rmm.MemorySpace( )
+        self.thisSpace = rmm.MemoryConfiguration()
 
         self.observer = MockObserver( )
         self.thisSpace.addressChangeNotifier.addObserver( self.observer )
@@ -86,7 +86,7 @@ class TestBaseAddress( unittest.TestCase ) :
 
 class TestMaximumAddressableMemory( unittest.TestCase ) :
     def setUp( self ) :
-        self.thisSpace = rmm.MemorySpace( )
+        self.thisSpace = rmm.MemoryConfiguration()
 
 
     def testDefaultMaximumAddressableMemory( self ) :
@@ -108,7 +108,7 @@ class TestMaximumAddressableMemory( unittest.TestCase ) :
 
 class TestMemoryAddress( unittest.TestCase ) :
     def setUp( self ) :
-        self.thisSpace = rmm.MemorySpace( )
+        self.thisSpace = rmm.MemoryConfiguration()
 
         self.observer = MockObserver( )
         self.thisSpace.addressChangeNotifier.addObserver( self.observer )
@@ -177,7 +177,7 @@ class TestMemoryAddress( unittest.TestCase ) :
 
 class TestMemoryUnit( unittest.TestCase ) :
     def setUp( self ) :
-        self.thisSpace = rmm.MemorySpace( )
+        self.thisSpace = rmm.MemoryConfiguration()
 
         self.observer = MockObserver( )
         self.thisSpace.addressChangeNotifier.addObserver( self.observer )
@@ -241,7 +241,7 @@ class TestMemoryUnit( unittest.TestCase ) :
 
 class TestPageSize( unittest.TestCase ) :
     def setUp( self ) :
-        self.thisSpace = rmm.MemorySpace( )
+        self.thisSpace = rmm.MemoryConfiguration()
 
         self.observer = MockObserver( )
         self.thisSpace.addressChangeNotifier.addObserver( self.observer )
@@ -296,7 +296,7 @@ class TestPageSize( unittest.TestCase ) :
 
 class TestPageRegisters( unittest.TestCase ) :
     def setUp( self ) :
-        self.thisSpace = rmm.MemorySpace( )
+        self.thisSpace = rmm.MemoryConfiguration()
 
 
     def testPageRegisters( self ) :
@@ -342,7 +342,7 @@ class TestPageRegisters( unittest.TestCase ) :
 
 class TestCalculatePageRegisterImpact( unittest.TestCase ) :
     def setUp( self ) :
-        self.thisSpace = rmm.MemorySpace( )
+        self.thisSpace = rmm.MemoryConfiguration()
         self.thisSpace.pageSize = 0x80
 
 
@@ -369,13 +369,13 @@ class TestCalculatePageRegisterImpact( unittest.TestCase ) :
 
 class TestYamlLoadSave( unittest.TestCase ) :
     def setUp( self ) :
-        self.thisSpace = rmm.MemorySpace( )
+        self.thisSpace = rmm.MemoryConfiguration()
 
 
     def testEncodeDecode( self ) :
         encodedYamlData = self.thisSpace.to_yamlData( )
         log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
-        decodedMemorySpace = rmm.MemorySpace.from_yamlData( encodedYamlData )
+        decodedMemorySpace = rmm.MemoryConfiguration.from_yamlData( encodedYamlData )
 
         self.assertEqual( decodedMemorySpace.addressBits, self.thisSpace.addressBits )
         self.assertEqual( decodedMemorySpace.baseAddress, self.thisSpace.baseAddress )
@@ -391,7 +391,7 @@ class TestYamlLoadSave( unittest.TestCase ) :
 
         encodedYamlData = self.thisSpace.to_yamlData( )
         log.debug( 'Encoded yaml data: ' + repr( encodedYamlData ) )
-        decodedMemorySpace = rmm.MemorySpace.from_yamlData( encodedYamlData )
+        decodedMemorySpace = rmm.MemoryConfiguration.from_yamlData( encodedYamlData )
 
         self.assertEqual( decodedMemorySpace.addressBits, self.thisSpace.addressBits )
         self.assertEqual( decodedMemorySpace.baseAddress, self.thisSpace.baseAddress )
@@ -403,7 +403,7 @@ class TestYamlLoadSave( unittest.TestCase ) :
         yamlData = { 'memorySpace' : { 'baseAddress' : 0x10,
                                        'memoryUnitBits' : 16,
                                        'pageSizeMemoryUnits' : 128 } }
-        decodedMemorySpace = rmm.MemorySpace.from_yamlData( yamlData )
+        decodedMemorySpace = rmm.MemoryConfiguration.from_yamlData( yamlData )
 
         self.assertEqual( decodedMemorySpace.addressBits, 32 )
         self.assertEqual( decodedMemorySpace.baseAddress, 0x10 )
@@ -415,7 +415,7 @@ class TestYamlLoadSave( unittest.TestCase ) :
         yamlData = { 'memorySpace' : { 'addressBits' : 24,
                                        'memoryUnitBits' : 16,
                                        'pageSizeMemoryUnits' : 128 } }
-        decodedMemorySpace = rmm.MemorySpace.from_yamlData( yamlData )
+        decodedMemorySpace = rmm.MemoryConfiguration.from_yamlData( yamlData )
 
         self.assertEqual( decodedMemorySpace.addressBits, 24 )
         self.assertEqual( decodedMemorySpace.baseAddress, 0 )
@@ -427,7 +427,7 @@ class TestYamlLoadSave( unittest.TestCase ) :
         yamlData = { 'memorySpace' : { 'addressBits' : 24,
                                        'baseAddress' : 0x10,
                                        'pageSizeMemoryUnits' : 128 } }
-        decodedMemorySpace = rmm.MemorySpace.from_yamlData( yamlData )
+        decodedMemorySpace = rmm.MemoryConfiguration.from_yamlData( yamlData )
 
         self.assertEqual( decodedMemorySpace.addressBits, 24 )
         self.assertEqual( decodedMemorySpace.baseAddress, 0x10 )
@@ -439,7 +439,7 @@ class TestYamlLoadSave( unittest.TestCase ) :
         yamlData = { 'memorySpace' : { 'addressBits' : 24,
                                        'memoryUnitBits' : 16,
                                        'baseAddress' : 0x10 } }
-        decodedMemorySpace = rmm.MemorySpace.from_yamlData( yamlData )
+        decodedMemorySpace = rmm.MemoryConfiguration.from_yamlData( yamlData )
 
         self.assertEqual( decodedMemorySpace.addressBits, 24 )
         self.assertEqual( decodedMemorySpace.baseAddress, 0x10 )

@@ -29,7 +29,7 @@ log = logging.getLogger( __name__ )
 
 class TestFixedSizeMemoryUnits( unittest.TestCase ) :
     def setUp( self ) :
-        self.memory = rmm.MemorySpace( )
+        self.memory = rmm.MemoryConfiguration()
 
         self.constraint = rmc.FixedSizeMemoryUnits( self.memory )
 
@@ -61,7 +61,7 @@ def doNegativeSizeRaises( self, methodUnderTest ) :
 
 class TestFixedSizeMemoryUnitsCalculation( unittest.TestCase ) :
     def setUp( self ) :
-        self.memory = rmm.MemorySpace( )
+        self.memory = rmm.MemoryConfiguration()
 
         self.constraint = rmc.FixedSizeMemoryUnits( self.memory )
 
@@ -101,7 +101,7 @@ class TestFixedSizeMemoryUnitsCalculation( unittest.TestCase ) :
 
 class TestFixedSizeMemoryUnitsValidation( unittest.TestCase ) :
     def setUp( self ) :
-        self.memory = rmm.MemorySpace( )
+        self.memory = rmm.MemoryConfiguration()
 
         self.constraint = rmc.FixedSizeMemoryUnits( self.memory )
 
@@ -118,7 +118,7 @@ class TestFixedSizeMemoryUnitsValidation( unittest.TestCase ) :
 
 class TestFixedSizeMemoryUnitsValueProperty( unittest.TestCase ) :
     def setUp( self ) :
-        self.memory = rmm.MemorySpace( )
+        self.memory = rmm.MemoryConfiguration()
 
         self.constraint = rmc.FixedSizeMemoryUnits( self.memory )
 
@@ -140,7 +140,7 @@ class TestFixedSizeMemoryUnitsValueProperty( unittest.TestCase ) :
 
 class TestLoadSave( unittest.TestCase ) :
     def setUp( self ) :
-        self.memory = rmm.MemorySpace( )
+        self.memory = rmm.MemoryConfiguration()
         self.constraint = rmc.FixedSizeMemoryUnits( self.memory )
 
 

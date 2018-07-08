@@ -31,7 +31,7 @@ from ..parameters import RegistersParameter
 class TestModuleRegistersParameter( unittest.TestCase ) :
     def setUp( self ) :
         self.sourceCollection = SetCollection()
-        self.memorySpace = rmms.MemorySpace()
+        self.memorySpace = rmms.MemoryConfiguration()
         self.module = Module( self.memorySpace, self.sourceCollection )
 
         self.acquiredCollection = SetCollection()

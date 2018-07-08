@@ -18,7 +18,7 @@
 import unittest
 
 from registerMap.constraints.constraintTable import ConstraintTable
-from registerMap.structure.memory.configuration import MemorySpace
+from registerMap.structure.memory.configuration import MemoryConfiguration
 
 from ..base.parameter import ConstraintsParameter, Parameter, ParseError
 
@@ -78,7 +78,7 @@ class TestParameter( unittest.TestCase ) :
 
 class TestConstraintsParameter( unittest.TestCase ) :
     def setUp( self ) :
-        self.testMemory = MemorySpace( )
+        self.testMemory = MemoryConfiguration()
 
 
     def testInitialization( self ) :

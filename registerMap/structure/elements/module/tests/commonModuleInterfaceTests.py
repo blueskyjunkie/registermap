@@ -21,7 +21,7 @@ import abc
 import unittest.mock
 
 from registerMap.structure.set import SetCollection
-from registerMap.structure.memory.configuration import MemorySpace
+from registerMap.structure.memory.configuration import MemoryConfiguration
 
 from .mocks import MockPreviousModule
 
@@ -53,7 +53,7 @@ class CommonModuleInterfaceTests :
 
 
         def setUp( self ) :
-            self.mock_memory = MemorySpace()
+            self.mock_memory = MemoryConfiguration()
             self.mock_setCollection = SetCollection()
 
             self.mock_previousElement = MockPreviousModule( endAddress = None )
@@ -112,7 +112,7 @@ class CommonModuleInterfaceTests :
 
         def setUp( self ) :
             self.setCollection = SetCollection()
-            self.mock_memory = MemorySpace()
+            self.mock_memory = MemoryConfiguration()
             self.mock_memory.baseAddress = 0x100
 
             self.mock_previousElement = MockPreviousModule( endAddress = 0xff )
@@ -153,7 +153,7 @@ class CommonModuleInterfaceTests :
 
         def setUp( self ) :
             self.setCollection = SetCollection()
-            self.mock_memory = MemorySpace()
+            self.mock_memory = MemoryConfiguration()
             self.mock_memory.baseAddress = 0x100
 
             self.mock_previousElement = MockPreviousModule( endAddress = 0xff )
@@ -192,7 +192,7 @@ class CommonModuleInterfaceTests :
 
         def setUp( self ) :
             self.setCollection = SetCollection()
-            self.mock_memory = MemorySpace()
+            self.mock_memory = MemoryConfiguration()
 
             self.moduleUnderTest = self.constructInstanceUnderTest()
 

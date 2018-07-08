@@ -21,7 +21,7 @@
 import unittest
 
 from registerMap.structure.set import SetCollection
-from registerMap.structure.memory.configuration import MemorySpace
+from registerMap.structure.memory.configuration import MemoryConfiguration
 
 
 class CommonMemoryPropertyTests :
@@ -32,7 +32,7 @@ class CommonMemoryPropertyTests :
 
         def setUp( self ) :
             self.setCollection = SetCollection()
-            self.testSpace = MemorySpace()
+            self.testSpace = MemoryConfiguration()
             self.registerUnderTest = self.RegisterType( self.testSpace,
                                                         setCollection = self.setCollection )
 

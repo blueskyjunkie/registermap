@@ -22,7 +22,7 @@ import unittest
 from registerMap.structure.elements.tests.mockObserver import MockObserver
 from registerMap.exceptions import ConfigurationError
 from registerMap.structure.set import SetCollection
-from registerMap.structure.memory.configuration import MemorySpace
+from registerMap.structure.memory.configuration import MemoryConfiguration
 
 
 class CommonModeParameterTests :
@@ -33,7 +33,7 @@ class CommonModeParameterTests :
         def setUp( self ) :
             self.observer = MockObserver()
             self.setCollection = SetCollection()
-            self.testSpace = MemorySpace()
+            self.testSpace = MemoryConfiguration()
             self.testRegister = self.RegisterType( self.testSpace,
                                                    setCollection = self.setCollection )
 

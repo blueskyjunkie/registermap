@@ -21,7 +21,7 @@ import unittest
 
 from registerMap.structure.elements.register import RegisterInstance
 from registerMap.structure.set import SetCollection
-from registerMap.structure.memory.configuration import MemorySpace
+from registerMap.structure.memory.configuration import MemoryConfiguration
 
 from ..field import ConfigurationError
 
@@ -30,7 +30,7 @@ class TestConvertToGlobal( unittest.TestCase ) :
 
     def setUp( self ) :
         self.setCollection = SetCollection()
-        self.memory = MemorySpace()
+        self.memory = MemoryConfiguration()
         self.register = RegisterInstance( self.memory,
                                           setCollection = self.setCollection )
 
@@ -49,7 +49,7 @@ class TestConvertToLocal( unittest.TestCase ) :
 
     def setUp( self ) :
         self.setCollection = SetCollection()
-        self.memory = MemorySpace()
+        self.memory = MemoryConfiguration()
         self.register = RegisterInstance( self.memory,
                                           setCollection = self.setCollection )
 

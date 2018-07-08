@@ -34,7 +34,7 @@ from .exceptions import \
 from .structure.set import SetCollection
 
 from .structure.memory.element import AddressableMemoryElement
-from .structure.memory.configuration import MemorySpace
+from .structure.memory.configuration import MemoryConfiguration
 
 from .utility.observer import AddressChangeObserver
 
@@ -70,7 +70,7 @@ class RegisterMap :
 
 
     def __initializeMemorySpace( self ) :
-        self.__memorySpace = MemorySpace()
+        self.__memorySpace = MemoryConfiguration()
         self.__memorySpace.addressChangeNotifier.addObserver( self.__addressObserver )
 
 
@@ -171,7 +171,7 @@ class RegisterMap :
                        optional = False ) :
         def acquireMemorySpace( thisData ) :
             nonlocal thisMap
-            thisMap.__memorySpace = MemorySpace.from_yamlData( thisData )
+            thisMap.__memorySpace = MemoryConfiguration.from_yamlData( thisData )
             thisMap.__memorySpace.sizeChangeNotifier.addObserver( thisMap.__sizeObserver )
             thisMap.__memorySpace.addressChangeNotifier.addObserver( thisMap.__addressObserver )
 

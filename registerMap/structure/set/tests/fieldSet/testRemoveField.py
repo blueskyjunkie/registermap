@@ -24,12 +24,12 @@ from registerMap.structure.elements.register import RegisterInstance
 from registerMap.structure.set.fieldSet import \
     ConfigurationError, \
     FieldSet
-from registerMap.structure.memory.configuration import MemorySpace
+from registerMap.structure.memory.configuration import MemoryConfiguration
 
 
 class TestRemoveField( unittest.TestCase ) :
     def setUp( self ) :
-        self.memory = MemorySpace()
+        self.memory = MemoryConfiguration()
 
         self.setUnderTest = FieldSet()
 
