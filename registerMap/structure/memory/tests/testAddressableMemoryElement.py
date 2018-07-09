@@ -20,7 +20,9 @@ import unittest
 
 from registerMap.exceptions import ConfigurationError
 
-from ..element import AddressableMemoryElement, Size
+from ..element import \
+    AddressableMemoryElement, \
+    Size
 from ..configuration import MemoryConfiguration
 
 
@@ -128,6 +130,7 @@ class TestDefaultConstructor( unittest.TestCase ) :
 
 
 class TestMemoryElementOffset( unittest.TestCase ) :
+
     def setUp( self ) :
         self.memory = MemoryConfiguration()
         self.memory.baseAddress = 0x2010
@@ -148,6 +151,7 @@ class TestMemoryElementOffset( unittest.TestCase ) :
 
 
 class TestMemoryElementStartAddress( unittest.TestCase ) :
+
     def setUp( self ) :
         self.memory = MemoryConfiguration()
         self.testElement = AddressableMemoryElement( self.memory )
@@ -216,6 +220,7 @@ class TestMemoryElementStartAddress( unittest.TestCase ) :
 
 
 class TestMemoryElementEndAddress( unittest.TestCase ) :
+
     def setUp( self ) :
         self.memory = MemoryConfiguration()
         self.testElement = AddressableMemoryElement( self.memory )
@@ -237,6 +242,7 @@ class TestMemoryElementEndAddress( unittest.TestCase ) :
 
 
 class TestMemoryElementSize( unittest.TestCase ) :
+
     def setUp( self ) :
         self.memory = MemoryConfiguration()
         self.testElement = AddressableMemoryElement( self.memory )
