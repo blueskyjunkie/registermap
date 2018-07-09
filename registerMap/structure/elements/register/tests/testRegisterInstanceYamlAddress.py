@@ -51,7 +51,7 @@ class TestRegisterInstanceYamlAddress( unittest.TestCase ) :
         expectedName = '_address'
         expectedValue = 0x3e8
 
-        self.assertEqual( expectedValue, self.testRegister.address )
+        self.assertEqual( expectedValue, self.testRegister.startAddress )
 
         yamlData = self.testRegister.to_yamlData()
         self.assertEqual( expectedValue, yamlData[ 'register' ][ expectedName ] )

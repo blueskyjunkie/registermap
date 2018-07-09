@@ -68,7 +68,7 @@ class RegisterBase( metaclass = abc.ABCMeta ) :
         """
         The absolute address of the register in the register map, formatted for text output in hexadecimal.
         """
-        return hex( self._element.address )
+        return hex( self._element.startAddress )
 
 
     @property
@@ -98,7 +98,7 @@ class RegisterBase( metaclass = abc.ABCMeta ) :
         resulting in a gap of zero.
         """
         memoryUnitBytes = int( self._element.memory.memoryUnitBits / 8 )
-        return (self._element.address - self._element.previousElement.endAddress - 1) * memoryUnitBytes
+        return (self._element.startAddress - self._element.previousElement.endAddress - 1) * memoryUnitBytes
 
 
 class RegisterContiguousFieldIntervals( RegisterBase ) :

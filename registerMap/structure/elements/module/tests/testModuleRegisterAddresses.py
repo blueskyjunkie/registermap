@@ -58,7 +58,7 @@ class TestModuleAddRegisterNoneAddresses( unittest.TestCase ) :
         # The addRegister method returns the created register
         self.assertEqual( addedRegister, self.moduleUnderTest[ 'registers' ][ expectedName ] )
 
-        self.assertIsNone( addedRegister.address )
+        self.assertIsNone( addedRegister.startAddress )
 
 
     def testAddDuplicateRegisterRaises( self ) :
@@ -72,17 +72,17 @@ class TestModuleAddRegisterNoneAddresses( unittest.TestCase ) :
 
     def testAddMultipleRegistersWithSubsequentConcreteAddress( self ) :
         r1 = self.moduleUnderTest.addRegister( 'r1' )
-        self.assertIsNone( r1.address )
+        self.assertIsNone( r1.startAddress )
         r2 = self.moduleUnderTest.addRegister( 'r2' )
-        self.assertIsNone( r2.address )
+        self.assertIsNone( r2.startAddress )
 
         previousModule = MockPreviousModule( endAddress = 0x10 )
 
         self.moduleUnderTest.previousElement = previousModule
 
         self.assertEqual( 0x11, self.moduleUnderTest.baseAddress )
-        self.assertEqual( 0x11, r1.address )
-        self.assertEqual( 0x12, r2.address )
+        self.assertEqual( 0x11, r1.startAddress )
+        self.assertEqual( 0x12, r2.startAddress )
 
 
 class TestModuleAddRegisterConcreteAddresses( unittest.TestCase ) :
@@ -112,7 +112,7 @@ class TestModuleAddRegisterConcreteAddresses( unittest.TestCase ) :
         # The addRegister method returns the created register
         self.assertEqual( addedRegister, self.moduleUnderTest[ 'registers' ][ expectedName ] )
 
-        self.assertEqual( self.moduleUnderTest.baseAddress, addedRegister.address )
+        self.assertEqual( self.moduleUnderTest.baseAddress, addedRegister.startAddress )
 
 
     def testAddRegisterAfterMultibyte( self ) :
@@ -120,14 +120,14 @@ class TestModuleAddRegisterConcreteAddresses( unittest.TestCase ) :
 
         r1.addField( 'f1', (0, 10) )
 
-        self.assertEqual( self.moduleUnderTest.baseAddress, r1.address )
+        self.assertEqual( self.moduleUnderTest.baseAddress, r1.startAddress )
         self.assertEqual( 2, r1.sizeMemoryUnits )
 
         r2 = self.moduleUnderTest.addRegister( 'r2' )
 
         expectedR2Address = self.moduleUnderTest.baseAddress + r1.sizeMemoryUnits
 
-        self.assertEqual( expectedR2Address, r2.address )
+        self.assertEqual( expectedR2Address, r2.startAddress )
 
 
 if __name__ == '__main__' :

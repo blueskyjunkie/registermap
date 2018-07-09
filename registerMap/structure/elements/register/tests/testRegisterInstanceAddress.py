@@ -55,18 +55,18 @@ class TestRegisterAddressPreviousNoneAddress( unittest.TestCase ) :
 
 
     def testDefaultValue( self ) :
-        self.assertIsNone( self.registerUnderTest.address )
+        self.assertIsNone( self.registerUnderTest.startAddress )
         self.assertIsNone( self.registerUnderTest.endAddress )
 
 
     def testFixedAddress( self ) :
         expectedValue = 0x15
 
-        self.assertNotEqual( self.registerUnderTest.address, expectedValue )
+        self.assertNotEqual( self.registerUnderTest.startAddress, expectedValue )
 
         self.registerUnderTest[ 'constraints' ][ 'fixedAddress' ] = expectedValue
 
-        self.assertEqual( expectedValue, self.registerUnderTest.address )
+        self.assertEqual( expectedValue, self.registerUnderTest.startAddress )
         self.assertEqual( expectedValue, self.registerUnderTest.endAddress )
         self.assertEqual( self.observer.updateCount, 1 )
 
@@ -77,7 +77,7 @@ class TestRegisterAddressPreviousNoneAddress( unittest.TestCase ) :
         self.registerUnderTest[ 'constraints' ][ 'alignmentMemoryUnits' ] = alignmentValue
 
         # Attempt to constrain alignment with no concrete addresses does nothing
-        self.assertIsNone( self.registerUnderTest.address )
+        self.assertIsNone( self.registerUnderTest.startAddress )
         self.assertIsNone( self.registerUnderTest.endAddress )
         self.assertEqual( self.observer.updateCount, 0 )
 
@@ -107,11 +107,11 @@ class TestRegisterAddressPreviousConcreteAddress( unittest.TestCase ) :
         expectedValue = 0x16
 
         self.assertEqual( 1, self.registerUnderTest.sizeMemoryUnits )
-        self.assertNotEqual( self.registerUnderTest.address, expectedValue )
+        self.assertNotEqual( self.registerUnderTest.startAddress, expectedValue )
 
         self.registerUnderTest[ 'constraints' ][ 'fixedAddress' ] = expectedValue
 
-        self.assertEqual( expectedValue, self.registerUnderTest.address )
+        self.assertEqual( expectedValue, self.registerUnderTest.startAddress )
         self.assertEqual( expectedValue, self.registerUnderTest.endAddress )
         self.assertEqual( self.observer.updateCount, 1 )
 
@@ -129,11 +129,11 @@ class TestRegisterAddressPreviousConcreteAddress( unittest.TestCase ) :
 
         self.assertEqual( 1, self.registerUnderTest.sizeMemoryUnits )
         self.assertEqual( 0, (expectedValue % alignmentValue) )
-        self.assertLess( self.registerUnderTest.address, expectedValue )
+        self.assertLess( self.registerUnderTest.startAddress, expectedValue )
 
         self.registerUnderTest[ 'constraints' ][ 'alignmentMemoryUnits' ] = alignmentValue
 
-        self.assertEqual( expectedValue, self.registerUnderTest.address )
+        self.assertEqual( expectedValue, self.registerUnderTest.startAddress )
         self.assertEqual( expectedValue, self.registerUnderTest.endAddress )
         self.assertEqual( self.observer.updateCount, 1 )
 
@@ -143,7 +143,7 @@ class TestRegisterAddressPreviousConcreteAddress( unittest.TestCase ) :
 
         self.assertLess( 1, self.registerUnderTest.sizeMemoryUnits )
 
-        startAddress = self.registerUnderTest.address
+        startAddress = self.registerUnderTest.startAddress
 
         expectedEndAddress = startAddress + self.registerUnderTest.sizeMemoryUnits - 1
 
@@ -152,7 +152,7 @@ class TestRegisterAddressPreviousConcreteAddress( unittest.TestCase ) :
 
     def testEndAddressMultipleFieldsSameSize( self ) :
         def checkExpectedEndAddress():
-            startAddress = self.registerUnderTest.address
+            startAddress = self.registerUnderTest.startAddress
 
             expectedEndAddress = startAddress + self.registerUnderTest.sizeMemoryUnits - 1
 
@@ -172,7 +172,7 @@ class TestRegisterAddressPreviousConcreteAddress( unittest.TestCase ) :
 
     def testEndAddressMultipleMemoryUnitsMultipleFields( self ) :
         def checkExpectedEndAddress():
-            startAddress = self.registerUnderTest.address
+            startAddress = self.registerUnderTest.startAddress
 
             expectedEndAddress = startAddress + self.registerUnderTest.sizeMemoryUnits - 1
 
@@ -217,18 +217,18 @@ class TestRegisterPageRegisterInteraction( unittest.TestCase ) :
         log.debug( 'Mock previous register start address: ' + hex( self.previousRegister.address ) )
         log.debug( 'Mock previous register end address: ' + hex( self.previousRegister.endAddress ) )
         self.assertEqual( 0x278, self.previousRegister.address )
-        log.debug( 'Test register start address no page size: ' + hex( self.registerUnderTest.address ) )
+        log.debug( 'Test register start address no page size: ' + hex( self.registerUnderTest.startAddress ) )
         log.debug( 'Test register end address no page size: ' + hex( self.registerUnderTest.endAddress ) )
-        self.assertEqual( 0x27c, self.registerUnderTest.address )
+        self.assertEqual( 0x27c, self.registerUnderTest.startAddress )
 
         self.testSpace.pageSize = 0x80
         log.debug( 'Test register start address page size {0}: {1}'.format(
             hex( self.testSpace.pageSize ),
-            hex( self.registerUnderTest.address ) ) )
+            hex( self.registerUnderTest.startAddress ) ) )
         log.debug( 'Test register end address page size {0}: {1}'.format(
             hex( self.testSpace.pageSize ),
             hex( self.registerUnderTest.endAddress ) ) )
-        self.assertEqual( 0x280, self.registerUnderTest.address )
+        self.assertEqual( 0x280, self.registerUnderTest.startAddress )
 
 
 class TestRegisterPreviousRegister( unittest.TestCase ) :
@@ -251,32 +251,32 @@ class TestRegisterPreviousRegister( unittest.TestCase ) :
         self.registerUnderTest.previousElement = MockPreviousRegister( startAddress = 0x5,
                                                                        endAddress = (expectedValue - 1) )
 
-        self.assertEqual( expectedValue, self.registerUnderTest.address )
+        self.assertEqual( expectedValue, self.registerUnderTest.startAddress )
 
 
     def testUnassignedPreviousRegisterNoneAddress( self ) :
         fixedAddress = 0x10
         self.registerUnderTest[ 'constraints' ][ 'fixedAddress' ] = fixedAddress
 
-        self.assertEqual( fixedAddress, self.registerUnderTest.address )
+        self.assertEqual( fixedAddress, self.registerUnderTest.startAddress )
 
 
     def testUnassignedEndAddress( self ) :
         self.registerUnderTest.previousElement = MockPreviousRegister()
 
-        actualAddress = self.registerUnderTest.address
+        actualAddress = self.registerUnderTest.startAddress
         self.assertIsNone( actualAddress )
 
 
     def testAssignPreviousRegisterEndAddress( self ) :
         self.registerUnderTest.previousElement = MockPreviousRegister( startAddress = 0x5 )
 
-        self.assertIsNone( self.registerUnderTest.address )
+        self.assertIsNone( self.registerUnderTest.startAddress )
 
         expectedAddress = 0x10
         self.registerUnderTest.previousElement.endAddress = expectedAddress - 1
 
-        actualAddress = self.registerUnderTest.address
+        actualAddress = self.registerUnderTest.startAddress
         self.assertEqual( expectedAddress, actualAddress )
 
 
@@ -309,7 +309,7 @@ class TestRegisterOffset( unittest.TestCase ) :
 
         self.registerUnderTest[ 'constraints' ][ 'fixedAddress' ] = inputValue
 
-        self.assertEqual( inputValue, self.registerUnderTest.address )
+        self.assertEqual( inputValue, self.registerUnderTest.startAddress )
 
         self.assertEqual( expectedValue, self.registerUnderTest.offset )
 
@@ -346,7 +346,7 @@ class TestRegisterModuleOffset( unittest.TestCase ) :
 
         self.registerUnderTest[ 'constraints' ][ 'fixedAddress' ] = inputValue
 
-        self.assertEqual( inputValue, self.registerUnderTest.address )
+        self.assertEqual( inputValue, self.registerUnderTest.startAddress )
 
         self.assertEqual( expectedValue, self.registerUnderTest.moduleOffset )
 

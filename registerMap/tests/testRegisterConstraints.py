@@ -38,13 +38,13 @@ class TestRegisterFixedAddressConstraint( unittest.TestCase ) :
         """
         self.assertEqual( 0x0, self.registerMap.memory.baseAddress )
         self.assertEqual( self.registerMap.memory.baseAddress, self.module.baseAddress )
-        self.assertEqual( self.module.baseAddress, self.r1.address )
+        self.assertEqual( self.module.baseAddress, self.r1.startAddress )
 
         expectedValue = 0x2000
 
         self.r1[ 'constraints' ][ 'fixedAddress' ] = expectedValue
 
-        self.assertEqual( expectedValue, self.r1.address )
+        self.assertEqual( expectedValue, self.r1.startAddress )
 
 
     def testFixedAddressAdjustsOtherRegisters( self ) :
@@ -56,17 +56,17 @@ class TestRegisterFixedAddressConstraint( unittest.TestCase ) :
 
         self.assertEqual( 0x0, self.registerMap.memory.baseAddress )
         self.assertEqual( self.registerMap.memory.baseAddress, self.module.baseAddress )
-        self.assertEqual( self.module.baseAddress, self.r1.address )
+        self.assertEqual( self.module.baseAddress, self.r1.startAddress )
 
         self.assertEqual( 1, self.r1.sizeMemoryUnits )
-        self.assertEqual( 1, r2.address )
+        self.assertEqual( 1, r2.startAddress )
 
         expectedValue = 0x2000
 
         self.r1[ 'constraints' ][ 'fixedAddress' ] = expectedValue
 
-        self.assertEqual( expectedValue, self.r1.address )
-        self.assertEqual( (expectedValue + 1), r2.address )
+        self.assertEqual( expectedValue, self.r1.startAddress )
+        self.assertEqual( (expectedValue + 1), r2.startAddress )
 
 
 class TestRegisterFixedSizeConstraint( unittest.TestCase ) :
@@ -83,16 +83,16 @@ class TestRegisterFixedSizeConstraint( unittest.TestCase ) :
         """
         Show that when a fixed size constraint is applied, that the next register address is shifted appropriately.
         """
-        self.assertEqual( self.module.baseAddress, self.register1.address )
-        self.assertEqual( (self.register1.address + 1), self.registerUnderTest.address )
+        self.assertEqual( self.module.baseAddress, self.register1.startAddress )
+        self.assertEqual( (self.register1.startAddress + 1), self.registerUnderTest.startAddress )
 
         expectedSize = 5
 
         self.register1[ 'constraints' ][ 'fixedSizeMemoryUnits' ] = expectedSize
 
-        expectedAddress = self.register1.address + expectedSize
+        expectedAddress = self.register1.startAddress + expectedSize
 
-        self.assertEqual( expectedAddress, self.registerUnderTest.address )
+        self.assertEqual( expectedAddress, self.registerUnderTest.startAddress )
 
 
 class TestRegisterMemoryAlignmentConstraint( unittest.TestCase ) :
@@ -111,13 +111,13 @@ class TestRegisterMemoryAlignmentConstraint( unittest.TestCase ) :
         """
         self.assertEqual( 0x1, self.registerMap.memory.baseAddress )
         self.assertEqual( self.registerMap.memory.baseAddress, self.module.baseAddress )
-        self.assertEqual( self.registerMap.memory.baseAddress, self.registerUnderTest.address )
+        self.assertEqual( self.registerMap.memory.baseAddress, self.registerUnderTest.startAddress )
 
         self.registerUnderTest[ 'constraints' ][ 'alignmentMemoryUnits' ] = 4
 
         expectedValue = 0x4
 
-        self.assertEqual( expectedValue, self.registerUnderTest.address )
+        self.assertEqual( expectedValue, self.registerUnderTest.startAddress )
 
 
 class TestRegisterConstraintCombinations( unittest.TestCase ) :

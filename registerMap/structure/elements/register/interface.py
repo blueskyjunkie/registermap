@@ -19,27 +19,27 @@
 
 import abc
 
+from registerMap.structure.memory.interface import AddressableElementInterface
 
-class RegisterInterface( metaclass = abc.ABCMeta ) :
+
+class RegisterInterface( AddressableElementInterface,
+                         metaclass = abc.ABCMeta ) :
 
     @property
     @abc.abstractmethod
     def bitMap( self ) :
         pass
 
+
     @property
     @abc.abstractmethod
     def canonicalId( self ) :
         pass
 
-    @property
-    @abc.abstractmethod
-    def sizeBits( self ) :
-        pass
 
     @property
     @abc.abstractmethod
-    def sizeMemoryUnits( self ) :
+    def sizeBits( self ) :
         pass
 
 

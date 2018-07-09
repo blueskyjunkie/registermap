@@ -105,7 +105,7 @@ class RegisterInstance( IdentityElement,
 
 
     @property
-    def address( self ) :
+    def startAddress( self ) :
         """
         The first memory unit (the smallest numerical address value) used by the register.
         """
@@ -238,6 +238,6 @@ class RegisterInstance( IdentityElement,
     def to_yamlData( self ) :
         registerYaml = self.__register.to_yamlData()
 
-        registerYaml[ 'register' ].update( parameter( '_address', self.address ) )
+        registerYaml[ 'register' ].update( parameter( '_address', self.startAddress ) )
 
         return registerYaml

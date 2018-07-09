@@ -186,13 +186,13 @@ class TestModuleAddresses( unittest.TestCase ) :
         self.assertEqual( self.thisMap.spanMemoryUnits, 1 )
         self.assertEqual( self.thisMap.assignedMemoryUnits, 1 )
         self.assertEqual( len( self.thisMap[ 'modules' ] ), 1 )
-        self.assertEqual( r1.address, self.thisMap.memory.baseAddress )
+        self.assertEqual( r1.startAddress, self.thisMap.memory.baseAddress )
 
         self.thisMap.memory.baseAddress = 0x10
 
         # Existing register and module must reflect the base address change.
         self.assertEqual( m1.baseAddress, self.thisMap.memory.baseAddress )
-        self.assertEqual( r1.address, self.thisMap.memory.baseAddress )
+        self.assertEqual( r1.startAddress, self.thisMap.memory.baseAddress )
 
 
     def testModuleSequentialAddresses( self ) :
@@ -210,7 +210,7 @@ class TestModuleAddresses( unittest.TestCase ) :
         self.assertEqual( self.thisMap.spanMemoryUnits, 1 )
         self.assertEqual( self.thisMap.assignedMemoryUnits, 1 )
         self.assertEqual( len( self.thisMap[ 'modules' ] ), 1 )
-        self.assertEqual( r1.address, self.thisMap.memory.baseAddress )
+        self.assertEqual( r1.startAddress, self.thisMap.memory.baseAddress )
 
         m2 = self.thisMap.addModule( 'm2' )
         r2 = m2.addRegister( 'r2' )
@@ -219,9 +219,9 @@ class TestModuleAddresses( unittest.TestCase ) :
 
         # Existing registers and modules must reflect the base address change.
         self.assertEqual( m1.baseAddress, self.thisMap.memory.baseAddress )
-        self.assertEqual( r1.address, self.thisMap.memory.baseAddress )
+        self.assertEqual( r1.startAddress, self.thisMap.memory.baseAddress )
         self.assertEqual( m2.baseAddress, (self.thisMap.memory.baseAddress + 1) )
-        self.assertEqual( r2.address, (self.thisMap.memory.baseAddress + 1) )
+        self.assertEqual( r2.startAddress, (self.thisMap.memory.baseAddress + 1) )
 
 
     def testAssignedCount( self ) :
@@ -239,8 +239,8 @@ class TestModuleAddresses( unittest.TestCase ) :
 
         log.debug( 'm1 address before base assigment: ' + hex( m1.baseAddress ) )
         log.debug( 'm2 address before base assigment: ' + hex( m2.baseAddress ) )
-        log.debug( 'r1 address before base assigment: ' + hex( r1.address ) )
-        log.debug( 'r2 address before base assigment: ' + hex( r2.address ) )
+        log.debug( 'r1 address before base assigment: ' + hex( r1.startAddress ) )
+        log.debug( 'r2 address before base assigment: ' + hex( r2.startAddress ) )
 
         self.assertEqual( 3, self.thisMap.assignedMemoryUnits )
         self.assertEqual( 23, self.thisMap.spanMemoryUnits )
@@ -250,8 +250,8 @@ class TestModuleAddresses( unittest.TestCase ) :
 
         log.debug( 'm1 address after base assigment: ' + hex( m1.baseAddress ) )
         log.debug( 'm2 address after base assigment: ' + hex( m2.baseAddress ) )
-        log.debug( 'r1 address after base assigment: ' + hex( r1.address ) )
-        log.debug( 'r2 address after base assigment: ' + hex( r2.address ) )
+        log.debug( 'r1 address after base assigment: ' + hex( r1.startAddress ) )
+        log.debug( 'r2 address after base assigment: ' + hex( r2.startAddress ) )
 
         self.assertEqual( 1, m1.spanMemoryUnits )
         self.assertEqual( 6, m2.spanMemoryUnits )

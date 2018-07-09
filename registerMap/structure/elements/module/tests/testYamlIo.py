@@ -221,10 +221,10 @@ class TestModuleYamlAddressRestoration( unittest.TestCase ) :
         self.assertEqual( 1, len( self.acquiredSetCollection.moduleSet ) )
 
         decodedR1 = decodedModule[ 'registers' ][ 'r1' ]
-        self.assertEqual( r1.address, decodedR1.address )
+        self.assertEqual( r1.startAddress, decodedR1.startAddress )
 
         decodedR2 = decodedModule[ 'registers' ][ 'r2' ]
-        self.assertEqual( r2.address, decodedR2.address )
+        self.assertEqual( r2.startAddress, decodedR2.startAddress )
 
 
 if __name__ == '__main__' :

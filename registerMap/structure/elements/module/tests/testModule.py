@@ -331,7 +331,7 @@ class TestModuleSizePreviousConcreteAddresses( unittest.TestCase ) :
         expectedAddress = 0x15
         r2[ 'constraints' ][ 'fixedAddress' ] = expectedAddress
 
-        self.assertEqual( r2.address, expectedAddress )
+        self.assertEqual( r2.startAddress, expectedAddress )
         self.assertEqual( (expectedAddress - self.testModule.baseAddress + 1), self.testModule.spanMemoryUnits )
         self.assertEqual( 3, self.testModule.assignedMemoryUnits )
 
@@ -354,7 +354,7 @@ class TestModuleSizePreviousConcreteAddresses( unittest.TestCase ) :
         expectedAddress = 0x15
         r2[ 'constraints' ][ 'fixedAddress' ] = expectedAddress
 
-        self.assertEqual( expectedAddress, r2.address )
+        self.assertEqual( expectedAddress, r2.startAddress )
         self.assertEqual( 6, self.testModule.spanMemoryUnits )
         self.assertEqual( 3, self.testModule.assignedMemoryUnits )
 
@@ -393,7 +393,7 @@ class TestModuleSizePreviousNoneAddresses( unittest.TestCase ) :
         expectedAddress = 0x15
         r2[ 'constraints' ][ 'fixedAddress' ] = expectedAddress
 
-        self.assertEqual( r2.address, expectedAddress )
+        self.assertEqual( r2.startAddress, expectedAddress )
         self.assertEqual( 0, self.testModule.spanMemoryUnits )
         self.assertEqual( 3, self.testModule.assignedMemoryUnits )
 

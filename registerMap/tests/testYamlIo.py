@@ -117,9 +117,9 @@ class TestYamlLoadSave( unittest.TestCase ) :
 
         # Existing registers and modules must reflect the base address change.
         self.assertEqual( decodedMap[ 'modules' ][ 'm1' ].baseAddress, m1.baseAddress )
-        self.assertEqual( decodedMap[ 'modules' ][ 'm1' ][ 'registers' ][ 'r1' ].address, r1.address )
+        self.assertEqual( decodedMap[ 'modules' ][ 'm1' ][ 'registers' ][ 'r1' ].startAddress, r1.startAddress )
         self.assertEqual( decodedMap[ 'modules' ][ 'm2' ].baseAddress, m2.baseAddress )
-        self.assertEqual( decodedMap[ 'modules' ][ 'm2' ][ 'registers' ][ 'r2' ].address, r2.address )
+        self.assertEqual( decodedMap[ 'modules' ][ 'm2' ][ 'registers' ][ 'r2' ].startAddress, r2.startAddress )
 
 
 if __name__ == '__main__' :

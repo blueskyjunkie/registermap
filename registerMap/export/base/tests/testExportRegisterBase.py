@@ -74,13 +74,13 @@ class TestRegisterBasePrecedingGapProperty( unittest.TestCase ) :
 
         self.register1 = self.module1.addRegister( 'r1' )
 
-        self.assertEqual( 0, self.register1.address )
+        self.assertEqual( 0, self.register1.startAddress )
 
 
     def testType( self ) :
         r2 = self.module1.addRegister( 'r2' )
 
-        self.assertEqual( 1, r2.address )
+        self.assertEqual( 1, r2.startAddress )
 
         exportUnderTest = RegisterBase( r2, MockField )
 
@@ -90,7 +90,7 @@ class TestRegisterBasePrecedingGapProperty( unittest.TestCase ) :
     def testZeroGap( self ) :
         r2 = self.module1.addRegister( 'r2' )
 
-        self.assertEqual( 1, r2.address )
+        self.assertEqual( 1, r2.startAddress )
 
         exportUnderTest = RegisterBase( r2, MockField )
 
@@ -101,7 +101,7 @@ class TestRegisterBasePrecedingGapProperty( unittest.TestCase ) :
         r2 = self.module1.addRegister( 'r2' )
         r2[ 'constraints' ][ 'fixedAddress' ] = 0x10
 
-        self.assertEqual( 0x10, r2.address )
+        self.assertEqual( 0x10, r2.startAddress )
 
         exportUnderTest = RegisterBase( r2, MockField )
 
@@ -114,7 +114,7 @@ class TestRegisterBasePrecedingGapProperty( unittest.TestCase ) :
         r2 = self.module1.addRegister( 'r2' )
         r2[ 'constraints' ][ 'fixedAddress' ] = 0x10
 
-        self.assertEqual( 0x10, r2.address )
+        self.assertEqual( 0x10, r2.startAddress )
 
         exportUnderTest = RegisterBase( r2, MockField )
 
