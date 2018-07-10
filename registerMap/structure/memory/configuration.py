@@ -20,11 +20,11 @@ Define register map memory space parameters. These parameters typically relate t
 
 import math
 
-import registerMap.utility.io.yaml.parameters.encode as rye
-import registerMap.utility.io.yaml.parameters.parse as ryp
+import registerMap.export.io.yaml.parameters.encode as rye
+import registerMap.export.io.yaml.parameters.parse as ryp
 import registerMap.utility.observer as rmo
 
-from registerMap.utility.io import yaml
+from registerMap.export.io import yaml
 
 from registerMap.exceptions import ConfigurationError, ParseError
 

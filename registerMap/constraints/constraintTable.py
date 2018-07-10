@@ -20,10 +20,10 @@
 import collections
 import logging
 
-import registerMap.utility.io.yaml.parameters.parse as ryp
+import registerMap.export.io.yaml.parameters.parse as ryp
 import registerMap.utility.observer as rmo
 
-from registerMap.utility.io import yaml
+from registerMap.export.io import yaml
 
 from registerMap.exceptions import ConstraintError, ParseError
 

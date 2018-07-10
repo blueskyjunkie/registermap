@@ -19,14 +19,14 @@
 
 import collections
 
-import registerMap.utility.io.yaml.parameters.encode as rye
+import registerMap.export.io.yaml.parameters.encode as rye
 
 from registerMap.exceptions import \
     ConfigurationError
 
 from registerMap.structure.bitrange import BitRange
 from registerMap.structure.interval.overlap import isOverlap
-from registerMap.utility.io import yaml
+from registerMap.export.io import yaml
 
 
 class SourceIntervalError( ConfigurationError ) :

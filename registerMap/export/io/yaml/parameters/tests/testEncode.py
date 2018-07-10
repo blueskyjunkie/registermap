@@ -18,8 +18,8 @@
 import os
 import unittest
 
-import registerMap.utility.io.yaml.parameters.encode as rmyce
-import registerMap.utility.io.yaml.stream as rmycs
+import registerMap.export.io.yaml.parameters.encode as rmyce
+import registerMap.export.io.yaml.stream as rmycs
 
 
 class TestEncodeParameter( unittest.TestCase ) :

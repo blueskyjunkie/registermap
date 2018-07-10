@@ -21,11 +21,11 @@ import collections
 import logging
 
 from registerMap.structure.bitmap import BitMap
-from registerMap.utility.io import yaml
-from registerMap.utility.io.yaml.parameters.encode import \
+from registerMap.export.io import yaml
+from registerMap.export.io.yaml.parameters.encode import \
     HexInt, \
     parameter
-from registerMap.utility.io.yaml.parameters.parse import \
+from registerMap.export.io.yaml.parameters.parse import \
     complexParameter, \
     integerParameter, \
     stringParameter

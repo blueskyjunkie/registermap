@@ -17,7 +17,7 @@
 
 from registerMap.constraints import ConstraintTable
 from registerMap.utility.observer import Observable
-from registerMap.utility.io.yaml.parameters.encode import parameter as YamlEncodedParameter
+from registerMap.export.io.yaml.parameters.encode import parameter as YamlEncodedParameter
 
 from registerMap.exceptions import ParseError
 

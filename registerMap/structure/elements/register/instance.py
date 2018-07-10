@@ -18,8 +18,8 @@
 #
 
 from registerMap.structure.memory.element import AddressableMemoryElement
-from registerMap.utility.io import yaml
-from registerMap.utility.io.yaml.parameters.encode import parameter
+from registerMap.export.io import yaml
+from registerMap.export.io.yaml.parameters.encode import parameter
 from registerMap.utility.observer import \
     AddressChangeObserver, \
     Observable, \

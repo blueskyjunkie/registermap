@@ -26,9 +26,9 @@ from registerMap.structure.elements.field import Field
 from registerMap.structure.bitmap import BitMap
 from registerMap.structure.bitrange import BitRange
 from registerMap.structure.memory.element import Size
-from registerMap.utility.io import yaml
-from registerMap.utility.io.yaml.parameters.encode import parameter
-from registerMap.utility.io.yaml.parameters.parse import complexParameter
+from registerMap.export.io import yaml
+from registerMap.export.io.yaml.parameters.encode import parameter
+from registerMap.export.io.yaml.parameters.parse import complexParameter
 from registerMap.utility.observer import \
     Observable, \
     SizeChangeObserver

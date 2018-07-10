@@ -25,8 +25,8 @@ from registerMap.exceptions import \
 from registerMap.structure.memory.element import \
     AddressableMemoryElement, \
     Size
-from registerMap.utility.io.yaml.parameters.encode import parameter
-from registerMap.utility.io.yaml.parameters.parse import complexParameter
+from registerMap.export.io.yaml.parameters.encode import parameter
+from registerMap.export.io.yaml.parameters.parse import complexParameter
 from registerMap.utility.observer import \
     AddressChangeObserver, \
     Observable, \
