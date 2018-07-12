@@ -70,8 +70,8 @@ class Field( IdentityElement,
     # size (int) - The number of bits in the BitField object.
     # summary (str) - Short description of the BitField object.
     """
-    __defaultName = 'unassigned'
-    __keyName = 'field'
+    __DEFAULT_NAME = 'unassigned'
+    __KEY_NAME = 'field'
 
 
     def __init__( self,
@@ -88,7 +88,7 @@ class Field( IdentityElement,
             'description' : StringParameter( name = 'description',
                                              value = '' ),
             'global' : GlobalParameter( self ),
-            'name' : NameParameter( value = self.__defaultName ),
+            'name' : NameParameter( value = self.__DEFAULT_NAME ),
             'resetValue' : ResetValueParameter( value = 0,
                                                 size = 0 ),
             'summary' : StringParameter( name = 'summary',
@@ -247,7 +247,7 @@ class Field( IdentityElement,
             return goodResult
 
 
-        return complexParameter( yamlData, Field.__keyName, getParameters )
+        return complexParameter( yamlData, Field.__KEY_NAME, getParameters )
 
 
     def convertToLocal( self, parentRegister,
@@ -334,9 +334,9 @@ class Field( IdentityElement,
 
         parameters = coreParameters + userParameters
 
-        yamlData = { Field.__keyName : { } }
+        yamlData = { Field.__KEY_NAME : { } }
 
         for thisParameter in parameters :
-            yamlData[ Field.__keyName ].update( thisParameter )
+            yamlData[ Field.__KEY_NAME ].update( thisParameter )
 
         return yamlData
