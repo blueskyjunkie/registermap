@@ -31,6 +31,7 @@ log = logging.getLogger( __name__ )
 
 
 class TestFieldDescription( unittest.TestCase ) :
+
     def setUp( self ) :
         self.observer = MockObserver()
         self.testField = Field()
@@ -54,6 +55,7 @@ class TestFieldDescription( unittest.TestCase ) :
 
 
 class TestFieldGlobal( unittest.TestCase ) :
+
     def setUp( self ) :
         self.observer = MockObserver()
         self.testField = Field()
@@ -67,6 +69,7 @@ class TestFieldGlobal( unittest.TestCase ) :
 
     def testDataAssignment( self ) :
         class MockRegister :
+
             def __init__( self ) :
                 self.canonicalId = 'someName'
 
@@ -79,6 +82,7 @@ class TestFieldGlobal( unittest.TestCase ) :
 
 
 class TestFieldName( unittest.TestCase ) :
+
     def setUp( self ) :
         self.observer = MockObserver()
         self.testField = Field()
@@ -102,6 +106,7 @@ class TestFieldName( unittest.TestCase ) :
 
 
 class TestFieldResetValue( unittest.TestCase ) :
+
     def setUp( self ) :
         self.observer = MockObserver()
         self.testField = Field()
@@ -152,6 +157,7 @@ class TestFieldResetValue( unittest.TestCase ) :
 
 
 class TestFieldSize( unittest.TestCase ) :
+
     def setUp( self ) :
         self.observer = MockObserver()
         self.testField = Field()
@@ -187,6 +193,7 @@ class TestFieldSize( unittest.TestCase ) :
 
 
 class TestFieldSummary( unittest.TestCase ) :
+
     def setUp( self ) :
         self.observer = MockObserver()
         self.testField = Field()
@@ -207,6 +214,50 @@ class TestFieldSummary( unittest.TestCase ) :
 
         self.assertEqual( self.testField[ 'summary' ], expectedValue )
         self.assertEqual( self.observer.updateCount, 0 )
+
+
+class TestFieldParametersProperty( unittest.TestCase ) :
+
+    def setUp( self ) :
+        self.observer = MockObserver()
+        self.testField = Field()
+
+        self.testField.sizeChangeNotifier.addObserver( self.observer )
+
+
+    def testDefaultCoreParametersProperty( self ) :
+        expectedValue = {
+            'name' : 'unassigned',
+            'description' : '',
+            'global' : True,
+            'resetValue' : 0,
+            'size': 0,
+            'summary' : '',
+        }
+
+        actualValue = self.testField.coreParameters
+
+        self.assertEqual( expectedValue, actualValue )
+
+
+    def testDefaultUserParametersProperty( self ) :
+        expectedValue = dict()
+
+        actualValue = self.testField.userParameters
+
+        self.assertEqual( expectedValue, actualValue )
+
+
+    def testUserParametersProperty( self ) :
+        expectedValue = {
+            'someValue': 123,
+        }
+
+        self.testField['someValue'] = 123
+
+        actualValue = self.testField.userParameters
+
+        self.assertEqual( expectedValue, actualValue )
 
 
 if __name__ == '__main__' :

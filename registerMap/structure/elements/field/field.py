@@ -143,7 +143,38 @@ class Field( IdentityElement,
 
 
     @property
+    def coreParameters( self ) :
+        """
+        The dictionary cannot be used to modify the parameters.
+
+        :return: A dictionary of the core parameters.
+        """
+        p = dict()
+        for key, v in self.__coreData.items() :
+            p[ key ] = v.value
+
+        return p
+
+
+    @property
+    def userParameters( self ) :
+        """
+        The dictionary cannot be used to modify the parameters.
+
+        :return: A dictionary of the user defined parameters.
+        """
+        p = dict()
+        for key, v in self.__userData.items() :
+            p[ key ] = v.value
+
+        return p
+
+
+    @property
     def parent( self ) :
+        """
+        :return: Parent register of field. None if no parent (implies a global field).
+        """
         return self.__parentRegister
 
 
