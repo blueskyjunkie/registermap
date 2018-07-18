@@ -151,6 +151,34 @@ class Register( IdentityElement,
 
 
     @property
+    def coreParameters( self ) :
+        """
+        The dictionary cannot be used to modify the parameters.
+
+        :return: A dictionary of the core parameters.
+        """
+        value = dict()
+        for key, parameter in self.__coreData.items() :
+            value[ key ] = parameter.value
+
+        return value
+
+
+    @property
+    def userParameters( self ) :
+        """
+        The dictionary cannot be used to modify the parameters.
+
+        :return: A dictionary of the core parameters.
+        """
+        value = dict()
+        for key, parameter in self.__userData.items() :
+            value[ key ] = parameter.value
+
+        return value
+
+
+    @property
     def memory( self ) :
         return self.__memory
 
@@ -306,7 +334,7 @@ class Register( IdentityElement,
         # Watch the field for size changes.
         field.sizeChangeNotifier.addObserver( self.__sizeObserver )
 
-        if self.__sizeChangeMade:
+        if self.__sizeChangeMade :
             self.sizeChangeNotifier.notifyObservers()
             self.__sizeChangeMade = False
 
@@ -354,7 +382,8 @@ class Register( IdentityElement,
     def __reviewFieldSize( self, existingField, fieldInterval ) :
         # A field interval defines the bits in the field being assigned.
         # The max of the interval indicates the extent of the field.
-        # If the extent from the interval is greater than the current field size (extent) then the field must be resized.
+        # If the extent from the interval is greater than the current field size (extent) then the field must be
+        # resized.
         proposedFieldExtent = max( fieldInterval ) + 1
         if proposedFieldExtent > existingField.sizeBits :
             log.debug( 'Existing field size increasing with new interval, {0}'.format( existingField[ 'name' ] ) )
@@ -520,7 +549,8 @@ class Register( IdentityElement,
             # Field acquisition must be done after the basic register data is acquired.
             acquireFields( thisData )
 
-            # BitMap acquisition must come after the other parameters because it uses those parameters as part of the set up.
+            # BitMap acquisition must come after the other parameters because it uses those parameters as part of the
+            #  set up.
             acquireBitMap( thisData )
 
             acquireUserDefinedParameters( thisData )

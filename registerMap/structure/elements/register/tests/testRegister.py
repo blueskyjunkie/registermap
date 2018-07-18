@@ -19,7 +19,10 @@ Unit tests for Register
 #
 
 import logging
-import unittest
+import unittest.mock
+
+from registerMap.structure.set import SetCollection
+from registerMap.structure.memory import MemoryConfiguration
 
 from ..register import Register
 
@@ -40,3 +43,49 @@ def load_tests( loader = None, tests = None, pattern = None ) :
     thisSuite = addCommonTestCases( Register, thisSuite )
 
     return thisSuite
+
+
+class TestFieldParametersProperty( unittest.TestCase ) :
+
+    def setUp( self ) :
+        self.mock_memoryConfiguration = MemoryConfiguration()
+        self.mock_set = SetCollection()
+
+        self.elementUnderTest = Register( self.mock_memoryConfiguration, self.mock_set )
+
+
+    def testDefaultCoreParametersProperty( self ) :
+        expectedValue = {
+            'constraints': self.elementUnderTest['constraints'],
+            'description' : '',
+            'fields':self.elementUnderTest['fields'],
+            'global' : True,
+            'mode':'rw',
+            'name' : None,
+            'public': True,
+            'summary' : '',
+        }
+
+        actualValue = self.elementUnderTest.coreParameters
+
+        self.assertEqual( expectedValue, actualValue )
+
+
+    def testDefaultUserParametersProperty( self ) :
+        expectedValue = dict()
+
+        actualValue = self.elementUnderTest.userParameters
+
+        self.assertEqual( expectedValue, actualValue )
+
+
+    def testUserParametersProperty( self ) :
+        expectedValue = {
+            'someValue' : 123,
+        }
+
+        self.elementUnderTest[ 'someValue' ] = 123
+
+        actualValue = self.elementUnderTest.userParameters
+
+        self.assertEqual( expectedValue, actualValue )
