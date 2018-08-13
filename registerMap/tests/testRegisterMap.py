@@ -31,6 +31,7 @@ log = logging.getLogger( __name__ )
 
 
 class TestDefaultModuleInstantiation( unittest.TestCase ) :
+
     def setUp( self ) :
         self.thisMap = RegisterMap()
 
@@ -41,6 +42,7 @@ class TestDefaultModuleInstantiation( unittest.TestCase ) :
 
 
 class TestBaseAddress( unittest.TestCase ) :
+
     def setUp( self ) :
         self.thisMap = RegisterMap()
 
@@ -66,6 +68,7 @@ class TestBaseAddress( unittest.TestCase ) :
 
 
 class TestMemoryAddress( unittest.TestCase ) :
+
     def setUp( self ) :
         self.thisMap = RegisterMap()
 
@@ -90,6 +93,7 @@ class TestMemoryAddress( unittest.TestCase ) :
 
 
 class TestMemoryUnit( unittest.TestCase ) :
+
     def setUp( self ) :
         self.thisMap = RegisterMap()
 
@@ -103,6 +107,7 @@ class TestMemoryUnit( unittest.TestCase ) :
 
 
 class TestPageSize( unittest.TestCase ) :
+
     def setUp( self ) :
         self.thisMap = RegisterMap()
 
@@ -125,6 +130,7 @@ class TestPageSize( unittest.TestCase ) :
 
 
 class TestRegisterMapModules( unittest.TestCase ) :
+
     def setUp( self ) :
         self.thisMap = RegisterMap()
 
@@ -135,20 +141,21 @@ class TestRegisterMapModules( unittest.TestCase ) :
 
 
 class TestAddModule( unittest.TestCase ) :
+
     def setUp( self ) :
         self.thisMap = RegisterMap()
 
 
     def testAddSingleModule( self ) :
         self.assertIsNone( self.thisMap.spanMemoryUnits )
-        self.assertEqual( self.thisMap.assignedMemoryUnits, 0 )
-        self.assertEqual( len( self.thisMap[ 'modules' ] ), 0 )
+        self.assertEqual( 0, self.thisMap.assignedMemoryUnits )
+        self.assertEqual( 0, len( self.thisMap[ 'modules' ] ) )
 
         newModule = self.thisMap.addModule( 'm1' )
 
-        self.assertEqual( self.thisMap.spanMemoryUnits, 0 )
-        self.assertEqual( self.thisMap.assignedMemoryUnits, 0 )
-        self.assertEqual( len( self.thisMap[ 'modules' ] ), 1 )
+        self.assertEqual( 0, self.thisMap.spanMemoryUnits )
+        self.assertEqual( 0, self.thisMap.assignedMemoryUnits )
+        self.assertEqual( 1, len( self.thisMap[ 'modules' ] ) )
         self.assertTrue( isinstance( newModule, Module ) )
 
         self.assertEqual( newModule.baseAddress, self.thisMap.memory.baseAddress )
@@ -156,8 +163,8 @@ class TestAddModule( unittest.TestCase ) :
 
     def testAddDuplicateModuleNameRaises( self ) :
         self.assertIsNone( self.thisMap.spanMemoryUnits )
-        self.assertEqual( self.thisMap.assignedMemoryUnits, 0 )
-        self.assertEqual( len( self.thisMap[ 'modules' ] ), 0 )
+        self.assertEqual( 0, self.thisMap.assignedMemoryUnits )
+        self.assertEqual( 0, len( self.thisMap[ 'modules' ] ) )
 
         self.thisMap.addModule( 'm1' )
 
@@ -167,50 +174,51 @@ class TestAddModule( unittest.TestCase ) :
 
 
 class TestModuleAddresses( unittest.TestCase ) :
+
     def setUp( self ) :
         self.thisMap = RegisterMap()
 
 
     def testBaseAddressUpdate( self ) :
         self.assertIsNone( self.thisMap.spanMemoryUnits )
-        self.assertEqual( self.thisMap.assignedMemoryUnits, 0 )
-        self.assertEqual( len( self.thisMap[ 'modules' ] ), 0 )
+        self.assertEqual( 0, self.thisMap.assignedMemoryUnits )
+        self.assertEqual( 0, len( self.thisMap[ 'modules' ] ) )
 
         m1 = self.thisMap.addModule( 'm1' )
-        self.assertEqual( self.thisMap.spanMemoryUnits, 0 )
-        self.assertEqual( self.thisMap.assignedMemoryUnits, 0 )
-        self.assertEqual( len( self.thisMap[ 'modules' ] ), 1 )
-        self.assertEqual( m1.baseAddress, self.thisMap.memory.baseAddress )
+        self.assertEqual( 0, self.thisMap.spanMemoryUnits )
+        self.assertEqual( 0, self.thisMap.assignedMemoryUnits )
+        self.assertEqual( 1, len( self.thisMap[ 'modules' ] ) )
+        self.assertEqual( self.thisMap.memory.baseAddress, m1.baseAddress )
 
         r1 = m1.addRegister( 'r1' )
-        self.assertEqual( self.thisMap.spanMemoryUnits, 1 )
-        self.assertEqual( self.thisMap.assignedMemoryUnits, 1 )
-        self.assertEqual( len( self.thisMap[ 'modules' ] ), 1 )
-        self.assertEqual( r1.startAddress, self.thisMap.memory.baseAddress )
+        self.assertEqual( 1, self.thisMap.spanMemoryUnits )
+        self.assertEqual( 1, self.thisMap.assignedMemoryUnits )
+        self.assertEqual( 1, len( self.thisMap[ 'modules' ] ) )
+        self.assertEqual( self.thisMap.memory.baseAddress, r1.startAddress )
 
         self.thisMap.memory.baseAddress = 0x10
 
         # Existing register and module must reflect the base address change.
-        self.assertEqual( m1.baseAddress, self.thisMap.memory.baseAddress )
-        self.assertEqual( r1.startAddress, self.thisMap.memory.baseAddress )
+        self.assertEqual( self.thisMap.memory.baseAddress, m1.baseAddress )
+        self.assertEqual( self.thisMap.memory.baseAddress, r1.startAddress )
 
 
     def testModuleSequentialAddresses( self ) :
         self.assertIsNone( self.thisMap.spanMemoryUnits )
-        self.assertEqual( self.thisMap.assignedMemoryUnits, 0 )
-        self.assertEqual( len( self.thisMap[ 'modules' ] ), 0 )
+        self.assertEqual( 0, self.thisMap.assignedMemoryUnits )
+        self.assertEqual( 0, len( self.thisMap[ 'modules' ] ) )
 
         m1 = self.thisMap.addModule( 'm1' )
-        self.assertEqual( self.thisMap.spanMemoryUnits, 0 )
-        self.assertEqual( self.thisMap.assignedMemoryUnits, 0 )
-        self.assertEqual( len( self.thisMap[ 'modules' ] ), 1 )
-        self.assertEqual( m1.baseAddress, self.thisMap.memory.baseAddress )
+        self.assertEqual( 0, self.thisMap.spanMemoryUnits )
+        self.assertEqual( 0, self.thisMap.assignedMemoryUnits )
+        self.assertEqual( 1, len( self.thisMap[ 'modules' ] ) )
+        self.assertEqual( self.thisMap.memory.baseAddress, m1.baseAddress )
 
         r1 = m1.addRegister( 'r1' )
-        self.assertEqual( self.thisMap.spanMemoryUnits, 1 )
-        self.assertEqual( self.thisMap.assignedMemoryUnits, 1 )
-        self.assertEqual( len( self.thisMap[ 'modules' ] ), 1 )
-        self.assertEqual( r1.startAddress, self.thisMap.memory.baseAddress )
+        self.assertEqual( 1, self.thisMap.spanMemoryUnits )
+        self.assertEqual( 1, self.thisMap.assignedMemoryUnits )
+        self.assertEqual( 1, len( self.thisMap[ 'modules' ] ) )
+        self.assertEqual( self.thisMap.memory.baseAddress, r1.startAddress )
 
         m2 = self.thisMap.addModule( 'm2' )
         r2 = m2.addRegister( 'r2' )
@@ -218,10 +226,10 @@ class TestModuleAddresses( unittest.TestCase ) :
         self.thisMap.memory.baseAddress = 0x10
 
         # Existing registers and modules must reflect the base address change.
-        self.assertEqual( m1.baseAddress, self.thisMap.memory.baseAddress )
-        self.assertEqual( r1.startAddress, self.thisMap.memory.baseAddress )
-        self.assertEqual( m2.baseAddress, (self.thisMap.memory.baseAddress + 1) )
-        self.assertEqual( r2.startAddress, (self.thisMap.memory.baseAddress + 1) )
+        self.assertEqual( self.thisMap.memory.baseAddress, m1.baseAddress )
+        self.assertEqual( self.thisMap.memory.baseAddress, r1.startAddress )
+        self.assertEqual( (self.thisMap.memory.baseAddress + 1), m2.baseAddress )
+        self.assertEqual( (self.thisMap.memory.baseAddress + 1), r2.startAddress )
 
 
     def testAssignedCount( self ) :

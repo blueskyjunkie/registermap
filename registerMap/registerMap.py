@@ -141,21 +141,13 @@ class RegisterMap :
 
     def reviewSizeChange( self ) :
         startAddress = self.__memorySpace.baseAddress
-        endAddress = startAddress
-        registersCreated = False
+        # Assume the map has size 0
+        endAddress = startAddress - 1
         for thisModule in self.__data[ 'modules' ].value.values() :
             if thisModule.endAddress > endAddress :
                 endAddress = thisModule.endAddress
 
-            if len( thisModule[ 'registers' ] ) > 0 :
-                registersCreated = True
-
-        if (endAddress == startAddress) and (not registersCreated) :
-            self.__element.sizeMemoryUnits = 0
-        elif (endAddress == startAddress) and registersCreated :
-            self.__element.sizeMemoryUnits = 1
-        else :
-            self.__element.sizeMemoryUnits = endAddress - startAddress + 1
+        self.__element.sizeMemoryUnits = endAddress - startAddress + 1
 
 
     def __getitem__( self, item ) :

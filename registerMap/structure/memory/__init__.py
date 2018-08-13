@@ -20,5 +20,5 @@
 from .address import AddressQueryResult
 from .element import \
     AddressableMemoryElement, \
-    Size
+    MemoryElement
 from .configuration import MemoryConfiguration

@@ -80,13 +80,13 @@ class TestModuleMultipleInstances( unittest.TestCase ) :
 
 
     def testInstanceChangeNotifiesObservers( self ) :
-        self.assertEqual( 5, self.sizeObserver.updateCount )
+        self.assertEqual( 4, self.sizeObserver.updateCount )
         self.assertEqual( 1, self.addressObserver.updateCount )
 
         self.moduleUnderTest[ 'instances' ] = 10
 
-        self.assertTrue( 4, self.sizeObserver.updateCount )
-        self.assertTrue( 1, self.addressObserver.updateCount )
+        self.assertTrue( 5, self.sizeObserver.updateCount )
+        self.assertTrue( 2, self.addressObserver.updateCount )
 
 
 class TestModuleInstanceAddresses( unittest.TestCase ) :

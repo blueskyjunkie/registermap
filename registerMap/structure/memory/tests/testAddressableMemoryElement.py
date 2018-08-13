@@ -22,7 +22,7 @@ from registerMap.exceptions import ConfigurationError
 
 from ..element import \
     AddressableMemoryElement, \
-    Size
+    MemoryElement
 from ..configuration import MemoryConfiguration
 
 
@@ -32,11 +32,13 @@ log = logging.getLogger( __name__ )
 class TestDefaultConstructor( unittest.TestCase ) :
 
     def setUp( self ) :
-        self.memory = MemoryConfiguration()
+        self.memoryConfiguration = MemoryConfiguration()
+
+        self.assertEqual( 8, self.memoryConfiguration.memoryUnitBits )
 
 
     def testDefaultArguments( self ) :
-        testElement = AddressableMemoryElement( self.memory )
+        testElement = AddressableMemoryElement( self.memoryConfiguration )
 
         self.assertIsNone( testElement.startAddress )
         self.assertIsNone( testElement.endAddress )
@@ -44,7 +46,7 @@ class TestDefaultConstructor( unittest.TestCase ) :
 
 
     def testAssignStartAddressWithNoneSizeEnd( self ) :
-        testElement = AddressableMemoryElement( self.memory )
+        testElement = AddressableMemoryElement( self.memoryConfiguration )
 
         testElement.startAddress = 2
         testElement.sizeMemoryUnits = None
@@ -54,8 +56,17 @@ class TestDefaultConstructor( unittest.TestCase ) :
         self.assertIsNone( testElement.sizeMemoryUnits )
 
 
+    def testAssignStartAddressWithDefaultSize( self ) :
+        testElement = AddressableMemoryElement( self.memoryConfiguration )
+
+        testElement.startAddress = 2
+
+        self.assertEqual( 2, testElement.startAddress )
+        self.assertEqual( 2, testElement.endAddress )
+
+
     def testNoneSizeEndThenAssignStartAddress( self ) :
-        testElement = AddressableMemoryElement( self.memory )
+        testElement = AddressableMemoryElement( self.memoryConfiguration )
 
         testElement.sizeMemoryUnits = None
         testElement.startAddress = 2
@@ -67,7 +78,7 @@ class TestDefaultConstructor( unittest.TestCase ) :
 
     def testValidStartAddressArgument( self ) :
         expectedValue = 0x10
-        testElement = AddressableMemoryElement( self.memory,
+        testElement = AddressableMemoryElement( self.memoryConfiguration,
                                                 startAddress = expectedValue )
 
         self.assertEqual( expectedValue, testElement.startAddress )
@@ -78,7 +89,7 @@ class TestDefaultConstructor( unittest.TestCase ) :
     def testValidStartEndAddressArguments( self ) :
         expectedStartAddress = 0x10
         expectedEndAddress = 0x15
-        testElement = AddressableMemoryElement( self.memory,
+        testElement = AddressableMemoryElement( self.memoryConfiguration,
                                                 startAddress = expectedStartAddress,
                                                 endAddress = expectedEndAddress )
 
@@ -90,7 +101,7 @@ class TestDefaultConstructor( unittest.TestCase ) :
     def testValidStartAddressSizeArguments( self ) :
         expectedStartAddress = 0x10
         expectedSize = 5
-        testElement = AddressableMemoryElement( self.memory,
+        testElement = AddressableMemoryElement( self.memoryConfiguration,
                                                 startAddress = expectedStartAddress,
                                                 sizeMemoryUnits = expectedSize )
 
@@ -101,32 +112,34 @@ class TestDefaultConstructor( unittest.TestCase ) :
 
     def testSpecifyBothEndAddressAndSizeRaises( self ) :
         with self.assertRaisesRegex( ConfigurationError, '^Cannot specify both endAddress and sizeMemoryUnits' ) :
-            AddressableMemoryElement( self.memory,
+            AddressableMemoryElement( self.memoryConfiguration,
                                       endAddress = 4,
                                       sizeMemoryUnits = 6 )
 
 
     def testSizeObjectNonDefaultSizeNoneStart( self ) :
-        expectedSize = 10
-        size = Size()
-        size.value = expectedSize
+        expectedSizeBits = 16
+        size = MemoryElement( self.memoryConfiguration )
+        size.sizeBits = expectedSizeBits
 
-        elementUnderTest = AddressableMemoryElement( self.memory,
+        elementUnderTest = AddressableMemoryElement( self.memoryConfiguration,
                                                      sizeObject = size )
 
-        self.assertEqual( expectedSize, elementUnderTest.sizeMemoryUnits )
+        self.assertEqual( int( expectedSizeBits / self.memoryConfiguration.memoryUnitBits ),
+                          elementUnderTest.sizeMemoryUnits )
 
 
     def testSizeObjectNonDefaultSizeNumericStart( self ) :
-        expectedSize = 10
-        size = Size()
-        size.value = expectedSize
+        expectedSizeBits = 16
+        size = MemoryElement( self.memoryConfiguration )
+        size.sizeBits = expectedSizeBits
 
-        elementUnderTest = AddressableMemoryElement( self.memory,
+        elementUnderTest = AddressableMemoryElement( self.memoryConfiguration,
                                                      sizeObject = size,
                                                      startAddress = 0x10 )
 
-        self.assertEqual( expectedSize, elementUnderTest.sizeMemoryUnits )
+        self.assertEqual( int( expectedSizeBits / self.memoryConfiguration.memoryUnitBits ),
+                          elementUnderTest.sizeMemoryUnits )
 
 
 class TestMemoryElementOffset( unittest.TestCase ) :
@@ -231,12 +244,15 @@ class TestMemoryElementEndAddress( unittest.TestCase ) :
 
 
     def testAssignValue( self ) :
+        # Assign the start address
         self.testElement.startAddress = 0x10
         expectedEndAddress = 0x20
         self.assertNotEqual( expectedEndAddress, self.testElement.endAddress )
 
+        # Assign the end address
         self.testElement.endAddress = expectedEndAddress
 
+        # Expect the size to be modified as a result of the end address assignment.
         self.assertEqual( expectedEndAddress, self.testElement.endAddress )
         self.assertEqual( (expectedEndAddress - self.testElement.startAddress + 1), self.testElement.sizeMemoryUnits )
 
@@ -278,23 +294,6 @@ class TestMemoryElementSize( unittest.TestCase ) :
         self.testElement.sizeMemoryUnits = expectedValue
 
         self.assertEqual( expectedValue, self.testElement.sizeMemoryUnits )
-
-
-class TestMemoryElementSizeProperty( unittest.TestCase ) :
-
-    def setUp( self ) :
-        self.memory = MemoryConfiguration()
-        self.elementUnderTest = AddressableMemoryElement( self.memory )
-
-
-    def testSizeObject( self ) :
-        actualSize = self.elementUnderTest.size
-
-        self.assertEqual( 1, actualSize.value )
-
-        actualSize.value = 10
-
-        self.assertEqual( self.elementUnderTest.sizeMemoryUnits, actualSize.value )
 
 
 if __name__ == '__main__' :

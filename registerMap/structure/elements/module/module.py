@@ -24,7 +24,7 @@ from registerMap.exceptions import \
     ParseError
 from registerMap.structure.memory.element import \
     AddressableMemoryElement, \
-    Size
+    MemoryElement
 from registerMap.export.io.yaml.parameters.encode import parameter
 from registerMap.export.io.yaml.parameters.parse import complexParameter
 from registerMap.utility.observer import \
@@ -52,8 +52,8 @@ class Module( ModuleInterface,
               IdentityElement,
               AddressObservableInterface,
               SizeObservableInterface ) :
-    __DEFAULT_INSTANCES = 1
-    __DEFAULT_MODULE_SIZE = 0
+    __DEFAULT_NUMBER_INSTANCES = 1
+    __DEFAULT_MODULE_SIZE_MEMORY_UNITS = 0
     __YAML_NAME = 'module'
 
 
@@ -76,7 +76,7 @@ class Module( ModuleInterface,
         self.__coreData = {
             'constraints' : ConstraintsParameter( self.__memory ),
             'description' : Parameter( 'description', '' ),
-            'instances' : Parameter( 'instances', self.__DEFAULT_INSTANCES ),
+            'instances' : Parameter( 'instances', self.__DEFAULT_NUMBER_INSTANCES ),
             'name' : Parameter( 'name', None ),
             'registers' : RegistersParameter( self ),
             'summary' : Parameter( 'summary', '' ),
@@ -90,13 +90,12 @@ class Module( ModuleInterface,
 
 
     def __initialiseElements( self ) :
-        # Must be the same as __coreData['instances'] but cannot reference that directly because it does not exist yet.
-        # Assume the module instances are uniform size, for now.
-        self.__moduleInstanceSize = Size()
-        self.__moduleInstanceSize.value = self.__DEFAULT_MODULE_SIZE
+        self.__moduleInstance = MemoryElement( self.__memory )
+        self.__moduleInstance.sizeBits = self.__DEFAULT_MODULE_SIZE_MEMORY_UNITS * self.__memory.memoryUnitBits
 
-        self.__element = { x : AddressableMemoryElement( self.__memory, sizeObject = self.__moduleInstanceSize )
-                           for x in range( self.__DEFAULT_INSTANCES ) }
+        self.__element = { x : AddressableMemoryElement( self.__memory,
+                                                         sizeObject = self.__moduleInstance )
+                           for x in range( self.__DEFAULT_NUMBER_INSTANCES ) }
 
 
     def __registerConstraintNotifiers( self ) :
@@ -243,11 +242,12 @@ class Module( ModuleInterface,
 
             for x in range( len( self.__element ), numberInstances ) :
                 self.__element[ x ] = AddressableMemoryElement( self.__memory,
-                                                                sizeObject = self.__moduleInstanceSize )
+                                                                sizeObject = self.__moduleInstance )
 
-        newSpan = self.__calculateSingleModuleSpan()
-        if newSpan != self.__moduleInstanceSize :
-            self.__moduleInstanceSize.value = newSpan
+        newSpanMemoryUnits = self.__calculateSingleModuleSpan()
+        if (newSpanMemoryUnits is not None) \
+                and ((newSpanMemoryUnits * self.__memory.memoryUnitBits) != self.__moduleInstance.sizeBits) :
+            self.__moduleInstance.sizeBits = newSpanMemoryUnits * self.__memory.memoryUnitBits
             self.sizeChangeNotifier.notifyObservers()
 
 
@@ -297,13 +297,13 @@ class Module( ModuleInterface,
         singleModuleSpan = self.__calculateSingleModuleSpan()
 
         if (singleModuleSpan is not None) \
-                and (singleModuleSpan > self.__DEFAULT_MODULE_SIZE) :
+                and (singleModuleSpan > self.__DEFAULT_MODULE_SIZE_MEMORY_UNITS) :
             self.__recalculateInstanceStartAddresses( singleModuleSpan )
 
             maxIndex = max( self.__element.keys() )
             finalSize = self.__element[ maxIndex ].endAddress - self.__element[ 0 ].startAddress + 1
         else :
-            finalSize = self.__DEFAULT_MODULE_SIZE
+            finalSize = self.__DEFAULT_MODULE_SIZE_MEMORY_UNITS
 
         return finalSize
 

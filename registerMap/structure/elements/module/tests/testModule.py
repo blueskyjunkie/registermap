@@ -77,6 +77,7 @@ class TestModule( unittest.TestCase ) :
         self.assertEqual( 8, self.testModule.memory.memoryUnitBits )
 
         self.assertIsNone( self.testModule.baseAddress )
+        self.assertIsNone( self.testModule.endAddress )
         self.assertIsNone( self.testModule.previousElement )
         self.assertEqual( 0, self.testModule.spanMemoryUnits )
         self.assertEqual( 0, self.testModule.assignedMemoryUnits )
@@ -88,6 +89,7 @@ class TestModule( unittest.TestCase ) :
         r = self.testModule.addRegister( 'r1' )
 
         self.assertIsNone( self.testModule.baseAddress )
+        self.assertIsNone( self.testModule.endAddress )
         self.assertIsNone( self.testModule.previousElement )
         self.assertEqual( 0, self.testModule.spanMemoryUnits )
         self.assertEqual( 1, self.testModule.assignedMemoryUnits )
@@ -138,6 +140,8 @@ class TestModuleWithPreviousModule( unittest.TestCase ) :
         self.assertEqual( 8, self.testModule.memory.memoryUnitBits )
 
         self.assertEqual( (self.previousModule.endAddress + 1), self.testModule.baseAddress )
+        # size 0 implies the end address of the module must be "before" the base address.
+        self.assertEqual( (self.testModule.baseAddress - 1), self.testModule.endAddress )
         self.assertEqual( 0, self.testModule.spanMemoryUnits )
         self.assertEqual( 0, self.testModule.assignedMemoryUnits )
 
@@ -148,6 +152,8 @@ class TestModuleWithPreviousModule( unittest.TestCase ) :
         self.testModule.addRegister( 'r1' )
 
         self.assertEqual( (self.previousModule.endAddress + 1), self.testModule.baseAddress )
+        # size 1 implies the end address of the module must be the same as the base address.
+        self.assertEqual( self.testModule.baseAddress, self.testModule.endAddress )
         self.assertEqual( 1, self.testModule.spanMemoryUnits )
         self.assertEqual( 1, self.testModule.assignedMemoryUnits )
 
