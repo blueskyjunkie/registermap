@@ -20,31 +20,53 @@
 import logging
 import unittest
 
-from ..element import MemoryElement
-from ..configuration import MemoryConfiguration
+from ..element import \
+    MemoryUnitMemoryElement, \
+    SizeValue
 
 
 log = logging.getLogger( __name__ )
 
 
-class TestDefaultConstructor( unittest.TestCase ) :
+class TestMemoryUnitsMemoryElementDefaultConstructor( unittest.TestCase ) :
 
     def setUp( self ) :
-        self.memoryConfiguration = MemoryConfiguration()
+        self.memoryUnitBits = SizeValue( 8 )
 
 
     def testDefaultArguments( self ) :
-        testElement = MemoryElement( self.memoryConfiguration )
+        testElement = MemoryUnitMemoryElement( self.memoryUnitBits )
 
         self.assertIsNone( testElement.sizeBits )
+        self.assertIsNone( testElement.sizeMemoryUnits )
 
 
-    def testAssignSize( self ) :
-        testElement = MemoryElement( self.memoryConfiguration )
+    def testAssignSizeBits( self ) :
+        testElement = MemoryUnitMemoryElement( self.memoryUnitBits )
 
-        testElement.sizeBits = 1
+        testElement.sizeBits = 16
 
-        self.assertEqual( 1, testElement.sizeBits )
+        self.assertEqual( 16, testElement.sizeBits )
+        self.assertEqual( 2, testElement.sizeMemoryUnits )
+
+
+    def testAssignSizeMemoryUnits( self ) :
+        testElement = MemoryUnitMemoryElement( self.memoryUnitBits )
+
+        testElement.sizeMemoryUnits = 4
+
+        self.assertEqual( 32, testElement.sizeBits )
+        self.assertEqual( 4, testElement.sizeMemoryUnits )
+
+
+    def testAssignSizeBitsRaises( self ) :
+        """
+        Assigning a non integer multiple of memoryUnitBits raises an exception
+        """
+        testElement = MemoryUnitMemoryElement( self.memoryUnitBits )
+
+        with self.assertRaisesRegex( RuntimeError, '^Cannot assign bits a non integer multiple of memory units' ) :
+            testElement.sizeBits = 15
 
 
 if __name__ == '__main__' :

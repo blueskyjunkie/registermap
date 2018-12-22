@@ -24,7 +24,7 @@ from registerMap.exceptions import \
     ParseError
 from registerMap.structure.memory.element import \
     AddressableMemoryElement, \
-    MemoryElement
+    BitsMemoryElement
 from registerMap.export.io.yaml.parameters.encode import parameter
 from registerMap.export.io.yaml.parameters.parse import complexParameter
 from registerMap.utility.observer import \
@@ -90,7 +90,7 @@ class Module( ModuleInterface,
 
 
     def __initialiseElements( self ) :
-        self.__moduleInstance = MemoryElement( self.__memory )
+        self.__moduleInstance = BitsMemoryElement()
         self.__moduleInstance.sizeBits = self.__DEFAULT_MODULE_SIZE_MEMORY_UNITS * self.__memory.memoryUnitBits
 
         self.__element = { x : AddressableMemoryElement( self.__memory,

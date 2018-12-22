@@ -31,20 +31,19 @@ from .configuration import MemoryConfiguration
 SizeValue = typing.NewType( 'SizeValue', int )
 
 
-class MemoryElement( Observable ) :
+class BitsMemoryElement( Observable ) :
     """
     Fundamental object of a memory space expresses the objects size in bits.
 
-    The `MemoryElement` is `Observable` so that the user can receive notification of a size change if needed.
+    The `BitsMemoryElement` is `Observable` so that the user can receive notification of a size change if needed.
     """
 
 
-    def __init__( self, memoryConfiguration: MemoryConfiguration,
+    def __init__( self,
                   sizeBits: SizeValue = None ) :
         super().__init__()
 
         self.__sizeObserver = SizeChangeObserver( self )
-        self.memoryConfiguration = memoryConfiguration
 
         self.__sizeBits = SizeValue( sizeBits )
 
@@ -64,8 +63,72 @@ class MemoryElement( Observable ) :
 
 
     def __setattr__( self, key, value ) :
+        """
+        Create a "set only" property for ``sizeBitsNoNotify``.
+
+        :param key:
+        :param value:
+        """
         if key == 'sizeBitsNoNotify' :
+            # assign the bits and don't notify
             self.__sizeBits = value
+        else:
+            super().__setattr__( key, value )
+
+
+class MemoryUnitMemoryElement( BitsMemoryElement ) :
+
+    def __init__( self,
+                  memoryUnitBits: SizeValue,
+                  sizeMemoryUnits: SizeValue = None ) :
+        sizeBits = None
+        if sizeMemoryUnits is not None :
+            sizeBits = sizeMemoryUnits * memoryUnitBits
+
+        super().__init__( sizeBits = sizeBits )
+
+        self.__memoryUnitBits = memoryUnitBits
+
+
+    @BitsMemoryElement.sizeBits.setter
+    def sizeBits( self, v: SizeValue ) :
+        """
+        Overload the BitMemoryElement sizeBits property setter to check that the assigned bits are an integer
+        multiple of the memory unit bits.
+
+        :param v:
+
+        :return:
+        """
+        if (v % self.__memoryUnitBits) != 0 :
+            raise RuntimeError( 'Cannot assign bits a non integer multiple of memory units, {0}'.format( v ) )
+
+        BitsMemoryElement.sizeBits.fset( self, v )
+
+
+    @property
+    def sizeMemoryUnits( self ) -> SizeValue :
+        """
+        Number of memory units spanned by the element.
+        """
+        if self.sizeBits is not None :
+            assert (self.sizeBits % self.__memoryUnitBits) == 0
+
+            value = SizeValue( int( self.sizeBits / self.__memoryUnitBits ) )
+        else :
+            value = self.sizeBits
+
+        return value
+
+
+    @sizeMemoryUnits.setter
+    def sizeMemoryUnits( self, v: SizeValue ) :
+        self.sizeBits = v * self.__memoryUnitBits
+
+
+    def __setattr__( self, key, value ) :
+        if key == 'sizeMemoryUnitsNoNotify' :
+            pass
 
         super().__setattr__( key, value )
 
@@ -91,7 +154,7 @@ class AddressableMemoryElement( AddressableElementInterface ) :
                   startAddress: AddressValue = None,
                   endAddress: AddressValue = None,
                   sizeMemoryUnits: SizeValue = None,
-                  sizeObject: typing.Type[ MemoryElement ] = None ) :
+                  sizeObject: typing.Type[ BitsMemoryElement ] = None ) :
 
         super().__init__()
 
@@ -106,19 +169,21 @@ class AddressableMemoryElement( AddressableElementInterface ) :
 
         if sizeObject is not None :
             self.__size = sizeObject
-        else :
+        elif sizeMemoryUnits is not None :
             sizeBits = self.__calculateSizeBits( sizeMemoryUnits )
-            self.__size = MemoryElement( self.memoryConfiguration, sizeBits )
+            self.__size = BitsMemoryElement( sizeBits )
+        else :
+            sizeBits = self.__calculateSizeBits( self.__DEFAULT_SIZE_MEMORY_UNITS )
+            self.__size = BitsMemoryElement( sizeBits )
 
         self.__size.addObserver( self.__sizeObserver )
 
         self.__startAddress = startAddress
         if startAddress is None :
             self.__endAddress = None
-            if sizeObject is None :
-                self.__size.sizeBitsNoNotify = self.__DEFAULT_SIZE_MEMORY_UNITS * \
-                                               self.memoryConfiguration.memoryUnitBits
         else :
+            assert startAddress is not None
+
             # Assume the start address is numerical
             # If a sizeObject is specified, assume that it's size is valid.
             if endAddress is not None :
@@ -126,10 +191,7 @@ class AddressableMemoryElement( AddressableElementInterface ) :
             elif sizeMemoryUnits is not None :
                 self.__evaluateEndAddressFromSizeChange( sizeMemoryUnits )
             elif sizeObject is None :
-                # both endAddress and sizeMemoryUnits must be None
                 self.__endAddress = self.__startAddress
-                self.__size.sizeBitsNoNotify = self.__DEFAULT_SIZE_MEMORY_UNITS * \
-                                               self.memoryConfiguration.memoryUnitBits
 
 
     def __evaluateEndAddressFromSizeChange( self, newSizeMemoryUnits: SizeValue ) :
@@ -236,7 +298,7 @@ class AddressableMemoryElement( AddressableElementInterface ) :
         return offset
 
 
-    def __calculateSizeBits( self, sizeMemoryUnits ) :
+    def __calculateSizeBits( self, sizeMemoryUnits: SizeValue ) -> SizeValue :
         sizeBits = None
         if sizeMemoryUnits is not None :
             sizeBits = sizeMemoryUnits * self.memoryConfiguration.memoryUnitBits
@@ -297,7 +359,7 @@ class AddressableMemoryElement( AddressableElementInterface ) :
 
 
     def reviewSizeChange( self ) :
-        if self.__size.sizeBits is not None:
+        if self.__size.sizeBits is not None :
             assert (self.__size.sizeBits % self.memoryConfiguration.memoryUnitBits) == 0
 
         self.__evaluateEndAddressFromSizeChange( self.sizeMemoryUnits )

@@ -15,6 +15,10 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+"""
+Test ``AddressableMemoryElement`` methods and properties.
+"""
+
 import logging
 import unittest
 
@@ -22,7 +26,7 @@ from registerMap.exceptions import ConfigurationError
 
 from ..element import \
     AddressableMemoryElement, \
-    MemoryElement
+    BitsMemoryElement
 from ..configuration import MemoryConfiguration
 
 
@@ -30,6 +34,9 @@ log = logging.getLogger( __name__ )
 
 
 class TestDefaultConstructor( unittest.TestCase ) :
+    """
+    Test ``AddressableMemoryElement`` default constructor.
+    """
 
     def setUp( self ) :
         self.memoryConfiguration = MemoryConfiguration()
@@ -119,7 +126,7 @@ class TestDefaultConstructor( unittest.TestCase ) :
 
     def testSizeObjectNonDefaultSizeNoneStart( self ) :
         expectedSizeBits = 16
-        size = MemoryElement( self.memoryConfiguration )
+        size = BitsMemoryElement( self.memoryConfiguration )
         size.sizeBits = expectedSizeBits
 
         elementUnderTest = AddressableMemoryElement( self.memoryConfiguration,
@@ -131,7 +138,7 @@ class TestDefaultConstructor( unittest.TestCase ) :
 
     def testSizeObjectNonDefaultSizeNumericStart( self ) :
         expectedSizeBits = 16
-        size = MemoryElement( self.memoryConfiguration )
+        size = BitsMemoryElement( self.memoryConfiguration )
         size.sizeBits = expectedSizeBits
 
         elementUnderTest = AddressableMemoryElement( self.memoryConfiguration,
@@ -164,6 +171,9 @@ class TestMemoryElementOffset( unittest.TestCase ) :
 
 
 class TestMemoryElementStartAddress( unittest.TestCase ) :
+    """
+    Test ``MemoryElement`` start address behaviour
+    """
 
     def setUp( self ) :
         self.memory = MemoryConfiguration()
@@ -185,15 +195,22 @@ class TestMemoryElementStartAddress( unittest.TestCase ) :
 
 
     def testAssignValueSizeDefined( self ) :
+        """
+        Assigning a start address when the size is already defined, correctly defines the end address.
+        """
         self.testElement.sizeMemoryUnits = 5
 
         expectedStartAddress = 0x10
-        self.assertNotEqual( expectedStartAddress, self.testElement.startAddress )
         expectedEndAddress = 0x14
+
+        # Test that the element doesn't already have these values.
+        self.assertNotEqual( expectedStartAddress, self.testElement.startAddress )
         self.assertNotEqual( expectedEndAddress, self.testElement.endAddress )
 
+        # Assign the start address
         self.testElement.startAddress = expectedStartAddress
 
+        # Test that start and end addresses are correct.
         self.assertEqual( expectedStartAddress, self.testElement.startAddress )
         self.assertEqual( expectedEndAddress, self.testElement.endAddress )
 
@@ -258,6 +275,9 @@ class TestMemoryElementEndAddress( unittest.TestCase ) :
 
 
 class TestMemoryElementSize( unittest.TestCase ) :
+    """
+    Test ``AddressableMemoryElement`` size property.
+    """
 
     def setUp( self ) :
         self.memory = MemoryConfiguration()
@@ -275,6 +295,10 @@ class TestMemoryElementSize( unittest.TestCase ) :
 
 
     def testAssignValue( self ) :
+        """
+        Assigning a size to a memory element with a pre-defined start address assigns the size and re-defines the end
+        address of the element.
+        """
         self.testElement.startAddress = 0x10
         expectedSize = 5
         self.assertNotEqual( expectedSize, self.testElement.sizeMemoryUnits )

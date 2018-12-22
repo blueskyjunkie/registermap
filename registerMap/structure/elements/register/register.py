@@ -25,7 +25,7 @@ from registerMap.exceptions import ParseError
 from registerMap.structure.elements.field import Field
 from registerMap.structure.bitmap import BitMap
 from registerMap.structure.bitrange import BitRange
-from registerMap.structure.memory import MemoryElement
+from registerMap.structure.memory import BitsMemoryElement
 from registerMap.export.io import yaml
 from registerMap.export.io.yaml.parameters.encode import parameter
 from registerMap.export.io.yaml.parameters.parse import complexParameter
@@ -74,7 +74,7 @@ class Register( IdentityElement,
         self.__bitMap = BitMap( self )
 
         # self.__element is only used here for tracking the size.
-        self.__elementSize = MemoryElement( memorySpace )
+        self.__elementSize = BitsMemoryElement( memorySpace )
         self.__elementSize.sizeBits = self.__DEFAULT_SIZE_MEMORY_UNITS * memorySpace.memoryUnitBits
 
         self.__memory = memorySpace
