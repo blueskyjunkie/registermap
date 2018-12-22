@@ -1,4 +1,4 @@
-image: registry.gitlab.com/registermap/utility/registry-images/python-build:7.2.0
+image: registry.gitlab.com/registermap/utility/registry-images/python-build:8.0.0
 
 variables:
   FLIT_ROOT_INSTALL: 1
@@ -8,7 +8,7 @@ variables:
   FLIT_USERNAME: SECURE
   FLIT_PASSWORD: SECURE
 
-  CPP_IMAGE_PATH: registry.gitlab.com/registermap/utility/registry-images/gpp-build:f86ed96781399cf2078db72b9aed6f6076fafdb2
+  CPP_IMAGE_PATH: registry.gitlab.com/registermap/utility/registry-images/gpp-build:0.1.0
     
     
 stages:
@@ -104,14 +104,38 @@ python-unittests:
   stage: test
 
   before_script:
-    - '/venv/bin/flit install'
+    # Ensure that dependencies are installed
+    - '/venv/bin/flit install -s'
   script:
     - '/venv/bin/nosetests
-         --with-cov
-         --logging-level=INFO
-         --cov-report term-missing
-         --cov ${PACKAGE_NAME}'
+         --logging-level=INFO'
 
+
+python-coverage-report:
+  stage: test
+
+  before_script:
+    # Ensure that dependencies are installed
+    - '/venv/bin/flit install -s'
+  script:
+    - '/venv/bin/nosetests
+          --with-xunit
+          --with-cov
+          --cov-config .coveragerc
+          --logging-level=INFO
+          --cov-report term-missing
+          --cov-report html
+          --cov-report xml
+          --cov ${PACKAGE_NAME}'
+
+  artifacts:
+    paths:
+      - nosetests.html
+      - nosetests.xml
+      - coverage.xml
+      - htmlcov/*
+    reports:
+      junit: nosetests.xml
   coverage: '/TOTAL.+ ([0-9]{1,3}%)/'
 
 

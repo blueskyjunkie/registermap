@@ -8,10 +8,24 @@ author = "Russell Smiley"
 author-email = "im.russell.smiley@gmail.com"
 home-page = "https://gitlab.com/blueskyjunkie/registerMap"
 classifiers = ["License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)"]
-requires = [ "jinja2", "pyyaml" ]
 description-file = "README.rst"
-keywords = "registermap register digital electronic design"
-requires-python = ">=3"
+keywords = "registermap register digital electronic design csr control status"
+requires-python = ">=3.6"
+
+
+requires = [
+  "jinja2",
+  "pyyaml",
+]
+
+
+[tool.flit.metadata.requires-extra]
+dev = [
+  "nose",
+  "nose-cov",
+  "nosehtmloutput-2",
+]
+
 
 [tool.flit.scripts]
 export-map = "registerMap.exporter:entry"
