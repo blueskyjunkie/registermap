@@ -120,7 +120,7 @@ struct someName_t
 
 
 // Declare the register map instance for users.
-extern struct MemorySpace_t someName_memory;
+extern struct someName_MemorySpace_t someName_memory;
 extern struct someName_t someName;
 
 SOMENAME_CLOSE_EXTERN_C
@@ -162,13 +162,13 @@ SOMENAME_OPEN_EXTERN_C
 
 #ifdef OFF_TARGET_MEMORY
 
-struct MemorySpace_t myRegisterMap_memory = {
+struct someName_MemorySpace_t myRegisterMap_memory = {
   .allocated_memory_span = 2,
 };
 
 #else
 
-struct MemorySpace_t myRegisterMap_memory = {
+struct someName_MemorySpace_t myRegisterMap_memory = {
   .allocated_memory_span = 2,
   .base = ( uint8_t volatile* const ) 0x20f0,
 };

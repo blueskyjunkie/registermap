@@ -38,7 +38,7 @@ struct {{ registerMapType }}
 
 
 // Declare the register map instance for users.
-extern struct MemorySpace_t {{ registerMap.name }}_memory;
+extern struct {{ registerMap.name }}_MemorySpace_t {{ registerMap.name }}_memory;
 extern struct {{ registerMap.name }}_t {{ registerMap.name }};
 {%- endif %}
 

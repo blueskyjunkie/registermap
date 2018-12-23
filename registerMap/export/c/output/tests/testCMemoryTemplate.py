@@ -125,7 +125,7 @@ class TestCMemoryTemplates( unittest.TestCase ) :
             '\n',
             'SOMENAME_OPEN_EXTERN_C\n',
             '\n',
-            'struct MemorySpace_t\n',
+            'struct someName_MemorySpace_t\n',
             '{\n',
             '#ifdef OFF_TARGET_MEMORY\n',
             '\n',
