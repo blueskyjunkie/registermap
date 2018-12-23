@@ -35,7 +35,7 @@ struct {{ registerMap.name }}_MemorySpace_t myRegisterMap_memory = {
 
 struct {{ registerMap.name }}_t {{ registerMap.name }} = {
 {%- for thisModule in registerMap.modules %}
-{%- set pointerType = thisModule.name~'_t volatile* const' %}
+{%- set pointerType = registerMap.name~'_'~thisModule.name~'_t volatile* const' %}
   .{{ thisModule.name }} = ( {{ pointerType }} )( {{ registerMap.name }}_memory.base + {{ thisModule.offset }} ),
 {% endfor -%}
 };

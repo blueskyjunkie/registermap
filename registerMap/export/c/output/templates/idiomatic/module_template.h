@@ -25,7 +25,7 @@
 {%- set canonicalRegisterName = module.name~'_'~thisRegister.name %}
 {%- set typeName = canonicalRegisterName~'_t' %}
 
-struct {{ typeName }}
+struct {{ registerMapName }}_{{ typeName }}
 {
 {%- for bitField in thisRegister.fields %}
   {{ bitField.type }} volatile {{ bitField.name }}:{{ bitField.size }};
@@ -35,7 +35,7 @@ struct {{ typeName }}
 
 #pragma pack( {{ registerMapMemoryAlignment }} )
 
-struct {{ module.name }}_t
+struct {{ registerMapName }}_{{ module.name }}_t
 {
 {%- for thisRegister in module.registers %}
 {%- if thisRegister.precedingGapBytes != 0 %}
@@ -43,7 +43,7 @@ struct {{ module.name }}_t
 {%- endif %}
 {%- set canonicalRegisterName = module.name~'_'~thisRegister.name %}
 {%- set typeName = canonicalRegisterName~'_t volatile' %}
-  struct {{ typeName }} {{ thisRegister.name }};
+  struct {{ registerMapName }}_{{ typeName }} {{ thisRegister.name }};
 {% endfor -%}
 };
 

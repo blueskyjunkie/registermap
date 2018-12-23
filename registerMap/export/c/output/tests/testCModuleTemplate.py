@@ -111,7 +111,7 @@ class TestCModuleTemplates( unittest.TestCase ) :
 
 SOMENAME_OPEN_EXTERN_C
 
-struct m1_r1_t
+struct someName_m1_r1_t
 {
   uint8_t volatile f1:3;
   uint8_t volatile f2:2;
@@ -121,9 +121,9 @@ struct m1_r1_t
 
 #pragma pack(  )
 
-struct m1_t
+struct someName_m1_t
 {
-  struct m1_r1_t volatile r1;
+  struct someName_m1_r1_t volatile r1;
 };
 
 #pragma pack()
@@ -190,7 +190,7 @@ class TestNoncontiguousRegisterOutput( unittest.TestCase ) :
 
 SOMENAME_OPEN_EXTERN_C
 
-struct m1_r1_t
+struct someName_m1_r1_t
 {
   uint8_t volatile f1:2;
   uint8_t volatile :2;
@@ -202,9 +202,9 @@ struct m1_r1_t
 
 #pragma pack(  )
 
-struct m1_t
+struct someName_m1_t
 {
-  struct m1_r1_t volatile r1;
+  struct someName_m1_r1_t volatile r1;
 };
 
 #pragma pack()
@@ -255,7 +255,7 @@ SOMENAME_CLOSE_EXTERN_C
 
 SOMENAME_OPEN_EXTERN_C
 
-struct m1_r1_t
+struct someName_m1_r1_t
 {
   uint8_t volatile :2;
   uint8_t volatile f1:3;
@@ -267,9 +267,9 @@ struct m1_r1_t
 
 #pragma pack(  )
 
-struct m1_t
+struct someName_m1_t
 {
-  struct m1_r1_t volatile r1;
+  struct someName_m1_r1_t volatile r1;
 };
 
 #pragma pack()
@@ -320,7 +320,7 @@ SOMENAME_CLOSE_EXTERN_C
 
 SOMENAME_OPEN_EXTERN_C
 
-struct m1_r1_t
+struct someName_m1_r1_t
 {
   uint8_t volatile f1:2;
   uint8_t volatile :2;
@@ -333,9 +333,9 @@ struct m1_r1_t
 
 #pragma pack(  )
 
-struct m1_t
+struct someName_m1_t
 {
-  struct m1_r1_t volatile r1;
+  struct someName_m1_r1_t volatile r1;
 };
 
 #pragma pack()

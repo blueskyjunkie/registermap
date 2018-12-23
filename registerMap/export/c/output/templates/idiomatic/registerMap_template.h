@@ -30,7 +30,7 @@ struct {{ registerMapType }}
 {
 {%- for thisModule in registerMap.modules %}
 {%- set pointerType = thisModule.name~'_t volatile* const' %}
-  struct {{ pointerType }} {{ thisModule.name }};
+  struct {{ registerMap.name }}_{{ pointerType }} {{ thisModule.name }};
 {%- endfor %}
 };
 
