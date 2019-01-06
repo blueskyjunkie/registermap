@@ -17,7 +17,7 @@ registerMap
 
 |pypiVersion|
 
-|doi0.4.0| (v0.4.0)
+|doi0.5.0| (v0.5.0)
 
 .. |pypiVersion| image:: https://badge.fury.io/py/registerMap.svg
    :target: https://badge.fury.io/py/registerMap
@@ -74,6 +74,8 @@ DOI Archive
 +-------+------------+
 | 0.4.0 | |doi0.4.0| |
 +-------+------------+
+| 0.5.0 | |doi0.5.0| |
++-------+------------+
 
 .. |doi0.1.0| image:: https://zenodo.org/badge/DOI/10.5281/zenodo.322502.svg
    :target: https://doi.org/10.5281/zenodo.322502
@@ -90,3 +92,7 @@ DOI Archive
 .. |doi0.4.0| image:: https://zenodo.org/badge/DOI/10.5281/zenodo.1289364.svg
    :target: https://doi.org/10.5281/zenodo.1289364
    :alt: DOI 0.4.0
+
+.. |doi0.5.0| image:: https://zenodo.org/badge/DOI/10.5281/zenodo.2532783.svg
+   :target: https://doi.org/10.5281/zenodo.2532783
+   :alt: DOI 0.5.0
