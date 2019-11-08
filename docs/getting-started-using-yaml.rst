@@ -72,6 +72,7 @@ Creating a module
 ^^^^^^^^^^^^^^^^^
 
 .. code-block:: yaml
+
    modules:
      - module:
          constraints: {}
@@ -88,6 +89,7 @@ Creating a register
 ^^^^^^^^^^^^^^^^^^^
 
 .. code-block:: yaml
+
    registers:
    - register:
        bitFields:[]
@@ -121,6 +123,7 @@ Creating a local field
 ^^^^^^^^^^^^^^^^^^^^^^
 
 .. code-block:: yaml
+
    bitFields:
    - field:
        description: ''
@@ -167,6 +170,7 @@ Notes:
 
 
 .. code-block:: yaml
+
     registerMap:
       modules:
       - module:
