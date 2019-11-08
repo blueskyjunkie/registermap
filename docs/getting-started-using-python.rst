@@ -26,7 +26,7 @@ Creating a module
 
 .. code-block:: python
 
-   myMap.addModule()
+   myMap.addModule( 'mymodule' )
 
 
 Creating a register
@@ -34,9 +34,10 @@ Creating a register
 
 .. code-block:: python
 
-   myRegister = myMap[ 'mymodule' ].addRegister( 'myregister' )
+   myRegister = myMap[ 'modules' ][ 'mymodule' ].addRegister( 'myregister' )
 
 A register may contain references to local or global fields. See below for details on local or global fields.
+
 
 Creating a local field
 ^^^^^^^^^^^^^^^^^^^^^^
@@ -64,6 +65,7 @@ The default above is implicitly the same as this operation.
 
    myField = myRegister.addField( 'my-local-field', [2, 4], (0, 2) )
 
+
 Creating a global field
 ^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -76,4 +78,4 @@ interference with other intervals and an exception raised as necessary.
 
 .. code-block:: python
 
-   myField = myRegister.addField( 'my-global-field, [3,6], (3,6), isGlobal = True )
+   myField = myRegister.addField( 'my-global-field', [3,6], (3,6), isGlobal = True )

@@ -35,4 +35,7 @@ from .exceptions import \
     ConfigurationError, \
     ParseError
 
-from .registerMap import RegisterMap
+from .registerMap import \
+    RegisterMap, \
+    load, \
+    save

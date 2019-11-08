@@ -38,6 +38,9 @@ from .structure.memory.configuration import MemoryConfiguration
 
 from .utility.observer import AddressChangeObserver
 
+from .export.io.yaml.stream import \
+    load as load_yaml_data, \
+    save as save_yaml_data
 
 log = logging.getLogger( __name__ )
 
@@ -228,3 +231,14 @@ class RegisterMap :
                      + len( self.setCollection.fieldSet )
 
         return thisLength
+
+def load(file_name:str)->RegisterMap:
+    yaml_data = load_yaml_data(file_name)
+    this_map = RegisterMap.from_yamlData(yaml_data)
+
+    return this_map
+
+
+def save(file_name:str, register_map:RegisterMap):
+    yaml_data = register_map.to_yamlData()
+    save_yaml_data(file_name, yaml_data)
