@@ -176,7 +176,7 @@ struct someName_MemorySpace_t myRegisterMap_memory = {
 #endif
 
 struct someName_t someName = {
-  .m1 = ( someName_m1_t volatile* const )( someName_memory.base + 0x0 ),
+  .m1 = ( struct someName_m1_t volatile* const )( someName_memory.base + 0x0 ),
 };
 
 SOMENAME_CLOSE_EXTERN_C
