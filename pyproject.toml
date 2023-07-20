@@ -6,10 +6,11 @@ requires = ["flit_core >=3.2,<4"]
 name = "registerMap"
 version = "0.0.0"
 dynamic = ["description"]
-authors = [{name = "Russell Smiley", email = "im.russell.smiley@gmail.com"}]
+authors = [{name = "Russell Smiley", email = "russell@bytingchipmunk.com"}]
 classifiers = ["License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)"]
 keywords = ["registermap", "register", "digital", "electronic", "design", "csr", "control", "status"]
 readme = "README.rst"
+license = {file = "LICENSE"}
 
 requires-python = ">=3.11"
 
