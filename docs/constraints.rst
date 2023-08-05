@@ -56,7 +56,7 @@ word boundaries (2, 4, 8 memory units respectively).
 
 .. code-block:: python
 
-   import registerMap
+   import register_map
    myMap = registerMap.RegisterMap()
 
    myMap.memory.baseAddress = 0x1
@@ -80,7 +80,7 @@ The fixed address constraint enables the user to specify the base address of a r
 
 .. code-block:: python
 
-   import registerMap
+   import register_map
    myMap = registerMap.RegisterMap()
    # default memory space base address
    assert myMap.memory.baseAddress == 0x0
@@ -105,7 +105,7 @@ a register, or register are allocated to a module, that exceed the fixed size, t
 
 .. code-block:: python
 
-   import registerMap
+   import register_map
    myMap = registerMap.RegisterMap()
 
    module1 = myMap.addModule( 'module1' )

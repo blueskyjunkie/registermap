@@ -7,7 +7,7 @@ modules defined.
 
 .. code-block:: python
 
-   import registerMap
+   import register_map
    myMap = registerMap.RegisterMap()
 
    assert myMap.memory.addressBits == 32

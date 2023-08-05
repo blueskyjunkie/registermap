@@ -22,7 +22,7 @@ import os
 import sys
 import yaml
 
-from registerMap import RegisterMap
+from register_map import RegisterMap
 
 
 def parseArguments( commandLineArguments ) :

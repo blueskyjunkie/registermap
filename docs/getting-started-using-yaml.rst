@@ -35,7 +35,7 @@ When you are done and have saved your YAML data to a file, your YAML register ma
 
 .. code-block:: python
 
-   import registerMap
+   import register_map
    myMap = registerMap.load( 'registermap.yml' )
 
 Let's test that the register map properties are loaded as expected.
@@ -51,7 +51,7 @@ YAML and then copy-paste the YAML structures you find to create your data.
 
 .. code-block:: python
 
-   import registerMap
+   import register_map
 
    myMap = registerMap.RegisterMap()
    myMap.addModule( 'mymodule' )

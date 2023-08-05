@@ -13,7 +13,7 @@ by register map YAML import.
 
 .. code-block:: python
 
-   import registerMap
+   import register_map
    myMap = registerMap.RegisterMap()
 
    m1 = myMap.addModule( 'module1' )
