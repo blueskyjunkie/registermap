@@ -29,9 +29,9 @@ dev = [
 ]
 
 [project.scripts]
-export-map = "registerMap.exporter:entry"
+export-map = "register_map.exporter:entry"
 
 [tool.pytest.ini_options]
 # Test modules use nose-style names (e.g. testFoo.py, no underscore).
 python_files = ["test*.py"]
-testpaths = ["registerMap"]
+testpaths = ["register_map"]

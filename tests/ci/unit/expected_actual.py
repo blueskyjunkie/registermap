@@ -16,8 +16,16 @@
 #
 
 
-def simpleComparison( testObject, actualValue, expectedValue, valueTypeText ) :
-    testObject.assertTrue( (actualValue == expectedValue),
-                           ('Unexpected ' + valueTypeText + ': ' +
-                            repr( actualValue ) + ' (actual) ' +
-                            repr( expectedValue ) + ' (expected)') )
+def simpleComparison(testObject, actualValue, expectedValue, valueTypeText):
+    testObject.assertTrue(
+        (actualValue == expectedValue),
+        (
+            "Unexpected "
+            + valueTypeText
+            + ": "
+            + repr(actualValue)
+            + " (actual) "
+            + repr(expectedValue)
+            + " (expected)"
+        ),
+    )
