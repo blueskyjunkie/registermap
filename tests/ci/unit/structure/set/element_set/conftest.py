@@ -1,5 +1,5 @@
 #
-# Copyright 2017 Russell Smiley
+# Copyright 2023 Russell Smiley
 #
 # This file is part of registerMap.
 #
@@ -16,3 +16,12 @@
 # You should have received a copy of the GNU General Public License
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
+
+import pytest
+
+from .utility import ElementSetTestBase
+
+
+@pytest.fixture()
+def elements_context() -> ElementSetTestBase:
+    return ElementSetTestBase()
