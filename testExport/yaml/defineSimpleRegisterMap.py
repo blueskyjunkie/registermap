@@ -28,7 +28,9 @@ from register_map import RegisterMap
 
 def parseArguments(commandLineArguments):
     parser = argparse.ArgumentParser(description="Generate test-export.yml")
-    parser.add_argument("output", help="Path to directory location of test-export.yml")
+    parser.add_argument(
+        "output", help="Path to directory location of test-export.yml"
+    )
 
     arguments = parser.parse_args(commandLineArguments)
 

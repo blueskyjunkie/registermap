@@ -49,7 +49,9 @@ class TestModuleFixedAddressConstraint:
         # The register map base address is unchanged.
         assert 0x0 == elements_under_test.register_map.memory.baseAddress
         # The module has the specified base address.
-        assert expected_value == elements_under_test.module_under_test.baseAddress
+        assert (
+            expected_value == elements_under_test.module_under_test.baseAddress
+        )
 
 
 class TestModuleFixedSizeConstraint:
@@ -71,7 +73,10 @@ class TestModuleFixedSizeConstraint:
             "fixedSizeMemoryUnits"
         ] = expected_value
 
-        assert expected_value == elements_under_test.module_under_test.spanMemoryUnits
+        assert (
+            expected_value
+            == elements_under_test.module_under_test.spanMemoryUnits
+        )
 
     def test_exceeded_size_register_add_raises(self, elements_under_test):
         module_size = 3
@@ -86,13 +91,17 @@ class TestModuleFixedSizeConstraint:
         with pytest.raises(ConstraintError, match="^Fixed size exceeded"):
             elements_under_test.module_under_test.addRegister("r3")
 
-    def test_exceeded_size_constraint_too_small_raises(self, elements_under_test):
+    def test_exceeded_size_constraint_too_small_raises(
+        self, elements_under_test
+    ):
         module_size = 3
 
         for i in range(0, module_size):
             elements_under_test.module_under_test.addRegister("r{0}".format(i))
 
-        assert module_size == elements_under_test.module_under_test.spanMemoryUnits
+        assert (
+            module_size == elements_under_test.module_under_test.spanMemoryUnits
+        )
 
         # Attempting to constrain the size smaller than the allocated registers raises
         with pytest.raises(ConstraintError, match="^Fixed size exceeded"):
@@ -121,7 +130,9 @@ class TestModuleMemoryAlignmentConstraint:
         )
 
         # Align the module start address to 32 bit (8 bits * 4 memory units).
-        elements_under_test.module_under_test["constraints"]["alignmentMemoryUnits"] = 4
+        elements_under_test.module_under_test["constraints"][
+            "alignmentMemoryUnits"
+        ] = 4
 
         assert 0x4 == elements_under_test.module_under_test.baseAddress
 
@@ -143,13 +154,21 @@ class TestModuleConstraintCombinations:
         Implicitly, if in future the fixed address is changed to an unaligned
         address then an exception will be raised
         """
-        elements_under_test.module_under_test["constraints"]["fixedAddress"] = 0x4
-        elements_under_test.module_under_test["constraints"]["alignmentMemoryUnits"] = 4
+        elements_under_test.module_under_test["constraints"][
+            "fixedAddress"
+        ] = 0x4
+        elements_under_test.module_under_test["constraints"][
+            "alignmentMemoryUnits"
+        ] = 4
 
     def test_fixed_address_and_alignment_raises(self, elements_under_test):
-        elements_under_test.module_under_test["constraints"]["fixedAddress"] = 0x1
+        elements_under_test.module_under_test["constraints"][
+            "fixedAddress"
+        ] = 0x1
 
-        with pytest.raises(ConstraintError, match="^Address constraints conflict"):
+        with pytest.raises(
+            ConstraintError, match="^Address constraints conflict"
+        ):
             elements_under_test.module_under_test["constraints"][
                 "alignmentMemoryUnits"
             ] = 4
@@ -157,16 +176,32 @@ class TestModuleConstraintCombinations:
     def test_fixed_address_and_alignment_with_address_change_raises(
         self, elements_under_test
     ):
-        elements_under_test.module_under_test["constraints"]["fixedAddress"] = 0x4
-        elements_under_test.module_under_test["constraints"]["alignmentMemoryUnits"] = 4
+        elements_under_test.module_under_test["constraints"][
+            "fixedAddress"
+        ] = 0x4
+        elements_under_test.module_under_test["constraints"][
+            "alignmentMemoryUnits"
+        ] = 4
 
-        with pytest.raises(ConstraintError, match="^Address constraints conflict"):
-            elements_under_test.module_under_test["constraints"]["fixedAddress"] = 0x5
+        with pytest.raises(
+            ConstraintError, match="^Address constraints conflict"
+        ):
+            elements_under_test.module_under_test["constraints"][
+                "fixedAddress"
+            ] = 0x5
 
     def test_fixed_address_and_size_ok(self, elements_under_test):
-        elements_under_test.module_under_test["constraints"]["fixedAddress"] = 0x4
-        elements_under_test.module_under_test["constraints"]["fixedSizeMemoryUnits"] = 4
+        elements_under_test.module_under_test["constraints"][
+            "fixedAddress"
+        ] = 0x4
+        elements_under_test.module_under_test["constraints"][
+            "fixedSizeMemoryUnits"
+        ] = 4
 
     def test_alignment_and_size_ok(self, elements_under_test):
-        elements_under_test.module_under_test["constraints"]["alignmentMemoryUnits"] = 4
-        elements_under_test.module_under_test["constraints"]["fixedSizeMemoryUnits"] = 4
+        elements_under_test.module_under_test["constraints"][
+            "alignmentMemoryUnits"
+        ] = 4
+        elements_under_test.module_under_test["constraints"][
+            "fixedSizeMemoryUnits"
+        ] = 4

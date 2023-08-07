@@ -75,7 +75,9 @@ class TestModulesParameter:
 
         assert len(decoded_modules.value) == 0
 
-    def test_single_module_yaml_load_save(self, define_context: ElementsContext):
+    def test_single_module_yaml_load_save(
+        self, define_context: ElementsContext
+    ):
         module = define_context.create_sample_module("m1")
 
         p = rm.ModulesParameter(define_context.register_map)
@@ -90,10 +92,13 @@ class TestModulesParameter:
         )
 
         assert (
-            decoded_modules.value["m1"]["description"] == p.value["m1"]["description"]
+            decoded_modules.value["m1"]["description"]
+            == p.value["m1"]["description"]
         )
         assert decoded_modules.value["m1"]["name"] == p.value["m1"]["name"]
-        assert decoded_modules.value["m1"]["summary"] == p.value["m1"]["summary"]
+        assert (
+            decoded_modules.value["m1"]["summary"] == p.value["m1"]["summary"]
+        )
 
     def test_from_optional_yaml_data(self, define_context: ElementsContext):
         yaml_data = {"mode": "ro"}

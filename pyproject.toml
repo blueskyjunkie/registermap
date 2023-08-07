@@ -35,3 +35,38 @@ export-map = "register_map.exporter:entry"
 # Test modules use nose-style names (e.g. testFoo.py, no underscore).
 python_files = ["test*.py"]
 testpaths = ["register_map"]
+
+
+[tool.black]
+# Don't forget to sync this with isort, .flake8
+line-length = 80
+
+
+[tool.isort]
+# Don't forget to sync this with black, .flake8
+line_length = 80
+profile = "black"
+
+
+[tool.coverage.run]
+# branch and concurrency settings seem to be needed due to this problem:
+# pytest-cov internal error "Can't combine line data with arc data"
+# https://github.com/pytest-dev/pytest-cov/issues/243
+branch = true
+concurrency = ["multiprocessing"]
+omit = [".venv/*","features/*","noxfile.py","tests/*"]
+source = ["register_map"]
+
+
+[tool.coverage.report]
+exclude_lines = [
+    "except ImportError",
+    "raise NotImplementedError",
+    "pass",
+    "ABCmeta",
+    "abstractmethod",
+    "warnings.warn",
+]
+fail_under = 90
+precision = 0
+show_missing = true

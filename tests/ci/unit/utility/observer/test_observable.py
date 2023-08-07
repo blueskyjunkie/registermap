@@ -61,7 +61,9 @@ class TestAddRemoveObservers:
     def test_remove_observers(self, observable_under_test):
         expected_number_observers = 4
         for i in range(0, expected_number_observers):
-            observable_under_test.addObserver(TestAddRemoveObservers.MockObserver())
+            observable_under_test.addObserver(
+                TestAddRemoveObservers.MockObserver()
+            )
 
         assert len(observable_under_test.observers) == expected_number_observers
 

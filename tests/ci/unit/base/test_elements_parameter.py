@@ -68,7 +68,9 @@ class TestElementsParameter:
         assert actual_element["name"] == "global-field"
 
     def test_local_field_found(self, define_context):
-        actual_element = define_context.elements_for_test["module.register.local-field"]
+        actual_element = define_context.elements_for_test[
+            "module.register.local-field"
+        ]
 
         assert actual_element is not None
         assert actual_element["name"] == "local-field"

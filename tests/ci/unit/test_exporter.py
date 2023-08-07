@@ -46,7 +46,9 @@ class ParseArgumentsSideEffect:
 class TestAcquireRegisterMap:
     def test_empty_register_map(self, mocker):
         mock_yaml_content = io.StringIO("")
-        mocker.patch("register_map.exporter.open", return_value=mock_yaml_content)
+        mocker.patch(
+            "register_map.exporter.open", return_value=mock_yaml_content
+        )
         actual_value = acquireRegisterMap("some/path")
 
         assert actual_value is None
@@ -89,7 +91,8 @@ class TestExporter:
             side_effect=this_context.parser_side_effect,
         )
         mocker.patch(
-            "register_map.exporter.open", return_value=io.StringIO(input_license_text)
+            "register_map.exporter.open",
+            return_value=io.StringIO(input_license_text),
         )
         mock_acquire_register_map = mocker.patch(
             "register_map.exporter.acquireRegisterMap",
@@ -108,7 +111,9 @@ class TestExporter:
         )
 
         # Check that the generate method was called correctly.
-        generator_instance = this_context.parser_side_effect.mock_generator.return_value
+        generator_instance = (
+            this_context.parser_side_effect.mock_generator.return_value
+        )
         generator_instance.generate.assert_called_once_with(
             this_context.register_map,
             this_context.parser_side_effect.options.registerMapName,
@@ -140,4 +145,7 @@ class TestExporter:
         )
 
         # Check for the default register map name since no license file specified.
-        assert "registerMap" == this_context.parser_side_effect.options.registerMapName
+        assert (
+            "registerMap"
+            == this_context.parser_side_effect.options.registerMapName
+        )

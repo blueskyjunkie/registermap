@@ -25,7 +25,9 @@ class TestLoad:
     def test_load(self, mocker):
         mock_filename = "some/file"
         mock_yaml_load = mocker.patch("register_map.registerMap.load_yaml_data")
-        mock_from = mocker.patch("register_map.registerMap.RegisterMap.from_yamlData")
+        mock_from = mocker.patch(
+            "register_map.registerMap.RegisterMap.from_yamlData"
+        )
         loaded_map = register_map.load(mock_filename)
 
         registermap_instance = mock_from.return_value
