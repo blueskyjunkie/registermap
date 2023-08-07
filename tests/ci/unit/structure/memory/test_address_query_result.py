@@ -17,26 +17,24 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-import unittest
+import pytest
 
-from ..address import AddressQueryResult
+from register_map.structure.memory.address import AddressQueryResult
 
 
-class TestAddressQueryResult( unittest.TestCase ) :
-
-    def setUp( self ) :
+class TestAddressQueryResult:
+    def setUp(self):
         self.elementUnderTest = AddressQueryResult()
 
+    def testDefault(self):
+        assert self.elementUnderTest.address is None
 
-    def testDefault( self ) :
-        self.assertIsNone( self.elementUnderTest.address )
-
-        self.assertIsNone( self.elementUnderTest.module )
-        self.assertIsNone( self.elementUnderTest.register )
+        assert self.elementUnderTest.module is None
+        assert self.elementUnderTest.register is None
 
         # fields must be an empty list
-        self.assertTrue( not self.elementUnderTest.fields )
+        assert not self.elementUnderTest.fields
 
 
-if __name__ == '__main__' :
+if __name__ == "__main__":
     unittest.main()
