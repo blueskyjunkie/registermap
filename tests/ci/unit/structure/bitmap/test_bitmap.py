@@ -17,32 +17,21 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from register_map.structure.elements.base import IdentityElement
+import pytest
+
+from register_map.structure.bitmap import BitMap
+
+from .mocks import MockBitStore
 
 
-class MockBitStore( IdentityElement ) :
-    def __init__( self, id, sizeBits,
-                  bitMap = None ) :
-        self.__bitMap = bitMap
-        self.__id = id
-        self.__sizeBits = sizeBits
+class TestBitMapRegisterSize:
+    @pytest.fixture()
+    def this_context(self):
+        self.source_size = 16
+        self.source_id = "testSource"
+        self.mock_source = MockBitStore(self.source_id, self.source_size)
 
+    def test_register_size(self, this_context):
+        under_test = BitMap(self.mock_source)
 
-    @property
-    def bitMap( self ) :
-        return self.__bitMap
-
-
-    @bitMap.setter
-    def bitMap( self, value ) :
-        self.__bitMap = value
-
-
-    @property
-    def canonicalId( self ) :
-        return self.__id
-
-
-    @property
-    def sizeBits( self ) :
-        return self.__sizeBits
+        assert under_test.source == self.mock_source

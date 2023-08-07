@@ -17,26 +17,27 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-import unittest
-import unittest.mock
-
-import register_map.structure.bitmap as rmbm
-
-from .mocks import MockBitStore
+from register_map.structure.elements.base import IdentityElement
 
 
-class TestBitMapRegisterSize( unittest.TestCase ) :
-    def setUp( self ) :
-        self.sourceSize = 16
-        self.sourceId = 'testSource'
-        self.mock_source = MockBitStore( self.sourceId, self.sourceSize )
+class MockBitStore(IdentityElement):
+    def __init__(self, id, sizeBits, bitMap=None):
+        self.__bitMap = bitMap
+        self.__id = id
+        self.__sizeBits = sizeBits
 
+    @property
+    def bitMap(self):
+        return self.__bitMap
 
-    def testRegisterSize( self ) :
-        bm = rmbm.BitMap( self.mock_source )
+    @bitMap.setter
+    def bitMap(self, value):
+        self.__bitMap = value
 
-        self.assertEqual( bm.source, self.mock_source )
+    @property
+    def canonicalId(self):
+        return self.__id
 
-
-if __name__ == '__main__' :
-    unittest.main()
+    @property
+    def sizeBits(self):
+        return self.__sizeBits
