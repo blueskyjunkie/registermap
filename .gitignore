@@ -97,3 +97,4 @@ ENV/
 .pypirc
 
 *.orig
+.pytest_cache/
