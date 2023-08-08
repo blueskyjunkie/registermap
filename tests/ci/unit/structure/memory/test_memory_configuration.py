@@ -22,11 +22,11 @@ import logging
 
 import pytest
 
-from register_map.structure.elements.tests.mockObserver import MockObserver
 from register_map.structure.memory.configuration import (
     ConfigurationError,
     MemoryConfiguration,
 )
+from tests.ci.unit.structure.elements.mock_observer import MockObserver
 
 log = logging.getLogger(__name__)
 
@@ -46,7 +46,7 @@ class TestBaseAddress:
 
         assert isinstance(actual_base_address, int)
         assert actual_base_address == expected_base_address
-        assert self.observer.updateCount == 0
+        assert self.observer.update_count == 0
 
     def test_set_base_address_good_value(self, this_context):
         expected_base_address = 25
@@ -58,7 +58,7 @@ class TestBaseAddress:
         actual_base_address = self.this_space.baseAddress
 
         assert actual_base_address == expected_base_address
-        assert self.observer.updateCount == 1
+        assert self.observer.update_count == 1
         assert self.observer.arguments == "baseAddress"
 
     def test_non_int_raises(self, this_context):
@@ -170,21 +170,21 @@ class TestMemoryAddress:
 
     def test_none_page_size_no_notify_on_change(self, this_context):
         assert self.this_space.pageSize is None
-        assert self.observer.updateCount == 0
+        assert self.observer.update_count == 0
 
         self.this_space.addressBits = 16
 
-        assert self.observer.updateCount == 0
+        assert self.observer.update_count == 0
 
     def test_assigned_page_size_notify_on_change(self, this_context):
         self.this_space.pageSize = 0x80
         # One notification for the page size change
-        assert self.observer.updateCount == 1
+        assert self.observer.update_count == 1
         assert self.observer.arguments == "pageSize"
 
         self.this_space.addressBits = 16
 
-        assert self.observer.updateCount == 2
+        assert self.observer.update_count == 2
         assert self.observer.arguments == "addressBits"
 
 
@@ -234,21 +234,21 @@ class TestMemoryUnit:
 
     def test_none_page_size_no_notify_on_change(self, this_context):
         assert self.this_space.pageSize is None
-        assert self.observer.updateCount == 0
+        assert self.observer.update_count == 0
 
         self.this_space.memoryUnitBits = 16
 
-        assert self.observer.updateCount == 0
+        assert self.observer.update_count == 0
 
     def test_assigned_page_size_notify_on_change(self, this_context):
         self.this_space.pageSize = 0x80
         # One notification for the page size change
-        assert self.observer.updateCount == 1
+        assert self.observer.update_count == 1
         assert self.observer.arguments == "pageSize"
 
         self.this_space.memoryUnitBits = 16
 
-        assert self.observer.updateCount == 2
+        assert self.observer.update_count == 2
         assert self.observer.arguments == "memoryUnitBits"
 
 
@@ -296,11 +296,11 @@ class TestPageSize:
             self.this_space.pageSize = expected_page_size
 
     def test_change_page_size_notifies_observer(self, this_context):
-        assert self.observer.updateCount == 0
+        assert self.observer.update_count == 0
 
         self.this_space.pageSize = 0x80
 
-        assert self.observer.updateCount == 1
+        assert self.observer.update_count == 1
         assert self.observer.arguments == "pageSize"
 
 

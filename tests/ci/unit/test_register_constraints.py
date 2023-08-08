@@ -127,7 +127,7 @@ class TestRegisterMemoryAlignmentConstraint:
             self.register_map.memory.baseAddress = 0x1
             self.module = self.register_map.addModule("m1")
 
-            self.register_under_test = self.module.addRegister("r1")
+            self.under_test = self.module.addRegister("r1")
 
     @pytest.fixture()
     def elements_under_test(self) -> ElementsUnderTest():
@@ -142,19 +142,16 @@ class TestRegisterMemoryAlignmentConstraint:
         )
         assert (
             elements_under_test.register_map.memory.baseAddress
-            == elements_under_test.register_under_test.startAddress
+            == elements_under_test.under_test.startAddress
         )
 
-        elements_under_test.register_under_test["constraints"][
+        elements_under_test.under_test["constraints"][
             "alignmentMemoryUnits"
         ] = 4
 
         expected_value = 0x4
 
-        assert (
-            expected_value
-            == elements_under_test.register_under_test.startAddress
-        )
+        assert expected_value == elements_under_test.under_test.startAddress
 
 
 class TestRegisterConstraintCombinations:

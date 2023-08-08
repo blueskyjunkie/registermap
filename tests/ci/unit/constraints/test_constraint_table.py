@@ -18,7 +18,6 @@
 import enum
 import logging
 import math
-import typing
 
 import pytest
 
@@ -26,8 +25,8 @@ from register_map.constraints.constraintTable import (
     ConstraintError,
     ConstraintTable,
 )
-from register_map.structure.elements.tests.mockObserver import MockObserver
 from register_map.structure.memory.configuration import MemoryConfiguration
+from tests.ci.unit.structure.elements.mock_observer import MockObserver
 
 log = logging.getLogger(__name__)
 
@@ -112,7 +111,7 @@ class TestConstraintTable:
             address_constraint_context.constraints["fixedAddress"]
             == expected_value
         )
-        assert address_constraint_context.observer.updateCount == 1
+        assert address_constraint_context.observer.update_count == 1
 
     def test_add_invalid_constraint_raises(
         self, address_constraint_context: ElementsContext
@@ -131,10 +130,10 @@ class TestConstraintTable:
             address_constraint_context.constraints[constraint_name]
             == expected_value
         )
-        assert address_constraint_context.observer.updateCount == 1
+        assert address_constraint_context.observer.update_count == 1
 
         del address_constraint_context.constraints[constraint_name]
-        assert address_constraint_context.observer.updateCount == 2
+        assert address_constraint_context.observer.update_count == 2
 
         with pytest.raises(ConstraintError, match="^Constraint not applied"):
             address_constraint_context.constraints[constraint_name]
@@ -143,7 +142,7 @@ class TestConstraintTable:
         initial_address = 0x10
         address_constraint_context.constraints["alignmentMemoryUnits"] = 4
         address_constraint_context.constraints["fixedAddress"] = initial_address
-        assert address_constraint_context.observer.updateCount == 2
+        assert address_constraint_context.observer.update_count == 2
 
         # The fixed address constraint takes precedence
         actual_address = (
@@ -159,7 +158,7 @@ class TestConstraintTable:
         initial_address = 0x10
         address_constraint_context.constraints["fixedAddress"] = initial_address
         address_constraint_context.constraints["alignmentMemoryUnits"] = 2
-        assert address_constraint_context.observer.updateCount == 2
+        assert address_constraint_context.observer.update_count == 2
 
         # The fixed address constraint takes precedence
         actualAddress = (
@@ -290,7 +289,7 @@ class TestApplyFixedAddress:
             address_constraint_context.constraints["fixedAddress"]
             == expected_address
         )
-        assert address_constraint_context.observer.updateCount, 1
+        assert address_constraint_context.observer.update_count, 1
 
     def test_negative_raises(self, address_constraint_context: ElementsContext):
         with pytest.raises(
@@ -359,7 +358,7 @@ class TestApplyAddressAlignment:
             "alignmentMemoryUnits"
         ] = alignment_value
 
-        assert address_constraint_context.observer.updateCount, 1
+        assert address_constraint_context.observer.update_count, 1
 
         actual_address = (
             address_constraint_context.constraints.applyAddressConstraints(
@@ -408,7 +407,7 @@ class TestApplySize:
     def test_under_size_ok(self, size_constraint_context: ElementsContext):
         fixed_size = 6
         size_constraint_context.constraints["fixedSizeMemoryUnits"] = fixed_size
-        assert size_constraint_context.observer.updateCount == 1
+        assert size_constraint_context.observer.update_count == 1
 
     def test_zero_no_raise(self, address_constraint_context: ElementsContext):
         address_constraint_context.constraints["fixedSizeMemoryUnits"] = 0

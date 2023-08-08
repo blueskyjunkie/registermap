@@ -23,18 +23,15 @@ from register_map.structure.memory.address import AddressQueryResult
 
 
 class TestAddressQueryResult:
-    def setUp(self):
-        self.elementUnderTest = AddressQueryResult()
+    @pytest.fixture()
+    def this_context(self):
+        self.under_test = AddressQueryResult()
 
-    def testDefault(self):
-        assert self.elementUnderTest.address is None
+    def test_default(self, this_context):
+        assert self.under_test.address is None
 
-        assert self.elementUnderTest.module is None
-        assert self.elementUnderTest.register is None
+        assert self.under_test.module is None
+        assert self.under_test.register is None
 
         # fields must be an empty list
-        assert not self.elementUnderTest.fields
-
-
-if __name__ == "__main__":
-    unittest.main()
+        assert not self.under_test.fields
