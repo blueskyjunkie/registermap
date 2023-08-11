@@ -37,7 +37,7 @@ class MacroTemplatesBase( TemplateInterface, TemplateBase ) :
                           suffixes = suffixes )
 
         self.configuration = configuration
-        self.macroDirectory = os.path.join( self.paths.includeDirectory, 'macro' )
+        self.macroDirectory = os.path.join(self.paths.include_directory, 'macro')
         self.registerMapName = registerMapName
 
 

@@ -17,33 +17,34 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-import unittest
+import pytest
 
 from registermap.structure.elements.field import Field as FieldElement
 
 from .mocks import MockField
 
 
-class TestExportFieldBase( unittest.TestCase ) :
-    def setUp( self ) :
-        self.field = FieldElement()
-        self.field[ 'name' ] = 'f1'
-        self.field[ 'size' ] = 4
+@pytest.fixture()
+def under_test() -> FieldElement:
+    u = FieldElement()
+    u["name"] = "f1"
+    u["size"] = 4
 
-        self.mockField = MockField( self.field )
-
-
-    def testName( self ) :
-        self.assertEqual( self.field[ 'name' ], self.mockField.name )
+    return u
 
 
-    def testSize( self ) :
-        self.assertEqual( self.field[ 'size' ], self.mockField.size )
+@pytest.fixture()
+def mock_field(under_test) -> MockField:
+    m = MockField(under_test)
+    return m
 
 
-    def testType( self ) :
-        self.assertEqual( self.mockField.expectedType, self.mockField.type )
+class TestExportFieldBase:
+    def test_name(self, mock_field, under_test):
+        assert under_test["name"] == mock_field.name
 
+    def test_size(self, mock_field, under_test):
+        assert under_test["size"] == mock_field.size
 
-if __name__ == '__main__' :
-    unittest.main()
+    def test_type(self, mock_field, under_test):
+        assert mock_field.expectedType == mock_field.type

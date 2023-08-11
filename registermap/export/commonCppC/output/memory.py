@@ -38,7 +38,7 @@ class MemoryTemplatesBase( TemplateInterface, TemplateBase ) :
 
         self.configuration = configuration
         self.encapsulatedMemory = encapsulatedMemory
-        self.memoryDirectory = os.path.join( self.paths.includeDirectory, 'memory' )
+        self.memoryDirectory = os.path.join(self.paths.include_directory, 'memory')
         self.registerMapName = registerMapName
 
         self.__TEMPLATE_GENERATORS = {
@@ -72,7 +72,7 @@ class MemoryTemplatesBase( TemplateInterface, TemplateBase ) :
 
 
     def __createSource( self, file, template ) :
-        targetSource = os.path.join( self.paths.sourceDirectory, file )
+        targetSource = os.path.join(self.paths.source_directory, file)
 
         template = self.environment.get_template( template )
         with open( targetSource, 'w' ) as sourceFile :

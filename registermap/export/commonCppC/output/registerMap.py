@@ -44,7 +44,7 @@ class RegisterMapTemplatesBase( TemplateInterface, TemplateBase ) :
 
 
     def __createRegisterMapHeader( self, registerMap ) :
-        registerMapHeader = os.path.join( self.paths.includeDirectory, self.configuration[ 'registermap' ] )
+        registerMapHeader = os.path.join(self.paths.include_directory, self.configuration['registermap'])
 
         template = self.environment.get_template( self.configuration[ 'header-template' ] )
         with open( registerMapHeader, 'w' ) as headerFile :
@@ -57,10 +57,10 @@ class RegisterMapTemplatesBase( TemplateInterface, TemplateBase ) :
 
 
     def __createRegisterMapSource( self, registerMap, memory ) :
-        registerMapSource = os.path.join( self.paths.sourceDirectory,
+        registerMapSource = os.path.join(self.paths.source_directory,
                                           '{0}.{1}'.format(
                                               registerMap.name,
-                                              self.configuration[ 'source-suffix' ] ) )
+                                              self.configuration[ 'source-suffix' ] ))
 
         template = self.environment.get_template( self.configuration[ 'source-template' ] )
         with open( registerMapSource, 'w' ) as sourceFile :
