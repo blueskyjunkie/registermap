@@ -72,7 +72,7 @@ class MemoryTemplatesBase( TemplateInterface, TemplateBase ) :
 
 
     def __createSource( self, file, template ) :
-        targetSource = os.path.join(self.paths.source_directory, file)
+        targetSource = os.path.join(self.paths.sourceDirectory, file)
 
         template = self.environment.get_template( template )
         with open( targetSource, 'w' ) as sourceFile :

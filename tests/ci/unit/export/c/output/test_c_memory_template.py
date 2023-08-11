@@ -25,7 +25,7 @@ import pytest
 import registermap.export.base.template
 from registermap.export.c.elements import Memory
 from registermap.export.c.output.memory import MemoryTemplates
-from registermap.export.commonCppC.output.tests.common import do_template_test
+from tests.ci.unit.export.common_cpp_c.output import do_template_test
 
 CREATE_DIRECTORY_MODULE_PATH = (
     "registermap.export.c.output.memory.MemoryTemplates.createDirectory"

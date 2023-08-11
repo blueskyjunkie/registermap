@@ -17,31 +17,24 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-import unittest
+import pytest
 
+from registermap.export.cpp.elements.memory import Memory as CppMemory
 from registermap.structure.memory.configuration import MemoryConfiguration
 
-from ..memory import Memory as CppMemory
 
+class TestCppMemory:
+    @pytest.fixture()
+    def elements_context(self):
+        self.memory_space = MemoryConfiguration()
+        self.memory_size = 10
 
-class TestCppMemory( unittest.TestCase ) :
+        self.memory_under_test = CppMemory(self.memory_space, self.memory_size)
 
-    def setUp( self ) :
-        self.memorySpace = MemoryConfiguration()
-        self.memorySize = 10
+    def test_default_alignment_property(self, elements_context):
+        assert "" == self.memory_under_test.alignment
 
-        self.memoryUnderTest = CppMemory( self.memorySpace, self.memorySize )
+    def test_size_type_property(self, elements_context):
+        self.memory_space.memoryUnitBits = 32
 
-
-    def testDefaultAlignmentProperty( self ) :
-        self.assertEqual( '', self.memoryUnderTest.alignment )
-
-
-    def testSizeTypeProperty( self ) :
-        self.memorySpace.memoryUnitBits = 32
-
-        self.assertEqual( 'std::uint_least32_t', self.memoryUnderTest.sizeType )
-
-
-if __name__ == '__main__' :
-    unittest.main()
+        assert "std::uint_least32_t" == self.memory_under_test.sizeType

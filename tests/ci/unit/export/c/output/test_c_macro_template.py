@@ -28,7 +28,7 @@ from registermap.export.c.output.macro import (
     MACRO_TEMPLATE_CONFIGURATION,
     MacroTemplates,
 )
-from registermap.export.commonCppC.output.tests.common import do_template_test
+from tests.ci.unit.export.common_cpp_c.output import do_template_test
 
 CREATE_DIRECTORY_MODULE_PATH = (
     "registermap.export.c.output.macro.MacroTemplates.createDirectory"

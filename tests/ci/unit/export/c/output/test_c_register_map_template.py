@@ -22,10 +22,9 @@ import pytest
 
 import registermap.export.base.template
 from registermap import RegisterMap as ImportedRegisterMap
-from registermap.export.c.elements.memory import Memory
 from registermap.export.c.elements.registerMap import RegisterMap
 from registermap.export.c.output.registerMap import RegisterMapTemplates
-from registermap.export.commonCppC.output.tests.common import do_template_test
+from tests.ci.unit.export.common_cpp_c.output import do_template_test
 
 CREATE_DIRECTORY_MODULE_PATH = "registermap.export.c.output.registerMap.RegisterMapTemplates.createDirectory"
 OPEN_MODULE_PATH = "registermap.export.commonCppC.output.registerMap.open"
@@ -66,8 +65,8 @@ class TestCRegisterMapTemplates:
 
     def test_initial_created_files(self, elements_context, mocker):
         paths = RegisterMapTemplates.Paths()
-        paths.include_directory = self.include_directory
-        paths.source_directory = self.source_directory
+        paths.includeDirectory = self.include_directory
+        paths.sourceDirectory = self.source_directory
 
         output_under_test = RegisterMapTemplates(paths, self.registermap)
         mock_template = mocker.create_autospec(jinja2.Template)
@@ -125,9 +124,9 @@ SOMENAME_CLOSE_EXTERN_C
 #endif
 """
         paths = RegisterMapTemplates.Paths()
-        paths.include_directory = self.include_directory
+        paths.includeDirectory = self.include_directory
         paths.includePrefix = "this/prefix"
-        paths.source_directory = self.source_directory
+        paths.sourceDirectory = self.source_directory
 
         self.registermap.memory.alignment = 10
 
@@ -136,7 +135,7 @@ SOMENAME_CLOSE_EXTERN_C
             output_under_test,
             OPEN_MODULE_PATH,
             CREATE_DIRECTORY_MODULE_PATH,
-            suppressModulePath=SOURCE_MODULE_PATH,
+            suppress_module_path=SOURCE_MODULE_PATH,
         )
 
         actual_text = "".join(actual_lines)
@@ -181,14 +180,14 @@ SOMENAME_CLOSE_EXTERN_C
         paths = RegisterMapTemplates.Paths()
         paths.includeDirectory = self.include_directory
         paths.includePrefix = "this/prefix"
-        paths.source_directory = self.source_directory
+        paths.sourceDirectory = self.source_directory
 
         output_under_test = RegisterMapTemplates(paths, self.registermap)
         actual_lines = do_template_test(
             output_under_test,
             OPEN_MODULE_PATH,
             CREATE_DIRECTORY_MODULE_PATH,
-            suppressModulePath=HEADER_MODULE_PATH,
+            suppress_module_path=HEADER_MODULE_PATH,
         )
 
         actual_text = "".join(actual_lines)

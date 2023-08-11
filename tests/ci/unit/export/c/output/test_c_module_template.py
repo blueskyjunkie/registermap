@@ -22,10 +22,9 @@ import pytest
 
 import registermap.export.base.template
 from registermap import RegisterMap as ImportedRegisterMap
-from registermap.export.c.elements.memory import Memory
 from registermap.export.c.elements.registerMap import RegisterMap
 from registermap.export.c.output.module import ModuleTemplates
-from registermap.export.commonCppC.output.tests.common import do_template_test
+from tests.ci.unit.export.common_cpp_c.output import do_template_test
 
 CREATE_DIRECTORY_MODULE_PATH = (
     "registermap.export.c.output.module.ModuleTemplates.createDirectory"
