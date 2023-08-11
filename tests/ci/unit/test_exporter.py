@@ -146,6 +146,6 @@ class TestExporter:
 
         # Check for the default register map name since no license file specified.
         assert (
-            "registerMap"
+            "registermap"
             == this_context.parser_side_effect.options.registerMapName
         )

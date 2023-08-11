@@ -24,7 +24,7 @@ import unittest.mock
 
 from registermap.export.cpp.elements import Memory
 
-from registermap.export.commonCppC.output.tests.common import doTemplateTest
+from registermap.export.commonCppC.output.tests.common import do_template_test
 
 from ..memory import \
     MEMORY_TEMPLATE_CONFIGURATION, \
@@ -114,9 +114,9 @@ class TestMemoryTemplates( unittest.TestCase ) :
         self.templateConfig[ 'source' ] = list()
         outputUnderTest.configuration = self.templateConfig
 
-        actualLines = doTemplateTest( outputUnderTest,
-                                      OPEN_MODULE_PATH,
-                                      CREATE_DIRECTORY_MODULE_PATH )
+        actualLines = do_template_test(outputUnderTest,
+                                       OPEN_MODULE_PATH,
+                                       CREATE_DIRECTORY_MODULE_PATH)
         expectedLines = [
             '/*\n',
             ' *\n',
@@ -173,9 +173,9 @@ class TestMemoryTemplates( unittest.TestCase ) :
         self.templateConfig[ 'source' ] = [ self.templateConfig[ 'source' ][ 0 ] ]
         outputUnderTest.configuration = self.templateConfig
 
-        actualLines = doTemplateTest( outputUnderTest,
-                                      OPEN_MODULE_PATH,
-                                      CREATE_DIRECTORY_MODULE_PATH )
+        actualLines = do_template_test(outputUnderTest,
+                                       OPEN_MODULE_PATH,
+                                       CREATE_DIRECTORY_MODULE_PATH)
         expectedLines = [
             '/*\n',
             ' *\n',

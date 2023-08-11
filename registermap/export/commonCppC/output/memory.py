@@ -38,7 +38,7 @@ class MemoryTemplatesBase( TemplateInterface, TemplateBase ) :
 
         self.configuration = configuration
         self.encapsulatedMemory = encapsulatedMemory
-        self.memoryDirectory = os.path.join(self.paths.include_directory, 'memory')
+        self.memoryDirectory = os.path.join(self.paths.includeDirectory, 'memory')
         self.registerMapName = registermapName
 
         self.__TEMPLATE_GENERATORS = {

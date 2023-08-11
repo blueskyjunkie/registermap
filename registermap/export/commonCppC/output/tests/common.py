@@ -40,8 +40,8 @@ class KeepString( io.StringIO ) :
         super().close()
 
 
-def doTemplateTest( outputUnderTest, openModulePath, createDirectoryModulePath,
-                    suppressModulePath = None ) :
+def do_template_test(outputUnderTest, openModulePath, createDirectoryModulePath,
+                     suppressModulePath = None) :
     """
     Acquire the output
     :param outputUnderTest:

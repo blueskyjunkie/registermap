@@ -1,97 +1,96 @@
 #
 # Copyright 2018 Russell Smiley
 #
-# This file is part of registerMap.
+# This file is part of registermap.
 #
-# registerMap is free software: you can redistribute it and/or modify
+# registermap is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 #
-# registerMap is distributed in the hope that it will be useful
+# registermap is distributed in the hope that it will be useful
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
+# along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
 import argparse
-import unittest
+import pytest
 
 from registermap.export.c.arguments import CArgumentParser
 
 
-class TestCppArgumentParser( unittest.TestCase ) :
+class TestCppArgumentParser :
+    @pytest.fixture()
+    def elements_context( self ) :
+        self.argument_parser = argparse.ArgumentParser()
 
-    def setUp( self ) :
-        self.argumentParser = argparse.ArgumentParser()
-
-        self.languageParsers = self.argumentParser.add_subparsers( dest = 'language',
-                                                                   title = 'language' )
-        self.parserUnderTest = CArgumentParser( self.languageParsers )
+        self.language_parsers = self.argument_parser.add_subparsers(dest ='language',
+                                                                    title = 'language')
+        self.parser_under_test = CArgumentParser(self.language_parsers)
 
 
-    def testOutputSpecified( self ) :
-        inputValue = [
+    def test_output_specified(self, elements_context):
+        input_value = [
             'c',
             'some/path',
         ]
-        args = self.argumentParser.parse_args( inputValue )
+        args = self.argument_parser.parse_args(input_value)
 
-        actualValue = self.parserUnderTest.acquireOptions( args )
+        actual_value = self.parser_under_test.acquireOptions(args)
 
-        self.assertEqual( inputValue[ 1 ], actualValue.output )
+        assert input_value[ 1 ] == actual_value.output
 
 
-    def testMissingOutputRaises( self ) :
-        inputValue = [
+    def test_missing_output_raises(self, elements_context):
+        input_value = [
             'c',
         ]
-        with self.assertRaises( SystemExit ) :
-            self.argumentParser.parse_args( inputValue )
+        with pytest.raises( SystemExit ) :
+            self.argument_parser.parse_args(input_value)
 
 
-    def testPack( self ) :
-        inputValue = [
+    def test_pack(self, elements_context):
+        input_value = [
             'c',
             'some/path',
             '--pack',
             '2'
         ]
-        args = self.argumentParser.parse_args( inputValue )
+        args = self.argument_parser.parse_args(input_value)
 
-        actualValue = self.parserUnderTest.acquireOptions( args )
+        actual_value = self.parser_under_test.acquireOptions(args)
 
-        self.assertEqual( int( inputValue[ 3 ] ), actualValue.packAlignment )
+        assert int( input_value[ 3 ] ) == actual_value.packAlignment
 
 
-    def testDefaultIncludePath( self ) :
-        inputValue = [
+    def test_default_include_path(self, elements_context):
+        input_value = [
             'c',
             'some/path',
         ]
-        args = self.argumentParser.parse_args( inputValue )
+        args = self.argument_parser.parse_args(input_value)
 
-        actualValue = self.parserUnderTest.acquireOptions( args )
+        actual_value = self.parser_under_test.acquireOptions(args)
 
-        self.assertEqual( '', actualValue.includePrefix )
+        assert '' == actual_value.includePrefix
 
 
-    def testIncludePath( self ) :
-        inputValue = [
+    def test_include_path(self, elements_context):
+        input_value = [
             'c',
             'some/path',
             '--include-prefix',
             'some/include/path',
         ]
-        args = self.argumentParser.parse_args( inputValue )
+        args = self.argument_parser.parse_args(input_value)
 
-        actualValue = self.parserUnderTest.acquireOptions( args )
+        actual_value = self.parser_under_test.acquireOptions(args)
 
-        self.assertEqual( inputValue[ 3 ], actualValue.includePrefix )
+        assert input_value[ 3 ] == actual_value.includePrefix
 
 
-if __name__ == '__main__' :
-    unittest.main()
+

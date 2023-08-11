@@ -42,7 +42,7 @@ class ModuleTemplatesBase( TemplateInterface, TemplateBase ) :
 
 
     def apply( self ) :
-        self.moduleDirectory = os.path.join(self.paths.include_directory, 'modules')
+        self.moduleDirectory = os.path.join(self.paths.includeDirectory, 'modules')
         self.createDirectory( self.moduleDirectory )
 
         moduleElements = self.encapsulatedRegisterMap.modules

@@ -25,7 +25,7 @@ from registermap import RegisterMap as ImportedRegisterMap
 from registermap.export.cpp.elements.memory import Memory
 from registermap.export.cpp.elements.registerMap import RegisterMap
 
-from registermap.export.commonCppC.output.tests.common import doTemplateTest
+from registermap.export.commonCppC.output.tests.common import do_template_test
 
 from ..module import ModuleTemplates
 
@@ -150,9 +150,9 @@ namespace someName
         paths.sourceDirectory = self.includeDirectory
 
         outputUnderTest = ModuleTemplates( paths, self.registerMap )
-        actualLines = doTemplateTest( outputUnderTest,
-                                      OPEN_MODULE_PATH,
-                                      CREATE_DIRECTORY_MODULE_PATH )
+        actualLines = do_template_test(outputUnderTest,
+                                       OPEN_MODULE_PATH,
+                                       CREATE_DIRECTORY_MODULE_PATH)
 
         actualText = '{}'.format( ''.join( actualLines ) )
         self.assertEqual( expectedText, actualText )
@@ -239,9 +239,9 @@ namespace someName
         paths.sourceDirectory = self.includeDirectory
 
         outputUnderTest = ModuleTemplates( paths, self.registerMap )
-        actualLines = doTemplateTest( outputUnderTest,
-                                      OPEN_MODULE_PATH,
-                                      CREATE_DIRECTORY_MODULE_PATH )
+        actualLines = do_template_test(outputUnderTest,
+                                       OPEN_MODULE_PATH,
+                                       CREATE_DIRECTORY_MODULE_PATH)
 
         self.assertEqual( expectedText.splitlines( keepends = True ), actualLines )
 
@@ -311,9 +311,9 @@ namespace someName
         paths.sourceDirectory = self.includeDirectory
 
         outputUnderTest = ModuleTemplates( paths, self.registerMap )
-        actualLines = doTemplateTest( outputUnderTest,
-                                      OPEN_MODULE_PATH,
-                                      CREATE_DIRECTORY_MODULE_PATH )
+        actualLines = do_template_test(outputUnderTest,
+                                       OPEN_MODULE_PATH,
+                                       CREATE_DIRECTORY_MODULE_PATH)
 
         self.assertEqual( expectedText.splitlines( keepends = True ), actualLines )
 
@@ -384,9 +384,9 @@ namespace someName
         paths.sourceDirectory = self.includeDirectory
 
         outputUnderTest = ModuleTemplates( paths, self.registerMap )
-        actualLines = doTemplateTest( outputUnderTest,
-                                      OPEN_MODULE_PATH,
-                                      CREATE_DIRECTORY_MODULE_PATH )
+        actualLines = do_template_test(outputUnderTest,
+                                       OPEN_MODULE_PATH,
+                                       CREATE_DIRECTORY_MODULE_PATH)
 
         actualText = ''.join( actualLines )
         self.assertEqual( expectedText, actualText )
@@ -436,9 +436,9 @@ class TestEmptyModuleOutput( unittest.TestCase ) :
         paths.sourceDirectory = self.includeDirectory
 
         outputUnderTest = ModuleTemplates( paths, self.registerMap )
-        actualLines = doTemplateTest( outputUnderTest,
-                                      OPEN_MODULE_PATH,
-                                      CREATE_DIRECTORY_MODULE_PATH )
+        actualLines = do_template_test(outputUnderTest,
+                                       OPEN_MODULE_PATH,
+                                       CREATE_DIRECTORY_MODULE_PATH)
 
         actualText = ''.join( actualLines )
         self.assertEqual( expectedText, actualText )
@@ -482,9 +482,9 @@ class TestEmptyModuleOutput( unittest.TestCase ) :
 
         outputUnderTest = ModuleTemplates( paths, self.registerMap,
                                            licenseTextLines = inputLicense )
-        actualLines = doTemplateTest( outputUnderTest,
-                                      OPEN_MODULE_PATH,
-                                      CREATE_DIRECTORY_MODULE_PATH )
+        actualLines = do_template_test(outputUnderTest,
+                                       OPEN_MODULE_PATH,
+                                       CREATE_DIRECTORY_MODULE_PATH)
 
         actualText = ''.join( actualLines )
         self.assertEqual( expectedText, actualText )

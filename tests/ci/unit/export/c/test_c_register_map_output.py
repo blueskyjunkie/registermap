@@ -1,23 +1,23 @@
 #
 # Copyright 2018 Russell Smiley
 #
-# This file is part of registerMap.
+# This file is part of registermap.
 #
-# registerMap is free software: you can redistribute it and/or modify
+# registermap is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 #
-# registerMap is distributed in the hope that it will be useful
+# registermap is distributed in the hope that it will be useful
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
+# along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-import unittest.mock
+import pytest
 
 from registermap import RegisterMap
 
@@ -25,68 +25,66 @@ from registermap.export.c.options import COptions
 from registermap.export.c.registerMap import Output as COutput
 
 
-class TestCRegisterMapHeaderSource( unittest.TestCase ) :
+class TestCRegisterMapHeaderSource :
+    @pytest.fixture()
+    def elements_context( self ) :
+        self.output_dir = 'some/path'
 
-    def setUp( self ) :
-        self.outputDir = 'some/path'
-
-        self.__setupRegisterMap()
+        self.__setup_register_map()
 
         self.mock_options = COptions()
         self.mock_options.includePrefix = 'this/prefix'
-        self.mock_options.output = self.outputDir
+        self.mock_options.output = self.output_dir
         self.mock_options.packAlignment = 10
 
 
-    def __setupRegisterMap( self ) :
-        self.registerMap = RegisterMap()
+    def __setup_register_map(self) :
+        self.registermap = RegisterMap()
 
-        self.registerMap.memory.baseAddress = 0x20f0
+        self.registermap.memory.baseAddress = 0x20f0
 
-        m1 = self.registerMap.addModule( 'm1' )
+        m1 = self.registermap.addModule( 'm1' )
         r1 = m1.addRegister( 'r1' )
         r1.addField( 'f1', (0, 11) )
 
-        m2 = self.registerMap.addModule( 'm2' )
+        m2 = self.registermap.addModule( 'm2' )
         r2 = m2.addRegister( 'r2' )
         r2.addField( 'f2', (0, 4) )
 
-        m3 = self.registerMap.addModule( 'm3' )
+        m3 = self.registermap.addModule( 'm3' )
         r3 = m3.addRegister( 'r3' )
         r3.addField( 'f3', (4, 6) )
 
 
-    def testExecution( self ) :
-        with unittest.mock.patch(
-                'registerMap.export.c.registerMap.OutputBase._OutputBase__validateOutputDirectory' ), \
-             unittest.mock.patch( 'registerMap.export.c.registerMap.MacroTemplates' ) as mock_MacroTemplate, \
-                unittest.mock.patch(
-                    'registerMap.export.c.registerMap.MemoryTemplates' ) as mock_MemoryTemplate, \
-                unittest.mock.patch(
-                    'registerMap.export.c.registerMap.ModuleTemplates' ) as mock_ModuleTemplate, \
-                unittest.mock.patch( 'registerMap.export.c.registerMap.RegisterMapTemplates' ) as \
-                        mock_RegisterMapTemplate, \
-                unittest.mock.patch( 'registerMap.export.c.registerMap.Output._Output__createDirectories' ) :
-            outputUnderTest = COutput( self.mock_options )
+    def testExecution(self, elements_context,mocker):
+        mocker.patch(
+                'registermap.export.c.registerMap.OutputBase._OutputBase__validateOutputDirectory' )
+        mock_macro_template=mocker.patch( 'registermap.export.c.registerMap.MacroTemplates' )
+        mock_memory_template=mocker.patch(
+            'registermap.export.c.registerMap.MemoryTemplates' )
+        mock_module_template=mocker.patch(
+            'registermap.export.c.registerMap.ModuleTemplates' )
+        mock_register_map_template=mocker.patch( 'registermap.export.c.registerMap.RegisterMapTemplates' )
+        mocker.patch( 'registermap.export.c.registerMap.Output._Output__createDirectories' )
+        output_under_test = COutput( self.mock_options )
 
-            # Mock created directory paths
-            outputUnderTest.includePath = 'some/include'
-            outputUnderTest.sourceDirectory = 'some/source'
+        # Mock created directory paths
+        output_under_test.includePath = 'some/include'
+        output_under_test.source_directory = 'some/source'
 
-            outputUnderTest.generate( self.registerMap, 'myRegisterMap' )
+        output_under_test.generate( self.registermap, 'myRegisterMap' )
 
-            mock_macroTemplateInstance = mock_MacroTemplate.return_value
-            mock_macroTemplateInstance.apply.assert_called_once()
+        mock_macro_template_instance = mock_macro_template.return_value
+        mock_macro_template_instance.apply.assert_called_once()
 
-            mock_memoryTemplateInstance = mock_MemoryTemplate.return_value
-            mock_memoryTemplateInstance.apply.assert_called_once()
+        mock_memory_template_instance = mock_memory_template.return_value
+        mock_memory_template_instance.apply.assert_called_once()
 
-            mock_moduleTemplateInstance = mock_ModuleTemplate.return_value
-            mock_moduleTemplateInstance.apply.assert_called_once()
+        mock_module_template_instance = mock_module_template.return_value
+        mock_module_template_instance.apply.assert_called_once()
 
-            mock_registerMapTemplateInstance = mock_RegisterMapTemplate.return_value
-            mock_registerMapTemplateInstance.apply.assert_called_once()
+        mock_registermap_template_instance = mock_register_map_template.return_value
+        mock_registermap_template_instance.apply.assert_called_once()
 
 
-if __name__ == '__main__' :
-    unittest.main()
+

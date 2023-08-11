@@ -25,7 +25,7 @@ from registermap import RegisterMap as ImportedRegisterMap
 from registermap.export.c.elements.memory import Memory
 from registermap.export.c.elements.registerMap import RegisterMap
 
-from registermap.export.commonCppC.output.tests.common import doTemplateTest
+from registermap.export.commonCppC.output.tests.common import do_template_test
 
 from ..registerMap import RegisterMapTemplates
 
@@ -144,10 +144,10 @@ class TestRegisterMapTemplates( unittest.TestCase ) :
 
         outputUnderTest = RegisterMapTemplates( paths,
                                                 self.registerMap )
-        actualLines = doTemplateTest( outputUnderTest,
-                                      OPEN_MODULE_PATH,
-                                      CREATE_DIRECTORY_MODULE_PATH,
-                                      suppressModulePath = SOURCE_MODULE_PATH )
+        actualLines = do_template_test(outputUnderTest,
+                                       OPEN_MODULE_PATH,
+                                       CREATE_DIRECTORY_MODULE_PATH,
+                                       suppressModulePath = SOURCE_MODULE_PATH)
         expectedText = ''.join( expectedLines )
         actualText = ''.join( actualLines )
         self.assertEqual( expectedText, actualText )
@@ -178,10 +178,10 @@ namespace someName
 
         outputUnderTest = RegisterMapTemplates( paths,
                                                 self.registerMap )
-        actualLines = doTemplateTest( outputUnderTest,
-                                      OPEN_MODULE_PATH,
-                                      CREATE_DIRECTORY_MODULE_PATH,
-                                      suppressModulePath = HEADER_MODULE_PATH )
+        actualLines = do_template_test(outputUnderTest,
+                                       OPEN_MODULE_PATH,
+                                       CREATE_DIRECTORY_MODULE_PATH,
+                                       suppressModulePath = HEADER_MODULE_PATH)
 
         actualText = ''.join( actualLines )
         self.assertEqual( expectedText, actualText )

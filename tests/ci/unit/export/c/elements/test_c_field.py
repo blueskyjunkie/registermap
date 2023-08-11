@@ -1,38 +1,39 @@
 #
 # Copyright 2018 Russell Smiley
 #
-# This file is part of registerMap.
+# This file is part of registermap.
 #
-# registerMap is free software: you can redistribute it and/or modify
+# registermap is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 #
-# registerMap is distributed in the hope that it will be useful
+# registermap is distributed in the hope that it will be useful
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
+# along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-import unittest
+import pytest
 
 from registermap.export.c.elements.field import Field
 
 
-class TestCExportField( unittest.TestCase ) :
-    def setUp( self ) :
-        self.mockFieldElement = {
+class TestCExportField :
+    @pytest.fixture()
+    def elements_context( self ) :
+        self.mock_field_element = {
             'size' : 0,
         }
 
-        self.fieldUnderTest = Field( self.mockFieldElement )
+        self.field_under_test = Field(self.mock_field_element)
 
 
-    def testValidTypes( self ) :
-        expectedValues = [
+    def test_valid_types(self, elements_context):
+        expected_values = [
             {
                 'size' : 8,
                 'type' : 'uint8_t',
@@ -62,19 +63,18 @@ class TestCExportField( unittest.TestCase ) :
                 'type' : 'uint64_t',
             },
         ]
-        for thisValue in expectedValues :
-            self.mockFieldElement[ 'size' ] = thisValue[ 'size' ]
+        for this_value in expected_values :
+            self.mock_field_element['size'] = this_value['size']
 
-            self.assertEqual( thisValue[ 'type' ], self.fieldUnderTest.type )
+            assert this_value[ 'type' ] == self.field_under_test.type
 
 
-    def testTypeGreaterThan64Asserts( self ) :
+    def test_type_greater_than64_asserts(self, elements_context):
         # Assume that 64 bit is the maximum field size type allowed.
-        self.mockFieldElement[ 'size' ] = 65
+        self.mock_field_element['size'] = 65
 
-        with self.assertRaises( AssertionError ) :
-            self.fieldUnderTest.type
+        with pytest.raises( AssertionError ) :
+            self.field_under_test.type
 
 
-if __name__ == '__main__' :
-    unittest.main()
+

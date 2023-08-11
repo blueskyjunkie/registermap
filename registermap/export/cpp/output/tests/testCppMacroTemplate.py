@@ -22,7 +22,7 @@ import jinja2
 import os
 import unittest.mock
 
-from registermap.export.commonCppC.output.tests.common import doTemplateTest
+from registermap.export.commonCppC.output.tests.common import do_template_test
 
 from ..macro import \
     MACRO_TEMPLATE_CONFIGURATION, \
@@ -111,9 +111,9 @@ class TestAssertMacroTemplate( unittest.TestCase ) :
                                           self.expectedName )
         outputUnderTest.configuration = self.templateConfig
 
-        actualLines = doTemplateTest( outputUnderTest,
-                                      OPEN_MODULE_PATH,
-                                      CREATE_DIRECTORY_MODULE_PATH )
+        actualLines = do_template_test(outputUnderTest,
+                                       OPEN_MODULE_PATH,
+                                       CREATE_DIRECTORY_MODULE_PATH)
 
         expectedLines = [
             '/*\n',

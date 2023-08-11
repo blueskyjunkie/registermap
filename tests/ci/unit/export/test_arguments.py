@@ -43,7 +43,7 @@ class TestExporterArgumentParser:
 
         options_under_test = parseArguments(input_value)
 
-        assert "registerMap" == options_under_test.registerMapName
+        assert "registermap" == options_under_test.registerMapName
 
     def test_missing_language_raises(self):
         input_value = [

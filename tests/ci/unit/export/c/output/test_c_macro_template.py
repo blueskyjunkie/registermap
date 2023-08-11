@@ -1,28 +1,28 @@
 #
 # Copyright 2018 Russell Smiley
 #
-# This file is part of registerMap.
+# This file is part of registermap.
 #
-# registerMap is free software: you can redistribute it and/or modify
+# registermap is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 #
-# registerMap is distributed in the hope that it will be useful
+# registermap is distributed in the hope that it will be useful
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
+# along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
 import copy
 import jinja2
 import os
-import unittest.mock
+import pytest
 
-from registermap.export.commonCppC.output.tests.common import doTemplateTest
+from registermap.export.commonCppC.output.tests.common import do_template_test
 
 from registermap.export.c.output.macro import \
     MACRO_TEMPLATE_CONFIGURATION, \
@@ -31,94 +31,94 @@ from registermap.export.c.output.macro import \
 import registermap.export.base.template
 
 
-CREATE_DIRECTORY_MODULE_PATH = 'registerMap.export.c.output.macro.MacroTemplates.createDirectory'
-OPEN_MODULE_PATH = 'registerMap.export.commonCppC.output.macro.open'
+CREATE_DIRECTORY_MODULE_PATH = 'registermap.export.c.output.macro.MacroTemplates.createDirectory'
+OPEN_MODULE_PATH = 'registermap.export.commonCppC.output.macro.open'
 
 
-class TestMacroTemplate( unittest.TestCase ) :
+class TestMacroTemplate :
+    @pytest.fixture()
+    def elements_context( self ) :
+        self.expected_name = 'someName'
+        self.include_directory = 'include/path'
+        self.source_directory = 'source/path'
 
-    def setUp( self ) :
-        self.expectedName = 'someName'
-        self.includeDirectory = 'include/path'
-        self.sourceDirectory = 'source/path'
 
-
-    def testDefaults( self ) :
-        expectedMacroDirectory = os.path.join( self.includeDirectory, 'macro' )
-        expectedTemplateDirectory = os.path.join( 'templates', 'macro' )
+    def test_defaults(self, elements_context):
+        expected_macro_directory = os.path.join(self.include_directory, 'macro')
+        expected_template_directory = os.path.join( 'templates', 'macro' )
 
         paths = MacroTemplates.Paths()
-        paths.includeDirectory = self.includeDirectory
-        paths.sourceDirectory = self.sourceDirectory
+        paths.includeDirectory = self.include_directory
+        paths.sourceDirectory = self.source_directory
 
-        outputUnderTest = MacroTemplates( paths,
-                                          self.expectedName )
+        output_under_test = MacroTemplates(paths,
+                                         self.expected_name)
 
-        self.assertEqual( self.expectedName, outputUnderTest.registerMapName )
-        self.assertEqual( expectedTemplateDirectory, outputUnderTest.templateDirectory )
-        self.assertEqual( expectedMacroDirectory, outputUnderTest.macroDirectory )
+        assert self.expected_name == output_under_test.registerMapName
+        assert expected_template_directory == output_under_test.templateDirectory
+        assert expected_macro_directory == output_under_test.macroDirectory
 
 
-    def testInitialCreatedFiles( self ) :
+    def test_initial_created_files(self, elements_context, mocker):
         paths = MacroTemplates.Paths()
-        paths.includeDirectory = self.includeDirectory
-        paths.sourceDirectory = self.sourceDirectory
+        paths.includeDirectory = self.include_directory
+        paths.sourceDirectory = self.source_directory
 
-        outputUnderTest = MacroTemplates( paths,
-                                          self.expectedName )
-        mock_template = unittest.mock.create_autospec( jinja2.Template )
-        with unittest.mock.patch( CREATE_DIRECTORY_MODULE_PATH,
-                                  return_value = True ) as mock_createDirectory, \
-                unittest.mock.patch( OPEN_MODULE_PATH ), \
-                unittest.mock.patch.object( registerMap.export.base.template.jinja2.Environment,
+        output_under_test = MacroTemplates(paths,
+                                         self.expected_name)
+        mock_template = mocker.create_autospec( jinja2.Template )
+        mock_create_directory=mocker.patch( CREATE_DIRECTORY_MODULE_PATH,
+                                  return_value = True )
+        mocker.patch( OPEN_MODULE_PATH )
+        mocker.patch.object( registermap.export.base.template.jinja2.Environment,
                                             'get_template',
-                                            return_value = mock_template ) :
-            outputUnderTest.apply()
+                                            return_value = mock_template )
+        output_under_test.apply()
 
-        expectedFiles = [
+        expected_files = [
             'include/path/macro/assert.h',
             'include/path/macro/extern.h',
         ]
 
-        self.assertEqual( expectedFiles, outputUnderTest.createdFiles )
+        assert expected_files == output_under_test.createdFiles
 
         mock_template.render.assert_has_calls( [
-            unittest.mock.call( registerMapName = self.expectedName,
-                                licenseText = None ),
-            unittest.mock.call( registerMapName = self.expectedName,
-                                licenseText = None ),
+            mocker.call(registermapName = self.expected_name,
+                               licenseText = None),
+            mocker.call(registermapName = self.expected_name,
+                               licenseText = None),
         ] )
 
-        mock_createDirectory.assert_has_calls( [
-            unittest.mock.call( outputUnderTest.macroDirectory ),
+        mock_create_directory.assert_has_calls( [
+            mocker.call( output_under_test.macroDirectory ),
         ] )
 
 
-class TestAssertMacroTemplate( unittest.TestCase ) :
+class TestAssertMacroTemplate :
+    @pytest.fixture()
+    def elements_context( self ) :
+        self.expected_name = 'someName'
+        self.include_directory = 'include/path'
+        self.source_directory = 'source/path'
 
-    def setUp( self ) :
-        self.expectedName = 'someName'
-        self.includeDirectory = 'include/path'
-        self.sourceDirectory = 'source/path'
-
-        self.templateConfig = copy.deepcopy( MACRO_TEMPLATE_CONFIGURATION )
-        self.templateConfig[ 'files' ] = [ self.templateConfig[ 'files' ][ 0 ] ]
+        self.template_config = copy.deepcopy(MACRO_TEMPLATE_CONFIGURATION)
+        self.template_config['files'] = [self.template_config['files'][ 0]]
 
 
-    def testAssertMacroOutput( self ) :
+    def test_assert_macro_output(self, elements_context):
         paths = MacroTemplates.Paths()
-        paths.includeDirectory = self.includeDirectory
-        paths.sourceDirectory = self.sourceDirectory
+        paths.includeDirectory = self.include_directory
+        paths.sourceDirectory = self.source_directory
 
-        outputUnderTest = MacroTemplates( paths,
-                                          self.expectedName )
-        outputUnderTest.configuration = self.templateConfig
+        output_under_test = MacroTemplates(paths,
+                                         self.expected_name)
+        output_under_test.configuration = self.template_config
 
-        actualLines = doTemplateTest( outputUnderTest,
-                                      OPEN_MODULE_PATH,
-                                      CREATE_DIRECTORY_MODULE_PATH )
+        actual_lines = do_template_test(output_under_test,
+                                        OPEN_MODULE_PATH,
+                                        CREATE_DIRECTORY_MODULE_PATH)
 
-        expectedLines = [
+        expected_lines = [
             '/*\n',
             ' *\n',
             ' *\n',
@@ -158,34 +158,34 @@ class TestAssertMacroTemplate( unittest.TestCase ) :
             '#endif\n',
         ]
 
-        self.assertEqual( expectedLines, actualLines )
+        assert expected_lines == actual_lines
 
 
-class TestExternMacroTemplate( unittest.TestCase ) :
+class TestExternMacroTemplate :
+    @pytest.fixture()
+    def elements_context( self ) :
+        self.expected_name = 'someName'
+        self.include_directory = 'include/path'
+        self.source_directory = 'source/path'
 
-    def setUp( self ) :
-        self.expectedName = 'someName'
-        self.includeDirectory = 'include/path'
-        self.sourceDirectory = 'source/path'
-
-        self.templateConfig = copy.deepcopy( MACRO_TEMPLATE_CONFIGURATION )
-        self.templateConfig[ 'files' ] = [ self.templateConfig[ 'files' ][ 1 ] ]
+        self.template_config = copy.deepcopy(MACRO_TEMPLATE_CONFIGURATION)
+        self.template_config['files'] = [self.template_config['files'][ 1]]
 
 
-    def testExternMacroOutput( self ) :
+    def test_extern_macro_output(self, elements_context):
         paths = MacroTemplates.Paths()
-        paths.includeDirectory = self.includeDirectory
-        paths.sourceDirectory = self.sourceDirectory
+        paths.includeDirectory = self.include_directory
+        paths.sourceDirectory = self.source_directory
 
-        outputUnderTest = MacroTemplates( paths,
-                                          self.expectedName )
-        outputUnderTest.configuration = self.templateConfig
+        output_under_test = MacroTemplates(paths,
+                                         self.expected_name)
+        output_under_test.configuration = self.template_config
 
-        actualLines = doTemplateTest( outputUnderTest,
-                                      OPEN_MODULE_PATH,
-                                      CREATE_DIRECTORY_MODULE_PATH )
+        actual_lines = do_template_test(output_under_test,
+                                        OPEN_MODULE_PATH,
+                                        CREATE_DIRECTORY_MODULE_PATH)
 
-        expectedLines = [
+        expected_lines = [
             '/*\n',
             ' *\n',
             ' *\n',
@@ -210,8 +210,7 @@ class TestExternMacroTemplate( unittest.TestCase ) :
             '#endif\n',
         ]
 
-        self.assertEqual( expectedLines, actualLines )
+        assert expected_lines == actual_lines
 
 
-if __name__ == '__main__' :
-    unittest.main()
+

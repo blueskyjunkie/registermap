@@ -88,8 +88,8 @@ def parseArguments( arguments ) :
     options = ExporterOptions()
     options.language = parsedArguments.language
     options.licenseFile = parsedArguments.license_file
-    options.registerMapFile = parsedArguments.registerMapFile
-    options.registerMapName = parsedArguments.registerMap_name
+    options.registerMapFile = parsedArguments.registermapFile
+    options.registerMapName = parsedArguments.registermap_name
 
     if options.language is None :
         raise RuntimeError( 'Language must be specified' )
