@@ -19,28 +19,22 @@
 
 import pytest
 
+from registermap.export.c.elements.memory import Memory as CppMemory
 from registermap.structure.memory.configuration import MemoryConfiguration
 
-from registermap.export.c.elements.memory import Memory as CppMemory
 
-
-class TestCMemory :
+class TestCMemory:
     @pytest.fixture()
-    def elements_context( self ) :
+    def elements_context(self):
         self.memory_space = MemoryConfiguration()
         self.memory_size = 10
 
         self.memory_under_test = CppMemory(self.memory_space, self.memory_size)
 
-
     def test_default_alignment_property(self, elements_context):
-        assert '' == self.memory_under_test.alignment
-
+        assert "" == self.memory_under_test.alignment
 
     def test_memory_size_type(self, elements_context):
         self.memory_space.memoryUnitBits = 32
 
-        assert 'uint32_t' == self.memory_under_test.sizeType
-
-
-
+        assert "uint32_t" == self.memory_under_test.sizeType

@@ -20,59 +20,65 @@
 import pytest
 
 from registermap import RegisterMap
-
 from registermap.export.c.options import COptions
 from registermap.export.c.registerMap import Output as COutput
 
 
-class TestCRegisterMapHeaderSource :
+class TestCRegisterMapHeaderSource:
     @pytest.fixture()
-    def elements_context( self ) :
-        self.output_dir = 'some/path'
+    def elements_context(self):
+        self.output_dir = "some/path"
 
         self.__setup_register_map()
 
         self.mock_options = COptions()
-        self.mock_options.includePrefix = 'this/prefix'
+        self.mock_options.includePrefix = "this/prefix"
         self.mock_options.output = self.output_dir
         self.mock_options.packAlignment = 10
 
-
-    def __setup_register_map(self) :
+    def __setup_register_map(self):
         self.registermap = RegisterMap()
 
-        self.registermap.memory.baseAddress = 0x20f0
+        self.registermap.memory.baseAddress = 0x20F0
 
-        m1 = self.registermap.addModule( 'm1' )
-        r1 = m1.addRegister( 'r1' )
-        r1.addField( 'f1', (0, 11) )
+        m1 = self.registermap.addModule("m1")
+        r1 = m1.addRegister("r1")
+        r1.addField("f1", (0, 11))
 
-        m2 = self.registermap.addModule( 'm2' )
-        r2 = m2.addRegister( 'r2' )
-        r2.addField( 'f2', (0, 4) )
+        m2 = self.registermap.addModule("m2")
+        r2 = m2.addRegister("r2")
+        r2.addField("f2", (0, 4))
 
-        m3 = self.registermap.addModule( 'm3' )
-        r3 = m3.addRegister( 'r3' )
-        r3.addField( 'f3', (4, 6) )
+        m3 = self.registermap.addModule("m3")
+        r3 = m3.addRegister("r3")
+        r3.addField("f3", (4, 6))
 
-
-    def testExecution(self, elements_context,mocker):
+    def testExecution(self, elements_context, mocker):
         mocker.patch(
-                'registermap.export.c.registerMap.OutputBase._OutputBase__validateOutputDirectory' )
-        mock_macro_template=mocker.patch( 'registermap.export.c.registerMap.MacroTemplates' )
-        mock_memory_template=mocker.patch(
-            'registermap.export.c.registerMap.MemoryTemplates' )
-        mock_module_template=mocker.patch(
-            'registermap.export.c.registerMap.ModuleTemplates' )
-        mock_register_map_template=mocker.patch( 'registermap.export.c.registerMap.RegisterMapTemplates' )
-        mocker.patch( 'registermap.export.c.registerMap.Output._Output__createDirectories' )
-        output_under_test = COutput( self.mock_options )
+            "registermap.export.c.registerMap.OutputBase._OutputBase__validateOutputDirectory"
+        )
+        mock_macro_template = mocker.patch(
+            "registermap.export.c.registerMap.MacroTemplates"
+        )
+        mock_memory_template = mocker.patch(
+            "registermap.export.c.registerMap.MemoryTemplates"
+        )
+        mock_module_template = mocker.patch(
+            "registermap.export.c.registerMap.ModuleTemplates"
+        )
+        mock_register_map_template = mocker.patch(
+            "registermap.export.c.registerMap.RegisterMapTemplates"
+        )
+        mocker.patch(
+            "registermap.export.c.registerMap.Output._Output__createDirectories"
+        )
+        output_under_test = COutput(self.mock_options)
 
         # Mock created directory paths
-        output_under_test.includePath = 'some/include'
-        output_under_test.source_directory = 'some/source'
+        output_under_test.includePath = "some/include"
+        output_under_test.source_directory = "some/source"
 
-        output_under_test.generate( self.registermap, 'myRegisterMap' )
+        output_under_test.generate(self.registermap, "myRegisterMap")
 
         mock_macro_template_instance = mock_macro_template.return_value
         mock_macro_template_instance.apply.assert_called_once()
@@ -83,8 +89,7 @@ class TestCRegisterMapHeaderSource :
         mock_module_template_instance = mock_module_template.return_value
         mock_module_template_instance.apply.assert_called_once()
 
-        mock_registermap_template_instance = mock_register_map_template.return_value
+        mock_registermap_template_instance = (
+            mock_register_map_template.return_value
+        )
         mock_registermap_template_instance.apply.assert_called_once()
-
-
-

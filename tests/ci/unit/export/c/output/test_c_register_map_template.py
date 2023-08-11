@@ -20,75 +20,72 @@
 import jinja2
 import pytest
 
+import registermap.export.base.template
 from registermap import RegisterMap as ImportedRegisterMap
-
 from registermap.export.c.elements.memory import Memory
 from registermap.export.c.elements.registerMap import RegisterMap
-
+from registermap.export.c.output.registerMap import RegisterMapTemplates
 from registermap.export.commonCppC.output.tests.common import do_template_test
 
-from registermap.export.c.output.registerMap import RegisterMapTemplates
+CREATE_DIRECTORY_MODULE_PATH = "registermap.export.c.output.registerMap.RegisterMapTemplates.createDirectory"
+OPEN_MODULE_PATH = "registermap.export.commonCppC.output.registerMap.open"
 
-import registermap.export.base.template
+HEADER_MODULE_PATH = (
+    "registermap.export.c.output.registerMap.RegisterMapTemplatesBase"
+    "._RegisterMapTemplatesBase__createRegisterMapHeader"
+)
+SOURCE_MODULE_PATH = (
+    "registermap.export.c.output.registerMap.RegisterMapTemplatesBase"
+    "._RegisterMapTemplatesBase__createRegisterMapSource"
+)
 
-CREATE_DIRECTORY_MODULE_PATH = 'registermap.export.c.output.registerMap.RegisterMapTemplates.createDirectory'
-OPEN_MODULE_PATH = 'registermap.export.commonCppC.output.registerMap.open'
 
-HEADER_MODULE_PATH = 'registermap.export.c.output.registerMap.RegisterMapTemplatesBase' \
-                     '._RegisterMapTemplatesBase__createRegisterMapHeader'
-SOURCE_MODULE_PATH = 'registermap.export.c.output.registerMap.RegisterMapTemplatesBase' \
-                     '._RegisterMapTemplatesBase__createRegisterMapSource'
-
-
-class TestCRegisterMapTemplates :
+class TestCRegisterMapTemplates:
     @pytest.fixture()
-    def elements_context( self ) :
-        self.expected_name = 'someName'
-        self.include_directory = 'include/path'
-        self.source_directory = 'source/path'
+    def elements_context(self):
+        self.expected_name = "someName"
+        self.include_directory = "include/path"
+        self.source_directory = "source/path"
 
         self.__setup_register_map()
 
-
-    def __setup_register_map(self) :
+    def __setup_register_map(self):
         registermap = ImportedRegisterMap()
 
-        registermap.memory.baseAddress = 0x20f0
+        registermap.memory.baseAddress = 0x20F0
 
-        self.m1 = registermap.addModule( 'm1' )
+        self.m1 = registermap.addModule("m1")
 
-        r1 = self.m1.addRegister( 'r1' )
+        r1 = self.m1.addRegister("r1")
 
-        r1.addField( 'f1', (0, 2) )
-        r1.addField( 'f2', (3, 4) )
-        r1.addField( 'f3', (5, 15) )
+        r1.addField("f1", (0, 2))
+        r1.addField("f2", (3, 4))
+        r1.addField("f3", (5, 15))
 
         self.registermap = RegisterMap(self.expected_name, registermap)
 
-
-    def test_initial_created_files(self, elements_context,mocker):
+    def test_initial_created_files(self, elements_context, mocker):
         paths = RegisterMapTemplates.Paths()
         paths.include_directory = self.include_directory
         paths.source_directory = self.source_directory
 
-        output_under_test = RegisterMapTemplates( paths,
-                                                self.registermap )
-        mock_template = mocker.create_autospec( jinja2.Template )
-        mocker.patch( CREATE_DIRECTORY_MODULE_PATH,
-                                  return_value = True )
-        mocker.patch( OPEN_MODULE_PATH )
-        mocker.patch.object( registermap.export.base.template.jinja2.Environment,
-                                         'get_template',
-                                         return_value = mock_template )
+        output_under_test = RegisterMapTemplates(paths, self.registermap)
+        mock_template = mocker.create_autospec(jinja2.Template)
+        mocker.patch(CREATE_DIRECTORY_MODULE_PATH, return_value=True)
+        mocker.patch(OPEN_MODULE_PATH)
+        mocker.patch.object(
+            registermap.export.base.template.jinja2.Environment,
+            "get_template",
+            return_value=mock_template,
+        )
         output_under_test.apply()
 
         expected_files = [
-            'include/path/registermap.h',
-            'source/path/someName.c',
+            "include/path/registermap.h",
+            "source/path/someName.c",
         ]
 
         assert expected_files == output_under_test.createdFiles
-
 
     def test_header(self, elements_context):
         expected_text = """/*
@@ -129,21 +126,21 @@ SOMENAME_CLOSE_EXTERN_C
 """
         paths = RegisterMapTemplates.Paths()
         paths.include_directory = self.include_directory
-        paths.includePrefix = 'this/prefix'
+        paths.includePrefix = "this/prefix"
         paths.source_directory = self.source_directory
 
         self.registermap.memory.alignment = 10
 
-        output_under_test = RegisterMapTemplates( paths,
-                                                self.registermap )
-        actual_lines = do_template_test(output_under_test,
-                                       OPEN_MODULE_PATH,
-                                       CREATE_DIRECTORY_MODULE_PATH,
-                                       suppressModulePath = SOURCE_MODULE_PATH)
+        output_under_test = RegisterMapTemplates(paths, self.registermap)
+        actual_lines = do_template_test(
+            output_under_test,
+            OPEN_MODULE_PATH,
+            CREATE_DIRECTORY_MODULE_PATH,
+            suppressModulePath=SOURCE_MODULE_PATH,
+        )
 
-        actual_text = ''.join(actual_lines)
+        actual_text = "".join(actual_lines)
         assert expected_text == actual_text
-
 
     def test_source(self, elements_context):
         expected_text = """/*
@@ -183,18 +180,16 @@ SOMENAME_CLOSE_EXTERN_C
 """
         paths = RegisterMapTemplates.Paths()
         paths.includeDirectory = self.include_directory
-        paths.includePrefix = 'this/prefix'
+        paths.includePrefix = "this/prefix"
         paths.source_directory = self.source_directory
 
-        output_under_test = RegisterMapTemplates( paths,
-                                                self.registermap )
-        actual_lines = do_template_test(output_under_test,
-                                       OPEN_MODULE_PATH,
-                                       CREATE_DIRECTORY_MODULE_PATH,
-                                       suppressModulePath = HEADER_MODULE_PATH)
+        output_under_test = RegisterMapTemplates(paths, self.registermap)
+        actual_lines = do_template_test(
+            output_under_test,
+            OPEN_MODULE_PATH,
+            CREATE_DIRECTORY_MODULE_PATH,
+            suppressModulePath=HEADER_MODULE_PATH,
+        )
 
-        actual_text = ''.join( actual_lines )
+        actual_text = "".join(actual_lines)
         assert expected_text == actual_text
-
-
-
