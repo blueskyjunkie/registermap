@@ -1,6 +1,6 @@
 /*
  *
- * {{ registerMapName }}
+ * {{ registermapName }}
  *
  {%- if licenseText is not none %}
  {%- for line in licenseText %}
@@ -16,7 +16,7 @@
 
 
 {% set memoryPointerType = memory.sizeType~' volatile* const' -%}
-namespace {{ registerMapName }}
+namespace {{ registermapName }}
 {
 
 #ifndef OFF_TARGET_MEMORY

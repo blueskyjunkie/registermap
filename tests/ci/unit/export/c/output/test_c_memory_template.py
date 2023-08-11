@@ -25,7 +25,7 @@ from registermap.export.c.elements import Memory
 
 from registermap.export.commonCppC.output.tests.common import doTemplateTest
 
-from ..memory import MemoryTemplates
+from registermap.export.c.output.memory import MemoryTemplates
 
 import registermap.export.base.template
 

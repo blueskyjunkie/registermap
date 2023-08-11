@@ -46,7 +46,7 @@ log = logging.getLogger( __name__ )
 
 
 class RegisterMap :
-    __yamlName = 'registerMap'
+    __yamlName = 'registermap'
 
 
     def __init__( self ) :

@@ -10,15 +10,15 @@
  *
  */
 
-#ifndef {{ registerMapName|upper }}_{{ module.name|upper }}_HPP
-#define {{ registerMapName|upper }}_{{ module.name|upper }}_HPP
+#ifndef {{ registermapName|upper }}_{{ module.name|upper }}_HPP
+#define {{ registermapName|upper }}_{{ module.name|upper }}_HPP
 
 #include <cstdint>
 
 #include "{{ prefixPath }}/memory/memory.hpp"
 
 {% if  module.registers|count != 0 %}
-namespace {{ registerMapName }}
+namespace {{ registermapName }}
 {
 
   namespace {{ module.name }}
@@ -38,7 +38,7 @@ namespace {{ registerMapName }}
   }
 
 
-#pragma pack( {{ registerMapMemoryAlignment }} )
+#pragma pack( {{ registermapMemoryAlignment }} )
 
   class {{ module.name }}_t
   {
@@ -56,7 +56,7 @@ namespace {{ registerMapName }}
 
 }
 {% else %}
-// {{ registerMapName }}::{{ module.name }} is an empty module
+// {{ registermapName }}::{{ module.name }} is an empty module
 {%- endif %}
 
 #endif

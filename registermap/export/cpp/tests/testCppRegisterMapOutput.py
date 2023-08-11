@@ -1,20 +1,20 @@
 #
 # Copyright 2018 Russell Smiley
 #
-# This file is part of registerMap.
+# This file is part of registermap.
 #
-# registerMap is free software: you can redistribute it and/or modify
+# registermap is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 #
-# registerMap is distributed in the hope that it will be useful
+# registermap is distributed in the hope that it will be useful
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
+# along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
 import unittest.mock
@@ -25,7 +25,7 @@ from ..options import CppOptions
 from ..registerMap import Output as CppOutput
 
 
-BASE_MODULE_PATH = 'registerMap.export.cpp.registerMap'
+BASE_MODULE_PATH = 'registermap.export.cpp.registerMap'
 
 
 class TestCRegisterMapHeaderSource( unittest.TestCase ) :
@@ -63,7 +63,7 @@ class TestCRegisterMapHeaderSource( unittest.TestCase ) :
         with unittest.mock.patch(
                 '{0}.OutputBase._OutputBase__validateOutputDirectory'.format( BASE_MODULE_PATH ) ), \
              unittest.mock.patch(
-                 'registerMap.export.cpp.registerMap.MacroTemplates'.format( BASE_MODULE_PATH ) ) as \
+                 'registermap.export.cpp.registerMap.MacroTemplates'.format( BASE_MODULE_PATH ) ) as \
                 mock_MacroTemplate, \
                 unittest.mock.patch(
                     '{0}.MemoryTemplates'.format( BASE_MODULE_PATH ) ) as mock_MemoryTemplate, \
@@ -89,8 +89,8 @@ class TestCRegisterMapHeaderSource( unittest.TestCase ) :
             mock_moduleTemplateInstance = mock_ModuleTemplate.return_value
             mock_moduleTemplateInstance.apply.assert_called_once()
 
-            mock_registerMapTemplateInstance = mock_RegisterMapTemplate.return_value
-            mock_registerMapTemplateInstance.apply.assert_called_once()
+            mock_registermapTemplateInstance = mock_RegisterMapTemplate.return_value
+            mock_registermapTemplateInstance.apply.assert_called_once()
 
 
 if __name__ == '__main__' :

@@ -19,7 +19,7 @@
 
 import unittest
 
-from ..field import Field
+from registermap.export.c.elements.field import Field
 
 
 class TestCExportField( unittest.TestCase ) :

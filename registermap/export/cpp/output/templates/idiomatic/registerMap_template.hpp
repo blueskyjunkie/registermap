@@ -1,6 +1,6 @@
 /*
  *
- * {{ registerMap.name }}
+ * {{ registermap.name }}
  *
  {%- if licenseText is not none %}
  {%- for line in licenseText %}
@@ -10,32 +10,32 @@
  *
  */
 
-#ifndef {{ registerMap.name|upper }}_HPP
-#define {{ registerMap.name|upper }}_HPP
+#ifndef {{ registermap.name|upper }}_HPP
+#define {{ registermap.name|upper }}_HPP
 
-{% for thisModule in registerMap.modules -%}
+{% for thisModule in registermap.modules -%}
 #include "{{ prefixPath }}/modules/{{ thisModule.name }}.hpp"
 {% endfor %}
 
-{% set registerMapType = registerMap.name~'_t' -%}
-namespace {{ registerMap.name }}
+{% set registermapType = registermap.name~'_t' -%}
+namespace {{ registermap.name }}
 {
-  {%- if registerMap.modules|count != 0 %}
+  {%- if registermap.modules|count != 0 %}
 
-#pragma pack( {{ registerMap.memory.alignment }} )
+#pragma pack( {{ registermap.memory.alignment }} )
 
-  class {{ registerMapType }}
+  class {{ registermapType }}
   {
     public:
       MemorySpace memory;
 
-      {{ registerMapType }}() :
-      {%- for thisModule in registerMap.modules %}
+      {{ registermapType }}() :
+      {%- for thisModule in registermap.modules %}
       {%- set pointerType = thisModule.name~'_t volatile* const' %}
           {{ thisModule.name }}( reinterpret_cast<{{ pointerType }}>( memory.base + {{ thisModule.offset }} ) ){{ "," if not loop.last }}
       {%- endfor %}
         {};
-{% for thisModule in registerMap.modules %}
+{% for thisModule in registermap.modules %}
       {%- set pointerType = thisModule.name~'_t volatile* const' %}
       {{ pointerType }} {{ thisModule.name }};
 {%- endfor %}
@@ -45,7 +45,7 @@ namespace {{ registerMap.name }}
 
 
   // Declare the register map instance for users.
-  extern {{ registerMap.name }}_t {{ registerMap.name }};
+  extern {{ registermap.name }}_t {{ registermap.name }};
   {%- endif %}
 
 }

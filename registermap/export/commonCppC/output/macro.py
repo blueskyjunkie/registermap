@@ -1,20 +1,20 @@
 #
 # Copyright 2018 Russell Smiley
 #
-# This file is part of registerMap.
+# This file is part of registermap.
 #
-# registerMap is free software: you can redistribute it and/or modify
+# registermap is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 #
-# registerMap is distributed in the hope that it will be useful
+# registermap is distributed in the hope that it will be useful
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
+# along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
 import os
@@ -26,7 +26,7 @@ from ....export.base import \
 
 class MacroTemplatesBase( TemplateInterface, TemplateBase ) :
 
-    def __init__( self, paths, configuration, registerMapName,
+    def __init__( self, paths, configuration, registermapName,
                   licenseTextLines = None,
                   suffixes = list() ) :
         paths.templatePackagePath = configuration[ 'template-package' ]
@@ -37,8 +37,8 @@ class MacroTemplatesBase( TemplateInterface, TemplateBase ) :
                           suffixes = suffixes )
 
         self.configuration = configuration
-        self.macroDirectory = os.path.join(self.paths.include_directory, 'macro')
-        self.registerMapName = registerMapName
+        self.macroDirectory = os.path.join(self.paths.includeDirectory, 'macro')
+        self.registerMapName = registermapName
 
 
     def apply( self ) :
@@ -53,7 +53,7 @@ class MacroTemplatesBase( TemplateInterface, TemplateBase ) :
 
         template = self.environment.get_template( template )
         with open( assertHeader, 'w' ) as headerFile :
-            text = template.render( registerMapName = self.registerMapName,
+            text = template.render( registermapName = self.registerMapName,
                                     licenseText = self.licenseTextLines )
             headerFile.write( text )
 

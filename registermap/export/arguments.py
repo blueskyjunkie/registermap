@@ -1,20 +1,20 @@
 #
 # Copyright 2018 Russell Smiley
 #
-# This file is part of registerMap.
+# This file is part of registermap.
 #
-# registerMap is free software: you can redistribute it and/or modify
+# registermap is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 #
-# registerMap is distributed in the hope that it will be useful
+# registermap is distributed in the hope that it will be useful
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
+# along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
 import argparse
@@ -57,14 +57,14 @@ Supported languages include:
 
     def __applyTopLevelArguments( self ) :
         self.parser.add_argument(
-            'registerMapFile',
+            'registermapFile',
             help = 'Append to an existing distribution package, if it exists. Created otherwise. (default disabled)'
         )
 
         self.parser.add_argument(
             '-n', '--registermap-name',
-            default = 'registerMap',
-            help = 'Register map name. (default "registerMap")'
+            default = 'registermap',
+            help = 'Register map name. (default "registermap")'
         )
 
         self.parser.add_argument(
@@ -89,7 +89,7 @@ def parseArguments( arguments ) :
     options.language = parsedArguments.language
     options.licenseFile = parsedArguments.license_file
     options.registerMapFile = parsedArguments.registerMapFile
-    options.registerMapName = parsedArguments.registermap_name
+    options.registerMapName = parsedArguments.registerMap_name
 
     if options.language is None :
         raise RuntimeError( 'Language must be specified' )

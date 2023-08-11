@@ -1,20 +1,20 @@
 #
 # Copyright 2018 Russell Smiley
 #
-# This file is part of registerMap.
+# This file is part of registermap.
 #
-# registerMap is free software: you can redistribute it and/or modify
+# registermap is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 #
-# registerMap is distributed in the hope that it will be useful
+# registermap is distributed in the hope that it will be useful
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
+# along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
 import copy
@@ -31,8 +31,8 @@ from ..macro import \
 import registermap.export.base.template
 
 
-CREATE_DIRECTORY_MODULE_PATH = 'registerMap.export.cpp.output.macro.MacroTemplates.createDirectory'
-OPEN_MODULE_PATH = 'registerMap.export.commonCppC.output.macro.open'
+CREATE_DIRECTORY_MODULE_PATH = 'registermap.export.cpp.output.macro.MacroTemplates.createDirectory'
+OPEN_MODULE_PATH = 'registermap.export.commonCppC.output.macro.open'
 
 
 class TestMacroTemplate( unittest.TestCase ) :
@@ -70,7 +70,7 @@ class TestMacroTemplate( unittest.TestCase ) :
         with unittest.mock.patch( CREATE_DIRECTORY_MODULE_PATH,
                                   return_value = True ) as mock_createDirectory, \
                 unittest.mock.patch( OPEN_MODULE_PATH ), \
-                unittest.mock.patch.object( registerMap.export.base.template.jinja2.Environment,
+                unittest.mock.patch.object( registermap.export.base.template.jinja2.Environment,
                                             'get_template',
                                             return_value = mock_template ) :
             outputUnderTest.apply()
@@ -82,7 +82,7 @@ class TestMacroTemplate( unittest.TestCase ) :
         self.assertEqual( expectedFiles, outputUnderTest.createdFiles )
 
         mock_template.render.assert_has_calls( [
-            unittest.mock.call( registerMapName = self.expectedName,
+            unittest.mock.call( registermapName = self.expectedName,
                                 licenseText = None ),
         ] )
 

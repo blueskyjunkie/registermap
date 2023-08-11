@@ -8,8 +8,8 @@
  *
  */
 
-#ifndef {{ registerMapName|upper }}_ASSERT_H
-#define {{ registerMapName|upper }}_ASSERT_H
+#ifndef {{ registermapName|upper }}_ASSERT_H
+#define {{ registermapName|upper }}_ASSERT_H
 
 
 #ifndef DISABLE_RUNTIME_ASSERT

@@ -21,8 +21,8 @@ import unittest.mock
 
 from registermap import RegisterMap
 
-from ..options import COptions
-from ..registerMap import Output as COutput
+from registermap.export.c.options import COptions
+from registermap.export.c.registerMap import Output as COutput
 
 
 class TestCRegisterMapHeaderSource( unittest.TestCase ) :

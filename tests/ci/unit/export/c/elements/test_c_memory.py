@@ -21,7 +21,7 @@ import unittest
 
 from registermap.structure.memory.configuration import MemoryConfiguration
 
-from ..memory import Memory as CppMemory
+from registermap.export.c.elements.memory import Memory as CppMemory
 
 
 class TestCMemory( unittest.TestCase ) :

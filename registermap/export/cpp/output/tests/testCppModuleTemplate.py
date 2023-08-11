@@ -1,20 +1,20 @@
 #
 # Copyright 2018 Russell Smiley
 #
-# This file is part of registerMap.
+# This file is part of registermap.
 #
-# registerMap is free software: you can redistribute it and/or modify
+# registermap is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 #
-# registerMap is distributed in the hope that it will be useful
+# registermap is distributed in the hope that it will be useful
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
+# along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
 import jinja2
@@ -32,8 +32,8 @@ from ..module import ModuleTemplates
 import registermap.export.base.template
 
 
-CREATE_DIRECTORY_MODULE_PATH = 'registerMap.export.cpp.output.module.ModuleTemplates.createDirectory'
-OPEN_MODULE_PATH = 'registerMap.export.commonCppC.output.module.open'
+CREATE_DIRECTORY_MODULE_PATH = 'registermap.export.cpp.output.module.ModuleTemplates.createDirectory'
+OPEN_MODULE_PATH = 'registermap.export.commonCppC.output.module.open'
 
 
 class TestModuleTemplates( unittest.TestCase ) :
@@ -49,11 +49,11 @@ class TestModuleTemplates( unittest.TestCase ) :
 
 
     def __setupRegisterMap( self ) :
-        registerMap = ImportedRegisterMap()
+        registermap = ImportedRegisterMap()
 
-        registerMap.memory.baseAddress = 0x20f0
+        registermap.memory.baseAddress = 0x20f0
 
-        self.m1 = registerMap.addModule( 'm1' )
+        self.m1 = registermap.addModule( 'm1' )
 
         r1 = self.m1.addRegister( 'r1' )
 
@@ -61,7 +61,7 @@ class TestModuleTemplates( unittest.TestCase ) :
         r1.addField( 'f2', (3, 4) )
         r1.addField( 'f3', (5, 15) )
 
-        self.registerMap = RegisterMap( self.expectedName, registerMap )
+        self.registerMap = RegisterMap( self.expectedName, registermap )
 
 
     def testInitialCreatedFiles( self ) :
@@ -75,7 +75,7 @@ class TestModuleTemplates( unittest.TestCase ) :
         with unittest.mock.patch( CREATE_DIRECTORY_MODULE_PATH,
                                   return_value = True ) as mock_createDirectory, \
                 unittest.mock.patch( OPEN_MODULE_PATH ), \
-                unittest.mock.patch.object( registerMap.export.base.template.jinja2.Environment,
+                unittest.mock.patch.object( registermap.export.base.template.jinja2.Environment,
                                             'get_template',
                                             return_value = mock_template ) :
             outputUnderTest.apply()
@@ -165,12 +165,12 @@ class TestNoncontiguousRegisterOutput( unittest.TestCase ) :
         self.includeDirectory = 'include/path'
         self.sourceDirectory = 'source/path'
 
-        registerMap = ImportedRegisterMap()
-        registerMap.memory.baseAddress = 0x20f0
+        registermap = ImportedRegisterMap()
+        registermap.memory.baseAddress = 0x20f0
 
-        self.m1 = registerMap.addModule( 'm1' )
+        self.m1 = registermap.addModule( 'm1' )
 
-        self.registerMap = RegisterMap( self.expectedName, registerMap )
+        self.registerMap = RegisterMap( self.expectedName, registermap )
         self.memory = Memory( self.registerMap.memory, self.registerMap.spanMemoryUnits )
 
 
@@ -399,14 +399,14 @@ class TestEmptyModuleOutput( unittest.TestCase ) :
         self.includeDirectory = 'include/path'
         self.sourceDirectory = 'source/path'
 
-        registerMap = ImportedRegisterMap()
-        registerMap.memory.baseAddress = 0x20f0
+        registermap = ImportedRegisterMap()
+        registermap.memory.baseAddress = 0x20f0
 
-        m1 = registerMap.addModule( 'm1' )
+        m1 = registermap.addModule( 'm1' )
 
         self.moduleUnderTest = m1
 
-        self.registerMap = RegisterMap( self.expectedName, registerMap )
+        self.registerMap = RegisterMap( self.expectedName, registermap )
 
 
     def testNoRegistersEmptyFile( self ) :

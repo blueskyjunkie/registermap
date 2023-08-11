@@ -24,7 +24,7 @@ import unittest.mock
 
 from registermap.export.commonCppC.output.tests.common import doTemplateTest
 
-from ..macro import \
+from registermap.export.c.output.macro import \
     MACRO_TEMPLATE_CONFIGURATION, \
     MacroTemplates
 

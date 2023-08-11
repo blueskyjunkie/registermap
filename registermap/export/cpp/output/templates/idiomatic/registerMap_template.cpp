@@ -1,6 +1,6 @@
 /*
  *
- * {{ registerMap.name }}
+ * {{ registermap.name }}
  *
  {%- if licenseText is not none %}
  {%- for line in licenseText %}
@@ -10,12 +10,12 @@
  *
  */
 
-#include "{{ prefixPath }}/registerMap.hpp"
+#include "{{ prefixPath }}/registermap.hpp"
 
 
-namespace {{ registerMap.name }}
+namespace {{ registermap.name }}
 {
 
-  {{ registerMap.name }}_t {{ registerMap.name }};
+  {{ registermap.name }}_t {{ registermap.name }};
 
 }

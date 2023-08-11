@@ -1,6 +1,6 @@
 /*
  *
- * {{ registerMapName }}
+ * {{ registermapName }}
  *
  {%- if licenseText is not none %}
  {%- for line in licenseText %}
@@ -10,13 +10,13 @@
  *
  */
 
-#ifndef {{ registerMapName|upper }}_MEMORY_HPP
-#define {{ registerMapName|upper }}_MEMORY_HPP
+#ifndef {{ registermapName|upper }}_MEMORY_HPP
+#define {{ registermapName|upper }}_MEMORY_HPP
 
 #include <cstdint>
 
 
-namespace {{ registerMapName }}
+namespace {{ registermapName }}
 {
 
 {% set memoryPointerType = memory.sizeType~' volatile* const' -%}

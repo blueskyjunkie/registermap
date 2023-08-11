@@ -20,7 +20,7 @@
 import argparse
 import unittest
 
-from ..arguments import CArgumentParser
+from registermap.export.c.arguments import CArgumentParser
 
 
 class TestCppArgumentParser( unittest.TestCase ) :

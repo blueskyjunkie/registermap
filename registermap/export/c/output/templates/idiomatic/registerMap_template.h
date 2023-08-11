@@ -1,6 +1,6 @@
 /*
  *
- * {{ registerMap.name }}
+ * {{ registermap.name }}
  *
  {%- if licenseText is not none %}
  {%- for line in licenseText %}
@@ -10,27 +10,27 @@
  *
  */
 
-#ifndef {{ registerMap.name|upper }}_H
-#define {{ registerMap.name|upper }}_H
+#ifndef {{ registermap.name|upper }}_H
+#define {{ registermap.name|upper }}_H
 
 #include "{{ prefixPath }}/macro/extern.h"
 #include "{{ prefixPath }}/memory/memory.h"
 
-{% for thisModule in registerMap.modules -%}
+{% for thisModule in registermap.modules -%}
 #include "{{ prefixPath }}/modules/{{ thisModule.name }}.h"
 {% endfor %}
 
-{{ registerMap.name|upper }}_OPEN_EXTERN_C
-{%- set registerMapType = registerMap.name~'_t' %}
-{%- if registerMap.modules|count != 0 %}
+{{ registermap.name|upper }}_OPEN_EXTERN_C
+{%- set registermapType = registermap.name~'_t' %}
+{%- if registermap.modules|count != 0 %}
 
-#pragma pack( {{ registerMap.memory.alignment }} )
+#pragma pack( {{ registermap.memory.alignment }} )
 
-struct {{ registerMapType }}
+struct {{ registermapType }}
 {
-{%- for thisModule in registerMap.modules %}
+{%- for thisModule in registermap.modules %}
 {%- set pointerType = thisModule.name~'_t volatile* const' %}
-  struct {{ registerMap.name }}_{{ pointerType }} {{ thisModule.name }};
+  struct {{ registermap.name }}_{{ pointerType }} {{ thisModule.name }};
 {%- endfor %}
 };
 
@@ -38,10 +38,10 @@ struct {{ registerMapType }}
 
 
 // Declare the register map instance for users.
-extern struct {{ registerMap.name }}_MemorySpace_t {{ registerMap.name }}_memory;
-extern struct {{ registerMap.name }}_t {{ registerMap.name }};
+extern struct {{ registermap.name }}_MemorySpace_t {{ registermap.name }}_memory;
+extern struct {{ registermap.name }}_t {{ registermap.name }};
 {%- endif %}
 
-{{ registerMap.name|upper }}_CLOSE_EXTERN_C
+{{ registermap.name|upper }}_CLOSE_EXTERN_C
 
 #endif

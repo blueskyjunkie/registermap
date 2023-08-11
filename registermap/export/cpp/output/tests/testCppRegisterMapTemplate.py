@@ -1,20 +1,20 @@
 #
 # Copyright 2018 Russell Smiley
 #
-# This file is part of registerMap.
+# This file is part of registermap.
 #
-# registerMap is free software: you can redistribute it and/or modify
+# registermap is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
 #
-# registerMap is distributed in the hope that it will be useful
+# registermap is distributed in the hope that it will be useful
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
+# along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
 import jinja2
@@ -32,12 +32,12 @@ from ..registerMap import RegisterMapTemplates
 import registermap.export.base.template
 
 
-CREATE_DIRECTORY_MODULE_PATH = 'registerMap.export.cpp.output.registerMap.RegisterMapTemplates.createDirectory'
-OPEN_MODULE_PATH = 'registerMap.export.commonCppC.output.registerMap.open'
+CREATE_DIRECTORY_MODULE_PATH = 'registermap.export.cpp.output.registerMap.RegisterMapTemplates.createDirectory'
+OPEN_MODULE_PATH = 'registermap.export.commonCppC.output.registerMap.open'
 
-HEADER_MODULE_PATH = 'registerMap.export.cpp.output.registerMap.RegisterMapTemplatesBase' \
+HEADER_MODULE_PATH = 'registermap.export.cpp.output.registerMap.RegisterMapTemplatesBase' \
                      '._RegisterMapTemplatesBase__createRegisterMapHeader'
-SOURCE_MODULE_PATH = 'registerMap.export.cpp.output.registerMap.RegisterMapTemplatesBase' \
+SOURCE_MODULE_PATH = 'registermap.export.cpp.output.registerMap.RegisterMapTemplatesBase' \
                      '._RegisterMapTemplatesBase__createRegisterMapSource'
 
 
@@ -52,11 +52,11 @@ class TestRegisterMapTemplates( unittest.TestCase ) :
 
 
     def __setupRegisterMap( self ) :
-        registerMap = ImportedRegisterMap()
+        registermap = ImportedRegisterMap()
 
-        registerMap.memory.baseAddress = 0x20f0
+        registermap.memory.baseAddress = 0x20f0
 
-        self.m1 = registerMap.addModule( 'm1' )
+        self.m1 = registermap.addModule( 'm1' )
 
         r1 = self.m1.addRegister( 'r1' )
 
@@ -64,7 +64,7 @@ class TestRegisterMapTemplates( unittest.TestCase ) :
         r1.addField( 'f2', (3, 4) )
         r1.addField( 'f3', (5, 15) )
 
-        self.registerMap = RegisterMap( self.expectedName, registerMap )
+        self.registerMap = RegisterMap( self.expectedName, registermap )
 
 
     def testInitialCreatedFiles( self ) :
@@ -78,13 +78,13 @@ class TestRegisterMapTemplates( unittest.TestCase ) :
         with unittest.mock.patch( CREATE_DIRECTORY_MODULE_PATH,
                                   return_value = True ), \
              unittest.mock.patch( OPEN_MODULE_PATH ), \
-             unittest.mock.patch.object( registerMap.export.base.template.jinja2.Environment,
+             unittest.mock.patch.object( registermap.export.base.template.jinja2.Environment,
                                          'get_template',
                                          return_value = mock_template ) :
             outputUnderTest.apply()
 
         expectedFiles = [
-            'include/path/registerMap.hpp',
+            'include/path/registermap.hpp',
             'source/path/someName.cpp',
         ]
 
@@ -161,7 +161,7 @@ class TestRegisterMapTemplates( unittest.TestCase ) :
  *
  */
 
-#include "this/prefix/registerMap.hpp"
+#include "this/prefix/registermap.hpp"
 
 
 namespace someName
