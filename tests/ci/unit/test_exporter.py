@@ -22,10 +22,10 @@ import io
 import pytest
 import yaml
 
-from register_map.export.arguments import parseArguments
-from register_map.export.cpp.registerMap import Output
-from register_map.exporter import acquireRegisterMap, main
-from register_map.registerMap import RegisterMap
+from registermap.export.arguments import parseArguments
+from registermap.export.cpp.registerMap import Output
+from registermap.exporter import acquireRegisterMap, main
+from registermap.registerMap import RegisterMap
 
 
 class ParseArgumentsSideEffect:
@@ -47,7 +47,7 @@ class TestAcquireRegisterMap:
     def test_empty_register_map(self, mocker):
         mock_yaml_content = io.StringIO("")
         mocker.patch(
-            "register_map.exporter.open", return_value=mock_yaml_content
+            "registermap.exporter.open", return_value=mock_yaml_content
         )
         actual_value = acquireRegisterMap("some/path")
 
@@ -87,15 +87,15 @@ class TestExporter:
         input_license_text = "".join(expected_license_lines)
 
         mocker.patch(
-            "register_map.exporter.parseArguments",
+            "registermap.exporter.parseArguments",
             side_effect=this_context.parser_side_effect,
         )
         mocker.patch(
-            "register_map.exporter.open",
+            "registermap.exporter.open",
             return_value=io.StringIO(input_license_text),
         )
         mock_acquire_register_map = mocker.patch(
-            "register_map.exporter.acquireRegisterMap",
+            "registermap.exporter.acquireRegisterMap",
             return_value=this_context.register_map,
         )
         main(input_value)
@@ -123,11 +123,11 @@ class TestExporter:
         input_value = ["registerMap/path", "c++", "output/path"]
 
         mocker.patch(
-            "register_map.exporter.parseArguments",
+            "registermap.exporter.parseArguments",
             side_effect=this_context.parser_side_effect,
         )
         mock_acquire_register_map = mocker.patch(
-            "register_map.exporter.acquireRegisterMap",
+            "registermap.exporter.acquireRegisterMap",
             return_value=this_context.register_map,
         )
         main(input_value)

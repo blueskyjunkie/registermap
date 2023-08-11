@@ -19,7 +19,7 @@
 
 import pytest
 
-from register_map.structure.memory.address import AddressQueryResult
+from registermap.structure.memory.address import AddressQueryResult
 
 
 class TestAddressQueryResult:

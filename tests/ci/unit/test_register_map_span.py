@@ -19,7 +19,7 @@
 
 import pytest
 
-from register_map.registerMap import RegisterMap
+from registermap.registerMap import RegisterMap
 
 
 @pytest.fixture()

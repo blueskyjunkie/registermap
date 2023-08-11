@@ -19,8 +19,8 @@ import logging
 
 import pytest
 
-from register_map.exceptions import ConfigurationError
-from register_map.structure.bitrange import BitRange
+from registermap.exceptions import ConfigurationError
+from registermap.structure.bitrange import BitRange
 from tests.ci.unit.structure.elements.mock_observer import MockObserver
 
 log = logging.getLogger(__name__)

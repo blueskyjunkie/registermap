@@ -21,7 +21,7 @@ import logging
 
 import pytest
 
-from register_map.structure.memory.element import (
+from registermap.structure.memory.element import (
     MemoryUnitMemoryElement,
     SizeValue,
 )

@@ -17,15 +17,15 @@
 
 import pytest
 
-from register_map.structure.elements.base import ElementList
-from register_map.structure.elements.module.module import (
+from registermap.structure.elements.base import ElementList
+from registermap.structure.elements.module.module import (
     Module,
     ParseError,
     RegisterInstance,
 )
-from register_map.structure.elements.module.parameters import RegistersParameter
-from register_map.structure.memory.configuration import MemoryConfiguration
-from register_map.structure.set import SetCollection
+from registermap.structure.elements.module.parameters import RegistersParameter
+from registermap.structure.memory.configuration import MemoryConfiguration
+from registermap.structure.set import SetCollection
 
 
 class TestModuleRegistersParameter:

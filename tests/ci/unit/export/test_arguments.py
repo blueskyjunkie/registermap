@@ -19,7 +19,7 @@
 
 import pytest
 
-from register_map.export.arguments import parseArguments
+from registermap.export.arguments import parseArguments
 
 
 class TestExporterArgumentParser:

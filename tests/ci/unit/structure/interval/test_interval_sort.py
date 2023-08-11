@@ -19,8 +19,8 @@
 
 import pytest
 
-from register_map.structure.interval.element import ClosedIntegerInterval
-from register_map.structure.interval.sort import sortIntervals
+from registermap.structure.interval.element import ClosedIntegerInterval
+from registermap.structure.interval.sort import sortIntervals
 
 
 class TestIntervalSort:

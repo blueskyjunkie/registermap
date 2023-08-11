@@ -19,8 +19,8 @@ import os
 import pathlib
 import tempfile
 
-from register_map.export.io.yaml.parameters.encode import parameter
-from register_map.export.io.yaml.stream import load, save
+from registermap.export.io.yaml.parameters.encode import parameter
+from registermap.export.io.yaml.stream import load, save
 
 
 class TestEncodeParameter:

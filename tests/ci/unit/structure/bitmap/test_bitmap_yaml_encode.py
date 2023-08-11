@@ -21,9 +21,9 @@ import logging
 
 import pytest
 
-from register_map.structure.bitmap import BitMap
-from register_map.structure.bitrange import BitRange
-from register_map.structure.elements.field import Field
+from registermap.structure.bitmap import BitMap
+from registermap.structure.bitrange import BitRange
+from registermap.structure.elements.field import Field
 
 from .mocks import MockBitStore
 

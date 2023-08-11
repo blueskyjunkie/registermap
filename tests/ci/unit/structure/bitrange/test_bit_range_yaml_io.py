@@ -21,7 +21,7 @@ import logging
 
 import pytest
 
-from register_map.structure.bitrange import BitRange
+from registermap.structure.bitrange import BitRange
 
 log = logging.getLogger(__name__)
 

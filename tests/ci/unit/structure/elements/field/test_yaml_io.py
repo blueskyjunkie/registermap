@@ -21,8 +21,8 @@ import logging
 
 import pytest
 
-from register_map.structure.elements.field.field import Field, ParseError
-from register_map.structure.elements.register import RegisterInstance
+from registermap.structure.elements.field.field import Field, ParseError
+from registermap.structure.elements.register import RegisterInstance
 
 from ..mock_observer import MockObserver
 

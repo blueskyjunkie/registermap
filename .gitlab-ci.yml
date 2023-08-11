@@ -1,7 +1,7 @@
 image: registry.gitlab.com/registermap/utility/registry-images/python-build:11.0.1
 
 variables:
-  PACKAGE_NAME: register_map
+  PACKAGE_NAME: registermap
 
   # NOTE: these must still be configured as secret CI/CD variables under
   # these names; only the publish command underneath them changed to uv.

@@ -19,8 +19,8 @@
 
 import pytest
 
-from register_map.structure.interval.contiguous import makeContiguous
-from register_map.structure.interval.element import ClosedIntegerInterval
+from registermap.structure.interval.contiguous import makeContiguous
+from registermap.structure.interval.element import ClosedIntegerInterval
 
 
 class TestMakeContiguous:

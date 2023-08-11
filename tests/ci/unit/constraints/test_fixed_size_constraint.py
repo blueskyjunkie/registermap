@@ -21,14 +21,14 @@ import logging
 
 import pytest
 
-from register_map.constraints.constraints import (
+from registermap.constraints.constraints import (
     AbstractConstraint,
     ConstraintError,
     FixedAddress,
     FixedSizeMemoryUnits,
     ParseError,
 )
-from register_map.structure.memory.configuration import MemoryConfiguration
+from registermap.structure.memory.configuration import MemoryConfiguration
 
 log = logging.getLogger(__name__)
 

@@ -19,7 +19,7 @@
 
 import pytest
 
-from register_map.structure.elements.field.field import Field
+from registermap.structure.elements.field.field import Field
 
 
 class TestFieldUserDefinedParameter:

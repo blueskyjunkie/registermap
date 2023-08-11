@@ -21,11 +21,11 @@ import math
 
 import pytest
 
-from register_map.constraints.constraintTable import (
+from registermap.constraints.constraintTable import (
     ConstraintError,
     ConstraintTable,
 )
-from register_map.structure.memory.configuration import MemoryConfiguration
+from registermap.structure.memory.configuration import MemoryConfiguration
 from tests.ci.unit.structure.elements.mock_observer import MockObserver
 
 log = logging.getLogger(__name__)

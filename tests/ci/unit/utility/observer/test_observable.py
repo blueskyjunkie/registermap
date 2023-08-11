@@ -17,8 +17,8 @@
 
 import pytest
 
-from register_map.utility.observer.interface import Observer
-from register_map.utility.observer.observable import Observable
+from registermap.utility.observer.interface import Observer
+from registermap.utility.observer.observable import Observable
 
 
 @pytest.fixture()

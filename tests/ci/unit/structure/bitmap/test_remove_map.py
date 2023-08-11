@@ -19,10 +19,10 @@
 
 import pytest
 
-from register_map.structure.bitmap.bitmap import BitMap, ConfigurationError
-from register_map.structure.bitrange import BitRange
-from register_map.structure.elements.field import Field
-from register_map.structure.elements.register import RegisterInstance
+from registermap.structure.bitmap.bitmap import BitMap, ConfigurationError
+from registermap.structure.bitrange import BitRange
+from registermap.structure.elements.field import Field
+from registermap.structure.elements.register import RegisterInstance
 
 
 class TestBitMapRemoveMap:

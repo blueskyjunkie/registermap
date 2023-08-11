@@ -22,8 +22,8 @@ import logging
 
 import pytest
 
-from register_map.exceptions import ConfigurationError
-from register_map.structure.elements.field.field import Field
+from registermap.exceptions import ConfigurationError
+from registermap.structure.elements.field.field import Field
 
 from ..mock_observer import MockObserver
 

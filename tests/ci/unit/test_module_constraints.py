@@ -19,8 +19,8 @@
 
 import pytest
 
-from register_map.exceptions import ConstraintError
-from register_map.registerMap import RegisterMap
+from registermap.exceptions import ConstraintError
+from registermap.registerMap import RegisterMap
 
 
 class TestModuleFixedAddressConstraint:

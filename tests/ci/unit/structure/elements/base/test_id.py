@@ -19,7 +19,7 @@
 
 import pytest
 
-from register_map.structure.elements.base.identity import IdentityElement
+from registermap.structure.elements.base.identity import IdentityElement
 
 
 class MockIdentityElement(IdentityElement):

@@ -17,7 +17,7 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from register_map.structure.elements.register.instance import RegisterInstance
+from registermap.structure.elements.register.instance import RegisterInstance
 
 from .common import (
     CommonDescriptionParameterTests,

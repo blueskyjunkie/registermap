@@ -17,7 +17,7 @@
 
 import pytest
 
-from register_map.export.io.yaml.parameters.parse import (
+from registermap.export.io.yaml.parameters.parse import (
     ParseError,
     booleanParameter,
     complexParameter,

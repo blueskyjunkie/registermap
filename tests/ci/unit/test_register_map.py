@@ -19,7 +19,7 @@ import logging
 
 import pytest
 
-from register_map.registerMap import ConfigurationError, Module, RegisterMap
+from registermap.registerMap import ConfigurationError, Module, RegisterMap
 
 log = logging.getLogger(__name__)
 

@@ -22,7 +22,7 @@ import logging
 
 import pytest
 
-from register_map.structure.memory.configuration import (
+from registermap.structure.memory.configuration import (
     ConfigurationError,
     MemoryConfiguration,
 )

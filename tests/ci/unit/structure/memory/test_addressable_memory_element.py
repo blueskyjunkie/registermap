@@ -23,9 +23,9 @@ import logging
 
 import pytest
 
-from register_map.exceptions import ConfigurationError
-from register_map.structure.memory.configuration import MemoryConfiguration
-from register_map.structure.memory.element import (
+from registermap.exceptions import ConfigurationError
+from registermap.structure.memory.configuration import MemoryConfiguration
+from registermap.structure.memory.element import (
     AddressableMemoryElement,
     BitsMemoryElement,
 )

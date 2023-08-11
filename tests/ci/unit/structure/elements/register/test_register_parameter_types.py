@@ -19,8 +19,8 @@ import collections
 
 import pytest
 
-from register_map.exceptions import ConfigurationError
-from register_map.structure.elements.register.register import (
+from registermap.exceptions import ConfigurationError
+from registermap.structure.elements.register.register import (
     BitFieldsParameter,
     Field,
     ModeParameter,

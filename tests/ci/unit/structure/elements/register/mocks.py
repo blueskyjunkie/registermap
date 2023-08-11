@@ -16,7 +16,7 @@
 # You should have received a copy of the GNU General Public License
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
-from register_map.utility.observer import Observable
+from registermap.utility.observer import Observable
 
 
 class MockPreviousRegister:

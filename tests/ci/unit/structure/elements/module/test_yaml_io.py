@@ -21,9 +21,9 @@ import logging
 
 import pytest
 
-from register_map.structure.elements.module.module import Module, ParseError
-from register_map.structure.memory.configuration import MemoryConfiguration
-from register_map.structure.set import SetCollection
+from registermap.structure.elements.module.module import Module, ParseError
+from registermap.structure.memory.configuration import MemoryConfiguration
+from registermap.structure.set import SetCollection
 
 from ..mock_observer import MockObserver
 from .mocks import MockPreviousModule

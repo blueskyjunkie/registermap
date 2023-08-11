@@ -19,8 +19,8 @@
 
 import pytest
 
-from register_map.structure.elements.module.instance import ModuleInstance
-from register_map.structure.elements.module.module import Module
+from registermap.structure.elements.module.instance import ModuleInstance
+from registermap.structure.elements.module.module import Module
 
 from .common import CommonModuleInterfaceTests
 

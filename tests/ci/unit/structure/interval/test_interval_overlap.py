@@ -19,8 +19,8 @@
 
 import pytest
 
-from register_map.structure.interval.element import ClosedIntegerInterval
-from register_map.structure.interval.overlap import (
+from registermap.structure.interval.element import ClosedIntegerInterval
+from registermap.structure.interval.overlap import (
     anyOverlap,
     isEncapsulated,
     isOverlap,

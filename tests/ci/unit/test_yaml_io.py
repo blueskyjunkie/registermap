@@ -21,7 +21,7 @@ import logging
 
 import pytest
 
-from register_map.registerMap import ParseError, RegisterMap
+from registermap.registerMap import ParseError, RegisterMap
 
 log = logging.getLogger(__name__)
 

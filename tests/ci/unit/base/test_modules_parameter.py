@@ -17,10 +17,10 @@
 
 import pytest
 
-import register_map.registerMap as rm
-import register_map.structure.elements.base as rmbs
-import register_map.structure.memory.configuration as rmm
-from register_map.structure.set import SetCollection
+import registermap.registerMap as rm
+import registermap.structure.elements.base as rmbs
+import registermap.structure.memory.configuration as rmm
+from registermap.structure.set import SetCollection
 
 
 class ElementsContext:

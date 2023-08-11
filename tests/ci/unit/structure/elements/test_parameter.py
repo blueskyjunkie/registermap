@@ -17,13 +17,13 @@
 
 import pytest
 
-from register_map.constraints.constraintTable import ConstraintTable
-from register_map.structure.elements.base.parameter import (
+from registermap.constraints.constraintTable import ConstraintTable
+from registermap.structure.elements.base.parameter import (
     ConstraintsParameter,
     Parameter,
     ParseError,
 )
-from register_map.structure.memory.configuration import MemoryConfiguration
+from registermap.structure.memory.configuration import MemoryConfiguration
 
 
 class TestParameter:

@@ -20,8 +20,8 @@
 
 import pytest
 
-from register_map.structure.memory.configuration import MemoryConfiguration
-from register_map.structure.set import SetCollection
+from registermap.structure.memory.configuration import MemoryConfiguration
+from registermap.structure.set import SetCollection
 
 
 class CommonUserDefinedParameterTests:

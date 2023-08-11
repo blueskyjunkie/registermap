@@ -23,8 +23,8 @@ Test ``BitsMemoryELement``.
 
 import pytest
 
-from register_map.structure.memory.configuration import MemoryConfiguration
-from register_map.structure.memory.element import BitsMemoryElement
+from registermap.structure.memory.configuration import MemoryConfiguration
+from registermap.structure.memory.element import BitsMemoryElement
 
 
 class TestBitsMemoryElementConstructor:

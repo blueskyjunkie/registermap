@@ -18,17 +18,17 @@
 #
 
 # import the top-level module to test that load, save are importable at this level
-import register_map
+import registermap
 
 
 class TestLoad:
     def test_load(self, mocker):
         mock_filename = "some/file"
-        mock_yaml_load = mocker.patch("register_map.registerMap.load_yaml_data")
+        mock_yaml_load = mocker.patch("registermap.registerMap.load_yaml_data")
         mock_from = mocker.patch(
-            "register_map.registerMap.RegisterMap.from_yamlData"
+            "registermap.registerMap.RegisterMap.from_yamlData"
         )
-        loaded_map = register_map.load(mock_filename)
+        loaded_map = registermap.load(mock_filename)
 
         registermap_instance = mock_from.return_value
 
@@ -41,10 +41,10 @@ class TestLoad:
 class TestSave:
     def test_save(self, mocker):
         mock_filename = "some/file"
-        mock_yaml_save = mocker.patch("register_map.registerMap.save_yaml_data")
-        mock_map = mocker.create_autospec(register_map.RegisterMap)
+        mock_yaml_save = mocker.patch("registermap.registerMap.save_yaml_data")
+        mock_map = mocker.create_autospec(registermap.RegisterMap)
 
-        register_map.save(mock_filename, mock_map)
+        registermap.save(mock_filename, mock_map)
 
         mock_map.to_yamlData.assert_called_once()
         mock_yaml_save.assert_called_once_with(

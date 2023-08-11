@@ -19,8 +19,8 @@
 
 import typing
 
-from register_map.structure.elements.field import Field
-from register_map.structure.set.fieldSet import FieldSet
+from registermap.structure.elements.field import Field
+from registermap.structure.set.fieldSet import FieldSet
 from tests.ci.unit.structure.set.utility import SetTestBase
 
 

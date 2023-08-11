@@ -19,7 +19,7 @@
 
 import typing
 
-from register_map.structure.set.elementSet import ElementSet
+from registermap.structure.set.elementSet import ElementSet
 from tests.ci.unit.structure.set.utility import SetTestBase
 
 

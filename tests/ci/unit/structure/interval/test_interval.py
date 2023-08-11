@@ -19,7 +19,7 @@
 
 import pytest
 
-from register_map.structure.interval.element import (
+from registermap.structure.interval.element import (
     ClosedIntegerInterval,
     ConfigurationError,
 )

@@ -21,9 +21,9 @@ import logging
 
 import pytest
 
-from register_map.structure.elements.register.register import Register
-from register_map.structure.memory import MemoryConfiguration
-from register_map.structure.set import SetCollection
+from registermap.structure.elements.register.register import Register
+from registermap.structure.memory import MemoryConfiguration
+from registermap.structure.set import SetCollection
 
 from .common import (
     CommonDescriptionParameterTests,

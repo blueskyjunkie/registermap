@@ -3,7 +3,7 @@ build-backend = "flit_core.buildapi"
 requires = ["flit_core >=3.2,<4"]
 
 [project]
-name = "register_map"
+name = "registermap"
 version = "0.0.0"
 dynamic = ["description"]
 authors = [{name = "Russell Smiley", email = "russell@bytingchipmunk.com"}]
@@ -29,12 +29,12 @@ dev = [
 ]
 
 [project.scripts]
-export-map = "register_map.exporter:entry"
+export-map = "registermap.exporter:entry"
 
 [tool.pytest.ini_options]
 # Test modules use nose-style names (e.g. testFoo.py, no underscore).
 python_files = ["test*.py"]
-testpaths = ["register_map"]
+testpaths = ["registermap"]
 
 
 [tool.black]
@@ -55,7 +55,7 @@ profile = "black"
 branch = true
 concurrency = ["multiprocessing"]
 omit = [".venv/*","features/*","noxfile.py","tests/*"]
-source = ["register_map"]
+source = ["registermap"]
 
 
 [tool.coverage.report]

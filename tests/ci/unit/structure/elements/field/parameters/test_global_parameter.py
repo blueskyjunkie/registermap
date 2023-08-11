@@ -19,7 +19,7 @@
 
 import pytest
 
-from register_map.structure.elements.field.parameters import GlobalParameter
+from registermap.structure.elements.field.parameters import GlobalParameter
 
 
 class MockElement:
