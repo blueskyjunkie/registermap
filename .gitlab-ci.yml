@@ -177,7 +177,7 @@ source-install-test:
 
 cpp-exporter-tests:
   image: ${CPP_IMAGE_PATH}
-  stage: test
+  stage: tests
   dependencies:
     - build-wheel-package
   parallel:
@@ -192,7 +192,7 @@ cpp-exporter-tests:
 c-exporter-tests:
   # The C++ image does C as well and can be reused here.
   image: ${CPP_IMAGE_PATH}
-  stage: test
+  stage: tests
   dependencies:
     - build-wheel-package
   parallel:
