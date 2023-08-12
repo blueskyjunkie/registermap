@@ -20,15 +20,13 @@
 from .interface import Observer
 
 
-class SizeChangeObserver( Observer ) :
+class SizeChangeObserver(Observer):
     """
     Narrow the generic Observer to a specific type of event relating to element size.
     """
 
-
-    def __init__( self, owner ) :
+    def __init__(self, owner):
         self.__owner = owner
 
-
-    def update( self, observable, arguments ) :
+    def update(self, observable, arguments):
         self.__owner.reviewSizeChange()

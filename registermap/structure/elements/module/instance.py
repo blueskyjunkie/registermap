@@ -17,32 +17,27 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from ..base.parameter import \
-    ConstraintsParameter
-
-from ..base import \
-    IdentityElement
-
+from ..base import IdentityElement
+from ..base.parameter import ConstraintsParameter
 from .interface import ModuleInterface
 
 
-class ModuleInstance( IdentityElement,
-                      ModuleInterface ) :
+class ModuleInstance(IdentityElement, ModuleInterface):
     """
     Maintainer of RegisterInstances within a module. In a series module - a Module with multiple instances - there is a
     one to one correspondence between instances and ModuleInstance.
     """
+
     __INSTANCE_PARAMETERS = {
-        'constraints',
+        "constraints",
     }
 
     __VALID_CONSTRAINTS = {
-        'fixedAddress',
-        'alignmentMemoryUnits',
+        "fixedAddress",
+        "alignmentMemoryUnits",
     }
 
-
-    def __init__( self, parent ) :
+    def __init__(self, parent):
         super().__init__()
 
         self.__memory = parent.memory
@@ -50,78 +45,72 @@ class ModuleInstance( IdentityElement,
         self.__previousElement = None
 
         self.__coreData = {
-            'constraints' : ConstraintsParameter( self.__memory,
-                                                  validConstraints = self.__VALID_CONSTRAINTS ),
+            "constraints": ConstraintsParameter(
+                self.__memory, validConstraints=self.__VALID_CONSTRAINTS
+            ),
         }
 
-
     @property
-    def assignedMemoryUnits( self ) :
+    def assignedMemoryUnits(self):
         return self.__parent.assignedMemoryUnits
 
-
     @property
-    def baseAddress( self ) :
-        if self.__previousElement.endAddress is not None :
+    def baseAddress(self):
+        if self.__previousElement.endAddress is not None:
             proposedValue = self.__previousElement.endAddress + 1
-        else :
+        else:
             proposedValue = None
 
-        value = self.__coreData[ 'constraints' ].value.applyAddressConstraints( proposedValue )
+        value = self.__coreData["constraints"].value.applyAddressConstraints(
+            proposedValue
+        )
 
         return value
 
-
     @property
-    def canonicalId( self ) :
+    def canonicalId(self):
         # Append the instance base address to the parent module canonical id.
-        value = '{0}[{1}]'.format( self.__parent.canonicalId, hex( self.baseAddress ) )
+        value = "{0}[{1}]".format(
+            self.__parent.canonicalId, hex(self.baseAddress)
+        )
         return value
 
-
     @property
-    def endAddress( self ) :
+    def endAddress(self):
         pass
 
-
     @property
-    def memory( self ) :
+    def memory(self):
         return self.__memory
 
-
     @property
-    def offset( self ) :
+    def offset(self):
         value = self.baseAddress - self.memory.baseAddress
 
         return value
 
-
     @property
-    def previousElement( self ) :
+    def previousElement(self):
         return self.__previousElement
 
-
     @previousElement.setter
-    def previousElement( self, value ) :
+    def previousElement(self, value):
         self.__previousElement = value
 
-
     @property
-    def spanMemoryUnits( self ) :
+    def spanMemoryUnits(self):
         pass
 
-
-    def __getitem__( self, item ) :
-        if item in self.__INSTANCE_PARAMETERS :
-            value = self.__coreData[ item ].value
-        else :
-            value = self.__parent[ item ]
+    def __getitem__(self, item):
+        if item in self.__INSTANCE_PARAMETERS:
+            value = self.__coreData[item].value
+        else:
+            value = self.__parent[item]
 
         return value
 
-
-    def __setitem__( self, key, value ) :
-        if key in self.__INSTANCE_PARAMETERS :
-            self.__coreData[ key ].value = value
-        else :
-            self.__parent[ key ] = value
+    def __setitem__(self, key, value):
+        if key in self.__INSTANCE_PARAMETERS:
+            self.__coreData[key].value = value
+        else:
+            self.__parent[key] = value

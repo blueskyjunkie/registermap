@@ -18,12 +18,11 @@
 import abc
 
 
-class Observer( metaclass = abc.ABCMeta ) :
+class Observer(metaclass=abc.ABCMeta):
     """
     Abstract interface of a class that wants to observe events from other classes.
     """
 
-
     @abc.abstractmethod
-    def update( self, observable, arguments ) :
+    def update(self, observable, arguments):
         pass

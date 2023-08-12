@@ -18,32 +18,39 @@
 #
 
 from ....export.commonCppC.output import MemoryTemplatesBase
-
 from .base import CPP_TEMPLATE_PACKAGE
 
-
 MEMORY_TEMPLATE_CONFIGURATION = {
-    'header' : [
+    "header": [
         {
-            'file' : 'memory.hpp',
-            'template' : 'memory_template.hpp',
+            "file": "memory.hpp",
+            "template": "memory_template.hpp",
         },
     ],
-    'source' : [
+    "source": [
         {
-            'file' : 'memory.cpp',
-            'template' : 'memory_template.cpp',
+            "file": "memory.cpp",
+            "template": "memory_template.cpp",
         },
     ],
-    'template-package' : CPP_TEMPLATE_PACKAGE,
+    "template-package": CPP_TEMPLATE_PACKAGE,
 }
 
 
-class MemoryTemplates( MemoryTemplatesBase ) :
-
-    def __init__( self, paths, registermapName, encapsulatedMemory,
-                  licenseTextLines = None,
-                  suffixes = list() ) :
-        super().__init__( paths, MEMORY_TEMPLATE_CONFIGURATION, registermapName, encapsulatedMemory,
-                          licenseTextLines = licenseTextLines,
-                          suffixes = suffixes )
+class MemoryTemplates(MemoryTemplatesBase):
+    def __init__(
+        self,
+        paths,
+        registermapName,
+        encapsulatedMemory,
+        licenseTextLines=None,
+        suffixes=list(),
+    ):
+        super().__init__(
+            paths,
+            MEMORY_TEMPLATE_CONFIGURATION,
+            registermapName,
+            encapsulatedMemory,
+            licenseTextLines=licenseTextLines,
+            suffixes=suffixes,
+        )

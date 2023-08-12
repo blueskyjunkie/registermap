@@ -18,42 +18,45 @@
 #
 
 from ..base.interface import LanguageParser
-
 from .options import COptions
 from .registerMap import Output
 
 
-class CArgumentParser( LanguageParser ) :
+class CArgumentParser(LanguageParser):
+    def __init__(self, parentParser):
+        self.parser = parentParser.add_parser("c")
 
-    def __init__( self, parentParser ) :
-        self.parser = parentParser.add_parser( 'c' )
+        self.parser.add_argument(
+            "output",
+            help="Directory to place the generated files. Created if not present.",
+        )
+        self.parser.add_argument(
+            "--pack",
+            default=None,
+            help="Pragma pack alignment value. Default None.",
+            nargs=1,
+            type=int,
+        )
+        self.parser.add_argument(
+            "--include-prefix",
+            default=[""],
+            help="Prefix path to register map include files. Default None.",
+            nargs=1,
+            type=str,
+        )
 
-        self.parser.add_argument( 'output',
-                                  help = 'Directory to place the generated files. Created if not present.' )
-        self.parser.add_argument( '--pack',
-                                  default = None,
-                                  help = 'Pragma pack alignment value. Default None.',
-                                  nargs = 1,
-                                  type = int )
-        self.parser.add_argument( '--include-prefix',
-                                  default = [ '' ],
-                                  help = 'Prefix path to register map include files. Default None.',
-                                  nargs = 1,
-                                  type = str )
-
-
-    def acquireOptions( self, parserProcessedArguments ) :
+    def acquireOptions(self, parserProcessedArguments):
         options = COptions()
 
         options.generator = Output
         options.output = parserProcessedArguments.output
-        if parserProcessedArguments.pack is not None :
-            options.packAlignment = parserProcessedArguments.pack[ 0 ]
-        else :
+        if parserProcessedArguments.pack is not None:
+            options.packAlignment = parserProcessedArguments.pack[0]
+        else:
             options.packAlignment = None
-        if parserProcessedArguments.include_prefix is not None :
-            options.includePrefix = parserProcessedArguments.include_prefix[ 0 ]
-        else :
+        if parserProcessedArguments.include_prefix is not None:
+            options.includePrefix = parserProcessedArguments.include_prefix[0]
+        else:
             options.includePrefix = None
 
         return options

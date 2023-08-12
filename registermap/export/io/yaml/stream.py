@@ -18,16 +18,16 @@
 import yaml
 
 
-def load( filename ) :
+def load(filename):
     data = None
-    with open( filename, 'r' ) as yamlFile :
-        data = yaml.safe_load( yamlFile )
+    with open(filename, "r") as yamlFile:
+        data = yaml.safe_load(yamlFile)
 
-    assert (data is not None)
+    assert data is not None
 
     return data
 
 
-def save( filename, data ) :
-    with open( filename, 'w' ) as yamlFile :
-        yaml.dump( data, yamlFile )
+def save(filename, data):
+    with open(filename, "w") as yamlFile:
+        yaml.dump(data, yamlFile)

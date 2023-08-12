@@ -20,47 +20,42 @@
 import abc
 
 
-class MemoryBase( metaclass = abc.ABCMeta ) :
+class MemoryBase(metaclass=abc.ABCMeta):
     """
     Representation of MemorySpace for output using jinja2.
     """
 
-
-    def __init__( self, memoryElement, memorySize ) :
+    def __init__(self, memoryElement, memorySize):
         super().__init__()
 
         self._element = memoryElement
 
         self.__memorySize = memorySize
 
-
     @property
-    def baseAddress( self ) :
+    def baseAddress(self):
         """
         The base address of the memory space.
         """
-        return hex( self._element.baseAddress )
-
+        return hex(self._element.baseAddress)
 
     @property
-    def memoryUnitBits( self ) :
+    def memoryUnitBits(self):
         """
         The number of bits per memory unit.
         """
         return self._element.memoryUnitBits
 
-
     @property
-    def size( self ) :
+    def size(self):
         """
         The number of memory units in the memory space.
         """
         return self.__memorySize
 
-
     @property
     @abc.abstractmethod
-    def sizeType( self ) :
+    def sizeType(self):
         """
         The language specific type to declare for the memory units.
         """

@@ -18,30 +18,31 @@
 #
 
 from ....export.commonCppC.output import ModuleTemplatesBase
-
-from ..elements import \
-    Field, \
-    Module, \
-    Register
-
+from ..elements import Field, Module, Register
 from .base import C_TEMPLATE_PACKAGE
 
-
 MODULE_TEMPLATE_CONFIGURATION = {
-    'module-template' : 'module_template.h',
-    'header-suffix' : 'h',
-    'template-package' : C_TEMPLATE_PACKAGE,
-    'field-type' : Field,
-    'module-type' : Module,
-    'register-type' : Register,
+    "module-template": "module_template.h",
+    "header-suffix": "h",
+    "template-package": C_TEMPLATE_PACKAGE,
+    "field-type": Field,
+    "module-type": Module,
+    "register-type": Register,
 }
 
 
-class ModuleTemplates( ModuleTemplatesBase ) :
-
-    def __init__( self, paths, encapsulatedRegisterMap,
-                  licenseTextLines = None,
-                  suffixes = list() ) :
-        super().__init__( paths, MODULE_TEMPLATE_CONFIGURATION, encapsulatedRegisterMap,
-                          licenseTextLines = licenseTextLines,
-                          suffixes = suffixes )
+class ModuleTemplates(ModuleTemplatesBase):
+    def __init__(
+        self,
+        paths,
+        encapsulatedRegisterMap,
+        licenseTextLines=None,
+        suffixes=list(),
+    ):
+        super().__init__(
+            paths,
+            MODULE_TEMPLATE_CONFIGURATION,
+            encapsulatedRegisterMap,
+            licenseTextLines=licenseTextLines,
+            suffixes=suffixes,
+        )

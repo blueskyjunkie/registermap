@@ -22,20 +22,13 @@ software development.
 
 import os.path
 
+here = os.path.abspath(os.path.dirname(__file__))
+versionFilePath = os.path.abspath(os.path.join(here, "VERSION"))
 
-here = os.path.abspath( os.path.dirname( __file__ ) )
-versionFilePath = os.path.abspath( os.path.join( here, 'VERSION' ) )
-
-with open( versionFilePath ) as version_file :
+with open(versionFilePath) as version_file:
     version = version_file.read().strip()
 
 __version__ = version
 
-from .exceptions import \
-    ConfigurationError, \
-    ParseError
-
-from .registerMap import \
-    RegisterMap, \
-    load, \
-    save
+from .exceptions import ConfigurationError, ParseError
+from .registerMap import RegisterMap, load, save

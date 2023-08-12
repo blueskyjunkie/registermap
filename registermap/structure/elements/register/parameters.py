@@ -20,135 +20,120 @@
 import collections
 
 from ....exceptions import ConfigurationError
-
-from ..field import Field
 from ..base.parameter import Parameter
+from ..field import Field
 
 
-class BitFieldsParameter( Parameter ) :
-    __parameterName = 'bitFields'
+class BitFieldsParameter(Parameter):
+    __parameterName = "bitFields"
 
-
-    def __init__( self ) :
-        super().__init__( self.__parameterName, collections.OrderedDict() )
-
+    def __init__(self):
+        super().__init__(self.__parameterName, collections.OrderedDict())
 
     @classmethod
-    def from_yamlData( cls, yamlData,
-                       optional = False,
-                       parent = None ) :
+    def from_yamlData(cls, yamlData, optional=False, parent=None):
         parameter = cls()
-        if (not optional) and (cls.__parameterName not in yamlData.keys()) :
-            raise ConfigurationError( 'Bitfields not defined in yaml data' )
-        elif cls.__parameterName in yamlData.keys() :
-            for bitFieldYamlData in yamlData[ cls.__parameterName ] :
-                bitField = Field.from_yamlData( bitFieldYamlData,
-                                                parentRegister = parent )
-                parameter.value[ bitField[ 'name' ] ] = bitField
+        if (not optional) and (cls.__parameterName not in yamlData.keys()):
+            raise ConfigurationError("Bitfields not defined in yaml data")
+        elif cls.__parameterName in yamlData.keys():
+            for bitFieldYamlData in yamlData[cls.__parameterName]:
+                bitField = Field.from_yamlData(
+                    bitFieldYamlData, parentRegister=parent
+                )
+                parameter.value[bitField["name"]] = bitField
 
         return parameter
 
+    def to_yamlData(self):
+        yamlData = {self.__parameterName: list()}
 
-    def to_yamlData( self ) :
-        yamlData = { self.__parameterName : list() }
-
-        for bitField in self.value.values() :
-            yamlData[ self.__parameterName ].append( bitField.to_yamlData() )
+        for bitField in self.value.values():
+            yamlData[self.__parameterName].append(bitField.to_yamlData())
 
         return yamlData
 
 
-class ModeParameter( Parameter ) :
+class ModeParameter(Parameter):
     # The default to_yamlData method implemented in Parameter is adequate for this child.
-    validModes = [ 'ro', 'rw', 'wo', 'w1c', 'w0c' ]
+    validModes = ["ro", "rw", "wo", "w1c", "w0c"]
 
-    __parameterName = 'mode'
+    __parameterName = "mode"
 
+    def __init__(self, value="rw"):
+        super().__init__(self.__parameterName, value)
+        self.validate(value)
 
-    def __init__( self,
-                  value = 'rw' ) :
-        super().__init__( self.__parameterName, value )
-        self.validate( value )
-
-
-    def validate( self, value ) :
-        if value not in self.validModes :
+    def validate(self, value):
+        if value not in self.validModes:
             raise ConfigurationError(
-                'Invalid value, ' + repr( value ) + ' valid value are, ' + repr( self.validModes ) )
-
+                "Invalid value, "
+                + repr(value)
+                + " valid value are, "
+                + repr(self.validModes)
+            )
 
     @classmethod
-    def from_yamlData( cls, yamlData,
-                       optional = False ) :
-        parameter = super( ModeParameter, cls ).from_yamlData( yamlData, cls.__parameterName,
-                                                               optional = optional )
-        if optional and (parameter.value is None) :
-            parameter.value = 'rw'
-        elif not optional :
-            parameter.validate( parameter.value )
+    def from_yamlData(cls, yamlData, optional=False):
+        parameter = super(ModeParameter, cls).from_yamlData(
+            yamlData, cls.__parameterName, optional=optional
+        )
+        if optional and (parameter.value is None):
+            parameter.value = "rw"
+        elif not optional:
+            parameter.validate(parameter.value)
 
         return parameter
 
 
-class GlobalParameter( Parameter ) :
-    __parameterName = 'global'
+class GlobalParameter(Parameter):
+    __parameterName = "global"
 
-
-    def __init__( self, element ) :
-        super().__init__( self.__parameterName, element )
+    def __init__(self, element):
+        super().__init__(self.__parameterName, element)
 
         self.__element = element
 
-
-    def validate( self, value ) :
+    def validate(self, value):
         pass
 
-
     @property
-    def value( self ) :
+    def value(self):
         isGlobal = False
-        if self.__element.parent is None :
+        if self.__element.parent is None:
             isGlobal = True
 
         return isGlobal
 
-
     @value.setter
-    def value( self, v ) :
+    def value(self, v):
         # This method cannot be used, but need to override the behaviour from parent class.
         assert False
 
-
     @classmethod
-    def from_yamlData( cls, yamlData,
-                       optional = True ) :
+    def from_yamlData(cls, yamlData, optional=True):
         pass
 
 
-class PublicParameter( Parameter ) :
+class PublicParameter(Parameter):
     # The default to_yamlData method implemented in Parameter is adequate for this child.
-    __parameterName = 'public'
+    __parameterName = "public"
 
+    def __init__(self, value=True):
+        super().__init__(self.__parameterName, value)
+        self.validate(value)
 
-    def __init__( self,
-                  value = True ) :
-        super().__init__( self.__parameterName, value )
-        self.validate( value )
-
-
-    def validate( self, value ) :
-        if not isinstance( value, bool ) :
-            raise ConfigurationError( 'Public must be specified as boolean' )
-
+    def validate(self, value):
+        if not isinstance(value, bool):
+            raise ConfigurationError("Public must be specified as boolean")
 
     @classmethod
-    def from_yamlData( cls, yamlData,
-                       optional = False ) :
-        parameter = super( PublicParameter, cls ).from_yamlData( yamlData, cls.__parameterName,
-                                                                 optional = optional )
-        if optional and (parameter.value is None) :
+    def from_yamlData(cls, yamlData, optional=False):
+        parameter = super(PublicParameter, cls).from_yamlData(
+            yamlData, cls.__parameterName, optional=optional
+        )
+        if optional and (parameter.value is None):
             parameter.value = True
-        elif not optional :
-            parameter.validate( parameter.value )
+        elif not optional:
+            parameter.validate(parameter.value)
 
         return parameter

@@ -18,32 +18,27 @@
 #
 
 
-class Observable( object ) :
+class Observable(object):
     """
     Parent interface of a class that wants other classes to observe its generated events.
     """
 
-
     # http://python-3-patterns-idioms-test.readthedocs.io/en/latest/Observer.html
 
-    def __init__( self ) :
+    def __init__(self):
         self.observers = list()
         self.changed = False
 
+    def addObserver(self, thisObserver):
+        if thisObserver not in self.observers:
+            self.observers.append(thisObserver)
 
-    def addObserver( self, thisObserver ) :
-        if thisObserver not in self.observers :
-            self.observers.append( thisObserver )
+    def notifyObservers(self, arguments=None):
+        for thisObserver in self.observers:
+            thisObserver.update(self, arguments)
 
+    def removeObserver(self, thisObserver):
+        self.observers.remove(thisObserver)
 
-    def notifyObservers( self, arguments = None ) :
-        for thisObserver in self.observers :
-            thisObserver.update( self, arguments )
-
-
-    def removeObserver( self, thisObserver ) :
-        self.observers.remove( thisObserver )
-
-
-    def removeObservers( self ) :
+    def removeObservers(self):
         self.observers = list()

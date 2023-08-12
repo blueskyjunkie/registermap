@@ -17,4 +17,4 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-CPP_TEMPLATE_PACKAGE = 'registermap.export.cpp.output'
+CPP_TEMPLATE_PACKAGE = "registermap.export.cpp.output"

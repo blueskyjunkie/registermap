@@ -20,20 +20,18 @@
 import abc
 
 
-class AddressableElementInterface( metaclass = abc.ABCMeta ) :
+class AddressableElementInterface(metaclass=abc.ABCMeta):
     @property
     @abc.abstractmethod
-    def startAddress( self ) :
+    def startAddress(self):
         pass
 
-
     @property
     @abc.abstractmethod
-    def endAddress( self ) :
+    def endAddress(self):
         pass
 
-
     @property
     @abc.abstractmethod
-    def sizeMemoryUnits( self ) :
+    def sizeMemoryUnits(self):
         pass

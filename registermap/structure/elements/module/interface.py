@@ -20,35 +20,31 @@
 import abc
 
 
-class ModuleInterface( metaclass = abc.ABCMeta ) :
-
+class ModuleInterface(metaclass=abc.ABCMeta):
     @property
     @abc.abstractmethod
-    def assignedMemoryUnits( self ) :
+    def assignedMemoryUnits(self):
         """
         The number of memory units in the module or module instance.
         """
         pass
 
-
     @property
     @abc.abstractmethod
-    def baseAddress( self ) :
+    def baseAddress(self):
         """
         The base (smallest numerical value) address of the module, or module instance.
         """
         pass
 
-
     @property
     @abc.abstractmethod
-    def canonicalId( self ) :
+    def canonicalId(self):
         pass
 
-
     @property
     @abc.abstractmethod
-    def endAddress( self ) :
+    def endAddress(self):
         """
         The address of the last assigned memory unit in the module or module instance.
 
@@ -57,37 +53,33 @@ class ModuleInterface( metaclass = abc.ABCMeta ) :
         """
         pass
 
-
     @property
     @abc.abstractmethod
-    def memory( self ) :
+    def memory(self):
         """
         Register map memory space.
         """
         return self.__memory
 
-
     @property
     @abc.abstractmethod
-    def offset( self ) :
+    def offset(self):
         """
         The offset of the module or module instance relative to the base address of the register map.
         """
         pass
 
-
     @property
     @abc.abstractmethod
-    def previousElement( self ) :
+    def previousElement(self):
         """
         The element preceding this element in the register map.
         """
         pass
 
-
     @previousElement.setter
     @abc.abstractmethod
-    def previousElement( self, value ) :
+    def previousElement(self, value):
         """
         Set the element preceding this element in the register map.
         :param value:
@@ -95,10 +87,9 @@ class ModuleInterface( metaclass = abc.ABCMeta ) :
         """
         pass
 
-
     @property
     @abc.abstractmethod
-    def spanMemoryUnits( self ) :
+    def spanMemoryUnits(self):
         """
         The total number of memory units spanned by the module or module instance; including any gaps of unassigned
         memory units. In essence the span is the difference between the base address and end address of the module or
@@ -109,12 +100,10 @@ class ModuleInterface( metaclass = abc.ABCMeta ) :
         """
         pass
 
-
     @abc.abstractmethod
-    def __getitem__( self, item ) :
+    def __getitem__(self, item):
         pass
 
-
     @abc.abstractmethod
-    def __setitem__( self, key, value ) :
+    def __setitem__(self, key, value):
         pass

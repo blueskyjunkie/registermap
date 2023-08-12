@@ -17,9 +17,9 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-class COptions :
 
-    def __init__( self ) :
+class COptions:
+    def __init__(self):
         self.generator = None
         self.includePrefix = None
         self.output = None

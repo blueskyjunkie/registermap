@@ -20,25 +20,27 @@
 from ....export.base import FieldBase
 
 
-class Field( FieldBase ) :
+class Field(FieldBase):
     __knownTypes = {
-        8 : 'uint8_t',
-        16 : 'uint16_t',
-        32 : 'uint32_t',
-        64 : 'uint64_t',
+        8: "uint8_t",
+        16: "uint16_t",
+        32: "uint32_t",
+        64: "uint64_t",
     }
 
-
-    def __init__( self, fieldElement ) :
-        super().__init__( fieldElement )
-
+    def __init__(self, fieldElement):
+        super().__init__(fieldElement)
 
     @property
-    def type( self ) :
-        assert self._element[ 'size' ] <= max( [ x for x in self.__knownTypes.keys() ] )
+    def type(self):
+        assert self._element["size"] <= max(
+            [x for x in self.__knownTypes.keys()]
+        )
 
-        leastSize = min( [ x for x in self.__knownTypes.keys() if x >= self._element[ 'size' ] ] )
+        leastSize = min(
+            [x for x in self.__knownTypes.keys() if x >= self._element["size"]]
+        )
 
-        thisType = self.__knownTypes[ leastSize ]
+        thisType = self.__knownTypes[leastSize]
 
         return thisType

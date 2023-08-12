@@ -21,6 +21,6 @@ from .c import CArgumentParser
 from .cpp import CppArgumentParser
 
 exporters = {
-    'c++' : CppArgumentParser,
-    'c': CArgumentParser,
+    "c++": CppArgumentParser,
+    "c": CArgumentParser,
 }

@@ -17,14 +17,15 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-class AddressQueryResult :
+
+class AddressQueryResult:
     """
     Reference the memory elements located at the specified address.
 
     Normally returned from and address query of a memory space.
     """
 
-    def __init__( self ) :
+    def __init__(self):
         self.address = None
 
         self.fields = list()

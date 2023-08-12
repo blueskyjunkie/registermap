@@ -18,4 +18,4 @@
 #
 
 
-C_TEMPLATE_PACKAGE = 'registermap.export.c.output'
+C_TEMPLATE_PACKAGE = "registermap.export.c.output"

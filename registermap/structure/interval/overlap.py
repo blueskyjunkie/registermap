@@ -17,7 +17,8 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-def isOverlap( interval1, interval2 ) :
+
+def isOverlap(interval1, interval2):
     """
     Is there any overlap of the two specified intervals?
 
@@ -26,20 +27,23 @@ def isOverlap( interval1, interval2 ) :
 
     :return: True if the intervals overlap in any way.
     """
-    if (max( interval1.value ) >= min( interval2.value )) \
-            and (max( interval1.value ) <= max( interval2.value )) :
+    if (max(interval1.value) >= min(interval2.value)) and (
+        max(interval1.value) <= max(interval2.value)
+    ):
         return True
-    elif (min( interval1.value ) <= max( interval2.value )) \
-            and (min( interval1.value ) >= min( interval2.value )) :
+    elif (min(interval1.value) <= max(interval2.value)) and (
+        min(interval1.value) >= min(interval2.value)
+    ):
         return True
-    elif (min( interval2.value ) <= max( interval1.value )) \
-            and (min( interval2.value ) >= min( interval1.value )) :
+    elif (min(interval2.value) <= max(interval1.value)) and (
+        min(interval2.value) >= min(interval1.value)
+    ):
         return True
 
     return False
 
 
-def isEncapsulated( interval1, interval2 ) :
+def isEncapsulated(interval1, interval2):
     """
     Is interval1 encapsulated by interval2?
 
@@ -48,14 +52,15 @@ def isEncapsulated( interval1, interval2 ) :
 
     :return: True if interval1 is encapsulated by interval2 (including that they are equal).
     """
-    if (max( interval1.value ) <= max( interval2.value )) \
-            and (min( interval1.value ) >= min( interval2.value )) :
+    if (max(interval1.value) <= max(interval2.value)) and (
+        min(interval1.value) >= min(interval2.value)
+    ):
         return True
 
     return False
 
 
-def anyOverlap( intervals ) :
+def anyOverlap(intervals):
     """
     Detect any overlapping intervals in an iterable of intervals.
 
@@ -65,10 +70,12 @@ def anyOverlap( intervals ) :
     """
     reviewedOverlap = set()
 
-    intervalSet = set( intervals )
+    intervalSet = set(intervals)
 
     while intervalSet:
         reviewingInterval = intervalSet.pop()
-        reviewedOverlap.add( any( { isOverlap( reviewingInterval, x ) for x in intervalSet } ) )
+        reviewedOverlap.add(
+            any({isOverlap(reviewingInterval, x) for x in intervalSet})
+        )
 
-    return any( reviewedOverlap )
+    return any(reviewedOverlap)

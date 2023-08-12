@@ -17,6 +17,4 @@
 
 from .field import Field
 from .module import Module
-from .register import \
-    Register, \
-    RegisterInstance
+from .register import Register, RegisterInstance

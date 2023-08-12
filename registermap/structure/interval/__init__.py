@@ -22,8 +22,5 @@ Definition of interval.
 
 from .contiguous import makeContiguous
 from .element import ClosedIntegerInterval
-from .overlap import \
-    anyOverlap, \
-    isOverlap, \
-    isEncapsulated
+from .overlap import anyOverlap, isEncapsulated, isOverlap
 from .sort import sortIntervals

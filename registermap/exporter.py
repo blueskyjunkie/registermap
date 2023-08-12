@@ -19,56 +19,61 @@
 
 import logging
 import sys
+
 import yaml
 
-from .registerMap import RegisterMap
 from .export import parseArguments
+from .registerMap import RegisterMap
+
+log = logging.getLogger(__name__)
 
 
-log = logging.getLogger( __name__ )
-
-
-def acquireLicenseText( licenseTextFile ) :
-    if licenseTextFile is not None :
-        with open( licenseTextFile, 'r' ) as fileObject :
+def acquireLicenseText(licenseTextFile):
+    if licenseTextFile is not None:
+        with open(licenseTextFile, "r") as fileObject:
             licenseTextLines = fileObject.readlines()
-    else :
+    else:
         licenseTextLines = list()
 
     return licenseTextLines
 
 
-def acquireRegisterMap( registermapFile ) :
-    with open( registermapFile, 'r' ) as fileObject :
-        yamlData = yaml.safe_load( fileObject )
+def acquireRegisterMap(registermapFile):
+    with open(registermapFile, "r") as fileObject:
+        yamlData = yaml.safe_load(fileObject)
 
-    if yamlData is None :
+    if yamlData is None:
         # Register map file was empty
         registermap = None
-    else :
-        registermap = RegisterMap.from_yamlData( yamlData )
+    else:
+        registermap = RegisterMap.from_yamlData(yamlData)
 
     return registermap
 
 
-def main( commandLineArguments ) :
-    exporterOptions = parseArguments( commandLineArguments )
+def main(commandLineArguments):
+    exporterOptions = parseArguments(commandLineArguments)
 
-    licenseText = acquireLicenseText( exporterOptions.licenseFile )
-    registermap = acquireRegisterMap( exporterOptions.registerMapFile )
+    licenseText = acquireLicenseText(exporterOptions.licenseFile)
+    registermap = acquireRegisterMap(exporterOptions.registerMapFile)
 
-    if registermap is None :
-        log.warning( 'Empty register map exports no code, {0}'.format( exporterOptions.registerMapFile ) )
-    else :
-        thisGenerator = exporterOptions.languageOptions.generator( exporterOptions.languageOptions,
-                                                                   licenseTextLines = licenseText )
+    if registermap is None:
+        log.warning(
+            "Empty register map exports no code, {0}".format(
+                exporterOptions.registerMapFile
+            )
+        )
+    else:
+        thisGenerator = exporterOptions.languageOptions.generator(
+            exporterOptions.languageOptions, licenseTextLines=licenseText
+        )
 
-        thisGenerator.generate( registermap, exporterOptions.registerMapName )
+        thisGenerator.generate(registermap, exporterOptions.registerMapName)
 
 
-def entry() :
-    main( sys.argv[ 1 : ] )
+def entry():
+    main(sys.argv[1:])
 
 
-if __name__ == '__main__' :
-    main( sys.argv[ 1 : ] )
+if __name__ == "__main__":
+    main(sys.argv[1:])

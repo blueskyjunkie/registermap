@@ -18,26 +18,27 @@
 #
 
 from ....export.commonCppC.output import MacroTemplatesBase
-
 from .base import CPP_TEMPLATE_PACKAGE
 
-
 MACRO_TEMPLATE_CONFIGURATION = {
-    'files' : [
+    "files": [
         {
-            'file' : 'assert.hpp',
-            'template' : 'assert_template.hpp',
+            "file": "assert.hpp",
+            "template": "assert_template.hpp",
         },
     ],
-    'template-package' : CPP_TEMPLATE_PACKAGE,
+    "template-package": CPP_TEMPLATE_PACKAGE,
 }
 
 
-class MacroTemplates( MacroTemplatesBase ) :
-
-    def __init__( self, paths, registermapName,
-                  licenseTextLines = None,
-                  suffixes = list() ) :
-        super().__init__( paths, MACRO_TEMPLATE_CONFIGURATION, registermapName,
-                          licenseTextLines = licenseTextLines,
-                          suffixes = suffixes )
+class MacroTemplates(MacroTemplatesBase):
+    def __init__(
+        self, paths, registermapName, licenseTextLines=None, suffixes=list()
+    ):
+        super().__init__(
+            paths,
+            MACRO_TEMPLATE_CONFIGURATION,
+            registermapName,
+            licenseTextLines=licenseTextLines,
+            suffixes=suffixes,
+        )

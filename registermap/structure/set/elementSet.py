@@ -22,88 +22,77 @@ import collections.abc
 
 
 # https://code.activestate.com/recipes/576694/
-class OrderedSet( collections.abc.MutableSet ) :
-    def __init__( self, iterable = None ) :
-        self.end = end = [ ]
-        end += [ None, end, end ]  # sentinel node for doubly linked list
-        self.map = { }  # key --> [key, prev, next]
-        if iterable is not None :
+class OrderedSet(collections.abc.MutableSet):
+    def __init__(self, iterable=None):
+        self.end = end = []
+        end += [None, end, end]  # sentinel node for doubly linked list
+        self.map = {}  # key --> [key, prev, next]
+        if iterable is not None:
             self |= iterable
 
+    def __len__(self):
+        return len(self.map)
 
-    def __len__( self ) :
-        return len( self.map )
-
-
-    def __contains__( self, key ) :
+    def __contains__(self, key):
         return key in self.map
 
-
-    def add( self, key ) :
-        if key not in self.map :
+    def add(self, key):
+        if key not in self.map:
             end = self.end
-            curr = end[ 1 ]
-            curr[ 2 ] = end[ 1 ] = self.map[ key ] = [ key, curr, end ]
+            curr = end[1]
+            curr[2] = end[1] = self.map[key] = [key, curr, end]
 
+    def discard(self, key):
+        if key in self.map:
+            key, prev, next = self.map.pop(key)
+            prev[2] = next
+            next[1] = prev
 
-    def discard( self, key ) :
-        if key in self.map :
-            key, prev, next = self.map.pop( key )
-            prev[ 2 ] = next
-            next[ 1 ] = prev
+    def remove(self, key):
+        if key in self.map:
+            key, prev, next = self.map.pop(key)
+            prev[2] = next
+            next[1] = prev
+        else:
+            raise KeyError("item not in set")
 
-
-    def remove( self, key ) :
-        if key in self.map :
-            key, prev, next = self.map.pop( key )
-            prev[ 2 ] = next
-            next[ 1 ] = prev
-        else :
-            raise KeyError( 'item not in set' )
-
-
-    def __iter__( self ) :
+    def __iter__(self):
         end = self.end
-        curr = end[ 2 ]
-        while curr is not end :
-            yield curr[ 0 ]
-            curr = curr[ 2 ]
+        curr = end[2]
+        while curr is not end:
+            yield curr[0]
+            curr = curr[2]
 
-
-    def __reversed__( self ) :
+    def __reversed__(self):
         end = self.end
-        curr = end[ 1 ]
-        while curr is not end :
-            yield curr[ 0 ]
-            curr = curr[ 1 ]
+        curr = end[1]
+        while curr is not end:
+            yield curr[0]
+            curr = curr[1]
 
-
-    def pop( self, last = True ) :
-        if not self :
-            raise KeyError( 'set is empty' )
-        key = self.end[ 1 ][ 0 ] if last else self.end[ 2 ][ 0 ]
-        self.discard( key )
+    def pop(self, last=True):
+        if not self:
+            raise KeyError("set is empty")
+        key = self.end[1][0] if last else self.end[2][0]
+        self.discard(key)
         return key
 
+    def __repr__(self):
+        if not self:
+            return "%s()" % (self.__class__.__name__,)
+        return "%s(%r)" % (self.__class__.__name__, list(self))
 
-    def __repr__( self ) :
-        if not self :
-            return '%s()' % (self.__class__.__name__,)
-        return '%s(%r)' % (self.__class__.__name__, list( self ))
-
-
-    def __eq__( self, other ) :
-        if isinstance( other, OrderedSet ) :
-            return len( self ) == len( other ) and list( self ) == list( other )
-        return set( self ) == set( other )
+    def __eq__(self, other):
+        if isinstance(other, OrderedSet):
+            return len(self) == len(other) and list(self) == list(other)
+        return set(self) == set(other)
 
 
-class ElementSet( OrderedSet ) :
-    def __init__( self ) :
+class ElementSet(OrderedSet):
+    def __init__(self):
         super().__init__()
 
-
-    def find( self, name ) :
+    def find(self, name):
         """
         Find Element's in the ElementSet with the specified name. Assumes Element's have a name property for comparison.
 
@@ -111,6 +100,6 @@ class ElementSet( OrderedSet ) :
 
         :return: Set of Element.
         """
-        foundFromName = { x for x in self if x[ 'name' ] == name }
+        foundFromName = {x for x in self if x["name"] == name}
 
         return foundFromName

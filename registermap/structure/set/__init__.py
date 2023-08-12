@@ -20,8 +20,8 @@
 from .elementSet import ElementSet
 
 
-class SetCollection :
-    def __init__( self ) :
+class SetCollection:
+    def __init__(self):
         self.fieldSet = ElementSet()
         self.moduleSet = ElementSet()
         self.registerSet = ElementSet()

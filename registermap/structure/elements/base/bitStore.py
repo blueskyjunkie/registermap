@@ -20,20 +20,18 @@
 import abc
 
 
-class BitStoreInterface( metaclass = abc.ABCMeta ) :
+class BitStoreInterface(metaclass=abc.ABCMeta):
     @property
     @abc.abstractmethod
-    def bitMap( self ) :
+    def bitMap(self):
         pass
 
-
     @property
     @abc.abstractmethod
-    def id( self ) :
+    def id(self):
         pass
 
-
     @property
     @abc.abstractmethod
-    def sizeBits( self ) :
+    def sizeBits(self):
         pass

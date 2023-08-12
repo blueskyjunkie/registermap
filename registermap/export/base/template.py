@@ -17,34 +17,30 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-import jinja2
 import logging
 import os
 
+import jinja2
 
-log = logging.getLogger( __name__ )
+log = logging.getLogger(__name__)
 
 
-class TemplateBase :
+class TemplateBase:
     """
     Base functionality for management of templates.
     """
 
-
-    class Paths :
-
-        def __init__( self ) :
+    class Paths:
+        def __init__(self):
             self.includeDirectory = None
             self.includePrefix = None
             self.sourceDirectory = None
             self.templatePackagePath = None
 
-
-    def __init__( self, paths,
-                  licenseTextLines = None,
-                  subdir = None,
-                  suffixes = list() ) :
-        self.__constructTemplateDirectoryPath( subdir )
+    def __init__(
+        self, paths, licenseTextLines=None, subdir=None, suffixes=list()
+    ):
+        self.__constructTemplateDirectoryPath(subdir)
 
         self.createdDirectories = list()
         self.createdFiles = list()
@@ -52,23 +48,23 @@ class TemplateBase :
         self.licenseTextLines = licenseTextLines
         self.paths = paths
 
-        self.environment = jinja2.Environment( autoescape = jinja2.select_autoescape( suffixes ),
-                                               keep_trailing_newline = True,
-                                               loader = jinja2.PackageLoader( self.paths.templatePackagePath,
-                                                                              self.templateDirectory ) )
+        self.environment = jinja2.Environment(
+            autoescape=jinja2.select_autoescape(suffixes),
+            keep_trailing_newline=True,
+            loader=jinja2.PackageLoader(
+                self.paths.templatePackagePath, self.templateDirectory
+            ),
+        )
 
+    def __constructTemplateDirectoryPath(self, subdir):
+        if subdir is None:
+            self.templateDirectory = "templates"
+        else:
+            self.templateDirectory = os.path.join("templates", subdir)
 
-    def __constructTemplateDirectoryPath( self, subdir ) :
-        if subdir is None :
-            self.templateDirectory = 'templates'
-        else :
-            self.templateDirectory = os.path.join( 'templates', subdir )
+        log.debug("Template directory, {0}".format(self.templateDirectory))
 
-        log.debug( 'Template directory, {0}'.format( self.templateDirectory ) )
-
-
-    def createDirectory( self, thisDir ) :
-        os.makedirs( thisDir,
-                     exist_ok = True )
-        self.createdDirectories.append( thisDir )
-        log.debug( 'Created directory, {0}'.format( self.createdDirectories[ -1 ] ) )
+    def createDirectory(self, thisDir):
+        os.makedirs(thisDir, exist_ok=True)
+        self.createdDirectories.append(thisDir)
+        log.debug("Created directory, {0}".format(self.createdDirectories[-1]))

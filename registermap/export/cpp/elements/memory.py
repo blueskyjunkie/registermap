@@ -20,27 +20,27 @@
 from ....export.base import MemoryBase
 
 
-class Memory( MemoryBase ) :
+class Memory(MemoryBase):
     __knownTypes = {
-        8 : 'std::uint_least8_t',
-        16 : 'std::uint_least16_t',
-        32 : 'std::uint_least32_t',
-        64 : 'std::uint_least64_t',
+        8: "std::uint_least8_t",
+        16: "std::uint_least16_t",
+        32: "std::uint_least32_t",
+        64: "std::uint_least64_t",
     }
 
+    def __init__(self, memoryElement, memorySize):
+        super().__init__(memoryElement, memorySize)
 
-    def __init__( self, memoryElement, memorySize ) :
-        super().__init__( memoryElement, memorySize )
-
-        self.alignment = ''
-
+        self.alignment = ""
 
     @property
-    def sizeType( self ) :
-        assert self.memoryUnitBits <= max( [ x for x in self.__knownTypes.keys() ] )
+    def sizeType(self):
+        assert self.memoryUnitBits <= max([x for x in self.__knownTypes.keys()])
 
-        leastSize = min( [ x for x in self.__knownTypes.keys() if x >= self.memoryUnitBits ] )
+        leastSize = min(
+            [x for x in self.__knownTypes.keys() if x >= self.memoryUnitBits]
+        )
 
-        thisType = self.__knownTypes[ leastSize ]
+        thisType = self.__knownTypes[leastSize]
 
         return thisType

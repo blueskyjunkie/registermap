@@ -20,20 +20,19 @@
 import abc
 
 
-class IdentityElement( metaclass = abc.ABCMeta ) :
+class IdentityElement(metaclass=abc.ABCMeta):
     """
     Provide a unique, numerical identity for a register map element.
     """
+
     __idCounter = 0
 
-
-    def __init__( self ) :
+    def __init__(self):
         self.__id = IdentityElement.assignId()
-
 
     @property
     @abc.abstractmethod
-    def canonicalId( self ) :
+    def canonicalId(self):
         """
         Text identity based on the register map structure.
 
@@ -45,17 +44,15 @@ class IdentityElement( metaclass = abc.ABCMeta ) :
         """
         pass
 
-
     @property
-    def id( self ) :
+    def id(self):
         """
         Unique, numerical (integer) identity.
         """
         return self.__id
 
-
     @staticmethod
-    def assignId() :
+    def assignId():
         IdentityElement.__idCounter += 1
 
         return IdentityElement.__idCounter

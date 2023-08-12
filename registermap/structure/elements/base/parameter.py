@@ -16,88 +16,78 @@
 #
 
 from ....constraints import ConstraintTable
-from ....utility.observer import Observable
-from ....export.io.yaml.parameters.encode import parameter as YamlEncodedParameter
-
 from ....exceptions import ParseError
+from ....export.io.yaml.parameters.encode import (
+    parameter as YamlEncodedParameter,
+)
+from ....utility.observer import Observable
 
 
-class Parameter( Observable ) :
-
-    def __init__( self,
-                  name = None,
-                  value = None ) :
+class Parameter(Observable):
+    def __init__(self, name=None, value=None):
         super().__init__()
 
-        self.validate( value )
+        self.validate(value)
         self.name = name
         self.__value = value
 
-        if value is not None :
+        if value is not None:
             # notify an initial value
             self.notifyObservers()
 
-
-    def validate( self, value ) :
+    def validate(self, value):
         # By default, do nothing (implicitly pass validation)
         pass
 
-
     @property
-    def value( self ) :
+    def value(self):
         return self.__value
 
-
     @value.setter
-    def value( self, v ) :
-        self.validate( v )
+    def value(self, v):
+        self.validate(v)
         self.__value = v
 
         # Notify any observers.
         self.notifyObservers()
 
-
     @classmethod
-    def from_yamlData( cls, yamlData, name,
-                       optional = False ) :
+    def from_yamlData(cls, yamlData, name, optional=False):
         parameter = cls()
         parameter.name = name
 
-        if name in yamlData.keys() :
+        if name in yamlData.keys():
             # Don't modify the data type discovered by yaml parsing.
-            parameter.__value = yamlData[ name ]
-        elif optional :
+            parameter.__value = yamlData[name]
+        elif optional:
             parameter.__value = None
-        elif not optional :
-            raise ParseError( 'Parameter is not in yaml data, ' + repr( name ) )
+        elif not optional:
+            raise ParseError("Parameter is not in yaml data, " + repr(name))
 
         return parameter
 
-
-    def to_yamlData( self ) :
+    def to_yamlData(self):
         # Assume the data can be stored directly in yaml.
-        yamlData = YamlEncodedParameter( self.name, self.value )
+        yamlData = YamlEncodedParameter(self.name, self.value)
         return yamlData
 
 
-class ConstraintsParameter( Parameter ) :
-    __parameterName = 'constraints'
+class ConstraintsParameter(Parameter):
+    __parameterName = "constraints"
 
-
-    def __init__( self, memorySpace,
-                  validConstraints = None ) :
-        super().__init__( self.__parameterName, ConstraintTable( memorySpace,
-                                                                 validConstraints = validConstraints ) )
-
+    def __init__(self, memorySpace, validConstraints=None):
+        super().__init__(
+            self.__parameterName,
+            ConstraintTable(memorySpace, validConstraints=validConstraints),
+        )
 
     @classmethod
-    def from_yamlData( cls, yamlData, memorySpace,
-                       optional = False ) :
-        parameter = cls( memorySpace )
-        parameter.value = ConstraintTable.from_yamlData( yamlData, memorySpace,
-                                                         optional = optional )
+    def from_yamlData(cls, yamlData, memorySpace, optional=False):
+        parameter = cls(memorySpace)
+        parameter.value = ConstraintTable.from_yamlData(
+            yamlData, memorySpace, optional=optional
+        )
         return parameter
 
-
-    def to_yamlData( self ) :
+    def to_yamlData(self):
         return self.value.to_yamlData()

@@ -20,25 +20,25 @@
 import abc
 
 
-class Import( metaclass = abc.ABCMeta ) :
+class Import(metaclass=abc.ABCMeta):
     @classmethod
     @abc.abstractmethod
-    def from_yamlData( cls, yamlData ) :
-        '''
+    def from_yamlData(cls, yamlData):
+        """
         Use yamlData to initialize the object.
 
         :param yamlData: YAML data loaded using yaml.load
         :return: Created instance of class.
-        '''
+        """
         return
 
 
-class Export( metaclass = abc.ABCMeta ) :
+class Export(metaclass=abc.ABCMeta):
     @abc.abstractmethod
-    def to_yamlData( self ) :
-        '''
+    def to_yamlData(self):
+        """
         Create the YAML data structure to be used by yaml.dump for YAML export.
 
         :return: YAML data structure
-        '''
+        """
         return

@@ -18,29 +18,35 @@
 #
 
 from ....export.commonCppC.output import RegisterMapTemplatesBase
-
 from ..elements import RegisterMap
-
 from .base import CPP_TEMPLATE_PACKAGE
 
-
 REGISTERMAP_TEMPLATE_CONFIGURATION = {
-    'registermap' : 'registermap.hpp',
-    'header-template' : 'registermap_template.hpp',
-    'source-template' : 'registermap_template.cpp',
-    'source-suffix' : 'cpp',
-    'registermap-type' : RegisterMap,
-    'template-package' : CPP_TEMPLATE_PACKAGE,
+    "registermap": "registermap.hpp",
+    "header-template": "registermap_template.hpp",
+    "source-template": "registermap_template.cpp",
+    "source-suffix": "cpp",
+    "registermap-type": RegisterMap,
+    "template-package": CPP_TEMPLATE_PACKAGE,
 }
 
 
-class RegisterMapTemplates( RegisterMapTemplatesBase ) :
+class RegisterMapTemplates(RegisterMapTemplatesBase):
+    def __init__(
+        self,
+        paths,
+        encapsulatedRegisterMap,
+        licenseTextLines=None,
+        suffixes=list(),
+    ):
+        paths.templatePackagePath = REGISTERMAP_TEMPLATE_CONFIGURATION[
+            "template-package"
+        ]
 
-    def __init__( self, paths, encapsulatedRegisterMap,
-                  licenseTextLines = None,
-                  suffixes = list() ) :
-        paths.templatePackagePath = REGISTERMAP_TEMPLATE_CONFIGURATION[ 'template-package' ]
-
-        super().__init__( paths, REGISTERMAP_TEMPLATE_CONFIGURATION, encapsulatedRegisterMap,
-                          licenseTextLines = licenseTextLines,
-                          suffixes = suffixes )
+        super().__init__(
+            paths,
+            REGISTERMAP_TEMPLATE_CONFIGURATION,
+            encapsulatedRegisterMap,
+            licenseTextLines=licenseTextLines,
+            suffixes=suffixes,
+        )

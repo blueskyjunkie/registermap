@@ -20,13 +20,13 @@
 import abc
 
 
-class SizeObservableInterface( metaclass = abc.ABCMeta ) :
+class SizeObservableInterface(metaclass=abc.ABCMeta):
     @abc.abstractmethod
-    def reviewSizeChange( self ) :
+    def reviewSizeChange(self):
         pass
 
 
-class AddressObservableInterface( metaclass = abc.ABCMeta ) :
+class AddressObservableInterface(metaclass=abc.ABCMeta):
     @abc.abstractmethod
-    def reviewAddressChange( self ) :
+    def reviewAddressChange(self):
         pass

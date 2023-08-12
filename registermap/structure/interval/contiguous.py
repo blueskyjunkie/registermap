@@ -21,7 +21,7 @@ from .element import ClosedIntegerInterval
 from .sort import sortIntervals
 
 
-def makeContiguous( intervals, maxIndex ) :
+def makeContiguous(intervals, maxIndex):
     """
     Make the list or set of intervals contiguous by inserting intervals in any necessary gaps.
 
@@ -30,29 +30,35 @@ def makeContiguous( intervals, maxIndex ) :
 
     :return: list of revised intervals
     """
-    sortedIntervals = sortIntervals( intervals )
+    sortedIntervals = sortIntervals(intervals)
 
     contiguousIntervals = list()
 
     # Check for gap at the start
-    if min( sortedIntervals[ 0 ].value ) != 0 :
-        maxThisInterval = min( sortedIntervals[ 0 ].value ) - 1
-        contiguousIntervals.append( ClosedIntegerInterval( (0, maxThisInterval) ) )
+    if min(sortedIntervals[0].value) != 0:
+        maxThisInterval = min(sortedIntervals[0].value) - 1
+        contiguousIntervals.append(ClosedIntegerInterval((0, maxThisInterval)))
 
-    for index in range( 0, (len( sortedIntervals ) - 1) ) :
-        contiguousIntervals.append( sortedIntervals[ index ] )
+    for index in range(0, (len(sortedIntervals) - 1)):
+        contiguousIntervals.append(sortedIntervals[index])
 
-        minNextInterval = min( sortedIntervals[ index + 1 ].value )
-        expectedMinNextInterval = max( sortedIntervals[ index ].value ) + 1
-        if minNextInterval != expectedMinNextInterval :
-            contiguousIntervals.append( ClosedIntegerInterval( (expectedMinNextInterval, (minNextInterval - 1)) ) )
+        minNextInterval = min(sortedIntervals[index + 1].value)
+        expectedMinNextInterval = max(sortedIntervals[index].value) + 1
+        if minNextInterval != expectedMinNextInterval:
+            contiguousIntervals.append(
+                ClosedIntegerInterval(
+                    (expectedMinNextInterval, (minNextInterval - 1))
+                )
+            )
 
     # Always append the last interval
-    contiguousIntervals.append( sortedIntervals[ -1 ] )
+    contiguousIntervals.append(sortedIntervals[-1])
 
-    maxLastInterval = max( sortedIntervals[ -1 ].value )
-    if maxLastInterval != maxIndex :
+    maxLastInterval = max(sortedIntervals[-1].value)
+    if maxLastInterval != maxIndex:
         # Add an interval at the end to fill the gap to maxIndex.
-        contiguousIntervals.append( ClosedIntegerInterval( ((maxLastInterval + 1), maxIndex) ) )
+        contiguousIntervals.append(
+            ClosedIntegerInterval(((maxLastInterval + 1), maxIndex))
+        )
 
     return contiguousIntervals

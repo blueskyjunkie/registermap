@@ -19,53 +19,65 @@
 
 import os
 
-from ....export.base import \
-    TemplateBase, \
-    TemplateInterface
+from ....export.base import TemplateBase, TemplateInterface
 
 
-class ModuleTemplatesBase( TemplateInterface, TemplateBase ) :
-
-    def __init__( self, paths, configuration, encapsulatedRegisterMap,
-                  licenseTextLines = None,
-                  suffixes = list() ) :
-        paths.templatePackagePath = configuration[ 'template-package' ]
+class ModuleTemplatesBase(TemplateInterface, TemplateBase):
+    def __init__(
+        self,
+        paths,
+        configuration,
+        encapsulatedRegisterMap,
+        licenseTextLines=None,
+        suffixes=list(),
+    ):
+        paths.templatePackagePath = configuration["template-package"]
 
         self.configuration = configuration
-        super().__init__( paths,
-                          licenseTextLines = licenseTextLines,
-                          subdir = 'idiomatic',
-                          suffixes = suffixes )
+        super().__init__(
+            paths,
+            licenseTextLines=licenseTextLines,
+            subdir="idiomatic",
+            suffixes=suffixes,
+        )
 
         self.moduleDirectory = None
         self.encapsulatedRegisterMap = encapsulatedRegisterMap
 
-
-    def apply( self ) :
-        self.moduleDirectory = os.path.join(self.paths.includeDirectory, 'modules')
-        self.createDirectory( self.moduleDirectory )
+    def apply(self):
+        self.moduleDirectory = os.path.join(
+            self.paths.includeDirectory, "modules"
+        )
+        self.createDirectory(self.moduleDirectory)
 
         moduleElements = self.encapsulatedRegisterMap.modules
-        self.__createModuleFiles( self.encapsulatedRegisterMap.name, self.encapsulatedRegisterMap.memory,
-                                  moduleElements )
+        self.__createModuleFiles(
+            self.encapsulatedRegisterMap.name,
+            self.encapsulatedRegisterMap.memory,
+            moduleElements,
+        )
 
+    def __createModuleFiles(self, registermapName, memory, moduleElements):
+        template = self.environment.get_template(
+            self.configuration["module-template"]
+        )
+        for thisModule in moduleElements:
+            thisModuleFile = os.path.join(
+                self.moduleDirectory,
+                "{0}.{1}".format(
+                    thisModule.name, self.configuration["header-suffix"]
+                ),
+            )
 
-    def __createModuleFiles( self, registermapName, memory, moduleElements ) :
-        template = self.environment.get_template( self.configuration[ 'module-template' ] )
-        for thisModule in moduleElements :
-            thisModuleFile = os.path.join( self.moduleDirectory,
-                                           '{0}.{1}'.format( thisModule.name,
-                                                             self.configuration[ 'header-suffix' ]
-                                                             )
-                                           )
+            with open(thisModuleFile, "w") as sourceFile:
+                text = template.render(
+                    licenseText=self.licenseTextLines,
+                    memory=memory,
+                    module=thisModule,
+                    prefixPath=self.paths.includePrefix,
+                    registermapMemoryAlignment=self.encapsulatedRegisterMap.memory.alignment,
+                    registermapName=registermapName,
+                )
+                sourceFile.write(text)
 
-            with open( thisModuleFile, 'w' ) as sourceFile :
-                text = template.render( licenseText = self.licenseTextLines,
-                                        memory = memory,
-                                        module = thisModule,
-                                        prefixPath = self.paths.includePrefix,
-                                        registermapMemoryAlignment = self.encapsulatedRegisterMap.memory.alignment,
-                                        registermapName = registermapName )
-                sourceFile.write( text )
-
-            self.createdFiles.append( thisModuleFile )
+            self.createdFiles.append(thisModuleFile)

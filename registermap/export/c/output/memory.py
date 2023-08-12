@@ -18,29 +18,36 @@
 #
 
 from ....export.commonCppC.output import MemoryTemplatesBase
-
 from .base import C_TEMPLATE_PACKAGE
 
-
 MEMORY_TEMPLATE_CONFIGURATION = {
-    'header' : [
+    "header": [
         {
-            'file' : 'memory.h',
-            'template' : 'memory_template.h',
+            "file": "memory.h",
+            "template": "memory_template.h",
         },
     ],
-    'source' : [
+    "source": [
         # There are no source files for the C memory implementation.
     ],
-    'template-package' : C_TEMPLATE_PACKAGE,
+    "template-package": C_TEMPLATE_PACKAGE,
 }
 
 
-class MemoryTemplates( MemoryTemplatesBase ) :
-
-    def __init__( self, paths, registermapName, encapsulatedMemory,
-                  licenseTextLines = None,
-                  suffixes = list() ) :
-        super().__init__( paths, MEMORY_TEMPLATE_CONFIGURATION, registermapName, encapsulatedMemory,
-                          licenseTextLines = licenseTextLines,
-                          suffixes = suffixes )
+class MemoryTemplates(MemoryTemplatesBase):
+    def __init__(
+        self,
+        paths,
+        registermapName,
+        encapsulatedMemory,
+        licenseTextLines=None,
+        suffixes=list(),
+    ):
+        super().__init__(
+            paths,
+            MEMORY_TEMPLATE_CONFIGURATION,
+            registermapName,
+            encapsulatedMemory,
+            licenseTextLines=licenseTextLines,
+            suffixes=suffixes,
+        )

@@ -20,15 +20,13 @@
 from .interface import Observer
 
 
-class AddressChangeObserver( Observer ) :
+class AddressChangeObserver(Observer):
     """
     Narrow the generic Observer to a specific type of event relating to element address.
     """
 
-
-    def __init__( self, owner ) :
+    def __init__(self, owner):
         self.__owner = owner
 
-
-    def update( self, observable, arguments ) :
+    def update(self, observable, arguments):
         self.__owner.reviewAddressChange()

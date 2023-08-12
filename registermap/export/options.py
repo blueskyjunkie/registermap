@@ -17,8 +17,9 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-class ExporterOptions :
-    def __init__( self ) :
+
+class ExporterOptions:
+    def __init__(self):
         self.language = None
         self.licenseFile = None
         self.output = None

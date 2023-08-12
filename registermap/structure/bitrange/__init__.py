@@ -21,99 +21,91 @@ Definition of BitRange
 import logging
 import re
 
+from ...exceptions import ParseError
+from ...export.io import yaml
 from ...export.io.yaml.parameters import encode as rye
 from ...export.io.yaml.parameters import parse as ryp
+from ...structure import interval as rmbi
 from ...utility import observer as rmo
 
-from ...structure import interval as rmbi
-from ...export.io import yaml
-
-from ...exceptions import ParseError
+log = logging.getLogger(__name__)
 
 
-log = logging.getLogger( __name__ )
-
-
-class BitRange( yaml.Export,
-                yaml.Import,
-                rmbi.ClosedIntegerInterval ) :
+class BitRange(yaml.Export, yaml.Import, rmbi.ClosedIntegerInterval):
     """
     A representation of a closed interval of bit indices. The interval can be imported to, and exported from, a YAML file.
     """
 
-    __yamlName = 'range'
+    __yamlName = "range"
 
-
-    def __init__( self, value = None ) :
-        super().__init__( value = value )
+    def __init__(self, value=None):
+        super().__init__(value=value)
 
         self.sizeChangeNotifier = rmo.Observable()
 
-
     @property
-    def maxValue( self ) :
-        maxValue = pow( 2, self.numberBits ) - 1
+    def maxValue(self):
+        maxValue = pow(2, self.numberBits) - 1
 
         return maxValue
 
-
     @staticmethod
-    def __calculateNumberBits( value ) :
-        return max( value ) - min( value ) + 1
-
+    def __calculateNumberBits(value):
+        return max(value) - min(value) + 1
 
     @property
-    def numberBits( self ) :
+    def numberBits(self):
         interval = super().value
-        if interval is None :
+        if interval is None:
             returnValue = 0
-        else :
-            returnValue = max( interval ) - min( interval ) + 1
+        else:
+            returnValue = max(interval) - min(interval) + 1
         return returnValue
 
-
     @rmbi.ClosedIntegerInterval.value.setter
-    def value( self, v ) :
-        rmbi.ClosedIntegerInterval.value.fset( self, v )
-        log.debug( 'Notifying of a bit range value change' )
+    def value(self, v):
+        rmbi.ClosedIntegerInterval.value.fset(self, v)
+        log.debug("Notifying of a bit range value change")
         self.sizeChangeNotifier.notifyObservers()
 
-
     @classmethod
-    def from_yamlData( cls, yamlData ) :
+    def from_yamlData(cls, yamlData):
         bitRange = cls()
-        goodResult = bitRange.__decodeBitRange( yamlData )
+        goodResult = bitRange.__decodeBitRange(yamlData)
 
-        if not goodResult :
-            raise ParseError( 'Processing bit range data failed. Check log for details. ' + repr( yamlData ) )
+        if not goodResult:
+            raise ParseError(
+                "Processing bit range data failed. Check log for details. "
+                + repr(yamlData)
+            )
 
         return bitRange
 
-
-    def __decodeBitRange( self, yamlData ) :
-        def recordValue( valueData ) :
+    def __decodeBitRange(self, yamlData):
+        def recordValue(valueData):
             nonlocal self
 
-            if valueData == 'None' :
+            if valueData == "None":
                 self.__value = None
-            else :
-                rangeData = valueData.strip( '[' ).strip( ']' )
-                tokens = re.split( r':', rangeData )
-                if len( tokens ) != 2 :
-                    log.error( 'Range must have only two values: ' + rangeData )
+            else:
+                rangeData = valueData.strip("[").strip("]")
+                tokens = re.split(r":", rangeData)
+                if len(tokens) != 2:
+                    log.error("Range must have only two values: " + rangeData)
 
-                try :
-                    v = [ int( tokens[ 0 ] ), int( tokens[ 1 ] ) ]
+                try:
+                    v = [int(tokens[0]), int(tokens[1])]
                     self.value = v
-                except ValueError :
-                    log.error( 'Range must be integers: ' + rangeData )
+                except ValueError:
+                    log.error("Range must be integers: " + rangeData)
 
+        return ryp.stringParameter(
+            yamlData, self.__yamlName, recordValue, optional=False
+        )
 
-        return ryp.stringParameter( yamlData, self.__yamlName, recordValue,
-                                    optional = False )
+    def to_yamlData(self):
+        value = (
+            "[" + str(min(super().value)) + ":" + str(max(super().value)) + "]"
+        )
 
-
-    def to_yamlData( self ) :
-        value = '[' + str( min( super().value ) ) + ':' + str( max( super().value ) ) + ']'
-
-        return rye.parameter( self.__yamlName, value )
+        return rye.parameter(self.__yamlName, value)

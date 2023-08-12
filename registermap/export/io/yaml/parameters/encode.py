@@ -18,7 +18,7 @@
 import yaml
 
 
-def parameter( parameterName, value ) :
+def parameter(parameterName, value):
     """
     Encode a simple parameter for yaml data.
 
@@ -26,15 +26,16 @@ def parameter( parameterName, value ) :
     :param value: Parameter value in a format suitable for output to yaml.
     :return: Yaml data structure.
     """
-    return { parameterName : value }
+    return {parameterName: value}
+
 
 # From http://stackoverflow.com/questions/18666816/using-python-to-dump-hexidecimals-into-yaml
-class HexInt( int ) :
+class HexInt(int):
     pass
 
 
-def hexIntRepresenter( dumper, data ) :
-    return yaml.ScalarNode( 'tag:yaml.org,2002:int', hex( data ) )
+def hexIntRepresenter(dumper, data):
+    return yaml.ScalarNode("tag:yaml.org,2002:int", hex(data))
 
 
-yaml.add_representer( HexInt, hexIntRepresenter )
+yaml.add_representer(HexInt, hexIntRepresenter)

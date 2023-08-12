@@ -20,11 +20,11 @@
 from .overlap import anyOverlap
 
 
-def intervalSortKey( interval ) :
-    return min( interval.value )
+def intervalSortKey(interval):
+    return min(interval.value)
 
 
-def sortIntervals( intervals ) :
+def sortIntervals(intervals):
     """
     Sort a list or set of integer intervals `ClosedIntegerInterval` into a list of increasing order.
 
@@ -36,8 +36,8 @@ def sortIntervals( intervals ) :
 
     :return: list of sorted intervals.
     """
-    assert not anyOverlap( intervals )
+    assert not anyOverlap(intervals)
 
-    sortedIntervals = sorted( list( intervals ), key = intervalSortKey )
+    sortedIntervals = sorted(list(intervals), key=intervalSortKey)
 
     return sortedIntervals

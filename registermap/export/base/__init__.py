@@ -19,11 +19,9 @@
 
 from .field import FieldBase
 from .interface import TemplateInterface
-from .register import \
-    RegisterBase, \
-    RegisterContiguousFieldIntervals
 from .memory import MemoryBase
 from .module import ModuleBase
 from .output import OutputBase
+from .register import RegisterBase, RegisterContiguousFieldIntervals
 from .registerMap import RegisterMapBase
 from .template import TemplateBase

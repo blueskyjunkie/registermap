@@ -19,42 +19,46 @@
 
 import os
 
-from ....export.base import \
-    TemplateBase, \
-    TemplateInterface
+from ....export.base import TemplateBase, TemplateInterface
 
 
-class MacroTemplatesBase( TemplateInterface, TemplateBase ) :
+class MacroTemplatesBase(TemplateInterface, TemplateBase):
+    def __init__(
+        self,
+        paths,
+        configuration,
+        registermapName,
+        licenseTextLines=None,
+        suffixes=list(),
+    ):
+        paths.templatePackagePath = configuration["template-package"]
 
-    def __init__( self, paths, configuration, registermapName,
-                  licenseTextLines = None,
-                  suffixes = list() ) :
-        paths.templatePackagePath = configuration[ 'template-package' ]
-
-        super().__init__( paths,
-                          licenseTextLines = licenseTextLines,
-                          subdir = 'macro',
-                          suffixes = suffixes )
+        super().__init__(
+            paths,
+            licenseTextLines=licenseTextLines,
+            subdir="macro",
+            suffixes=suffixes,
+        )
 
         self.configuration = configuration
-        self.macroDirectory = os.path.join(self.paths.includeDirectory, 'macro')
+        self.macroDirectory = os.path.join(self.paths.includeDirectory, "macro")
         self.registerMapName = registermapName
 
+    def apply(self):
+        self.createDirectory(self.macroDirectory)
 
-    def apply( self ) :
-        self.createDirectory( self.macroDirectory )
+        for thisTemplate in self.configuration["files"]:
+            self.__createHeader(thisTemplate["file"], thisTemplate["template"])
 
-        for thisTemplate in self.configuration[ 'files' ] :
-            self.__createHeader( thisTemplate[ 'file' ], thisTemplate[ 'template' ] )
+    def __createHeader(self, file, template):
+        assertHeader = os.path.join(self.macroDirectory, file)
 
+        template = self.environment.get_template(template)
+        with open(assertHeader, "w") as headerFile:
+            text = template.render(
+                registermapName=self.registerMapName,
+                licenseText=self.licenseTextLines,
+            )
+            headerFile.write(text)
 
-    def __createHeader( self, file, template ) :
-        assertHeader = os.path.join( self.macroDirectory, file )
-
-        template = self.environment.get_template( template )
-        with open( assertHeader, 'w' ) as headerFile :
-            text = template.render( registermapName = self.registerMapName,
-                                    licenseText = self.licenseTextLines )
-            headerFile.write( text )
-
-            self.createdFiles.append( assertHeader )
+            self.createdFiles.append(assertHeader)

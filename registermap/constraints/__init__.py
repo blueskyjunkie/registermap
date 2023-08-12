@@ -17,11 +17,9 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from .constraints import \
-    AlignmentMemoryUnits, \
-    FixedAddress, \
-    FixedSizeMemoryUnits
-
-from .constraintTable import \
-    ConstraintError, \
-    ConstraintTable
+from .constraints import (
+    AlignmentMemoryUnits,
+    FixedAddress,
+    FixedSizeMemoryUnits,
+)
+from .constraintTable import ConstraintError, ConstraintTable

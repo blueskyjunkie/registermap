@@ -17,24 +17,20 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from ....export.base import \
-    RegisterMapBase
-
+from ....export.base import RegisterMapBase
 from .field import Field
 from .memory import Memory
 from .module import Module
 from .register import Register
 
-
 CPP_TYPE_CONFIGURATION = {
-    'field' : Field,
-    'memory' : Memory,
-    'module' : Module,
-    'register' : Register,
+    "field": Field,
+    "memory": Memory,
+    "module": Module,
+    "register": Register,
 }
 
 
-class RegisterMap( RegisterMapBase ) :
-
-    def __init__( self, registermapName, registermap ) :
-        super().__init__( registermapName, registermap, CPP_TYPE_CONFIGURATION )
+class RegisterMap(RegisterMapBase):
+    def __init__(self, registermapName, registermap):
+        super().__init__(registermapName, registermap, CPP_TYPE_CONFIGURATION)

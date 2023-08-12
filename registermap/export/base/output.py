@@ -22,13 +22,11 @@ import os
 
 from .interface import OutputInterface
 
-log = logging.getLogger( __name__ )
+log = logging.getLogger(__name__)
 
 
-class OutputBase( OutputInterface ) :
-
-    def __init__( self, outputOptions,
-                  licenseTextLines = list() ) :
+class OutputBase(OutputInterface):
+    def __init__(self, outputOptions, licenseTextLines=list()):
         self.createdDirectories = list()
         self.createdFiles = list()
 
@@ -38,19 +36,19 @@ class OutputBase( OutputInterface ) :
 
         self.__validateOutputDirectory()
 
-
-    def __validateOutputDirectory( self ) :
-        if not os.path.isdir( self.outputOptions.output ) :
-            raise RuntimeError( 'Output directory is not a directory, {0}'.format( self.outputOptions.output ) )
-
+    def __validateOutputDirectory(self):
+        if not os.path.isdir(self.outputOptions.output):
+            raise RuntimeError(
+                "Output directory is not a directory, {0}".format(
+                    self.outputOptions.output
+                )
+            )
 
     @property
-    def outputDirectory( self ) :
+    def outputDirectory(self):
         return self.outputOptions.output
 
-
-    def createDirectory( self, thisDir ) :
-        os.makedirs( thisDir,
-                     exist_ok = True )
-        self.createdDirectories.append( thisDir )
-        log.debug( 'Created directory, {0}'.format( self.createdDirectories[ -1 ] ) )
+    def createDirectory(self, thisDir):
+        os.makedirs(thisDir, exist_ok=True)
+        self.createdDirectories.append(thisDir)
+        log.debug("Created directory, {0}".format(self.createdDirectories[-1]))

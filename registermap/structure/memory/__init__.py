@@ -18,7 +18,5 @@
 #
 
 from .address import AddressQueryResult
-from .element import \
-    AddressableMemoryElement, \
-    BitsMemoryElement
 from .configuration import MemoryConfiguration
+from .element import AddressableMemoryElement, BitsMemoryElement

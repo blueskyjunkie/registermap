@@ -17,9 +17,9 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-class CppOptions :
 
-    def __init__( self ) :
+class CppOptions:
+    def __init__(self):
         self.generator = None
         self.includePrefix = None
         self.output = None

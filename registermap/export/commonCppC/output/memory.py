@@ -19,67 +19,75 @@
 
 import os
 
-from ....export.base import \
-    TemplateBase, \
-    TemplateInterface
+from ....export.base import TemplateBase, TemplateInterface
 
 
-class MemoryTemplatesBase( TemplateInterface, TemplateBase ) :
+class MemoryTemplatesBase(TemplateInterface, TemplateBase):
+    def __init__(
+        self,
+        paths,
+        configuration,
+        registermapName,
+        encapsulatedMemory,
+        licenseTextLines=None,
+        suffixes=list(),
+    ):
+        paths.templatePackagePath = configuration["template-package"]
 
-    def __init__( self, paths, configuration, registermapName, encapsulatedMemory,
-                  licenseTextLines = None,
-                  suffixes = list() ) :
-        paths.templatePackagePath = configuration[ 'template-package' ]
-
-        super().__init__( paths,
-                          licenseTextLines = licenseTextLines,
-                          subdir = 'idiomatic',
-                          suffixes = suffixes )
+        super().__init__(
+            paths,
+            licenseTextLines=licenseTextLines,
+            subdir="idiomatic",
+            suffixes=suffixes,
+        )
 
         self.configuration = configuration
         self.encapsulatedMemory = encapsulatedMemory
-        self.memoryDirectory = os.path.join(self.paths.includeDirectory, 'memory')
+        self.memoryDirectory = os.path.join(
+            self.paths.includeDirectory, "memory"
+        )
         self.registerMapName = registermapName
 
         self.__TEMPLATE_GENERATORS = {
-            'header' : self.__createHeader,
-            'source' : self.__createSource,
+            "header": self.__createHeader,
+            "source": self.__createSource,
         }
 
-
-    def apply( self ) :
+    def apply(self):
         assert self.memoryDirectory is not None
 
-        self.createDirectory( self.memoryDirectory )
+        self.createDirectory(self.memoryDirectory)
 
-        for id, createFileMethod in self.__TEMPLATE_GENERATORS.items() :
-            for thisTemplate in self.configuration[ id ] :
-                createFileMethod( thisTemplate[ 'file' ], thisTemplate[ 'template' ] )
+        for id, createFileMethod in self.__TEMPLATE_GENERATORS.items():
+            for thisTemplate in self.configuration[id]:
+                createFileMethod(thisTemplate["file"], thisTemplate["template"])
 
+    def __createHeader(self, file, template):
+        targetSource = os.path.join(self.memoryDirectory, file)
 
-    def __createHeader( self, file, template ) :
-        targetSource = os.path.join( self.memoryDirectory, file )
+        template = self.environment.get_template(template)
+        with open(targetSource, "w") as sourceFile:
+            text = template.render(
+                licenseText=self.licenseTextLines,
+                memory=self.encapsulatedMemory,
+                prefixPath=self.paths.includePrefix,
+                registermapName=self.registerMapName,
+            )
+            sourceFile.write(text)
 
-        template = self.environment.get_template( template )
-        with open( targetSource, 'w' ) as sourceFile :
-            text = template.render( licenseText = self.licenseTextLines,
-                                    memory = self.encapsulatedMemory,
-                                    prefixPath = self.paths.includePrefix,
-                                    registermapName = self.registerMapName )
-            sourceFile.write( text )
+            self.createdFiles.append(targetSource)
 
-            self.createdFiles.append( targetSource )
-
-
-    def __createSource( self, file, template ) :
+    def __createSource(self, file, template):
         targetSource = os.path.join(self.paths.sourceDirectory, file)
 
-        template = self.environment.get_template( template )
-        with open( targetSource, 'w' ) as sourceFile :
-            text = template.render( licenseText = self.licenseTextLines,
-                                    memory = self.encapsulatedMemory,
-                                    prefixPath = self.paths.includePrefix,
-                                    registermapName = self.registerMapName )
-            sourceFile.write( text )
+        template = self.environment.get_template(template)
+        with open(targetSource, "w") as sourceFile:
+            text = template.render(
+                licenseText=self.licenseTextLines,
+                memory=self.encapsulatedMemory,
+                prefixPath=self.paths.includePrefix,
+                registermapName=self.registerMapName,
+            )
+            sourceFile.write(text)
 
-            self.createdFiles.append( targetSource )
+            self.createdFiles.append(targetSource)

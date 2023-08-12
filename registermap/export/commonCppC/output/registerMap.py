@@ -19,54 +19,69 @@
 
 import os
 
-from ....export.base import \
-    TemplateBase, \
-    TemplateInterface
+from ....export.base import TemplateBase, TemplateInterface
 
 
-class RegisterMapTemplatesBase( TemplateInterface, TemplateBase ) :
-
-    def __init__( self, paths, configuration, encapsulatedRegisterMap,
-                  licenseTextLines = None,
-                  suffixes = list() ) :
-        super().__init__( paths,
-                          licenseTextLines = licenseTextLines,
-                          subdir = 'idiomatic',
-                          suffixes = suffixes )
+class RegisterMapTemplatesBase(TemplateInterface, TemplateBase):
+    def __init__(
+        self,
+        paths,
+        configuration,
+        encapsulatedRegisterMap,
+        licenseTextLines=None,
+        suffixes=list(),
+    ):
+        super().__init__(
+            paths,
+            licenseTextLines=licenseTextLines,
+            subdir="idiomatic",
+            suffixes=suffixes,
+        )
 
         self.configuration = configuration
         self.encapsulatedRegisterMap = encapsulatedRegisterMap
 
+    def apply(self):
+        self.__createRegisterMapHeader(self.encapsulatedRegisterMap)
+        self.__createRegisterMapSource(
+            self.encapsulatedRegisterMap, self.encapsulatedRegisterMap.memory
+        )
 
-    def apply( self ) :
-        self.__createRegisterMapHeader( self.encapsulatedRegisterMap )
-        self.__createRegisterMapSource( self.encapsulatedRegisterMap, self.encapsulatedRegisterMap.memory )
+    def __createRegisterMapHeader(self, registermap):
+        registermapHeader = os.path.join(
+            self.paths.includeDirectory, self.configuration["registermap"]
+        )
 
+        template = self.environment.get_template(
+            self.configuration["header-template"]
+        )
+        with open(registermapHeader, "w") as headerFile:
+            text = template.render(
+                licenseText=self.licenseTextLines,
+                prefixPath=self.paths.includePrefix,
+                registermap=registermap,
+            )
+            headerFile.write(text)
 
-    def __createRegisterMapHeader( self, registermap ) :
-        registermapHeader = os.path.join(self.paths.includeDirectory, self.configuration['registermap'])
+            self.createdFiles.append(registermapHeader)
 
-        template = self.environment.get_template( self.configuration[ 'header-template' ] )
-        with open( registermapHeader, 'w' ) as headerFile :
-            text = template.render( licenseText = self.licenseTextLines,
-                                    prefixPath = self.paths.includePrefix,
-                                    registermap = registermap )
-            headerFile.write( text )
+    def __createRegisterMapSource(self, registermap, memory):
+        registermapSource = os.path.join(
+            self.paths.sourceDirectory,
+            "{0}.{1}".format(
+                registermap.name, self.configuration["source-suffix"]
+            ),
+        )
 
-            self.createdFiles.append( registermapHeader )
-
-
-    def __createRegisterMapSource( self, registermap, memory ) :
-        registermapSource = os.path.join(self.paths.sourceDirectory,
-                                          '{0}.{1}'.format(
-                                              registermap.name,
-                                              self.configuration[ 'source-suffix' ] ))
-
-        template = self.environment.get_template( self.configuration[ 'source-template' ] )
-        with open( registermapSource, 'w' ) as sourceFile :
-            text = template.render( licenseText = self.licenseTextLines,
-                                    memory = memory,
-                                    prefixPath = self.paths.includePrefix,
-                                    registermap = registermap )
-            sourceFile.write( text )
-            self.createdFiles.append( registermapSource )
+        template = self.environment.get_template(
+            self.configuration["source-template"]
+        )
+        with open(registermapSource, "w") as sourceFile:
+            text = template.render(
+                licenseText=self.licenseTextLines,
+                memory=memory,
+                prefixPath=self.paths.includePrefix,
+                registermap=registermap,
+            )
+            sourceFile.write(text)
+            self.createdFiles.append(registermapSource)

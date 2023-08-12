@@ -18,28 +18,24 @@
 #
 
 from ....export.base import ModuleBase
-
 from .field import Field
 from .register import Register
 
 
-class Module( ModuleBase ) :
-
-    def __init__( self, moduleElement, RegisterType, FieldType ) :
-        super().__init__( moduleElement, RegisterType, FieldType )
-
+class Module(ModuleBase):
+    def __init__(self, moduleElement, RegisterType, FieldType):
+        super().__init__(moduleElement, RegisterType, FieldType)
 
     @property
-    def address( self ) :
+    def address(self):
         """
         The absolute base address of the module formatted for C, in hexadecimal.
         """
-        return hex( self._element.baseAddress )
-
+        return hex(self._element.baseAddress)
 
     @property
-    def offset( self ) :
+    def offset(self):
         """
         The offset of the module formated for C, relative to the base address of the register map.
         """
-        return hex( self._element.offset )
+        return hex(self._element.offset)

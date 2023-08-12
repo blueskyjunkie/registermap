@@ -20,37 +20,33 @@
 import abc
 
 
-class FieldBase( metaclass = abc.ABCMeta ) :
+class FieldBase(metaclass=abc.ABCMeta):
     """
     Representation of a Field for output using jinja2.
     """
 
-
-    def __init__( self, element ) :
+    def __init__(self, element):
         super().__init__()
 
         self._element = element
 
-
     @property
-    def name( self ) :
+    def name(self):
         """
         The name of the bit field.
         """
-        return self._element[ 'name' ]
-
+        return self._element["name"]
 
     @property
-    def size( self ) :
+    def size(self):
         """
         The number of bits in the bit field.
         """
-        return self._element[ 'size' ]
-
+        return self._element["size"]
 
     @property
     @abc.abstractmethod
-    def type( self ) :
+    def type(self):
         """
         The data type to be used in the declaration of the bit field.
 

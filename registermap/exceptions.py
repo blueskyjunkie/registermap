@@ -15,13 +15,14 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-class ConfigurationError( Exception ) :
+
+class ConfigurationError(Exception):
     pass
 
 
-class ConstraintError( Exception ) :
+class ConstraintError(Exception):
     pass
 
 
-class ParseError( Exception ) :
+class ParseError(Exception):
     pass

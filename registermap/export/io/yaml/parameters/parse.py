@@ -19,48 +19,53 @@ import logging
 
 from .....exceptions import ParseError
 
+log = logging.getLogger(__name__)
 
-log = logging.getLogger( __name__ )
 
-
-def booleanParameter( yamlData, keyName, recordValue,
-                      optional = False ) :
+def booleanParameter(yamlData, keyName, recordValue, optional=False):
     value = None
 
     goodResult = True
-    if keyName in yamlData :
-        value = bool( yamlData[ keyName ] )
-        recordValue( value )
-    elif optional :
-        log.debug( 'Yaml data does not specify an optional ' + keyName )
+    if keyName in yamlData:
+        value = bool(yamlData[keyName])
+        recordValue(value)
+    elif optional:
+        log.debug("Yaml data does not specify an optional " + keyName)
         goodResult = False
-    else :
-        raise ParseError( 'Yaml data does not specify a ' + keyName + '. ' + repr( yamlData ) )
+    else:
+        raise ParseError(
+            "Yaml data does not specify a " + keyName + ". " + repr(yamlData)
+        )
 
     return goodResult
 
 
-def stringParameter( yamlData, keyName, recordValue,
-                     optional = False ) :
+def stringParameter(yamlData, keyName, recordValue, optional=False):
     value = None
 
     goodResult = True
-    if keyName in yamlData :
-        value = str( yamlData[ keyName ] )
-        recordValue( value )
-    elif optional :
-        log.debug( 'Yaml data does not specify an optional ' + keyName )
+    if keyName in yamlData:
+        value = str(yamlData[keyName])
+        recordValue(value)
+    elif optional:
+        log.debug("Yaml data does not specify an optional " + keyName)
         goodResult = False
-    else :
-        raise ParseError( 'Yaml data does not specify a ' + keyName + '. ' + repr( yamlData ) )
+    else:
+        raise ParseError(
+            "Yaml data does not specify a " + keyName + ". " + repr(yamlData)
+        )
 
     return goodResult
 
 
-def integerParameter( yamlData, keyName, recordValue,
-                      optional = False,
-                      noneValid = False,
-                      useName = False ) :
+def integerParameter(
+    yamlData,
+    keyName,
+    recordValue,
+    optional=False,
+    noneValid=False,
+    useName=False,
+):
     """
     Parse yaml data for an integer value.
 
@@ -75,45 +80,65 @@ def integerParameter( yamlData, keyName, recordValue,
     value = None
 
     goodResult = True
-    if keyName in yamlData :
-        try :
-            value = int( yamlData[ keyName ] )
-            if useName :
-                recordValue( keyName, value )
-            else :
-                recordValue( value )
-        except ValueError :
-            log.error( 'Yaml parameter ' + keyName + ' must be an integer. ' + repr( yamlData ) )
+    if keyName in yamlData:
+        try:
+            value = int(yamlData[keyName])
+            if useName:
+                recordValue(keyName, value)
+            else:
+                recordValue(value)
+        except ValueError:
+            log.error(
+                "Yaml parameter "
+                + keyName
+                + " must be an integer. "
+                + repr(yamlData)
+            )
             goodResult = False
-        except TypeError as e :
-            if 'NoneType' not in str( e ) :
-                log.error( 'Yaml parameer ' + keyName + ' must be an integer. ' + repr( yamlData ) )
+        except TypeError as e:
+            if "NoneType" not in str(e):
+                log.error(
+                    "Yaml parameer "
+                    + keyName
+                    + " must be an integer. "
+                    + repr(yamlData)
+                )
                 goodResult = False
-            elif not noneValid :
+            elif not noneValid:
                 # Report an error for None value.
-                log.error( 'Yaml parameer ' + keyName + ' must be an integer. ' + repr( yamlData ) )
+                log.error(
+                    "Yaml parameer "
+                    + keyName
+                    + " must be an integer. "
+                    + repr(yamlData)
+                )
                 goodResult = False
-    elif optional :
-        log.debug( ' Yaml data does not specify an optional ' + keyName )
-    else :
-        log.error( 'Yaml data does not specify a ' + keyName + '. ' + repr( yamlData ) )
+    elif optional:
+        log.debug(" Yaml data does not specify an optional " + keyName)
+    else:
+        log.error(
+            "Yaml data does not specify a " + keyName + ". " + repr(yamlData)
+        )
         goodResult = False
 
     return goodResult
 
 
-def complexParameter( yamlData, keyName, doParsingAction,
-                      optional = False ) :
+def complexParameter(yamlData, keyName, doParsingAction, optional=False):
     goodResult = True
-    if keyName in yamlData :
-        goodResult = doParsingAction( yamlData[ keyName ] )
+    if keyName in yamlData:
+        goodResult = doParsingAction(yamlData[keyName])
 
-        if not goodResult :
-            raise ParseError( 'Incorrectly specified ' + keyName + '. ' + repr( yamlData ) )
-    elif optional :
-        log.debug( 'Yaml data does not specify an optional ' + keyName )
+        if not goodResult:
+            raise ParseError(
+                "Incorrectly specified " + keyName + ". " + repr(yamlData)
+            )
+    elif optional:
+        log.debug("Yaml data does not specify an optional " + keyName)
         goodResult = False
-    else :
-        raise ParseError( 'Yaml data does not specify ' + keyName + '.' + repr( yamlData ) )
+    else:
+        raise ParseError(
+            "Yaml data does not specify " + keyName + "." + repr(yamlData)
+        )
 
     return goodResult

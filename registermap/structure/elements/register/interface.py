@@ -22,39 +22,32 @@ import abc
 from ...memory.interface import AddressableElementInterface
 
 
-class RegisterInterface( AddressableElementInterface,
-                         metaclass = abc.ABCMeta ) :
+class RegisterInterface(AddressableElementInterface, metaclass=abc.ABCMeta):
+    @property
+    @abc.abstractmethod
+    def bitMap(self):
+        pass
 
     @property
     @abc.abstractmethod
-    def bitMap( self ) :
+    def canonicalId(self):
         pass
-
 
     @property
     @abc.abstractmethod
-    def canonicalId( self ) :
+    def sizeBits(self):
         pass
 
-
-    @property
     @abc.abstractmethod
-    def sizeBits( self ) :
+    def addField(
+        self, name, registerBitInterval, fieldBitInterval=None, isGlobal=False
+    ):
         pass
 
-
     @abc.abstractmethod
-    def addField( self, name, registerBitInterval,
-                  fieldBitInterval = None,
-                  isGlobal = False ) :
+    def __getitem__(self, item):
         pass
 
-
     @abc.abstractmethod
-    def __getitem__( self, item ) :
-        pass
-
-
-    @abc.abstractmethod
-    def __setitem__( self, key, value ) :
+    def __setitem__(self, key, value):
         pass

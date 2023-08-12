@@ -20,6 +20,4 @@
 from .bitStore import BitStoreInterface
 from .element import ElementList
 from .identity import IdentityElement
-from .observable import \
-    AddressObservableInterface, \
-    SizeObservableInterface
+from .observable import AddressObservableInterface, SizeObservableInterface
