@@ -20,15 +20,7 @@
 For integrated circuit design and embedded software development.
 """
 
-import os.path
-
-here = os.path.abspath(os.path.dirname(__file__))
-versionFilePath = os.path.abspath(os.path.join(here, "VERSION"))
-
-with open(versionFilePath) as version_file:
-    version = version_file.read().strip()
-
-__version__ = version
+from ._version import __version__  # noqa: F401
 
 from .exceptions import ConfigurationError, ParseError  # noqa: F401
 from .registerMap import RegisterMap, load, save  # noqa: F401
