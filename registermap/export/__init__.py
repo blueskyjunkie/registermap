@@ -17,4 +17,4 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from .arguments import parseArguments
+from .arguments import parseArguments  # noqa: F401

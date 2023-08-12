@@ -18,4 +18,6 @@
 #
 
 
-from ....export.base import RegisterContiguousFieldIntervals as Register
+from ....export.base import (  # noqa: F401
+    RegisterContiguousFieldIntervals as Register,
+)

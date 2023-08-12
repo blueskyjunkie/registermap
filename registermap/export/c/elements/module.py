@@ -18,8 +18,8 @@
 #
 
 from ....export.base import ModuleBase
-from .field import Field
-from .register import Register
+from .field import Field  # noqa: F401
+from .register import Register  # noqa: F401
 
 
 class Module(ModuleBase):

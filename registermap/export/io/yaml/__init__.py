@@ -15,4 +15,4 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from .abstract import Export, Import
+from .abstract import Export, Import  # noqa: F401

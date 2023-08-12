@@ -17,5 +17,5 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from .arguments import CArgumentParser
-from .registerMap import Output
+from .arguments import CArgumentParser  # noqa: F401
+from .registerMap import Output  # noqa: F401

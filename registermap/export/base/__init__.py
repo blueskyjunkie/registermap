@@ -17,11 +17,14 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from .field import FieldBase
-from .interface import TemplateInterface
-from .memory import MemoryBase
-from .module import ModuleBase
-from .output import OutputBase
-from .register import RegisterBase, RegisterContiguousFieldIntervals
-from .registerMap import RegisterMapBase
-from .template import TemplateBase
+from .field import FieldBase  # noqa: F401
+from .interface import TemplateInterface  # noqa: F401
+from .memory import MemoryBase  # noqa: F401
+from .module import ModuleBase  # noqa: F401
+from .output import OutputBase  # noqa: F401
+from .register import (  # noqa: F401
+    RegisterBase,
+    RegisterContiguousFieldIntervals,
+)
+from .registerMap import RegisterMapBase  # noqa: F401
+from .template import TemplateBase  # noqa: F401

@@ -17,4 +17,4 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from .field import Field
+from .field import Field  # noqa: F401

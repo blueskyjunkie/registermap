@@ -17,5 +17,5 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from .instance import RegisterInstance
-from .register import Register
+from .instance import RegisterInstance  # noqa: F401
+from .register import Register  # noqa: F401

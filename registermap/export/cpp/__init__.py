@@ -17,5 +17,5 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from .arguments import CppArgumentParser
-from .registerMap import Output
+from .arguments import CppArgumentParser  # noqa: F401
+from .registerMap import Output  # noqa: F401

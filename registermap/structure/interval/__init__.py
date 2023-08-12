@@ -20,7 +20,7 @@ Definition of interval.
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from .contiguous import makeContiguous
-from .element import ClosedIntegerInterval
-from .overlap import anyOverlap, isEncapsulated, isOverlap
-from .sort import sortIntervals
+from .contiguous import makeContiguous  # noqa: F401
+from .element import ClosedIntegerInterval  # noqa: F401
+from .overlap import anyOverlap, isEncapsulated, isOverlap  # noqa: F401
+from .sort import sortIntervals  # noqa: F401

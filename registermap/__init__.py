@@ -15,9 +15,9 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-"""
-A Python 3 framework for creating and maintaining register maps for integrated circuit design and embedded
-software development.
+"""A Python 3 framework for creating and maintaining register maps.
+
+For integrated circuit design and embedded software development.
 """
 
 import os.path
@@ -30,5 +30,5 @@ with open(versionFilePath) as version_file:
 
 __version__ = version
 
-from .exceptions import ConfigurationError, ParseError
-from .registerMap import RegisterMap, load, save
+from .exceptions import ConfigurationError, ParseError  # noqa: F401
+from .registerMap import RegisterMap, load, save  # noqa: F401

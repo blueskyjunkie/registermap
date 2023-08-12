@@ -17,7 +17,7 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from .elementSet import ElementSet
+from .elementSet import ElementSet  # noqa: F401
 
 
 class SetCollection:

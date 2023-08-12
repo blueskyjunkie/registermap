@@ -17,7 +17,10 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from .bitStore import BitStoreInterface
-from .element import ElementList
-from .identity import IdentityElement
-from .observable import AddressObservableInterface, SizeObservableInterface
+from .bitStore import BitStoreInterface  # noqa: F401
+from .element import ElementList  # noqa: F401
+from .identity import IdentityElement  # noqa: F401
+from .observable import (  # noqa: F401
+    AddressObservableInterface,
+    SizeObservableInterface,
+)

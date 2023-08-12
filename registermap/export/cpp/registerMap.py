@@ -21,7 +21,8 @@ import logging
 import os
 
 from ..base import OutputBase
-from .elements import Memory, RegisterMap
+from .elements import Memory  # noqa: F401
+from .elements import RegisterMap
 from .output import (
     MacroTemplates,
     MemoryTemplates,

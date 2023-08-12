@@ -29,8 +29,6 @@ from .constraints import (
     AlignmentMemoryUnits,
     FixedAddress,
     FixedSizeMemoryUnits,
-    validatePositive,
-    validatePositiveNonZero,
 )
 
 log = logging.getLogger(__name__)

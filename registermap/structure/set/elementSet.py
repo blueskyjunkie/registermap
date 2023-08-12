@@ -17,7 +17,6 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-import collections
 import collections.abc
 
 

@@ -17,4 +17,4 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from .bitmap import BitMap
+from .bitmap import BitMap  # noqa: F401

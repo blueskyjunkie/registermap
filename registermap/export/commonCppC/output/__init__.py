@@ -17,7 +17,7 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from .macro import MacroTemplatesBase
-from .memory import MemoryTemplatesBase
-from .module import ModuleTemplatesBase
-from .registerMap import RegisterMapTemplatesBase
+from .macro import MacroTemplatesBase  # noqa: F401
+from .memory import MemoryTemplatesBase  # noqa: F401
+from .module import ModuleTemplatesBase  # noqa: F401
+from .registerMap import RegisterMapTemplatesBase  # noqa: F401

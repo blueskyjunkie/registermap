@@ -17,6 +17,6 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from .address import AddressQueryResult
-from .configuration import MemoryConfiguration
-from .element import AddressableMemoryElement, BitsMemoryElement
+from .address import AddressQueryResult  # noqa: F401
+from .configuration import MemoryConfiguration  # noqa: F401
+from .element import AddressableMemoryElement, BitsMemoryElement  # noqa: F401

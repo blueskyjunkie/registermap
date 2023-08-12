@@ -15,6 +15,6 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from .field import Field
-from .module import Module
-from .register import Register, RegisterInstance
+from .field import Field  # noqa: F401
+from .module import Module  # noqa: F401
+from .register import Register, RegisterInstance  # noqa: F401

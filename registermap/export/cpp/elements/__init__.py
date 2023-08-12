@@ -17,8 +17,8 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from .field import Field
-from .memory import Memory
-from .module import Module
-from .register import Register
-from .registerMap import RegisterMap
+from .field import Field  # noqa: F401
+from .memory import Memory  # noqa: F401
+from .module import Module  # noqa: F401
+from .register import Register  # noqa: F401
+from .registerMap import RegisterMap  # noqa: F401

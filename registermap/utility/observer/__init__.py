@@ -17,6 +17,6 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from .address import AddressChangeObserver
-from .observable import Observable
-from .size import SizeChangeObserver
+from .address import AddressChangeObserver  # noqa: F401
+from .observable import Observable  # noqa: F401
+from .size import SizeChangeObserver  # noqa: F401
