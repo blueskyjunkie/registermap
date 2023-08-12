@@ -15,7 +15,7 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-"""A Python 3 framework for creating and maintaining register maps.
+"""A framework for creating and maintaining register maps.
 
 For integrated circuit design and embedded software development.
 """
