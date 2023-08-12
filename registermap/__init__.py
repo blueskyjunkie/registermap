@@ -21,6 +21,5 @@ For integrated circuit design and embedded software development.
 """
 
 from ._version import __version__  # noqa: F401
-
 from .exceptions import ConfigurationError, ParseError  # noqa: F401
 from .registerMap import RegisterMap, load, save  # noqa: F401

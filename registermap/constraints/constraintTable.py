@@ -17,6 +17,8 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+"""Define table of constraints."""
+
 import collections
 import logging
 
@@ -35,11 +37,13 @@ log = logging.getLogger(__name__)
 
 
 class ConstraintTable(yaml.Import, yaml.Export):
-    """
-    Express constraints to be applied to RegisterMap, Module, Register or BitField.
+    """Express constraints to be applied to elements.
 
-    The constraint table notifies registered observers about changes to address or size. The notifications are triggered
-     by user modification of a constraint in the table.
+    Valid for RegisterMap, Module, Register or Field.
+
+    The constraint table notifies registered observers about changes to address
+    or size. The notifications are triggered by user modification of a constraint
+    in the table.
     """
 
     VALID_CONSTRAINTS = collections.OrderedDict(

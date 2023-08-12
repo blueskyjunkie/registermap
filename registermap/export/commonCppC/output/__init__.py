@@ -17,6 +17,8 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+"""C/C++ generation common code generation."""
+
 from .macro import MacroTemplatesBase  # noqa: F401
 from .memory import MemoryTemplatesBase  # noqa: F401
 from .module import ModuleTemplatesBase  # noqa: F401

@@ -17,6 +17,8 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+"""Register map element definitions for C++ export."""
+
 from .field import Field  # noqa: F401
 from .memory import Memory  # noqa: F401
 from .module import Module  # noqa: F401

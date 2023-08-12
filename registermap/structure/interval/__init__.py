@@ -20,6 +20,8 @@ Definition of interval.
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+"""Define register map intervals."""
+
 from .contiguous import makeContiguous  # noqa: F401
 from .element import ClosedIntegerInterval  # noqa: F401
 from .overlap import anyOverlap, isEncapsulated, isOverlap  # noqa: F401

@@ -17,4 +17,6 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+"""Define register map field element."""
+
 from .field import Field  # noqa: F401

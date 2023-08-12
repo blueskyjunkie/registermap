@@ -17,6 +17,8 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+"""Define output generation properties relating to register map export."""
+
 import logging
 import os
 

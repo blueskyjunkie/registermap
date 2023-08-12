@@ -17,4 +17,6 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+"""Define register map exporting behaviours into various languages."""
+
 from .arguments import parseArguments  # noqa: F401

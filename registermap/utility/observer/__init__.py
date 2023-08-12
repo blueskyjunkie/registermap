@@ -17,6 +17,8 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+"""Define register map element observer types."""
+
 from .address import AddressChangeObserver  # noqa: F401
 from .observable import Observable  # noqa: F401
 from .size import SizeChangeObserver  # noqa: F401

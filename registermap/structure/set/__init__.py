@@ -17,6 +17,8 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+"""Define register map sets."""
+
 from .elementSet import ElementSet  # noqa: F401
 
 

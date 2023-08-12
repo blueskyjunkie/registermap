@@ -17,6 +17,8 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+"""Define memory configuration properties relating to register map export."""
+
 import abc
 
 

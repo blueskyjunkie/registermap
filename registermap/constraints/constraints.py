@@ -1,6 +1,3 @@
-"""
-Definition of constraints on register map artifacts.
-"""
 #
 # Copyright 2016 Russell Smiley
 #
@@ -17,6 +14,8 @@ Definition of constraints on register map artifacts.
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
+
+"""Definition of constraints on register map artifacts."""
 
 import abc
 import logging
@@ -152,9 +151,7 @@ class AlignmentMemoryUnits(AbstractConstraint, yaml.Import, yaml.Export):
 
 
 class FixedAddress(AbstractConstraint):
-    """
-    Fixed address means that the address will never change from the specified value.
-    """
+    """Constrain an address to never change from the specified value."""
 
     name = "fixedAddress"
     type = AbstractConstraint.constraintTypes["address"]
@@ -244,11 +241,12 @@ class FixedAddress(AbstractConstraint):
 
 
 class FixedSizeMemoryUnits(AbstractConstraint):
-    """
-    Fixed size constraint means that the size will never change from the specified value. The size is defined as the
-    number of memory units.
+    """Constrain an element size to never change from the specified value.
 
-    eg. In a memory space with 32 bit memory units, a fixed size of 2 memory units means a size of 8 bytes.
+    The size is defined as the number of memory units.
+
+    eg. In a memory space with 32 bit memory units, a fixed size of 2 memory
+    units means a size of 8 bytes.
     """
 
     name = "fixedSizeMemoryUnits"
@@ -331,8 +329,9 @@ class FixedSizeMemoryUnits(AbstractConstraint):
 
 
 def validatePositive(value, idText):
-    """
-    Test a value for positive integer, raising an exception if false.
+    """Test a value for positive integer.
+
+    Raise an exception if false.
 
     :param value: The value to be tested
     :param idText: Short text identifying the class of value for the exception
@@ -342,8 +341,9 @@ def validatePositive(value, idText):
 
 
 def validatePositiveNonZero(value, idText):
-    """
-    Test a value for positive, non-zero integer, raising an exception if false.
+    """Test a value for positive, non-zero integer.
+
+    Raise an exception if false.
 
     :param value: The value to be tested
     :param idText: Short text identifying the class of value for the exception

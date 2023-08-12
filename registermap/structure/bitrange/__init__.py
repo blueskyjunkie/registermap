@@ -18,6 +18,8 @@ Definition of BitRange
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+"""Define register map bit range element."""
+
 import logging
 import re
 

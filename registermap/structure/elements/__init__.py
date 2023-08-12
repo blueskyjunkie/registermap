@@ -15,6 +15,8 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+"""Define register map elements"""
+
 from .field import Field  # noqa: F401
 from .module import Module  # noqa: F401
 from .register import Register, RegisterInstance  # noqa: F401

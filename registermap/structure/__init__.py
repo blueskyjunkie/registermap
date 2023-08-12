@@ -16,3 +16,5 @@
 # You should have received a copy of the GNU General Public License
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
+
+"""Define register map structural components."""

@@ -17,4 +17,6 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+"""Define register map, bit map element."""
+
 from .bitmap import BitMap  # noqa: F401

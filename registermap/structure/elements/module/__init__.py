@@ -17,4 +17,6 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+"""Define register map module element."""
+
 from .module import Module  # noqa: F401

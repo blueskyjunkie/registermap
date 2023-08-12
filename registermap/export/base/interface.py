@@ -17,6 +17,8 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+"""Define abstract interface for a register map language exporter."""
+
 import abc
 
 
@@ -31,9 +33,7 @@ class LanguageParser(metaclass=abc.ABCMeta):
 
 
 class OutputInterface(metaclass=abc.ABCMeta):
-    """
-    Interface for register map export to a language.
-    """
+    """Interface for register map export to a language."""
 
     @abc.abstractmethod
     def generate(self, registermap, registermapName):
@@ -47,9 +47,7 @@ class OutputInterface(metaclass=abc.ABCMeta):
 
 
 class TemplateInterface(metaclass=abc.ABCMeta):
-    """
-    Interface for template management.
-    """
+    """Interface for template management."""
 
     @abc.abstractmethod
     def apply(self):

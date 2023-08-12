@@ -15,4 +15,6 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+"""Register map input and output via YAML."""
+
 from .abstract import Export, Import  # noqa: F401

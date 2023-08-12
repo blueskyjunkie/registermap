@@ -17,6 +17,8 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+"""Register map C generation."""
+
 from .macro import MacroTemplates  # noqa: F401
 from .memory import MemoryTemplates  # noqa: F401
 from .module import ModuleTemplates  # noqa: F401

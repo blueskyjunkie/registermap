@@ -17,6 +17,8 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+"""Define template properties relating to register map export."""
+
 import logging
 import os
 
@@ -26,9 +28,7 @@ log = logging.getLogger(__name__)
 
 
 class TemplateBase:
-    """
-    Base functionality for management of templates.
-    """
+    """Base functionality for management of templates."""
 
     class Paths:
         def __init__(self):

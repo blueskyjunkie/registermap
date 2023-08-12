@@ -17,6 +17,8 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+"""Define register map constraint actions."""
+
 from .constraints import (  # noqa: F401
     AlignmentMemoryUnits,
     FixedAddress,

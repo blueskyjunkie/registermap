@@ -17,6 +17,8 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+"""Core register map export properties."""
+
 from .field import FieldBase  # noqa: F401
 from .interface import TemplateInterface  # noqa: F401
 from .memory import MemoryBase  # noqa: F401

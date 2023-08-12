@@ -17,5 +17,7 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+"""Register map C export."""
+
 from .arguments import CArgumentParser  # noqa: F401
 from .registerMap import Output  # noqa: F401
