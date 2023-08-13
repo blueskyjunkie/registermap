@@ -1,4 +1,4 @@
-#  Copyright (c) 2023 russell
+#  Copyright (c) 2023 Russell Smiley
 #
 #  This file is part of registermap.
 #
@@ -8,6 +8,8 @@
 """Core type declarations relating to memory configuration."""
 
 import typing
+
+AddressIndex = typing.Optional[int]
 
 BitIndex = int
 
