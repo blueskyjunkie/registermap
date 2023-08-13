@@ -1,19 +1,9 @@
-#
 # Copyright 2016 Russell Smiley
 #
-# This program is free software: you can redistribute it and/or modify
-# it under the terms of the GNU General Public License as published by
-# the Free Software Foundation, either version 3 of the License, or
-# (at your option) any later version.
-#
-# This program is distributed in the hope that it will be useful
-# but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-# GNU General Public License for more details.
+# This file is part of registermap.
 #
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
-#
 
 import logging
 
@@ -30,7 +20,7 @@ def map_under_test() -> RegisterMap:
 
 
 class TestDefaultModuleInstantiation:
-    def testDefaultValues(self, map_under_test):
+    def test_default_values(self, map_under_test):
         assert map_under_test.spanMemoryUnits is None
         assert map_under_test.assignedMemoryUnits == 0
 
@@ -112,14 +102,14 @@ class TestAddModule:
         assert 0 == map_under_test.assignedMemoryUnits
         assert 0 == len(map_under_test["modules"])
 
-        newModule = map_under_test.addModule("m1")
+        new_module = map_under_test.addModule("m1")
 
         assert 0 == map_under_test.spanMemoryUnits
         assert 0 == map_under_test.assignedMemoryUnits
         assert 1 == len(map_under_test["modules"])
-        assert isinstance(newModule, Module)
+        assert isinstance(new_module, Module)
 
-        assert newModule.baseAddress == map_under_test.memory.baseAddress
+        assert new_module.baseAddress == map_under_test.memory.baseAddress
 
     def test_add_duplicate_module_name_raises(self, map_under_test):
         assert map_under_test.spanMemoryUnits is None
