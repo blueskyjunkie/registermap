@@ -1,0 +1,15 @@
+#  Copyright (c) 2023 russell
+#
+#  This file is part of registermap.
+#
+#  You should have received a copy of the GNU General Public License
+#  along with registermap.  If not, see <http://www.gnu.org/licenses/>.
+
+"""Core type declarations relating to memory configuration."""
+
+import typing
+
+BitIndex = int
+
+MemoryIndex = int
+OptionalMemoryIndex = typing.Optional[MemoryIndex]
