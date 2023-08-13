@@ -18,3 +18,9 @@
 #
 
 """Core objects consumed by other parts of ``registermap``."""
+
+from .address import AddressIndex  # noqa: F401
+from .parameters import (  # noqa: F401
+    ElementsParameter,
+    ModulesParameter,
+)
