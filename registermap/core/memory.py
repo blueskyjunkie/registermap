@@ -9,7 +9,8 @@
 
 import typing
 
-AddressIndex = typing.Optional[int]
+AddressIndex = int
+OptionalAddressIndex = typing.Optional[int]
 
 BitIndex = int
 
