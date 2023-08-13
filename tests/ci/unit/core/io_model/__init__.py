@@ -1,4 +1,4 @@
-#  Copyright (c) 2023 russell
+#  Copyright (c) 2023 Russell Smiley
 #
 #  This file is part of registermap.
 #
