@@ -19,11 +19,12 @@
 
 import collections
 
+from registermap.core.interval import is_overlap
+
 from ...exceptions import ConfigurationError
 from ...export.io import yaml
 from ...export.io.yaml.parameters import encode as rye
 from ...structure.bitrange import BitRange
-from ...structure.interval.overlap import isOverlap
 
 
 class SourceIntervalError(ConfigurationError):
@@ -194,7 +195,7 @@ class BitMap(yaml.Export):
         for thisSourceRange, destinationData in self.__map.items():
             # Do not fail on identical intevals because this implies an over-write, not an error.
             if sourceBitRange != thisSourceRange:
-                thisOverlap = isOverlap(sourceBitRange, thisSourceRange)
+                thisOverlap = is_overlap(sourceBitRange, thisSourceRange)
                 anyOverlaps |= thisOverlap
 
                 if thisOverlap:

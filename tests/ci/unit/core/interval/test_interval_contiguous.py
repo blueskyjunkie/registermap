@@ -17,10 +17,7 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-import pytest
-
-from registermap.structure.interval.contiguous import makeContiguous
-from registermap.structure.interval.element import ClosedIntegerInterval
+from registermap.core.interval import ClosedIntegerInterval, make_contiguous
 
 
 class TestMakeContiguous:
@@ -37,7 +34,7 @@ class TestMakeContiguous:
             ClosedIntegerInterval((5, 7)).value,
         ]
 
-        contiguous_intervals = makeContiguous(input_value, 7)
+        contiguous_intervals = make_contiguous(input_value, 7)
 
         actual_values = [x.value for x in contiguous_intervals]
 
@@ -58,7 +55,7 @@ class TestMakeContiguous:
             ClosedIntegerInterval((7, 7)).value,
         ]
 
-        contiguous_intervals = makeContiguous(input_value, 7)
+        contiguous_intervals = make_contiguous(input_value, 7)
 
         actual_values = [x.value for x in contiguous_intervals]
 
@@ -80,7 +77,7 @@ class TestMakeContiguous:
             ClosedIntegerInterval((8, 10)).value,
         ]
 
-        contiguous_intervals = makeContiguous(input_value, 10)
+        contiguous_intervals = make_contiguous(input_value, 10)
 
         actual_values = [x.value for x in contiguous_intervals]
 

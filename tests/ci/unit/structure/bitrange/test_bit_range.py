@@ -19,7 +19,7 @@ import logging
 
 import pytest
 
-from registermap.exceptions import ConfigurationError
+from registermap.exceptions import IntervalError
 from registermap.structure.bitrange import BitRange
 from tests.ci.unit.structure.elements.mock_observer import MockObserver
 
@@ -45,7 +45,7 @@ class TestBitRange:
     def test_bad_constructed_value_raises(self, this_context):
         expected_value = "[3, 6]"
         with pytest.raises(
-            ConfigurationError,
+            IntervalError,
             match="^Interval must be a set of one or two positive integers",
         ):
             BitRange(value=expected_value)
@@ -66,28 +66,28 @@ class TestBitRange:
 
     def test_non_list_raises(self, this_context):
         with pytest.raises(
-            ConfigurationError,
+            IntervalError,
             match="^Interval must be a set of one or two positive integers",
         ):
             self.under_test.value = "5"
 
     def test_list_non_int_raises(self, this_context):
         with pytest.raises(
-            ConfigurationError,
+            IntervalError,
             match="^Interval must be a set of one or two positive integers",
         ):
             self.under_test.value = [5, "6"]
 
     def test_negative_values_raises(self, this_context):
         with pytest.raises(
-            ConfigurationError,
+            IntervalError,
             match="^Interval must be a set of one or two positive integers",
         ):
             self.under_test.value = [5, -7]
 
     def test_wrong_length_raises(self, this_context):
         with pytest.raises(
-            ConfigurationError,
+            IntervalError,
             match="^Interval must be a set of one or two positive integers",
         ):
             self.under_test.value = [5, 8, 6]

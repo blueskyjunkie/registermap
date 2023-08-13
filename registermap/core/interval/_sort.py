@@ -17,27 +17,31 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from .overlap import anyOverlap
+from ._element import ClosedIntegerInterval, IntervalList
+from ._overlap import any_overlap
 
 
-def intervalSortKey(interval):
+def _interval_sort_key(interval):
     return min(interval.value)
 
 
-def sortIntervals(intervals):
-    """
-    Sort a list or set of integer intervals `ClosedIntegerInterval` into a list of increasing order.
+def sort_intervals(intervals: IntervalList) -> IntervalList:
+    """Sort a list or set of integer intervals `ClosedIntegerInterval`
+
+    Sorted into a list of increasing order.
 
     eg.
 
       { (3, 4), (0, 2), (5, 7) } becomes [ (0, 2), (3, 4), (5, 7) ]
 
-    :param intervals:
+    Args:
+        intervals: List of intervals to be sorted.
 
-    :return: list of sorted intervals.
+    Returns:
+        List of sorted intervals.
     """
-    assert not anyOverlap(intervals)
+    assert not any_overlap(intervals)
 
-    sortedIntervals = sorted(list(intervals), key=intervalSortKey)
+    sorted_intervals = sorted(list(intervals), key=_interval_sort_key)
 
-    return sortedIntervals
+    return sorted_intervals

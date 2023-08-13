@@ -23,11 +23,11 @@ Definition of BitRange
 import logging
 import re
 
+from ...core import interval as rmbi
 from ...exceptions import ParseError
 from ...export.io import yaml
 from ...export.io.yaml.parameters import encode as rye
 from ...export.io.yaml.parameters import parse as ryp
-from ...structure import interval as rmbi
 from ...utility import observer as rmo
 
 log = logging.getLogger(__name__)

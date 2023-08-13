@@ -21,7 +21,7 @@
 
 import abc
 
-from ...structure.interval import makeContiguous
+from registermap.core.interval import make_contiguous
 
 
 class RegisterFieldsIndirection:
@@ -112,7 +112,7 @@ class RegisterContiguousFieldIntervals(RegisterBase):
 
     @property
     def fields(self):
-        registerIntervals = makeContiguous(
+        registerIntervals = make_contiguous(
             self._element.bitMap.sourceIntervals, (self._element.sizeBits - 1)
         )
 

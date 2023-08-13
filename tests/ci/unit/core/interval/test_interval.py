@@ -19,10 +19,7 @@
 
 import pytest
 
-from registermap.structure.interval.element import (
-    ClosedIntegerInterval,
-    ConfigurationError,
-)
+from registermap.core.interval import ClosedIntegerInterval, IntervalError
 
 
 class TestIntervalDefaultConstructor:
@@ -60,7 +57,7 @@ class TestIntervalAssignment:
     def test_bad_constructed_value_raises(self, this_context):
         expected_value = "[3, 6]"
         with pytest.raises(
-            ConfigurationError,
+            IntervalError,
             match="^Interval must be a set of one or two positive integers",
         ):
             ClosedIntegerInterval(value=expected_value)
@@ -115,34 +112,34 @@ class TestIntervalAssignment:
 
     def test_non_list_raises(self, this_context):
         with pytest.raises(
-            ConfigurationError,
+            IntervalError,
             match="^Interval must be a set of one or two positive integers",
         ):
             self.under_test.value = "5"
 
     def test_list_non_int_raises(self, this_context):
         with pytest.raises(
-            ConfigurationError,
+            IntervalError,
             match="^Interval must be a set of one or two positive integers",
         ):
             self.under_test.value = [5, "6"]
 
     def test_negative_values_raises(self, this_context):
         with pytest.raises(
-            ConfigurationError,
+            IntervalError,
             match="^Interval must be a set of one or two positive integers",
         ):
             self.under_test.value = [5, -7]
 
     def test_wrong_length_raises(self, this_context):
         with pytest.raises(
-            ConfigurationError,
+            IntervalError,
             match="^Interval must be a set of one or two positive integers",
         ):
             self.under_test.value = [5, 7, 6]
 
         with pytest.raises(
-            ConfigurationError,
+            IntervalError,
             match="^Interval must be a set of one or two positive integers",
         ):
             self.under_test.value = tuple()

@@ -19,8 +19,7 @@
 
 import pytest
 
-from registermap.structure.interval.element import ClosedIntegerInterval
-from registermap.structure.interval.sort import sortIntervals
+from registermap.core.interval import ClosedIntegerInterval, sort_intervals
 
 
 class TestIntervalSort:
@@ -31,7 +30,7 @@ class TestIntervalSort:
             ClosedIntegerInterval((5, 7)),
         ]
 
-        actual_value = sortIntervals(input_value)
+        actual_value = sort_intervals(input_value)
 
         expected_value = [
             ClosedIntegerInterval((0, 2)),
@@ -48,7 +47,7 @@ class TestIntervalSort:
             ClosedIntegerInterval((5, 7)),
         }
 
-        actual_value = sortIntervals(input_value)
+        actual_value = sort_intervals(input_value)
 
         expected_value = [
             ClosedIntegerInterval((0, 2)),
@@ -65,7 +64,7 @@ class TestIntervalSort:
             ClosedIntegerInterval((6, 7)),
         }
 
-        actual_value = sortIntervals(input_value)
+        actual_value = sort_intervals(input_value)
 
         expected_value = [
             ClosedIntegerInterval((0, 1)),
@@ -83,4 +82,4 @@ class TestIntervalSort:
         }
 
         with pytest.raises(AssertionError):
-            sortIntervals(input_value)
+            sort_intervals(input_value)

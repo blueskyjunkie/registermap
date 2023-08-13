@@ -20,11 +20,11 @@
 import pytest
 
 from registermap import RegisterMap
+from registermap.core.interval import sort_intervals
 from registermap.export.base.field import FieldBase
 from registermap.export.base.register import (
     RegisterContiguousFieldIntervals as Register,
 )
-from registermap.structure.interval import sortIntervals
 
 
 class MockField(FieldBase):
@@ -55,7 +55,7 @@ class TestCppRegisterFieldOrdering:
         ]
         assert 8 == self.r1.sizeBits
 
-        register_intervals = sortIntervals(self.r1.bitMap.sourceIntervals)
+        register_intervals = sort_intervals(self.r1.bitMap.sourceIntervals)
         fields_under_test = self.cpp_register_under_test.fields
 
         assert len(register_intervals) == len(fields_under_test)
@@ -64,7 +64,7 @@ class TestCppRegisterFieldOrdering:
 
         for index in range(0, len(register_intervals)):
             expected_interval = register_intervals[index].value
-            field_intervals = sortIntervals(
+            field_intervals = sort_intervals(
                 fields_under_test[
                     index
                 ]._element.bitMap.destinationIntervals.values()
