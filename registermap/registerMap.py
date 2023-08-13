@@ -20,7 +20,7 @@ Definition of RegisterMap
 
 import logging
 
-from .base.parameters import ElementsParameter, ModulesParameter
+from .core.parameters import ElementsParameter, ModulesParameter
 from .exceptions import ConfigurationError, ParseError
 from .export.io.yaml.stream import load as load_yaml_data
 from .export.io.yaml.stream import save as save_yaml_data

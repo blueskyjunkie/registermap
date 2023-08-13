@@ -19,7 +19,7 @@
 
 import pytest
 
-from registermap.base.parameters import ElementsParameter
+from registermap.core.parameters import ElementsParameter
 from registermap.structure.elements.module import Module
 from registermap.structure.memory.configuration import MemoryConfiguration
 from registermap.structure.set import SetCollection
