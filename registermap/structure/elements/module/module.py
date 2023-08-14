@@ -19,14 +19,11 @@
 
 import logging
 
+from ....core.observable import Observable
+from ....core.observer import AddressChangeObserver, SizeChangeObserver
 from ....exceptions import ConfigurationError, ParseError
 from ....export.io.yaml.parameters.encode import parameter
 from ....export.io.yaml.parameters.parse import complexParameter
-from ....utility.observer import (
-    AddressChangeObserver,
-    Observable,
-    SizeChangeObserver,
-)
 from ...memory.element import AddressableMemoryElement, BitsMemoryElement
 from ..base import (
     AddressObservableInterface,

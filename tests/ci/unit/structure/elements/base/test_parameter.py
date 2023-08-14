@@ -19,8 +19,8 @@
 
 import pytest
 
+from registermap.core.observer import Observer
 from registermap.structure.elements.base.parameter import Parameter
-from registermap.utility.observer.interface import Observer
 
 
 class MockObserver(Observer):

@@ -20,6 +20,8 @@
 import collections
 import logging
 
+from ....core.observable import Observable
+from ....core.observer import SizeChangeObserver
 from ....exceptions import ConfigurationError, ParseError
 from ....export.io import yaml
 from ....export.io.yaml.parameters.encode import HexInt, parameter
@@ -28,7 +30,6 @@ from ....export.io.yaml.parameters.parse import (
     integerParameter,
     stringParameter,
 )
-from ....utility.observer import Observable, SizeChangeObserver
 from ...bitmap import BitMap
 from ..base import BitStoreInterface, IdentityElement
 from .parameters import (

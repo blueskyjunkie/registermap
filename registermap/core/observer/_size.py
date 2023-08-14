@@ -17,16 +17,16 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from .interface import Observer
+from ._interface import Observer
 
 
-class AddressChangeObserver(Observer):
+class SizeChangeObserver(Observer):
     """
-    Narrow the generic Observer to a specific type of event relating to element address.
+    Narrow the generic Observer to a specific type of event relating to element size.
     """
 
     def __init__(self, owner):
         self.__owner = owner
 
     def update(self, observable, arguments):
-        self.__owner.reviewAddressChange()
+        self.__owner.reviewSizeChange()

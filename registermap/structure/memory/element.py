@@ -19,8 +19,9 @@
 
 import typing
 
+from ...core.observable import Observable
+from ...core.observer import SizeChangeObserver
 from ...exceptions import ConfigurationError
-from ...utility.observer import Observable, SizeChangeObserver
 from .configuration import MemoryConfiguration
 from .interface import AddressableElementInterface
 

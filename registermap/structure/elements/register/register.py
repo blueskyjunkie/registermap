@@ -21,11 +21,12 @@ import collections
 import logging
 import math
 
+from ....core.observable import Observable
+from ....core.observer import SizeChangeObserver
 from ....exceptions import ParseError
 from ....export.io import yaml
 from ....export.io.yaml.parameters.encode import parameter
 from ....export.io.yaml.parameters.parse import complexParameter
-from ....utility.observer import Observable, SizeChangeObserver
 from ...bitmap import BitMap
 from ...bitrange import BitRange
 from ...elements.field import Field

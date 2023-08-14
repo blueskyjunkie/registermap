@@ -22,10 +22,10 @@
 import collections
 import logging
 
+from ..core.observable import Observable
 from ..exceptions import ConstraintError, ParseError
 from ..export.io import yaml
 from ..export.io.yaml.parameters import parse as ryp
-from ..utility import observer as rmo
 from .constraints import (
     AbstractConstraint,
     AlignmentMemoryUnits,
@@ -57,8 +57,8 @@ class ConstraintTable(yaml.Import, yaml.Export):
     def __init__(self, memory, validConstraints=None):
         super().__init__()
 
-        self.addressChangeNotifier = rmo.Observable()
-        self.sizeChangeNotifier = rmo.Observable()
+        self.addressChangeNotifier = Observable()
+        self.sizeChangeNotifier = Observable()
 
         self.__memory = memory
         self.__constraints = collections.OrderedDict()

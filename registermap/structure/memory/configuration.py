@@ -20,19 +20,19 @@ Define register map memory space parameters. These parameters typically relate t
 
 import math
 
+from ...core.observable import Observable
 from ...exceptions import ConfigurationError, ParseError
 from ...export.io import yaml
 from ...export.io.yaml.parameters import encode as rye
 from ...export.io.yaml.parameters import parse as ryp
-from ...utility import observer as rmo
 
 
 class MemoryConfiguration(yaml.Export, yaml.Import):
     def __init__(self):
         super().__init__()
 
-        self.addressChangeNotifier = rmo.Observable()
-        self.sizeChangeNotifier = rmo.Observable()
+        self.addressChangeNotifier = Observable()
+        self.sizeChangeNotifier = Observable()
 
         self.__baseAddress = 0
         self.__addressBits = 32

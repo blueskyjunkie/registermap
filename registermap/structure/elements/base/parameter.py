@@ -16,11 +16,11 @@
 #
 
 from ....constraints import ConstraintTable
+from ....core.observable import Observable
 from ....exceptions import ParseError
 from ....export.io.yaml.parameters.encode import (
     parameter as YamlEncodedParameter,
 )
-from ....utility.observer import Observable
 
 
 class Parameter(Observable):

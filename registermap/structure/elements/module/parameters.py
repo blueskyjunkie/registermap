@@ -17,8 +17,9 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+from ....core.observable import Observable
+from ....core.observer import SizeChangeObserver
 from ....exceptions import ParseError
-from ....utility.observer import Observable, SizeChangeObserver
 from ..base import ElementList
 from ..base.parameter import Parameter
 from ..register import RegisterInstance

@@ -17,13 +17,10 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+from ....core.observable import Observable
+from ....core.observer import AddressChangeObserver, SizeChangeObserver
 from ....export.io import yaml
 from ....export.io.yaml.parameters.encode import parameter
-from ....utility.observer import (
-    AddressChangeObserver,
-    Observable,
-    SizeChangeObserver,
-)
 from ...memory.element import AddressableMemoryElement
 from ..base import AddressObservableInterface, IdentityElement
 from .interface import RegisterInterface

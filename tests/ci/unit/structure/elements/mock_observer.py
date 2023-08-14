@@ -15,7 +15,7 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from registermap.utility.observer.interface import Observer
+from registermap.core.observer import Observer
 
 
 class MockObserver(Observer):

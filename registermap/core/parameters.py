@@ -11,7 +11,8 @@ from ..exceptions import ParseError
 from ..structure.elements.base import ElementList
 from ..structure.elements.base.parameter import Parameter
 from ..structure.elements.module import Module
-from ..utility.observer import Observable, SizeChangeObserver
+from .observable import Observable
+from .observer import SizeChangeObserver
 
 
 class ElementsParameter(Parameter):

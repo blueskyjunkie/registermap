@@ -24,11 +24,11 @@ import logging
 import re
 
 from ...core import interval as rmbi
+from ...core.observable import Observable
 from ...exceptions import ParseError
 from ...export.io import yaml
 from ...export.io.yaml.parameters import encode as rye
 from ...export.io.yaml.parameters import parse as ryp
-from ...utility import observer as rmo
 
 log = logging.getLogger(__name__)
 
@@ -43,7 +43,7 @@ class BitRange(yaml.Export, yaml.Import, rmbi.ClosedIntegerInterval):
     def __init__(self, value=None):
         super().__init__(value=value)
 
-        self.sizeChangeNotifier = rmo.Observable()
+        self.sizeChangeNotifier = Observable()
 
     @property
     def maxValue(self):

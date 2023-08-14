@@ -17,16 +17,8 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from .interface import Observer
+"""Define register map element observer types."""
 
-
-class SizeChangeObserver(Observer):
-    """
-    Narrow the generic Observer to a specific type of event relating to element size.
-    """
-
-    def __init__(self, owner):
-        self.__owner = owner
-
-    def update(self, observable, arguments):
-        self.__owner.reviewSizeChange()
+from ._address import AddressChangeObserver  # noqa: F401
+from ._interface import Observer  # noqa: F401
+from ._size import SizeChangeObserver  # noqa: F401
