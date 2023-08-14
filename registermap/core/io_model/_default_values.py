@@ -5,7 +5,7 @@
 #  You should have received a copy of the GNU General Public License
 #  along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 
-from ..memory import BitIndex, MemoryIndex, OptionalMemoryIndex
+from .._memory_annotations import BitIndex, MemoryIndex, OptionalMemoryIndex
 
 DEFAULT_ADDRESS_BITS: BitIndex = 48
 DEFAULT_BASE_ADDRESS: MemoryIndex = 0x0

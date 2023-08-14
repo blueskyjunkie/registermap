@@ -9,5 +9,5 @@
 
 """Core objects consumed by other parts of ``registermap``."""
 
-from .memory import OptionalAddressIndex
+from ._memory_annotations import *  # noqa: F401
 from .parameters import ElementsParameter, ModulesParameter  # noqa: F401
