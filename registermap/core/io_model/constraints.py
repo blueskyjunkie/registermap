@@ -9,7 +9,7 @@
 
 import pydantic
 
-from .._memory_annotations import OptionalMemoryIndex
+from ..memory import OptionalMemoryIndex
 
 FixedAddressConstraint = OptionalMemoryIndex
 FixedSizeConstraint = OptionalMemoryIndex

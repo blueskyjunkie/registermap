@@ -9,7 +9,7 @@
 
 import pydantic
 
-from .._memory_annotations import BitIndex, MemoryIndex, OptionalMemoryIndex
+from ..memory import BitIndex, MemoryIndex, OptionalMemoryIndex
 from ._default_values import (
     DEFAULT_ADDRESS_BITS,
     DEFAULT_BASE_ADDRESS,

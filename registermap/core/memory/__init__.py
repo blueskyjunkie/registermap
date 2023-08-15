@@ -1,0 +1,10 @@
+#  Copyright (c) 2023 Russell Smiley
+#
+#  This file is part of registermap.
+#
+#  You should have received a copy of the GNU General Public License
+#  along with registermap.  If not, see <http://www.gnu.org/licenses/>.
+
+"""Core type declarations relating to memory configuration."""
+
+from ._annotations import *  # noqa: F401
