@@ -77,14 +77,16 @@ class TestMemoryUnit:
 
 class TestPageSize:
     def test_default_page_size(self, map_under_test):
-        actual_page_size = map_under_test.memory.page_size
+        actual_page_size = map_under_test.memory.page_size_memory_units
 
         assert actual_page_size is None
 
     def test_page_size_assignment(self, map_under_test):
         expected_page_size = 128
 
-        assert expected_page_size != map_under_test.memory.page_size
+        assert (
+            expected_page_size_memory_units != map_under_test.memory.page_size
+        )
 
         map_under_test.memory.page_size = expected_page_size
         actual_page_size = map_under_test.memory.page_size

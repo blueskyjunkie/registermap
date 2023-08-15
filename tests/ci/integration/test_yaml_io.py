@@ -21,7 +21,7 @@ class TestYamlLoadSave:
         m.memory.address_bits = 48
         m.memory.base_address = 0x1000
         m.memory.memory_unit_bits = 16
-        m.memory.page_size = 128
+        m.memory.page_size_memory_units = 128
         m["description"] = "some description"
         m["summary"] = "a summary"
         self._create_sample_module(m, "m1")
@@ -33,7 +33,10 @@ class TestYamlLoadSave:
         assert decoded_map.memory.address_bits == m.memory.address_bits
         assert decoded_map.memory.base_address == m.memory.base_address
         assert decoded_map.memory.memory_unit_bits == m.memory.memory_unit_bits
-        assert decoded_map.memory.page_size == m.memory.page_size
+        assert (
+            decoded_map.memory.page_size_memory_units
+            == m.memory.page_size_memory_units
+        )
         assert decoded_map["description"] == m["description"]
         assert decoded_map["summary"] == m["summary"]
 
@@ -75,7 +78,7 @@ class TestYamlLoadSave:
         assert m.memory.address_bits == 32
         assert m.memory.base_address == 0
         assert m.memory.memory_unit_bits == 8
-        assert m.memory.page_size is None
+        assert m.memory.page_size_memory_units is None
         assert len(m["modules"]) == 0
 
     def test_synchronization(self):
@@ -84,7 +87,7 @@ class TestYamlLoadSave:
         this_map.memory.address_bits = 48
         this_map.memory.base_address = 0
         this_map.memory.memory_unit_bits = 8
-        this_map.memory.page_size = None
+        this_map.memory.page_size_memory_units = None
 
         m1 = this_map.addModule("m1")
         r1 = m1.addRegister("r1")

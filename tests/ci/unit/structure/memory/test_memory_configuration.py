@@ -22,6 +22,9 @@ import logging
 
 import pytest
 
+from registermap.core.io_model._default_values import (
+    DEFAULT_PAGE_SIZE_MEMORY_UNITS,
+)
 from registermap.structure.memory.configuration import (
     ConfigurationError,
     MemoryConfiguration,
@@ -171,7 +174,7 @@ class TestMemoryAddress:
             self.this_space.address_bits = expected_memory_address_bits
 
     def test_none_page_size_no_notify_on_change(self, this_context):
-        assert self.this_space.page_size is None
+        assert self.this_space.page_size_memory_units is None
         assert self.observer.update_count == 0
 
         self.this_space.address_bits = 16
@@ -179,10 +182,10 @@ class TestMemoryAddress:
         assert self.observer.update_count == 0
 
     def test_assigned_page_size_notify_on_change(self, this_context):
-        self.this_space.page_size = 0x80
+        self.this_space.page_size_memory_units = 0x80
         # One notification for the page size change
         assert self.observer.update_count == 1
-        assert self.observer.arguments == "page_size"
+        assert self.observer.arguments == "page_size_memory_units"
 
         self.this_space.address_bits = 16
 
@@ -235,7 +238,7 @@ class TestMemoryUnit:
             self.this_space.memory_unit_bits = -1
 
     def test_none_page_size_no_notify_on_change(self, this_context):
-        assert self.this_space.page_size is None
+        assert self.this_space.page_size_memory_units is None
         assert self.observer.update_count == 0
 
         self.this_space.memory_unit_bits = 16
@@ -243,10 +246,10 @@ class TestMemoryUnit:
         assert self.observer.update_count == 0
 
     def test_assigned_page_size_notify_on_change(self, this_context):
-        self.this_space.page_size = 0x80
+        self.this_space.page_size_memory_units = 0x80
         # One notification for the page size change
         assert self.observer.update_count == 1
-        assert self.observer.arguments == "page_size"
+        assert self.observer.arguments == "page_size_memory_units"
 
         self.this_space.memory_unit_bits = 16
 
@@ -263,17 +266,17 @@ class TestPageSize:
         self.this_space.addressChangeNotifier.addObserver(self.observer)
 
     def test_default_page_size(self, this_context):
-        actual_page_size = self.this_space.page_size
+        actual_page_size = self.this_space.page_size_memory_units
 
-        assert actual_page_size is None
+        assert actual_page_size == DEFAULT_PAGE_SIZE_MEMORY_UNITS
 
     def test_page_size_assignment(self, this_context):
         expected_page_size = 128
 
-        assert expected_page_size != self.this_space.page_size
+        assert expected_page_size != self.this_space.page_size_memory_units
 
-        self.this_space.page_size = expected_page_size
-        actual_page_size = self.this_space.page_size
+        self.this_space.page_size_memory_units = expected_page_size
+        actual_page_size = self.this_space.page_size_memory_units
 
         assert actual_page_size == expected_page_size
 
@@ -281,12 +284,12 @@ class TestPageSize:
         with pytest.raises(
             ConfigurationError, match="^Page size must be specified as integer"
         ):
-            self.this_space.page_size = "5"
+            self.this_space.page_size_memory_units = "5"
 
     def test_none_okay(self, this_context):
-        self.this_space.page_size = None
+        self.this_space.page_size_memory_units = None
 
-        assert self.this_space.page_size is None
+        assert self.this_space.page_size_memory_units is None
 
     def test_page_size_less_than_memory_address_raises(self, this_context):
         expected_page_size = 3
@@ -295,15 +298,15 @@ class TestPageSize:
         assert self.this_space.address_bits == 32
 
         with pytest.raises(ConfigurationError, match="^Bad page size"):
-            self.this_space.page_size = expected_page_size
+            self.this_space.page_size_memory_units = expected_page_size
 
     def test_change_page_size_notifies_observer(self, this_context):
         assert self.observer.update_count == 0
 
-        self.this_space.page_size = 0x80
+        self.this_space.page_size_memory_units = 0x80
 
         assert self.observer.update_count == 1
-        assert self.observer.arguments == "page_size"
+        assert self.observer.arguments == "page_size_memory_units"
 
 
 class TestPageRegisters:
@@ -319,34 +322,36 @@ class TestPageRegisters:
             self.this_space.address_bits / self.this_space.memory_unit_bits
         )
 
-        self.this_space.page_size = 0x80
+        self.this_space.page_size_memory_units = 0x80
         expected_page_register_test = [True, True, True, True, False, False]
         actual_page_register_test = list()
         for offset in range(expected_number_page_registers, 0, -1):
-            thisAddress = (self.this_space.page_size * 3) - offset
+            thisAddress = (self.this_space.page_size_memory_units * 3) - offset
 
             actual_page_register_test.append(
                 self.this_space.is_page_register(thisAddress)
             )
 
         actual_page_register_test.append(
-            self.this_space.is_page_register(5 * self.this_space.page_size)
+            self.this_space.is_page_register(
+                5 * self.this_space.page_size_memory_units
+            )
         )
         actual_page_register_test.append(
             self.this_space.is_page_register(
-                (self.this_space.page_size * 4) - 5
+                (self.this_space.page_size_memory_units * 4) - 5
             )
         )
 
         assert actual_page_register_test == expected_page_register_test
 
     def test_page_base_address(self, this_context):
-        self.this_space.page_size = 0x80
+        self.this_space.page_size_memory_units = 0x80
 
         expected_page_base_addresses = [
-            self.this_space.page_size * 2,
-            self.this_space.page_size * 4,
-            self.this_space.page_size * 7,
+            self.this_space.page_size_memory_units * 2,
+            self.this_space.page_size_memory_units * 4,
+            self.this_space.page_size_memory_units * 7,
         ]
 
         test_addresses = [
@@ -369,7 +374,7 @@ class TestCalculatePageRegisterImpact:
     @pytest.fixture()
     def this_context(self):
         self.this_space = MemoryConfiguration()
-        self.this_space.page_size = 0x80
+        self.this_space.page_size_memory_units = 0x80
 
     def test_no_shift_non_page_register(self, this_context):
         assert self.this_space.address_bits == 32
@@ -413,13 +418,16 @@ class TestYamlLoadSave:
             decoded_memory_space.memory_unit_bits
             == self.this_space.memory_unit_bits
         )
-        assert decoded_memory_space.page_size == self.this_space.page_size
+        assert (
+            decoded_memory_space.page_size_memory_units
+            == self.this_space.page_size_memory_units
+        )
 
     def test_non_default_values(self, this_context):
         self.this_space.base_address = 0x10
         self.this_space.address_bits = 24
         self.this_space.memory_unit_bits = 16
-        self.this_space.page_size = 128
+        self.this_space.page_size_memory_units = 128
 
         encoded_yaml_data = self.this_space.to_yamlData()
         log.debug("Encoded yaml data: " + repr(encoded_yaml_data))
@@ -433,7 +441,10 @@ class TestYamlLoadSave:
             decoded_memory_space.memory_unit_bits
             == self.this_space.memory_unit_bits
         )
-        assert decoded_memory_space.page_size == self.this_space.page_size
+        assert (
+            decoded_memory_space.page_size_memory_units
+            == self.this_space.page_size_memory_units
+        )
 
     def test_optional_address_bits(self, this_context):
         yaml_data = {
@@ -448,7 +459,7 @@ class TestYamlLoadSave:
         assert decoded_memory_space.address_bits == 32
         assert decoded_memory_space.base_address == 0x10
         assert decoded_memory_space.memory_unit_bits == 16
-        assert decoded_memory_space.page_size == 128
+        assert decoded_memory_space.page_size_memory_units == 128
 
     def test_optional_base_address(self, this_context):
         yaml_data = {
@@ -463,7 +474,7 @@ class TestYamlLoadSave:
         assert decoded_memory_space.address_bits == 24
         assert decoded_memory_space.base_address == 0
         assert decoded_memory_space.memory_unit_bits == 16
-        assert decoded_memory_space.page_size == 128
+        assert decoded_memory_space.page_size_memory_units == 128
 
     def test_optional_memory_unit_bits(self, this_context):
         yaml_data = {
@@ -478,7 +489,7 @@ class TestYamlLoadSave:
         assert decoded_memory_space.address_bits == 24
         assert decoded_memory_space.base_address == 0x10
         assert decoded_memory_space.memory_unit_bits == 8
-        assert decoded_memory_space.page_size == 128
+        assert decoded_memory_space.page_size_memory_units == 128
 
     def test_optional_page_size_memory_units(self, this_context):
         yaml_data = {
@@ -493,4 +504,4 @@ class TestYamlLoadSave:
         assert decoded_memory_space.address_bits == 24
         assert decoded_memory_space.base_address == 0x10
         assert decoded_memory_space.memory_unit_bits == 16
-        assert decoded_memory_space.page_size is None
+        assert decoded_memory_space.page_size_memory_units is None

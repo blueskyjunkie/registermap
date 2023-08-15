@@ -88,14 +88,14 @@ class TestFixedAddressCalculation:
     def test_fixed_address_on_page_register_raises(
         self, fixed_address_constraint
     ):
-        fixed_address_constraint.memory.page_size = 128
+        fixed_address_constraint.memory.page_size_memory_units = 128
 
         number_memory_units = math.ceil(
             float(fixed_address_constraint.memory.address_bits)
             / fixed_address_constraint.memory.memory_unit_bits
         )
         page_addresses = [
-            (fixed_address_constraint.memory.page_size - x + 0x800)
+            (fixed_address_constraint.memory.page_size_memory_units - x + 0x800)
             for x in range(1, (number_memory_units + 1))
         ]
 
@@ -134,7 +134,7 @@ class TestFixedAddressValidation:
     def test_fixed_address_on_page_register_raises(
         self, verified_fixed_address_constraint
     ):
-        verified_fixed_address_constraint.memory.page_size = 0x13
+        verified_fixed_address_constraint.memory.page_size_memory_units = 0x13
 
         with pytest.raises(
             ConstraintError, match="^Cannot constrain address to page register"
@@ -151,16 +151,20 @@ class TestFixedAddressValidation:
         ):
             # Changing the memory page size is expected to notify the constraint which will now raise because it is no
             # longer valid.
-            verified_fixed_address_constraint.memory.page_size = 0x13
+            verified_fixed_address_constraint.memory.page_size_memory_units = (
+                0x13
+            )
 
     def testFixedAddressNotOnPageRegisterPasses(
         self, verified_fixed_address_constraint
     ):
         assert verified_fixed_address_constraint.memory.address_bits == 32
 
-        verified_fixed_address_constraint.memory.page_size = 0x13
+        verified_fixed_address_constraint.memory.page_size_memory_units = 0x13
         verified_fixed_address_constraint.constraint.value = (
-            verified_fixed_address_constraint.memory.page_size - 4 - 1
+            verified_fixed_address_constraint.memory.page_size_memory_units
+            - 4
+            - 1
         )
 
         assert not verified_fixed_address_constraint.memory.is_page_register(

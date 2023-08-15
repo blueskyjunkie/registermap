@@ -240,16 +240,17 @@ class TestRegisterPageRegisterInteraction:
         )
         assert 0x27C == self.under_test.start_address
 
-        self.test_space.page_size = 0x80
+        self.test_space.page_size_memory_units = 0x80
         log.debug(
             "Test register start address page size {0}: {1}".format(
-                hex(self.test_space.page_size),
+                hex(self.test_space.page_size_memory_units),
                 hex(self.under_test.start_address),
             )
         )
         log.debug(
             "Test register end address page size {0}: {1}".format(
-                hex(self.test_space.page_size), hex(self.under_test.end_address)
+                hex(self.test_space.page_size_memory_units),
+                hex(self.under_test.end_address),
             )
         )
         assert 0x280 == self.under_test.start_address

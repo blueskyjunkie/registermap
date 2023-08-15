@@ -24,4 +24,4 @@ class MemoryConfiguration(pydantic.BaseModel):
     address_bits: BitIndex = DEFAULT_ADDRESS_BITS
     base_address: MemoryIndex = DEFAULT_BASE_ADDRESS
     memory_unit_bits: BitIndex = DEFAULT_MEMORY_UNIT_BITS
-    page_size: OptionalMemoryIndex = DEFAULT_PAGE_SIZE_MEMORY_UNITS
+    page_size_memory_units: OptionalMemoryIndex = DEFAULT_PAGE_SIZE_MEMORY_UNITS
