@@ -53,18 +53,18 @@ class CommonModuleInterfaceTests:
             self.mock_memory = MemoryConfiguration()
             self.mock_setCollection = SetCollection()
 
-            self.mock_previousElement = MockPreviousModule(endAddress=None)
+            self.mock_previousElement = MockPreviousModule(end_address=None)
 
             self.under_test = self.construct_instance_under_test()
 
             self.under_test.previousElement = self.mock_previousElement
 
         def test_fixed_address(self, this_context):
-            self.mock_previousElement.endAddress = 0x10
+            self.mock_previousElement.end_address = 0x10
 
             expected_value = 0x15
 
-            assert expected_value > self.mock_previousElement.endAddress
+            assert expected_value > self.mock_previousElement.end_address
             assert expected_value != self.under_test.baseAddress
 
             self.under_test["constraints"]["fixedAddress"] = expected_value
@@ -72,10 +72,10 @@ class CommonModuleInterfaceTests:
             assert expected_value == self.under_test.baseAddress
 
         def test_aligned_address(self, this_context):
-            self.mock_previousElement.endAddress = 0x10
+            self.mock_previousElement.end_address = 0x10
 
             alignment_value = 2
-            expected_value = self.mock_previousElement.endAddress + 2
+            expected_value = self.mock_previousElement.end_address + 2
 
             assert 0 == (expected_value % alignment_value)
             assert self.under_test.baseAddress < expected_value
@@ -94,7 +94,7 @@ class CommonModuleInterfaceTests:
             """
             Fixed address constraint returns None if the previous element end address is None.
             """
-            self.mock_previousElement.endAddress = None
+            self.mock_previousElement.end_address = None
 
             expected_value = 0x500
 
@@ -111,7 +111,7 @@ class CommonModuleInterfaceTests:
             self.mock_memory = MemoryConfiguration()
             self.mock_memory.baseAddress = 0x100
 
-            self.mock_previousElement = MockPreviousModule(endAddress=0xFF)
+            self.mock_previousElement = MockPreviousModule(end_address=0xFF)
 
             self.under_test = self.construct_instance_under_test()
 
@@ -135,7 +135,7 @@ class CommonModuleInterfaceTests:
             assert expected_offset == self.under_test.offset
 
         def test_offset_property(self, this_context):
-            self.mock_previousElement.endAddress = 0x1FF
+            self.mock_previousElement.end_address = 0x1FF
 
             expected_offset = 0x100
             expected_address = 0x200
@@ -150,7 +150,7 @@ class CommonModuleInterfaceTests:
             self.mock_memory = MemoryConfiguration()
             self.mock_memory.baseAddress = 0x100
 
-            self.mock_previousElement = MockPreviousModule(endAddress=0xFF)
+            self.mock_previousElement = MockPreviousModule(end_address=0xFF)
 
             self.under_test = self.construct_instance_under_test()
 
@@ -166,14 +166,14 @@ class CommonModuleInterfaceTests:
             previous_module = MockPreviousModule()
             self.under_test.previousElement = previous_module
 
-            assert self.under_test.endAddress is None
+            assert self.under_test.end_address is None
 
         def test_update_previous_module_end_address(self, this_context):
             previous_module = MockPreviousModule()
             self.under_test.previousElement = previous_module
 
             expected_address = 0x10
-            previous_module.endAddress = expected_address - 1
+            previous_module.end_address = expected_address - 1
 
             assert expected_address == self.under_test.baseAddress
 

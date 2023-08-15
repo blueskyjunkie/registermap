@@ -37,7 +37,7 @@ class TestRegisterInstanceYamlAddress:
         )
 
         self.previous_register = MockPreviousRegister(
-            endAddress=0x3E7, sizeMemoryUnits=4
+            end_address=0x3E7, size_memory_units=4
         )
         self.under_test.previousElement = self.previous_register
 
@@ -46,12 +46,12 @@ class TestRegisterInstanceYamlAddress:
 
     def test_yaml_data_address_single_register(self, this_context):
         # The address data is automatically generated so it is prefixed by '_'.
-        assert self.previous_register.endAddress == 0x3E7
+        assert self.previous_register.end_address == 0x3E7
 
         expected_name = "_address"
         expected_value = 0x3E8
 
-        assert expected_value == self.under_test.startAddress
+        assert expected_value == self.under_test.start_address
 
         yaml_data = self.under_test.to_yamlData()
         assert expected_value == yaml_data["register"][expected_name]

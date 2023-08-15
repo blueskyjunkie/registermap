@@ -33,14 +33,14 @@ class TestRegisterFixedAddressConstraint:
         )
         assert (
             elements_under_test.module.baseAddress
-            == elements_under_test.r1.startAddress
+            == elements_under_test.r1.start_address
         )
 
         expected_value = 0x2000
 
         elements_under_test.r1["constraints"]["fixedAddress"] = expected_value
 
-        assert expected_value == elements_under_test.r1.startAddress
+        assert expected_value == elements_under_test.r1.start_address
 
     def test_fixed_address_adjusts_other_registers(self, elements_under_test):
         """Applying a fixed address shuffles other registers appropriately."""
@@ -54,18 +54,18 @@ class TestRegisterFixedAddressConstraint:
         )
         assert (
             elements_under_test.module.baseAddress
-            == elements_under_test.r1.startAddress
+            == elements_under_test.r1.start_address
         )
 
-        assert 1 == elements_under_test.r1.sizeMemoryUnits
-        assert 1 == r2.startAddress
+        assert 1 == elements_under_test.r1.size_memory_units
+        assert 1 == r2.start_address
 
         expected_value = 0x2000
 
         elements_under_test.r1["constraints"]["fixedAddress"] = expected_value
 
-        assert expected_value == elements_under_test.r1.startAddress
-        assert (expected_value + 1) == r2.startAddress
+        assert expected_value == elements_under_test.r1.start_address
+        assert (expected_value + 1) == r2.start_address
 
 
 class TestRegisterFixedSizeConstraint:
@@ -88,11 +88,11 @@ class TestRegisterFixedSizeConstraint:
         """Show that when a fixed size constraint is applied, that the next register address is shifted appropriately."""
         assert (
             elements_under_test.module.baseAddress
-            == elements_under_test.register1.startAddress
+            == elements_under_test.register1.start_address
         )
         assert (
-            elements_under_test.register1.startAddress + 1
-        ) == elements_under_test.register_under_test.startAddress
+            elements_under_test.register1.start_address + 1
+        ) == elements_under_test.register_under_test.start_address
 
         expected_size = 5
 
@@ -101,12 +101,12 @@ class TestRegisterFixedSizeConstraint:
         ] = expected_size
 
         expected_address = (
-            elements_under_test.register1.startAddress + expected_size
+            elements_under_test.register1.start_address + expected_size
         )
 
         assert (
             expected_address
-            == elements_under_test.register_under_test.startAddress
+            == elements_under_test.register_under_test.start_address
         )
 
 
@@ -132,7 +132,7 @@ class TestRegisterMemoryAlignmentConstraint:
         )
         assert (
             elements_under_test.register_map.memory.baseAddress
-            == elements_under_test.under_test.startAddress
+            == elements_under_test.under_test.start_address
         )
 
         elements_under_test.under_test["constraints"][
@@ -141,7 +141,7 @@ class TestRegisterMemoryAlignmentConstraint:
 
         expected_value = 0x4
 
-        assert expected_value == elements_under_test.under_test.startAddress
+        assert expected_value == elements_under_test.under_test.start_address
 
 
 class TestRegisterConstraintCombinations:

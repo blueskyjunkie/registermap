@@ -141,13 +141,13 @@ class TestModuleAddresses:
         assert 1 == map_under_test.spanMemoryUnits
         assert 1 == map_under_test.assignedMemoryUnits
         assert 1 == len(map_under_test["modules"])
-        assert map_under_test.memory.baseAddress == r1.startAddress
+        assert map_under_test.memory.baseAddress == r1.start_address
 
         map_under_test.memory.baseAddress = 0x10
 
         # Existing register and module must reflect the base address change.
         assert map_under_test.memory.baseAddress == m1.baseAddress
-        assert map_under_test.memory.baseAddress == r1.startAddress
+        assert map_under_test.memory.baseAddress == r1.start_address
 
     def test_module_sequential_addresses(self, map_under_test):
         assert map_under_test.spanMemoryUnits is None
@@ -164,7 +164,7 @@ class TestModuleAddresses:
         assert 1 == map_under_test.spanMemoryUnits
         assert 1 == map_under_test.assignedMemoryUnits
         assert 1 == len(map_under_test["modules"])
-        assert map_under_test.memory.baseAddress == r1.startAddress
+        assert map_under_test.memory.baseAddress == r1.start_address
 
         m2 = map_under_test.addModule("m2")
         r2 = m2.addRegister("r2")
@@ -173,9 +173,9 @@ class TestModuleAddresses:
 
         # Existing registers and modules must reflect the base address change.
         assert map_under_test.memory.baseAddress == m1.baseAddress
-        assert map_under_test.memory.baseAddress == r1.startAddress
+        assert map_under_test.memory.baseAddress == r1.start_address
         assert (map_under_test.memory.baseAddress + 1) == m2.baseAddress
-        assert (map_under_test.memory.baseAddress + 1) == r2.startAddress
+        assert (map_under_test.memory.baseAddress + 1) == r2.start_address
 
     def test_assigned_count(self, map_under_test):
         assert 8 == map_under_test.memory.memoryUnitBits
@@ -192,8 +192,8 @@ class TestModuleAddresses:
 
         log.debug("m1 address before base assigment: " + hex(m1.baseAddress))
         log.debug("m2 address before base assigment: " + hex(m2.baseAddress))
-        log.debug("r1 address before base assigment: " + hex(r1.startAddress))
-        log.debug("r2 address before base assigment: " + hex(r2.startAddress))
+        log.debug("r1 address before base assigment: " + hex(r1.start_address))
+        log.debug("r2 address before base assigment: " + hex(r2.start_address))
 
         assert 3 == map_under_test.assignedMemoryUnits
         assert 23 == map_under_test.spanMemoryUnits
@@ -203,8 +203,8 @@ class TestModuleAddresses:
 
         log.debug("m1 address after base assigment: " + hex(m1.baseAddress))
         log.debug("m2 address after base assigment: " + hex(m2.baseAddress))
-        log.debug("r1 address after base assigment: " + hex(r1.startAddress))
-        log.debug("r2 address after base assigment: " + hex(r2.startAddress))
+        log.debug("r1 address after base assigment: " + hex(r1.start_address))
+        log.debug("r2 address after base assigment: " + hex(r2.start_address))
 
         assert 1 == m1.spanMemoryUnits
         assert 6 == m2.spanMemoryUnits

@@ -56,18 +56,18 @@ class TestRegisterAddressPreviousNoneAddress:
         )
 
     def test_default_value(self, this_context):
-        assert self.register_under_test.startAddress is None
-        assert self.register_under_test.endAddress is None
+        assert self.register_under_test.start_address is None
+        assert self.register_under_test.end_address is None
 
     def test_fixed_address(self, this_context):
         expected_value = 0x15
 
-        assert self.register_under_test.startAddress != expected_value
+        assert self.register_under_test.start_address != expected_value
 
         self.register_under_test["constraints"]["fixedAddress"] = expected_value
 
-        assert expected_value == self.register_under_test.startAddress
-        assert expected_value == self.register_under_test.endAddress
+        assert expected_value == self.register_under_test.start_address
+        assert expected_value == self.register_under_test.end_address
         assert self.observer.update_count == 1
 
     def test_aligned_address(self, this_context):
@@ -78,8 +78,8 @@ class TestRegisterAddressPreviousNoneAddress:
         ] = alignment_value
 
         # Attempt to constrain alignment with no concrete addresses does nothing
-        assert self.register_under_test.startAddress is None
-        assert self.register_under_test.endAddress is None
+        assert self.register_under_test.start_address is None
+        assert self.register_under_test.end_address is None
         assert self.observer.update_count == 0
 
 
@@ -92,7 +92,7 @@ class TestRegisterAddressPreviousConcreteAddress:
     def this_context(self):
         self.observer = MockObserver()
         self.previous_register = MockPreviousRegister(
-            startAddress=0x10, sizeMemoryUnits=5
+            start_address=0x10, size_memory_units=5
         )
         self.test_bit_field_set = SetCollection()
         self.test_space = MemoryConfiguration()
@@ -108,66 +108,66 @@ class TestRegisterAddressPreviousConcreteAddress:
     def test_fixed_address(self, this_context):
         expected_value = 0x16
 
-        assert 1 == self.under_test.sizeMemoryUnits
-        assert self.under_test.startAddress != expected_value
+        assert 1 == self.under_test.size_memory_units
+        assert self.under_test.start_address != expected_value
 
         self.under_test["constraints"]["fixedAddress"] = expected_value
 
-        assert expected_value == self.under_test.startAddress
-        assert expected_value == self.under_test.endAddress
+        assert expected_value == self.under_test.start_address
+        assert expected_value == self.under_test.end_address
         assert self.observer.update_count == 1
 
     def test_fixed_address_on_previous_raises(self, this_context):
-        expected_value = self.previous_register.endAddress
+        expected_value = self.previous_register.end_address
 
         with pytest.raises(ConstraintError, match="^Fixed address exceeded"):
             self.under_test["constraints"]["fixedAddress"] = expected_value
 
     def test_aligned_address(self, this_context):
         alignment_value = 2
-        expected_value = self.previous_register.endAddress + 2
+        expected_value = self.previous_register.end_address + 2
 
-        assert 1 == self.under_test.sizeMemoryUnits
+        assert 1 == self.under_test.size_memory_units
         assert 0 == (expected_value % alignment_value)
-        assert self.under_test.startAddress < expected_value
+        assert self.under_test.start_address < expected_value
 
         self.under_test["constraints"]["alignmentMemoryUnits"] = alignment_value
 
-        assert expected_value == self.under_test.startAddress
-        assert expected_value == self.under_test.endAddress
+        assert expected_value == self.under_test.start_address
+        assert expected_value == self.under_test.end_address
         assert self.observer.update_count == 1
 
     def test_end_address_multiple_memory_units(self, this_context):
         f1 = self.under_test.addField("f1", (0, 10))
 
-        assert 1 < self.under_test.sizeMemoryUnits
+        assert 1 < self.under_test.size_memory_units
 
-        start_address = self.under_test.startAddress
+        start_address = self.under_test.start_address
 
         expected_end_address = (
-            start_address + self.under_test.sizeMemoryUnits - 1
+            start_address + self.under_test.size_memory_units - 1
         )
 
-        assert expected_end_address == self.under_test.endAddress
+        assert expected_end_address == self.under_test.end_address
 
     def test_end_address_multiple_fields_same_size(self, this_context):
         def check_expected_end_address():
-            start_address = self.under_test.startAddress
+            start_address = self.under_test.start_address
 
             expected_end_address = (
-                start_address + self.under_test.sizeMemoryUnits - 1
+                start_address + self.under_test.size_memory_units - 1
             )
 
-            assert expected_end_address == self.under_test.endAddress
+            assert expected_end_address == self.under_test.end_address
 
         self.under_test.addField("f1", (0, 3))
-        assert 1 == self.under_test.sizeMemoryUnits
+        assert 1 == self.under_test.size_memory_units
 
         check_expected_end_address()
 
         # Add a second field that doesn't change the size of the register.
         self.under_test.addField("f2", (5, 7))
-        assert 1 == self.under_test.sizeMemoryUnits
+        assert 1 == self.under_test.size_memory_units
 
         check_expected_end_address()
 
@@ -175,28 +175,28 @@ class TestRegisterAddressPreviousConcreteAddress:
         self, this_context
     ):
         def check_expected_end_address():
-            start_address = self.under_test.startAddress
+            start_address = self.under_test.start_address
 
             expected_end_address = (
-                start_address + self.under_test.sizeMemoryUnits - 1
+                start_address + self.under_test.size_memory_units - 1
             )
 
-            assert expected_end_address == self.under_test.endAddress
+            assert expected_end_address == self.under_test.end_address
 
         self.under_test.addField("f1", (0, 5))
-        assert 1 == self.under_test.sizeMemoryUnits
+        assert 1 == self.under_test.size_memory_units
 
         check_expected_end_address()
 
         # Add an adjacent field that extends to a second memory unit.
         self.under_test.addField("f2", (6, 10))
-        assert 2 == self.under_test.sizeMemoryUnits
+        assert 2 == self.under_test.size_memory_units
 
         check_expected_end_address()
 
         # Add a field with a gap that extends to a third memory unit.
         self.under_test.addField("f3", (15, 18))
-        assert 3 == self.under_test.sizeMemoryUnits
+        assert 3 == self.under_test.size_memory_units
 
         check_expected_end_address()
 
@@ -211,7 +211,7 @@ class TestRegisterPageRegisterInteraction:
         )
 
         self.previous_register = MockPreviousRegister(
-            startAddress=0, sizeMemoryUnits=4
+            start_address=0, size_memory_units=4
         )
         self.under_test.previousElement = self.previous_register
 
@@ -227,31 +227,32 @@ class TestRegisterPageRegisterInteraction:
         )
         log.debug(
             "Mock previous register end address: "
-            + hex(self.previous_register.endAddress)
+            + hex(self.previous_register.end_address)
         )
         assert 0x278 == self.previous_register.address
         log.debug(
             "Test register start address no page size: "
-            + hex(self.under_test.startAddress)
+            + hex(self.under_test.start_address)
         )
         log.debug(
             "Test register end address no page size: "
-            + hex(self.under_test.endAddress)
+            + hex(self.under_test.end_address)
         )
-        assert 0x27C == self.under_test.startAddress
+        assert 0x27C == self.under_test.start_address
 
         self.test_space.pageSize = 0x80
         log.debug(
             "Test register start address page size {0}: {1}".format(
-                hex(self.test_space.pageSize), hex(self.under_test.startAddress)
+                hex(self.test_space.pageSize),
+                hex(self.under_test.start_address),
             )
         )
         log.debug(
             "Test register end address page size {0}: {1}".format(
-                hex(self.test_space.pageSize), hex(self.under_test.endAddress)
+                hex(self.test_space.pageSize), hex(self.under_test.end_address)
             )
         )
-        assert 0x280 == self.under_test.startAddress
+        assert 0x280 == self.under_test.start_address
 
 
 class TestRegisterPreviousRegister:
@@ -272,32 +273,34 @@ class TestRegisterPreviousRegister:
     def test_previous_register_assign(self, this_context):
         expected_value = 0x10
         self.under_test.previousElement = MockPreviousRegister(
-            startAddress=0x5, endAddress=(expected_value - 1)
+            start_address=0x5, end_address=(expected_value - 1)
         )
 
-        assert expected_value == self.under_test.startAddress
+        assert expected_value == self.under_test.start_address
 
     def test_unassigned_previous_register_none_address(self, this_context):
         fixed_address = 0x10
         self.under_test["constraints"]["fixedAddress"] = fixed_address
 
-        assert fixed_address == self.under_test.startAddress
+        assert fixed_address == self.under_test.start_address
 
     def test_unassigned_end_address(self, this_context):
         self.under_test.previousElement = MockPreviousRegister()
 
-        actualAddress = self.under_test.startAddress
+        actualAddress = self.under_test.start_address
         assert actualAddress is None
 
     def test_assign_previous_register_end_address(self, this_context):
-        self.under_test.previousElement = MockPreviousRegister(startAddress=0x5)
+        self.under_test.previousElement = MockPreviousRegister(
+            start_address=0x5
+        )
 
-        assert self.under_test.startAddress is None
+        assert self.under_test.start_address is None
 
         expected_address = 0x10
-        self.under_test.previousElement.endAddress = expected_address - 1
+        self.under_test.previousElement.end_address = expected_address - 1
 
-        actual_address = self.under_test.startAddress
+        actual_address = self.under_test.start_address
         assert expected_address == actual_address
 
 
@@ -330,7 +333,7 @@ class TestRegisterOffset:
 
         self.under_test["constraints"]["fixedAddress"] = input_value
 
-        assert input_value == self.under_test.startAddress
+        assert input_value == self.under_test.start_address
 
         assert expected_value == self.under_test.offset
 
@@ -368,6 +371,6 @@ class TestRegisterModuleOffset:
 
         self.under_test["constraints"]["fixedAddress"] = input_value
 
-        assert input_value == self.under_test.startAddress
+        assert input_value == self.under_test.start_address
 
         assert expected_value == self.under_test.moduleOffset

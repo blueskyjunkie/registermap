@@ -105,11 +105,11 @@ class TestYamlLoadSave:
         # Existing registers and modules must reflect the base address change.
         assert decoded_map["modules"]["m1"].baseAddress == m1.baseAddress
         assert (
-            decoded_map["modules"]["m1"]["registers"]["r1"].startAddress
-            == r1.startAddress
+            decoded_map["modules"]["m1"]["registers"]["r1"].start_address
+            == r1.start_address
         )
         assert decoded_map["modules"]["m2"].baseAddress == m2.baseAddress
         assert (
-            decoded_map["modules"]["m2"]["registers"]["r2"].startAddress
-            == r2.startAddress
+            decoded_map["modules"]["m2"]["registers"]["r2"].start_address
+            == r2.start_address
         )

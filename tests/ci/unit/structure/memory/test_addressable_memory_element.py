@@ -45,85 +45,85 @@ class TestDefaultConstructor:
     def test_default_arguments(self, this_context):
         under_test = AddressableMemoryElement(self.memory)
 
-        assert under_test.startAddress is None
-        assert under_test.endAddress is None
-        assert 1 == under_test.sizeMemoryUnits
+        assert under_test.start_address is None
+        assert under_test.end_address is None
+        assert 1 == under_test.size_memory_units
 
     def test_assign_start_address_with_none_size_end(self, this_context):
         under_test = AddressableMemoryElement(self.memory)
 
-        under_test.startAddress = 2
-        under_test.sizeMemoryUnits = None
+        under_test.start_address = 2
+        under_test.size_memory_units = None
 
-        assert 2 == under_test.startAddress
-        assert under_test.endAddress is None
-        assert under_test.sizeMemoryUnits is None
+        assert 2 == under_test.start_address
+        assert under_test.end_address is None
+        assert under_test.size_memory_units is None
 
     def test_assign_start_address_with_default_size(self, this_context):
         under_test = AddressableMemoryElement(self.memory)
 
-        under_test.startAddress = 2
+        under_test.start_address = 2
 
-        assert 2 == under_test.startAddress
-        assert 2 == under_test.endAddress
+        assert 2 == under_test.start_address
+        assert 2 == under_test.end_address
 
     def test_none_size_end_then_assign_start_address(self, this_context):
         under_test = AddressableMemoryElement(self.memory)
 
-        under_test.sizeMemoryUnits = None
-        under_test.startAddress = 2
+        under_test.size_memory_units = None
+        under_test.start_address = 2
 
-        assert 2 == under_test.startAddress
-        assert under_test.endAddress is None
-        assert under_test.sizeMemoryUnits is None
+        assert 2 == under_test.start_address
+        assert under_test.end_address is None
+        assert under_test.size_memory_units is None
 
     def test_valid_start_address_argument(self, this_context):
         expected_value = 0x10
         under_test = AddressableMemoryElement(
-            self.memory, startAddress=expected_value
+            self.memory, start_address=expected_value
         )
 
-        assert expected_value == under_test.startAddress
-        assert expected_value == under_test.endAddress
-        assert 1 == under_test.sizeMemoryUnits
+        assert expected_value == under_test.start_address
+        assert expected_value == under_test.end_address
+        assert 1 == under_test.size_memory_units
 
     def test_valid_start_end_address_arguments(self, this_context):
         expected_start_address = 0x10
         expected_end_address = 0x15
         under_test = AddressableMemoryElement(
             self.memory,
-            startAddress=expected_start_address,
-            endAddress=expected_end_address,
+            start_address=expected_start_address,
+            end_address=expected_end_address,
         )
 
-        assert expected_start_address == under_test.startAddress
-        assert expected_end_address == under_test.endAddress
+        assert expected_start_address == under_test.start_address
+        assert expected_end_address == under_test.end_address
         assert (
             expected_end_address - expected_start_address + 1
-        ) == under_test.sizeMemoryUnits
+        ) == under_test.size_memory_units
 
     def test_valid_start_address_size_arguments(self, this_context):
         expected_start_address = 0x10
         expected_size = 5
         under_test = AddressableMemoryElement(
             self.memory,
-            startAddress=expected_start_address,
-            sizeMemoryUnits=expected_size,
+            start_address=expected_start_address,
+            size_memory_units=expected_size,
         )
 
-        assert expected_start_address == under_test.startAddress
-        assert expected_size == under_test.sizeMemoryUnits
+        assert expected_start_address == under_test.start_address
+        assert expected_size == under_test.size_memory_units
         assert (
             expected_start_address + expected_size - 1
-        ) == under_test.endAddress
+        ) == under_test.end_address
 
     def test_specify_both_end_address_and_size_raises(self, this_context):
         with pytest.raises(
             ConfigurationError,
-            match="^Cannot specify both endAddress and sizeMemoryUnits",
+            match="^Cannot specify both end_address and size_memory_units",
         ):
             AddressableMemoryElement(
-                self.memory, endAddress=4, sizeMemoryUnits=6
+                self.memory, end_address=4, size_memory_units=6
             )
 
     def test_size_object_non_default_size_none_start(self, this_context):
@@ -137,7 +137,7 @@ class TestDefaultConstructor:
 
         assert (
             int(expected_size_bits / self.memory.memoryUnitBits)
-            == element_under_test.sizeMemoryUnits
+            == element_under_test.size_memory_units
         )
 
     def test_size_object_non_default_size_numeric_start(self, this_context):
@@ -146,12 +146,12 @@ class TestDefaultConstructor:
         size.sizeBits = expected_size_bits
 
         element_under_test = AddressableMemoryElement(
-            self.memory, sizeObject=size, startAddress=0x10
+            self.memory, sizeObject=size, start_address=0x10
         )
 
         assert (
             int(expected_size_bits / self.memory.memoryUnitBits)
-            == element_under_test.sizeMemoryUnits
+            == element_under_test.size_memory_units
         )
 
 
@@ -167,9 +167,9 @@ class TestMemoryElementOffset:
         assert self.under_test.offset is None
 
     def test_offset(self, this_context):
-        self.under_test.startAddress = 0x21E4
+        self.under_test.start_address = 0x21E4
 
-        expected_value = self.under_test.startAddress - self.memory.baseAddress
+        expected_value = self.under_test.start_address - self.memory.baseAddress
 
         assert expected_value == self.under_test.offset
 
@@ -183,56 +183,56 @@ class TestMemoryElementStartAddress:
         self.under_test = AddressableMemoryElement(self.memory)
 
     def test_default_value(self, this_context):
-        assert self.under_test.startAddress is None
+        assert self.under_test.start_address is None
 
     def test_assign_value_no_size(self, this_context):
         expected_value = 0x10
-        assert self.under_test.startAddress != expected_value
+        assert self.under_test.start_address != expected_value
 
-        self.under_test.startAddress = expected_value
+        self.under_test.start_address = expected_value
 
-        assert expected_value == self.under_test.startAddress
-        assert self.under_test.endAddress == self.under_test.startAddress
+        assert expected_value == self.under_test.start_address
+        assert self.under_test.end_address == self.under_test.start_address
 
     def test_assign_value_size_defined(self, this_context):
         """
         Assigning a start address when the size is already defined, correctly defines the end address.
         """
-        self.under_test.sizeMemoryUnits = 5
+        self.under_test.size_memory_units = 5
 
         expected_start_address = 0x10
         expected_end_address = 0x14
 
         # Test that the element doesn't already have these values.
-        assert expected_start_address != self.under_test.startAddress
-        assert expected_end_address != self.under_test.endAddress
+        assert expected_start_address != self.under_test.start_address
+        assert expected_end_address != self.under_test.end_address
 
         # Assign the start address
-        self.under_test.startAddress = expected_start_address
+        self.under_test.start_address = expected_start_address
 
         # Test that start and end addresses are correct.
-        assert expected_start_address == self.under_test.startAddress
-        assert expected_end_address == self.under_test.endAddress
+        assert expected_start_address == self.under_test.start_address
+        assert expected_end_address == self.under_test.end_address
 
     def test_assign_value_with_end_address(self, this_context):
         initial_start_address = 0x10
-        assert initial_start_address != self.under_test.startAddress
+        assert initial_start_address != self.under_test.start_address
 
-        self.under_test.startAddress = initial_start_address
-        self.under_test.sizeMemoryUnits = 5
+        self.under_test.start_address = initial_start_address
+        self.under_test.size_memory_units = 5
 
         expected_start_address = 0x10
-        self.under_test.startAddress = expected_start_address
+        self.under_test.start_address = expected_start_address
 
         log.debug(
             "Size after start address change: "
-            + repr(self.under_test.sizeMemoryUnits)
+            + repr(self.under_test.size_memory_units)
         )
 
-        assert expected_start_address == self.under_test.startAddress
+        assert expected_start_address == self.under_test.start_address
         assert (
-            expected_start_address + self.under_test.sizeMemoryUnits - 1
-        ) == self.under_test.endAddress
+            expected_start_address + self.under_test.size_memory_units - 1
+        ) == self.under_test.end_address
 
     def test_unassigned_start_address_raises(self, this_context):
         under_test = AddressableMemoryElement(self.memory)
@@ -240,17 +240,17 @@ class TestMemoryElementStartAddress:
             ConfigurationError,
             match="^Must define start address before attempting to define end address",
         ):
-            under_test.endAddress = 0x5
+            under_test.end_address = 0x5
 
     def test_assign_none(self, this_context):
         expected_value = 0x10
-        self.under_test.startAddress = expected_value
-        assert expected_value == self.under_test.startAddress
+        self.under_test.start_address = expected_value
+        assert expected_value == self.under_test.start_address
 
-        self.under_test.startAddress = None
+        self.under_test.start_address = None
 
-        assert self.under_test.startAddress is None
-        assert self.under_test.endAddress is None
+        assert self.under_test.start_address is None
+        assert self.under_test.end_address is None
 
 
 class TestMemoryElementEndAddress:
@@ -260,22 +260,22 @@ class TestMemoryElementEndAddress:
         self.under_test = AddressableMemoryElement(self.memory)
 
     def test_default_value(self, this_context):
-        assert self.under_test.endAddress is None
+        assert self.under_test.end_address is None
 
     def test_assign_value(self, this_context):
         # Assign the start address
-        self.under_test.startAddress = 0x10
+        self.under_test.start_address = 0x10
         expected_end_address = 0x20
-        assert expected_end_address != self.under_test.endAddress
+        assert expected_end_address != self.under_test.end_address
 
         # Assign the end address
-        self.under_test.endAddress = expected_end_address
+        self.under_test.end_address = expected_end_address
 
         # Expect the size to be modified as a result of the end address assignment.
-        assert expected_end_address == self.under_test.endAddress
+        assert expected_end_address == self.under_test.end_address
         assert (
-            expected_end_address - self.under_test.startAddress + 1
-        ) == self.under_test.sizeMemoryUnits
+            expected_end_address - self.under_test.start_address + 1
+        ) == self.under_test.size_memory_units
 
 
 class TestMemoryElementSize:
@@ -287,33 +287,35 @@ class TestMemoryElementSize:
         self.under_test = AddressableMemoryElement(self.memory)
 
     def test_default_value(self, this_context):
-        assert 1 == self.under_test.sizeMemoryUnits
+        assert 1 == self.under_test.size_memory_units
 
     def test_value_after_initial_start_address_assign(self, this_context):
-        self.under_test.startAddress = 0x10
+        self.under_test.start_address = 0x10
 
-        assert 1 == self.under_test.sizeMemoryUnits
+        assert 1 == self.under_test.size_memory_units
 
     def test_assign_value(self, this_context):
         """Assigning a size to a memory element with a pre-defined start address
         assigns the size and re-defines the end address of the element.
         """
-        self.under_test.startAddress = 0x10
+        self.under_test.start_address = 0x10
         expected_size = 5
-        assert expected_size != self.under_test.sizeMemoryUnits
+        assert expected_size != self.under_test.size_memory_units
 
-        self.under_test.sizeMemoryUnits = expected_size
+        self.under_test.size_memory_units = expected_size
 
-        assert expected_size == self.under_test.sizeMemoryUnits
+        assert expected_size == self.under_test.size_memory_units
         assert (
-            self.under_test.startAddress + self.under_test.sizeMemoryUnits - 1
-        ) == self.under_test.endAddress
+            self.under_test.start_address
+            + self.under_test.size_memory_units
+            - 1
+        ) == self.under_test.end_address
 
     def test_premature_assignment_no_raise(self, this_context):
-        assert self.under_test.startAddress is None
-        assert self.under_test.endAddress is None
+        assert self.under_test.start_address is None
+        assert self.under_test.end_address is None
 
         expected_value = 5
-        self.under_test.sizeMemoryUnits = expected_value
+        self.under_test.size_memory_units = expected_value
 
-        assert expected_value == self.under_test.sizeMemoryUnits
+        assert expected_value == self.under_test.size_memory_units

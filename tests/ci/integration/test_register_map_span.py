@@ -23,8 +23,8 @@ class TestRegisterMapSpan:
         r1 = m1.addRegister("r1")
         r1.addField("f1", (0, 11))
 
-        assert 2 == r1.sizeMemoryUnits
-        expected_module_size = r1.sizeMemoryUnits
+        assert 2 == r1.size_memory_units
+        expected_module_size = r1.size_memory_units
         assert expected_module_size == m1.spanMemoryUnits
 
         # Single byte register
@@ -32,9 +32,9 @@ class TestRegisterMapSpan:
         r2.addField("f1", (0, 3))
         r2.addField("f2", (4, 6))
 
-        assert 1 == r2.sizeMemoryUnits
+        assert 1 == r2.size_memory_units
 
-        expected_module_size = r1.sizeMemoryUnits + r2.sizeMemoryUnits
+        expected_module_size = r1.size_memory_units + r2.size_memory_units
         assert expected_module_size == m1.spanMemoryUnits
 
         assert expected_module_size == map_under_test.spanMemoryUnits
@@ -46,8 +46,8 @@ class TestRegisterMapSpan:
         r1 = m1.addRegister("r1")
         r1.addField("f1", (0, 11))
 
-        assert 2 == r1.sizeMemoryUnits
-        expected_module_size = r1.sizeMemoryUnits
+        assert 2 == r1.size_memory_units
+        expected_module_size = r1.size_memory_units
         assert expected_module_size == m1.spanMemoryUnits
 
         m2 = map_under_test.addModule("m2")
@@ -57,12 +57,12 @@ class TestRegisterMapSpan:
         r2.addField("f1", (0, 3))
         r2.addField("f2", (4, 6))
 
-        assert 1 == r2.sizeMemoryUnits
+        assert 1 == r2.size_memory_units
 
-        expected_m1_size = r1.sizeMemoryUnits
+        expected_m1_size = r1.size_memory_units
         assert expected_m1_size == m1.spanMemoryUnits
 
-        expected_m2_size = r2.sizeMemoryUnits
+        expected_m2_size = r2.size_memory_units
         assert expected_m2_size == m2.spanMemoryUnits
 
         expected_map_size = expected_m1_size + expected_m2_size
@@ -76,8 +76,8 @@ class TestRegisterMapSpan:
         r1 = m1.addRegister("r1")
         r1.addField("f1", (0, 11))
 
-        assert 2 == r1.sizeMemoryUnits
-        expected_module_size = r1.sizeMemoryUnits
+        assert 2 == r1.size_memory_units
+        expected_module_size = r1.size_memory_units
         assert expected_module_size == m1.spanMemoryUnits
 
         # Three byte register
@@ -85,11 +85,11 @@ class TestRegisterMapSpan:
         r2.addField("f1", (0, 3))
         r2.addField("f2", (4, 17))
 
-        assert 3 == r2.sizeMemoryUnits
+        assert 3 == r2.size_memory_units
 
         r2["constraints"]["fixedAddress"] = 0x15
 
-        expected_module_size = r2.sizeMemoryUnits + r2.offset
+        expected_module_size = r2.size_memory_units + r2.offset
         assert expected_module_size == m1.spanMemoryUnits
 
         assert expected_module_size == map_under_test.spanMemoryUnits
@@ -105,8 +105,8 @@ class TestRegisterMapSpan:
         r1 = m1.addRegister("r1")
         r1.addField("f1", (0, 11))
 
-        assert 2 == r1.sizeMemoryUnits
-        expected_module_size = r1.sizeMemoryUnits
+        assert 2 == r1.size_memory_units
+        expected_module_size = r1.size_memory_units
         assert expected_module_size == m1.spanMemoryUnits
 
         m2 = map_under_test.addModule("m2")
@@ -117,12 +117,12 @@ class TestRegisterMapSpan:
         r2.addField("f1", (0, 3))
         r2.addField("f2", (4, 6))
 
-        assert 1 == r2.sizeMemoryUnits
+        assert 1 == r2.size_memory_units
 
-        expected_m1_size = r1.sizeMemoryUnits
+        expected_m1_size = r1.size_memory_units
         assert expected_m1_size == m1.spanMemoryUnits
 
-        expected_m2_size = r2.sizeMemoryUnits
+        expected_m2_size = r2.size_memory_units
         assert expected_m2_size == m2.spanMemoryUnits
 
         expected_map_size = expected_m2_address_offset + expected_m2_size

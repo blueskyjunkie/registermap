@@ -33,7 +33,7 @@ from .mocks import MockPreviousModule
 class TestModuleAddRegisterNoneAddresses:
     @pytest.fixture()
     def this_context(self):
-        self.previous_module = MockPreviousModule(endAddress=None)
+        self.previous_module = MockPreviousModule(end_address=None)
         self.observer = MockObserver()
         self.set_collection = SetCollection()
         self.test_space = MemoryConfiguration()
@@ -58,7 +58,7 @@ class TestModuleAddRegisterNoneAddresses:
         # The addRegister method returns the created register
         assert added_register == self.under_test["registers"][expected_name]
 
-        assert added_register.startAddress is None
+        assert added_register.start_address is None
 
     def test_add_duplicate_register_raises(self, this_context):
         # A register name is unique to its module
@@ -74,23 +74,23 @@ class TestModuleAddRegisterNoneAddresses:
         self, this_context
     ):
         r1 = self.under_test.addRegister("r1")
-        assert r1.startAddress is None
+        assert r1.start_address is None
         r2 = self.under_test.addRegister("r2")
-        assert r2.startAddress is None
+        assert r2.start_address is None
 
-        previous_module = MockPreviousModule(endAddress=0x10)
+        previous_module = MockPreviousModule(end_address=0x10)
 
         self.under_test.previousElement = previous_module
 
         assert 0x11 == self.under_test.baseAddress
-        assert 0x11 == r1.startAddress
-        assert 0x12 == r2.startAddress
+        assert 0x11 == r1.start_address
+        assert 0x12 == r2.start_address
 
 
 class TestModuleAddRegisterConcreteAddresses:
     @pytest.fixture()
     def this_context(self):
-        self.previous_module = MockPreviousModule(endAddress=0x10)
+        self.previous_module = MockPreviousModule(end_address=0x10)
         self.observer = MockObserver()
         self.set_collection = SetCollection()
         self.test_space = MemoryConfiguration()
@@ -115,18 +115,18 @@ class TestModuleAddRegisterConcreteAddresses:
         # The addRegister method returns the created register
         assert added_register == self.under_test["registers"][expected_name]
 
-        assert self.under_test.baseAddress == added_register.startAddress
+        assert self.under_test.baseAddress == added_register.start_address
 
     def test_add_register_after_multibyte(self, this_context):
         r1 = self.under_test.addRegister("r1")
 
         r1.addField("f1", (0, 10))
 
-        assert self.under_test.baseAddress == r1.startAddress
-        assert 2 == r1.sizeMemoryUnits
+        assert self.under_test.baseAddress == r1.start_address
+        assert 2 == r1.size_memory_units
 
         r2 = self.under_test.addRegister("r2")
 
-        expected_r2_address = self.under_test.baseAddress + r1.sizeMemoryUnits
+        expected_r2_address = self.under_test.baseAddress + r1.size_memory_units
 
-        assert expected_r2_address == r2.startAddress
+        assert expected_r2_address == r2.start_address

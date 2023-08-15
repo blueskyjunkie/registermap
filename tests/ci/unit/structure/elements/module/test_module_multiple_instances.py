@@ -30,7 +30,7 @@ from .mocks import MockPreviousModule
 class TestModuleMultipleInstances:
     @pytest.fixture()
     def this_context(self):
-        self.previous_module = MockPreviousModule(endAddress=0x10)
+        self.previous_module = MockPreviousModule(end_address=0x10)
 
         self.sizeObserver = MockObserver()
         self.address_observer = MockObserver()
@@ -91,7 +91,7 @@ class TestModuleMultipleInstances:
 class TestModuleInstanceAddresses:
     @pytest.fixture()
     def this_context(self):
-        self.previous_module = MockPreviousModule(endAddress=0x10)
+        self.previous_module = MockPreviousModule(end_address=0x10)
 
         self.observer = MockObserver()
         self.set_collection = SetCollection()
@@ -124,7 +124,7 @@ class TestModuleInstanceAddresses:
 class TestModuleInstancesConstraints:
     @pytest.fixture()
     def this_context(self):
-        self.mock_previous_module = MockPreviousModule(endAddress=0x10)
+        self.mock_previous_module = MockPreviousModule(end_address=0x10)
 
         self.observer = MockObserver()
         self.set_collection = SetCollection()
@@ -149,7 +149,7 @@ class TestModuleInstancesConstraints:
         assert 3 == self.under_test.spanMemoryUnits
 
     def test_alignment_constrained_instances_span(self, this_context):
-        assert 0x10 == self.mock_previous_module.endAddress
+        assert 0x10 == self.mock_previous_module.end_address
 
         # Prior to instances or alignment the span is the size of a single module.
         assert 3 == self.under_test.spanMemoryUnits

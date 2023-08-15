@@ -44,7 +44,7 @@ class ModuleInterface(metaclass=abc.ABCMeta):
 
     @property
     @abc.abstractmethod
-    def endAddress(self):
+    def end_address(self):
         """
         The address of the last assigned memory unit in the module or module instance.
 

@@ -38,7 +38,7 @@ class TestMemoryUnitsMemoryElementDefaultConstructor:
         under_test = MemoryUnitMemoryElement(self.memory_unit_bits)
 
         assert under_test.sizeBits is None
-        assert under_test.sizeMemoryUnits is None
+        assert under_test.size_memory_units is None
 
     def test_assign_size_bits(self, this_context):
         under_test = MemoryUnitMemoryElement(self.memory_unit_bits)
@@ -46,15 +46,15 @@ class TestMemoryUnitsMemoryElementDefaultConstructor:
         under_test.sizeBits = 16
 
         assert 16 == under_test.sizeBits
-        assert 2 == under_test.sizeMemoryUnits
+        assert 2 == under_test.size_memory_units
 
     def test_assign_size_memory_units(self, this_context):
         under_test = MemoryUnitMemoryElement(self.memory_unit_bits)
 
-        under_test.sizeMemoryUnits = 4
+        under_test.size_memory_units = 4
 
         assert 32 == under_test.sizeBits
-        assert 4 == under_test.sizeMemoryUnits
+        assert 4 == under_test.size_memory_units
 
     def test_assign_size_bits_raises(self, this_context):
         """Assigning a non integer multiple of memory_unit_bits raises an exception."""

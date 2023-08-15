@@ -29,19 +29,19 @@ class RegistersParameter(Parameter):
     __parameterName = "registers"
 
     class FirstRegister:
-        def __init__(self, endAddress=None):
+        def __init__(self, end_address=None):
             self.addressChangeNotifier = Observable()
             self.sizeChangeNotifier = Observable()
 
-            self.__endAddress = endAddress
+            self.__end_address = end_address
 
         @property
-        def endAddress(self):
-            return self.__endAddress
+        def end_address(self):
+            return self.__end_address
 
-        @endAddress.setter
-        def endAddress(self, value):
-            self.__endAddress = value
+        @end_address.setter
+        def end_address(self, value):
+            self.__end_address = value
             # Notify observers that their address might need to change.
             self.addressChangeNotifier.notifyObservers()
 
@@ -63,7 +63,7 @@ class RegistersParameter(Parameter):
             thisEndAddress = self.__owner.baseAddress - 1
 
         self.firstElement = RegistersParameter.FirstRegister(
-            endAddress=thisEndAddress
+            end_address=thisEndAddress
         )
 
     @classmethod

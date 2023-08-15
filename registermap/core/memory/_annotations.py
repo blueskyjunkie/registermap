@@ -9,10 +9,11 @@
 
 import typing
 
-AddressIndex = int
-OptionalAddressIndex = typing.Optional[int]
+AddressIndex = typing.NewType("AddressIndex", int)
+OptionalAddressIndex = typing.Optional[AddressIndex]
 
-BitIndex = int
+BitIndex = typing.NewType("BitIndex", int)
+OptionalBitIndex = typing.Optional[BitIndex]
 
-MemoryIndex = int
+MemoryIndex = typing.NewType("MemoryIndex", int)
 OptionalMemoryIndex = typing.Optional[MemoryIndex]

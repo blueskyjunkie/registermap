@@ -61,7 +61,7 @@ class CommonFieldTests:
             self.under_test.addField("testField2", [4, 10], (0, 6))
             self.under_test.addField("testField3", [11, 25], (0, 14))
 
-            assert self.under_test.sizeMemoryUnits == 4
+            assert self.under_test.size_memory_units == 4
 
         def test_overlapping_register_interval_raises(self, this_context):
             self.under_test.addField("field1", [0, 5], (0, 5))

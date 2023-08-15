@@ -8,3 +8,4 @@
 """Core type declarations relating to memory configuration."""
 
 from ._annotations import *  # noqa: F401
+from ._interface import AddressableElementInterface  # noqa: F401

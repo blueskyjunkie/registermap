@@ -21,31 +21,31 @@ from registermap.core.observable import Observable
 
 class MockPreviousRegister:
     def __init__(
-        self, startAddress=None, endAddress=None, sizeMemoryUnits=None
+        self, start_address=None, end_address=None, size_memory_units=None
     ):
         self.sizeChangeNotifier = Observable()
         self.addressChangeNotifier = Observable()
 
-        self.__address = startAddress
-        if (endAddress is not None) and (startAddress is not None):
-            self.__endAddress = endAddress
-            self.__sizeMemoryUnits = self.__endAddress - self.__address + 1
-        elif (sizeMemoryUnits is not None) and (startAddress is not None):
-            self.__sizeMemoryUnits = sizeMemoryUnits
-            self.__endAddress = self.__address + self.__sizeMemoryUnits - 1
-        elif (sizeMemoryUnits is not None) and (endAddress is not None):
-            self.__endAddress = endAddress
-            self.__sizeMemoryUnits = sizeMemoryUnits
-            self.__address = self.__endAddress - self.__sizeMemoryUnits + 1
-        elif (startAddress is None) and (
-            sizeMemoryUnits is not None or endAddress is not None
+        self.__address = start_address
+        if (end_address is not None) and (start_address is not None):
+            self.__end_address = end_address
+            self.__size_memory_units = self.__end_address - self.__address + 1
+        elif (size_memory_units is not None) and (start_address is not None):
+            self.__size_memory_units = size_memory_units
+            self.__end_address = self.__address + self.__size_memory_units - 1
+        elif (size_memory_units is not None) and (end_address is not None):
+            self.__end_address = end_address
+            self.__size_memory_units = size_memory_units
+            self.__address = self.__end_address - self.__size_memory_units + 1
+        elif (start_address is None) and (
+            size_memory_units is not None or end_address is not None
         ):
             raise RuntimeError(
                 "Must specify address if specifying end address or size"
             )
         else:
-            self.__sizeMemoryUnits = None
-            self.__endAddress = None
+            self.__size_memory_units = None
+            self.__end_address = None
 
     @property
     def address(self):
@@ -56,30 +56,30 @@ class MockPreviousRegister:
         if self.__address is not None:
             addressChange = value - self.__address
             self.__address = value
-            self.__endAddress += addressChange
+            self.__end_address += addressChange
         else:
             self.__address = value
-            self.__endAddress = self.__address + self.__sizeMemoryUnits - 1
+            self.__end_address = self.__address + self.__size_memory_units - 1
 
         self.addressChangeNotifier.notifyObservers()
 
     @property
-    def endAddress(self):
-        return self.__endAddress
+    def end_address(self):
+        return self.__end_address
 
-    @endAddress.setter
-    def endAddress(self, value):
-        self.__endAddress = value
+    @end_address.setter
+    def end_address(self, value):
+        self.__end_address = value
         # For the purpose of testing, assume that a change in end address always signals a size change.
-        self.__sizeMemoryUnits = self.__endAddress - self.__address + 1
+        self.__size_memory_units = self.__end_address - self.__address + 1
         self.sizeChangeNotifier.notifyObservers()
 
     @property
-    def sizeMemoryUnits(self):
-        return self.__sizeMemoryUnits
+    def size_memory_units(self):
+        return self.__size_memory_units
 
-    @sizeMemoryUnits.setter
-    def sizeMemoryUnits(self, value):
-        self.__sizeMemoryUnits = value
-        self.__endAddress = self.__address + self.__sizeMemoryUnits - 1
+    @size_memory_units.setter
+    def size_memory_units(self, value):
+        self.__size_memory_units = value
+        self.__end_address = self.__address + self.__size_memory_units - 1
         self.sizeChangeNotifier.notifyObservers()

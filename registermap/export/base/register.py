@@ -65,7 +65,7 @@ class RegisterBase(metaclass=abc.ABCMeta):
         """
         The absolute address of the register in the register map, formatted for text output in hexadecimal.
         """
-        return hex(self._element.startAddress)
+        return hex(self._element.start_address)
 
     @property
     def offset(self):
@@ -93,8 +93,8 @@ class RegisterBase(metaclass=abc.ABCMeta):
         """
         memoryUnitBytes = int(self._element.memory.memoryUnitBits / 8)
         return (
-            self._element.startAddress
-            - self._element.previousElement.endAddress
+            self._element.start_address
+            - self._element.previousElement.end_address
             - 1
         ) * memoryUnitBytes
 

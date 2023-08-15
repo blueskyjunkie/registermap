@@ -55,8 +55,8 @@ class RegisterMap:
 
     def __initializeElement(self):
         self.__element = AddressableMemoryElement(self.__memorySpace)
-        self.__element.startAddress = self.__memorySpace.baseAddress
-        self.__element.sizeMemoryUnits = None
+        self.__element.start_address = self.__memorySpace.baseAddress
+        self.__element.size_memory_units = None
 
     def __initializeMemorySpace(self):
         self.__memorySpace = MemoryConfiguration()
@@ -81,11 +81,11 @@ class RegisterMap:
 
     @property
     def spanMemoryUnits(self):
-        return self.__element.sizeMemoryUnits
+        return self.__element.size_memory_units
 
     @property
-    def startAddress(self):
-        return self.__element.startAddress
+    def start_address(self):
+        return self.__element.start_address
 
     def addModule(self, name):
         """
@@ -125,19 +125,19 @@ class RegisterMap:
         Propagate a memory space base address change.
         """
         if self.__data["modules"].firstElement is not None:
-            self.__data["modules"].firstElement.endAddress = (
+            self.__data["modules"].firstElement.end_address = (
                 self.__memorySpace.baseAddress - 1
             )
 
     def reviewSizeChange(self):
-        startAddress = self.__memorySpace.baseAddress
+        start_address = self.__memorySpace.baseAddress
         # Assume the map has size 0
-        endAddress = startAddress - 1
+        end_address = start_address - 1
         for thisModule in self.__data["modules"].value.values():
-            if thisModule.endAddress > endAddress:
-                endAddress = thisModule.endAddress
+            if thisModule.end_address > end_address:
+                end_address = thisModule.end_address
 
-        self.__element.sizeMemoryUnits = endAddress - startAddress + 1
+        self.__element.size_memory_units = end_address - start_address + 1
 
     def __getitem__(self, item):
         return self.__data[item].value

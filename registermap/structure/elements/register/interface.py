@@ -19,7 +19,7 @@
 
 import abc
 
-from ...memory.interface import AddressableElementInterface
+from ....core.memory import AddressableElementInterface
 
 
 class RegisterInterface(AddressableElementInterface, metaclass=abc.ABCMeta):

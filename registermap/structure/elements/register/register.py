@@ -125,14 +125,14 @@ class Register(
         """
         allBits = self.sizeAllocatedFields
 
-        sizeMemoryUnits = math.ceil(
+        size_memory_units = math.ceil(
             float(allBits) / self.__memory.memoryUnitBits
         )
 
         finalSize = self.__coreData["constraints"].value.applySizeConstraints(
-            sizeMemoryUnits
+            size_memory_units
         )
-        if finalSize != sizeMemoryUnits:
+        if finalSize != size_memory_units:
             log.info(
                 "Constraint applied in calculating register size, {0}".format(
                     self["name"]
@@ -216,7 +216,7 @@ class Register(
         return numberBits
 
     @property
-    def sizeMemoryUnits(self):
+    def size_memory_units(self):
         """
         The integer number of memory units used by the register.
         """
@@ -614,7 +614,7 @@ class Register(
 
         encodedParameters = list()
         encodedParameters.append(
-            parameter("_sizeMemoryUnits", self.sizeMemoryUnits)
+            parameter("_size_memory_units", self.size_memory_units)
         )
 
         for parameterData in self.__coreData.values():

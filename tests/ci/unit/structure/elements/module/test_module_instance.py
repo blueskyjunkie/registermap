@@ -47,7 +47,7 @@ class TestModuleInstance:
 
     def test_canonical_id_property(self, this_context, mocker):
         self.mock_previousElement = mocker.MagicMock()
-        self.mock_previousElement.endAddress = 0x100
+        self.mock_previousElement.end_address = 0x100
 
         self.under_test.previousElement = self.mock_previousElement
 
@@ -65,7 +65,7 @@ class TestModuleInstanceBaseAddressProperty:
         self.mock_memory = mocker.MagicMock()
 
         self.mock_previous_element = mocker.MagicMock()
-        self.mock_previous_element.endAddress = None
+        self.mock_previous_element.end_address = None
 
         self.mock_module_parent = mocker.create_autospec(Module)
         self.mock_module_parent.canonicalId = "one.two"
@@ -86,7 +86,7 @@ class TestModuleInstanceBaseAddressProperty:
         With no constraints applied and a previous element with undefined end address, the base address can only be
         `None`.
         """
-        self.mock_previous_element.endAddress = None
+        self.mock_previous_element.end_address = None
         self.under_test.previousElement = self.mock_previous_element
 
         assert self.under_test.baseAddress is None
@@ -96,9 +96,9 @@ class TestModuleInstanceBaseAddressProperty:
         With no constraints applied and a previous element with defined end address, the base address can only be the
         next address.
         """
-        self.mock_previous_element.endAddress = 0x100
+        self.mock_previous_element.end_address = 0x100
 
-        expected_value = self.mock_previous_element.endAddress + 1
+        expected_value = self.mock_previous_element.end_address + 1
 
         assert expected_value == self.under_test.baseAddress
 

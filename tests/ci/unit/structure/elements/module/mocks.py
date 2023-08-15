@@ -21,17 +21,17 @@ from registermap.core.observable import Observable
 
 
 class MockPreviousModule:
-    def __init__(self, endAddress=None):
+    def __init__(self, end_address=None):
         self.addressChangeNotifier = Observable()
         self.sizeChangeNotifier = Observable()
 
-        self.__endAddress = endAddress
+        self.__end_address = end_address
 
     @property
-    def endAddress(self):
-        return self.__endAddress
+    def end_address(self):
+        return self.__end_address
 
-    @endAddress.setter
-    def endAddress(self, value):
-        self.__endAddress = value
+    @end_address.setter
+    def end_address(self, value):
+        self.__end_address = value
         self.sizeChangeNotifier.notifyObservers()

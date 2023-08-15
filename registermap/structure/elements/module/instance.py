@@ -56,8 +56,8 @@ class ModuleInstance(IdentityElement, ModuleInterface):
 
     @property
     def baseAddress(self):
-        if self.__previousElement.endAddress is not None:
-            proposedValue = self.__previousElement.endAddress + 1
+        if self.__previousElement.end_address is not None:
+            proposedValue = self.__previousElement.end_address + 1
         else:
             proposedValue = None
 
@@ -76,7 +76,7 @@ class ModuleInstance(IdentityElement, ModuleInterface):
         return value
 
     @property
-    def endAddress(self):
+    def end_address(self):
         pass
 
     @property

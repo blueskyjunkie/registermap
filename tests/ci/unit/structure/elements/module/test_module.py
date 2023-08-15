@@ -45,18 +45,18 @@ class TestFirstRegister:
     def test_get_end_address_property(self, this_context):
         expected_value = 0x10
         first_register = RegistersParameter.FirstRegister(
-            endAddress=expected_value
+            end_address=expected_value
         )
-        assert expected_value == first_register.endAddress
+        assert expected_value == first_register.end_address
 
     def test_set_end_address_property(self, this_context):
         expected_value = 0x10
-        first_register = RegistersParameter.FirstRegister(endAddress=0x20)
-        assert first_register.endAddress != expected_value
+        first_register = RegistersParameter.FirstRegister(end_address=0x20)
+        assert first_register.end_address != expected_value
 
-        first_register.endAddress = expected_value
+        first_register.end_address = expected_value
 
-        assert expected_value == first_register.endAddress
+        assert expected_value == first_register.end_address
 
 
 class TestModule:
@@ -75,7 +75,7 @@ class TestModule:
         assert 8 == self.under_test.memory.memoryUnitBits
 
         assert self.under_test.baseAddress is None
-        assert self.under_test.endAddress is None
+        assert self.under_test.end_address is None
         assert self.under_test.previousElement is None
         assert 0 == self.under_test.spanMemoryUnits
         assert 0 == self.under_test.assignedMemoryUnits
@@ -86,7 +86,7 @@ class TestModule:
         r = self.under_test.addRegister("r1")
 
         assert self.under_test.baseAddress is None
-        assert self.under_test.endAddress is None
+        assert self.under_test.end_address is None
         assert self.under_test.previousElement is None
         assert 0 == self.under_test.spanMemoryUnits
         assert 1 == self.under_test.assignedMemoryUnits
@@ -121,7 +121,7 @@ class TestModule:
 class TestModuleWithPreviousModule:
     @pytest.fixture()
     def this_context(self):
-        self.previous_module = MockPreviousModule(endAddress=0x10)
+        self.previous_module = MockPreviousModule(end_address=0x10)
         self.observer = MockObserver()
         self.set_collection = SetCollection()
         self.test_space = MemoryConfiguration()
@@ -136,10 +136,10 @@ class TestModuleWithPreviousModule:
         assert 8 == self.under_test.memory.memoryUnitBits
 
         assert (
-            self.previous_module.endAddress + 1
+            self.previous_module.end_address + 1
         ) == self.under_test.baseAddress
         # size 0 implies the end address of the module must be "before" the base address.
-        assert (self.under_test.baseAddress - 1) == self.under_test.endAddress
+        assert (self.under_test.baseAddress - 1) == self.under_test.end_address
         assert 0 == self.under_test.spanMemoryUnits
         assert 0 == self.under_test.assignedMemoryUnits
 
@@ -149,10 +149,10 @@ class TestModuleWithPreviousModule:
         self.under_test.addRegister("r1")
 
         assert (
-            self.previous_module.endAddress + 1
+            self.previous_module.end_address + 1
         ) == self.under_test.baseAddress
         # size 1 implies the end address of the module must be the same as the base address.
-        assert self.under_test.baseAddress == self.under_test.endAddress
+        assert self.under_test.baseAddress == self.under_test.end_address
         assert 1 == self.under_test.spanMemoryUnits
         assert 1 == self.under_test.assignedMemoryUnits
 
@@ -172,7 +172,7 @@ class TestModuleConstraints(CommonModuleInterfaceTests.TestModuleConstraints):
         assert 0 == self.under_test.assignedMemoryUnits
         assert 8 == self.mock_memory.memoryUnitBits
 
-        self.mock_previousElement.endAddress = 0x10
+        self.mock_previousElement.end_address = 0x10
 
         self.under_test["constraints"]["fixedSizeMemoryUnits"] = 3
 
@@ -234,27 +234,27 @@ class TestModulePageRegisterInteraction:
         self.test_space = MemoryConfiguration()
         self.under_test = Module(self.test_space, self.set_collection)
 
-        self.previous_module = MockPreviousModule(endAddress=0)
+        self.previous_module = MockPreviousModule(end_address=0)
         self.under_test.previousElement = self.previous_module
 
     def test_module_on_page_register(self, this_context):
         assert 32 == self.test_space.addressBits
         assert 8 == self.test_space.memoryUnitBits
 
-        self.previous_module.endAddress = 0x27B
+        self.previous_module.end_address = 0x27B
 
         log.debug(
             "Mock previous module end address: "
-            + hex(self.previous_module.endAddress)
+            + hex(self.previous_module.end_address)
         )
-        assert 0x27B == self.previous_module.endAddress
+        assert 0x27B == self.previous_module.end_address
         log.debug(
             "Test module start address no page size: "
             + hex(self.under_test.baseAddress)
         )
         log.debug(
             "Test module end address no page size: "
-            + hex(self.under_test.endAddress)
+            + hex(self.under_test.end_address)
         )
         assert 0x27C == self.under_test.baseAddress
 
@@ -266,7 +266,7 @@ class TestModulePageRegisterInteraction:
         )
         log.debug(
             "Test module end address page size {0}: {1}".format(
-                hex(self.test_space.pageSize), hex(self.under_test.endAddress)
+                hex(self.test_space.pageSize), hex(self.under_test.end_address)
             )
         )
         assert 0x280 == self.under_test.baseAddress
@@ -294,7 +294,7 @@ class TestModuleSizePreviousConcreteAddresses:
     @pytest.fixture()
     def this_context(self):
         self.observer = MockObserver()
-        self.previous_module = MockPreviousModule(endAddress=0x10)
+        self.previous_module = MockPreviousModule(end_address=0x10)
         self.set_collection = SetCollection()
         self.test_space = MemoryConfiguration()
         self.under_test = Module(self.test_space, self.set_collection)
@@ -331,7 +331,7 @@ class TestModuleSizePreviousConcreteAddresses:
         assert 0 == self.under_test.assignedMemoryUnits
         assert 8 == self.test_space.memoryUnitBits
         assert (
-            self.previous_module.endAddress + 1
+            self.previous_module.end_address + 1
         ) == self.under_test.baseAddress
 
         r1 = self.under_test.addRegister("r1")
@@ -340,14 +340,14 @@ class TestModuleSizePreviousConcreteAddresses:
         assert 2 == self.under_test.assignedMemoryUnits
 
         r2 = self.under_test.addRegister("r2")
-        assert 1 == r2.sizeMemoryUnits
+        assert 1 == r2.size_memory_units
         assert 3 == self.under_test.spanMemoryUnits
         assert 3 == self.under_test.assignedMemoryUnits
 
         expected_address = 0x15
         r2["constraints"]["fixedAddress"] = expected_address
 
-        assert r2.startAddress == expected_address
+        assert r2.start_address == expected_address
         assert (
             expected_address - self.under_test.baseAddress + 1
         ) == self.under_test.spanMemoryUnits
@@ -360,7 +360,7 @@ class TestModuleSizePreviousConcreteAddresses:
         assert 0 == self.under_test.assignedMemoryUnits
         assert 8 == self.test_space.memoryUnitBits
         assert (
-            self.previous_module.endAddress + 1
+            self.previous_module.end_address + 1
         ) == self.under_test.baseAddress
 
         r1 = self.under_test.addRegister("r1")
@@ -368,14 +368,14 @@ class TestModuleSizePreviousConcreteAddresses:
 
         r2 = self.under_test.addRegister("r2")
         r2.addField("f1", [0, 10], (0, 10))
-        assert 2 == r2.sizeMemoryUnits
+        assert 2 == r2.size_memory_units
         assert 3 == self.under_test.spanMemoryUnits
         assert 3 == self.under_test.assignedMemoryUnits
 
         expected_address = 0x15
         r2["constraints"]["fixedAddress"] = expected_address
 
-        assert expected_address == r2.startAddress
+        assert expected_address == r2.start_address
         assert 6 == self.under_test.spanMemoryUnits
         assert 3 == self.under_test.assignedMemoryUnits
 
@@ -384,7 +384,7 @@ class TestModuleSizePreviousNoneAddresses:
     @pytest.fixture()
     def this_context(self):
         self.observer = MockObserver()
-        self.previous_module = MockPreviousModule(endAddress=None)
+        self.previous_module = MockPreviousModule(end_address=None)
         self.set_collection = SetCollection()
         self.test_space = MemoryConfiguration()
         self.under_test = Module(self.test_space, self.set_collection)
@@ -406,14 +406,14 @@ class TestModuleSizePreviousNoneAddresses:
         assert 2 == self.under_test.assignedMemoryUnits
 
         r2 = self.under_test.addRegister("r2")
-        assert 1 == r2.sizeMemoryUnits
+        assert 1 == r2.size_memory_units
         assert 0 == self.under_test.spanMemoryUnits
         assert 3 == self.under_test.assignedMemoryUnits
 
         expected_address = 0x15
         r2["constraints"]["fixedAddress"] = expected_address
 
-        assert r2.startAddress == expected_address
+        assert r2.start_address == expected_address
         assert 0 == self.under_test.spanMemoryUnits
         assert 3 == self.under_test.assignedMemoryUnits
 
@@ -421,7 +421,7 @@ class TestModuleSizePreviousNoneAddresses:
 class TestModuleSpanPreviousAddressChange:
     @pytest.fixture()
     def this_context(self):
-        self.previous_module = MockPreviousModule(endAddress=0x0)
+        self.previous_module = MockPreviousModule(end_address=0x0)
         self.set_collection = SetCollection()
         self.test_space = MemoryConfiguration()
         self.under_test = Module(self.test_space, self.set_collection)
@@ -436,7 +436,7 @@ class TestModuleSpanPreviousAddressChange:
         r1 = self.under_test.addRegister("r1")
         r1["constraints"]["fixedAddress"] = 0x15
 
-        self.previous_module.endAddress = 0x10
+        self.previous_module.end_address = 0x10
         # Because of the fixedAddress constraint on the register, the module span is implicitly a function of the
         # base address and the fixed address constraint.
         assert 0x11 == self.under_test.baseAddress

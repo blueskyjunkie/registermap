@@ -65,19 +65,19 @@ class ModulesParameter(Parameter):
     __parameterName = "modules"
 
     class FirstModule:
-        def __init__(self, endAddress=None):
+        def __init__(self, end_address=None):
             self.addressChangeNotifier = Observable()
             self.sizeChangeNotifier = Observable()
 
-            self.__endAddress = endAddress
+            self.__end_address = end_address
 
         @property
-        def endAddress(self):
-            return self.__endAddress
+        def end_address(self):
+            return self.__end_address
 
-        @endAddress.setter
-        def endAddress(self, value):
-            self.__endAddress = value
+        @end_address.setter
+        def end_address(self, value):
+            self.__end_address = value
             self.sizeChangeNotifier.notifyObservers()
 
     def __init__(self, owner):
@@ -93,7 +93,7 @@ class ModulesParameter(Parameter):
     def __createFirstModulePrevious(self):
         assert self.__owner.memory.baseAddress >= 0
         firstModule = ModulesParameter.FirstModule(
-            endAddress=(self.__owner.memory.baseAddress - 1)
+            end_address=(self.__owner.memory.baseAddress - 1)
         )
 
         self.firstElement = firstModule

@@ -19,20 +19,20 @@
 
 import typing
 
+from ...core.memory import AddressableElementInterface
 from ...core.observable import Observable
 from ...core.observer import SizeChangeObserver
 from ...exceptions import ConfigurationError
 from .configuration import MemoryConfiguration
-from .interface import AddressableElementInterface
 
 SizeValue = typing.NewType("SizeValue", int)
 
 
 class BitsMemoryElement(Observable):
-    """
-    Fundamental object of a memory space expresses the objects size in bits.
+    """A "collection of bits" memory element.
 
-    The `BitsMemoryElement` is `Observable` so that the user can receive notification of a size change if needed.
+    The `BitsMemoryElement` is `Observable` so that the user can receive
+    notification of a size change if needed.
     """
 
     def __init__(self, sizeBits: SizeValue = None):
@@ -70,11 +70,11 @@ class BitsMemoryElement(Observable):
 
 class MemoryUnitMemoryElement(BitsMemoryElement):
     def __init__(
-        self, memoryUnitBits: SizeValue, sizeMemoryUnits: SizeValue = None
+        self, memoryUnitBits: SizeValue, size_memory_units: SizeValue = None
     ):
         sizeBits = None
-        if sizeMemoryUnits is not None:
-            sizeBits = sizeMemoryUnits * memoryUnitBits
+        if size_memory_units is not None:
+            sizeBits = size_memory_units * memoryUnitBits
 
         super().__init__(sizeBits=sizeBits)
 
@@ -100,7 +100,7 @@ class MemoryUnitMemoryElement(BitsMemoryElement):
         BitsMemoryElement.sizeBits.fset(self, v)
 
     @property
-    def sizeMemoryUnits(self) -> SizeValue:
+    def size_memory_units(self) -> SizeValue:
         """
         Number of memory units spanned by the element.
         """
@@ -113,12 +113,12 @@ class MemoryUnitMemoryElement(BitsMemoryElement):
 
         return value
 
-    @sizeMemoryUnits.setter
-    def sizeMemoryUnits(self, v: SizeValue):
+    @size_memory_units.setter
+    def size_memory_units(self, v: SizeValue):
         self.sizeBits = v * self.__memoryUnitBits
 
     def __setattr__(self, key, value):
-        if key == "sizeMemoryUnitsNoNotify":
+        if key == "size_memory_unitsNoNotify":
             pass
 
         super().__setattr__(key, value)
@@ -144,9 +144,9 @@ class AddressableMemoryElement(AddressableElementInterface):
     def __init__(
         self,
         memoryConfiguration: MemoryConfiguration,
-        startAddress: AddressValue = None,
-        endAddress: AddressValue = None,
-        sizeMemoryUnits: SizeValue = None,
+        start_address: AddressValue = None,
+        end_address: AddressValue = None,
+        size_memory_units: SizeValue = None,
         sizeObject: typing.Type[BitsMemoryElement] = None,
     ):
 
@@ -154,10 +154,10 @@ class AddressableMemoryElement(AddressableElementInterface):
 
         self.memoryConfiguration = memoryConfiguration
 
-        if (endAddress is not None) and (sizeMemoryUnits is not None):
+        if (end_address is not None) and (size_memory_units is not None):
             raise ConfigurationError(
-                "Cannot specify both endAddress and sizeMemoryUnits, {0}, {1}".format(
-                    endAddress, sizeMemoryUnits
+                "Cannot specify both end_address and size_memory_units, {0}, {1}".format(
+                    end_address, size_memory_units
                 )
             )
 
@@ -165,8 +165,8 @@ class AddressableMemoryElement(AddressableElementInterface):
 
         if sizeObject is not None:
             self.__size = sizeObject
-        elif sizeMemoryUnits is not None:
-            sizeBits = self.__calculateSizeBits(sizeMemoryUnits)
+        elif size_memory_units is not None:
+            sizeBits = self.__calculateSizeBits(size_memory_units)
             self.__size = BitsMemoryElement(sizeBits)
         else:
             sizeBits = self.__calculateSizeBits(
@@ -176,20 +176,20 @@ class AddressableMemoryElement(AddressableElementInterface):
 
         self.__size.addObserver(self.__sizeObserver)
 
-        self.__startAddress = startAddress
-        if startAddress is None:
-            self.__endAddress = None
+        self.__start_address = start_address
+        if start_address is None:
+            self.__end_address = None
         else:
-            assert startAddress is not None
+            assert start_address is not None
 
             # Assume the start address is numerical
             # If a sizeObject is specified, assume that it's size is valid.
-            if endAddress is not None:
-                self.__evaluateSizeFromEndAddressChange(endAddress)
-            elif sizeMemoryUnits is not None:
-                self.__evaluateEndAddressFromSizeChange(sizeMemoryUnits)
+            if end_address is not None:
+                self.__evaluateSizeFromEndAddressChange(end_address)
+            elif size_memory_units is not None:
+                self.__evaluateEndAddressFromSizeChange(size_memory_units)
             elif sizeObject is None:
-                self.__endAddress = self.__startAddress
+                self.__end_address = self.__start_address
 
     def __evaluateEndAddressFromSizeChange(self, newSizeMemoryUnits: SizeValue):
         """
@@ -198,9 +198,9 @@ class AddressableMemoryElement(AddressableElementInterface):
         :param newSizeMemoryUnits:
         """
         if newSizeMemoryUnits is None:
-            self.__endAddress = None
-        elif self.__startAddress is not None:
-            self.__endAddress = self.__startAddress + newSizeMemoryUnits - 1
+            self.__end_address = None
+        elif self.__start_address is not None:
+            self.__end_address = self.__start_address + newSizeMemoryUnits - 1
 
         self.__updateSizeBits(newSizeMemoryUnits)
 
@@ -221,11 +221,11 @@ class AddressableMemoryElement(AddressableElementInterface):
         :param newAddress:
         """
         if newAddress is None:
-            self.__endAddress = None
+            self.__end_address = None
         elif self.__size.sizeBits is not None:
-            self.__endAddress = newAddress + self.sizeMemoryUnits - 1
+            self.__end_address = newAddress + self.size_memory_units - 1
 
-        self.__startAddress = newAddress
+        self.__start_address = newAddress
 
     def __evaluateStartAddressFromSizeChange(
         self, newSizeMemoryUnits: SizeValue
@@ -236,9 +236,9 @@ class AddressableMemoryElement(AddressableElementInterface):
         :param newSizeMemoryUnits:
         """
         if newSizeMemoryUnits is None:
-            self.__startAddress = None
-        elif self.__endAddress is not None:
-            self.__startAddress = self.__endAddress - newSizeMemoryUnits + 1
+            self.__start_address = None
+        elif self.__end_address is not None:
+            self.__start_address = self.__end_address - newSizeMemoryUnits + 1
 
         self.__updateSizeBits(newSizeMemoryUnits)
 
@@ -251,11 +251,11 @@ class AddressableMemoryElement(AddressableElementInterface):
         :param newAddress:
         """
         if newAddress is None:
-            self.__endAddress = None
+            self.__end_address = None
         elif self.__size.sizeBits is not None:
-            self.__startAddress = newAddress - self.sizeMemoryUnits + 1
+            self.__start_address = newAddress - self.size_memory_units + 1
 
-        self.__endAddress = newAddress
+        self.__end_address = newAddress
 
     def __evaluateSizeFromStartAddressChange(self, newAddress: AddressValue):
         """
@@ -264,11 +264,13 @@ class AddressableMemoryElement(AddressableElementInterface):
         :param newAddress:
         """
         if newAddress is None:
-            self.__startAddress = None
-        elif self.__endAddress is not None:
-            self.__updateSizeBits(SizeValue(self.__endAddress - newAddress + 1))
+            self.__start_address = None
+        elif self.__end_address is not None:
+            self.__updateSizeBits(
+                SizeValue(self.__end_address - newAddress + 1)
+            )
 
-        self.__startAddress = newAddress
+        self.__start_address = newAddress
 
     def __evaluateSizeFromEndAddressChange(self, newAddress: AddressValue):
         """
@@ -277,33 +279,35 @@ class AddressableMemoryElement(AddressableElementInterface):
         :param newAddress:
         """
         if newAddress is None:
-            self.__startAddress = None
-        elif self.__startAddress is not None:
-            self.__updateSizeBits(newAddress - self.__startAddress + 1)
+            self.__start_address = None
+        elif self.__start_address is not None:
+            self.__updateSizeBits(newAddress - self.__start_address + 1)
 
-        self.__endAddress = newAddress
+        self.__end_address = newAddress
 
     @property
     def offset(self):
         """
         Address offset relative to the memory space base address.
         """
-        if self.__startAddress is None:
+        if self.__start_address is None:
             offset = None
         else:
-            offset = self.__startAddress - self.memoryConfiguration.baseAddress
+            offset = self.__start_address - self.memoryConfiguration.baseAddress
 
         return offset
 
-    def __calculateSizeBits(self, sizeMemoryUnits: SizeValue) -> SizeValue:
+    def __calculateSizeBits(self, size_memory_units: SizeValue) -> SizeValue:
         sizeBits = None
-        if sizeMemoryUnits is not None:
-            sizeBits = sizeMemoryUnits * self.memoryConfiguration.memoryUnitBits
+        if size_memory_units is not None:
+            sizeBits = (
+                size_memory_units * self.memoryConfiguration.memoryUnitBits
+            )
 
         return sizeBits
 
     @property
-    def sizeMemoryUnits(self) -> SizeValue:
+    def size_memory_units(self) -> SizeValue:
         if self.__size.sizeBits is None:
             value = None
         else:
@@ -321,35 +325,35 @@ class AddressableMemoryElement(AddressableElementInterface):
 
         return value
 
-    @sizeMemoryUnits.setter
-    def sizeMemoryUnits(self, value: SizeValue):
+    @size_memory_units.setter
+    def size_memory_units(self, value: SizeValue):
         # Assume the start address is fixed and adjust the end address.
         self.__evaluateEndAddressFromSizeChange(value)
 
     @property
-    def startAddress(self) -> AddressValue:
+    def start_address(self) -> AddressValue:
         """
         The start address of the element, corresponding to the lowest numerical value of the addresses spanned by the
         element.
         """
-        return self.__startAddress
+        return self.__start_address
 
-    @startAddress.setter
-    def startAddress(self, value: AddressValue):
+    @start_address.setter
+    def start_address(self, value: AddressValue):
         # Assume the size is fixed and adjust the end address.
         self.__evaluateEndAddressFromStartAddressChange(value)
 
     @property
-    def endAddress(self) -> AddressValue:
+    def end_address(self) -> AddressValue:
         """
         The end address of the element, corresponding to the highest numerical value of the addresses spanned by the
         element.
         """
-        return self.__endAddress
+        return self.__end_address
 
-    @endAddress.setter
-    def endAddress(self, value: AddressValue):
-        if self.__startAddress is None:
+    @end_address.setter
+    def end_address(self, value: AddressValue):
+        if self.__start_address is None:
             raise ConfigurationError(
                 "Must define start address before attempting to define end address"
             )
@@ -363,4 +367,4 @@ class AddressableMemoryElement(AddressableElementInterface):
                 self.__size.sizeBits % self.memoryConfiguration.memoryUnitBits
             ) == 0
 
-        self.__evaluateEndAddressFromSizeChange(self.sizeMemoryUnits)
+        self.__evaluateEndAddressFromSizeChange(self.size_memory_units)

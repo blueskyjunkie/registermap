@@ -79,17 +79,17 @@ class RegisterInstance(
 
     def reviewAddressChange(self):
         newStartAddress = self.__calculateStartAddress()
-        if newStartAddress != self.__element.startAddress:
-            self.__element.startAddress = newStartAddress
+        if newStartAddress != self.__element.start_address:
+            self.__element.start_address = newStartAddress
             self.addressChangeNotifier.notifyObservers()
 
     def __calculateStartAddress(self):
         if (self.__previousRegister is not None) and (
-            self.__previousRegister.endAddress is not None
+            self.__previousRegister.end_address is not None
         ):
             # Page register impact is calculate before application of constraints. This means that constraints could
             # still affect the address. eg. if address alignment modified the affect of page register on the address.
-            proposedAddress = self.__previousRegister.endAddress + 1
+            proposedAddress = self.__previousRegister.end_address + 1
             initialAddress = self.__register.memory.calculatePageRegisterImpact(
                 proposedAddress
             )
@@ -106,18 +106,18 @@ class RegisterInstance(
         pass
 
     @property
-    def startAddress(self):
+    def start_address(self):
         """
         The first memory unit (the smallest numerical address value) used by the register.
         """
-        return self.__element.startAddress
+        return self.__element.start_address
 
     @property
-    def endAddress(self):
+    def end_address(self):
         """
         The last memory unit (the largest numerical address value) used by the register.
         """
-        return self.__element.endAddress
+        return self.__element.end_address
 
     @property
     def memory(self):
@@ -132,10 +132,11 @@ class RegisterInstance(
         The offset of the register instance relative to its parent module.
         """
         if (self.__register.parent is not None) and (
-            self.__element.startAddress is not None
+            self.__element.start_address is not None
         ):
             value = (
-                self.__element.startAddress - self.__register.parent.baseAddress
+                self.__element.start_address
+                - self.__register.parent.baseAddress
             )
         else:
             value = None
@@ -191,8 +192,8 @@ class RegisterInstance(
         return self.__register.sizeBits
 
     @property
-    def sizeMemoryUnits(self):
-        return self.__register.sizeMemoryUnits
+    def size_memory_units(self):
+        return self.__register.size_memory_units
 
     @property
     def sizeChangeNotifier(self):
@@ -240,7 +241,7 @@ class RegisterInstance(
         registerYaml = self.__register.to_yamlData()
 
         registerYaml["register"].update(
-            parameter("_address", self.startAddress)
+            parameter("_address", self.start_address)
         )
 
         return registerYaml

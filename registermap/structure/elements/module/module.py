@@ -112,7 +112,7 @@ class Module(
         """
         totalSize = 0
         for register in self.__coreData["registers"].value.values():
-            totalSize += register.sizeMemoryUnits
+            totalSize += register.size_memory_units
 
         return totalSize
 
@@ -122,7 +122,7 @@ class Module(
         Address of the first register of the module (the "base" address of the module), or the fixed address if a
         'fixedAddress' constraint is applied.
         """
-        return self.__element[0].startAddress
+        return self.__element[0].start_address
 
     @property
     def canonicalId(self):
@@ -131,12 +131,12 @@ class Module(
         return canonicalName
 
     @property
-    def endAddress(self):
+    def end_address(self):
         """
         The last address of the last module instance.
         """
         maxIndex = max(self.__element.keys())
-        return self.__element[maxIndex].endAddress
+        return self.__element[maxIndex].end_address
 
     @property
     def memory(self):
@@ -206,7 +206,7 @@ class Module(
         def checkSpan():
             currentSpan = self.__calculateRegisterOnlySingleModuleSpan()
             if currentSpan is not None:
-                newSpan = currentSpan + register.sizeMemoryUnits
+                newSpan = currentSpan + register.size_memory_units
                 constrainedSize = self.__coreData[
                     "constraints"
                 ].value.applySizeConstraints(newSpan)
@@ -262,15 +262,15 @@ class Module(
             nonlocal self
 
             if self.__coreData["registers"].firstElement is not None:
-                self.__coreData["registers"].firstElement.endAddress = (
+                self.__coreData["registers"].firstElement.end_address = (
                     newStartAddress - 1
                 )
 
         newStartAddress = self.__calculateStartAddress()
         if (newStartAddress is not None) and (
-            newStartAddress != self.__element[0].startAddress
+            newStartAddress != self.__element[0].start_address
         ):
-            self.__element[0].startAddress = newStartAddress
+            self.__element[0].start_address = newStartAddress
             updateFirstRegister()
             self.reviewSizeChange()
 
@@ -285,18 +285,18 @@ class Module(
             nextInstanceStartAddress = self.__coreData[
                 "constraints"
             ].value.applyAddressConstraints(
-                self.__element[index].startAddress + singleInstanceSize
+                self.__element[index].start_address + singleInstanceSize
             )
 
-            self.__element[index + 1].startAddress = nextInstanceStartAddress
+            self.__element[index + 1].start_address = nextInstanceStartAddress
 
     def __calculateStartAddress(self):
         if (self.__previousModule is not None) and (
-            self.__previousModule.endAddress is not None
+            self.__previousModule.end_address is not None
         ):
             # Page register impact is calculate before application of constraints. This means that constraints could
             # still affect the address. eg. if address alignment modified the affect of page register on the address.
-            proposedAddress = self.__previousModule.endAddress + 1
+            proposedAddress = self.__previousModule.end_address + 1
             initialAddress = self.__memory.calculatePageRegisterImpact(
                 proposedAddress
             )
@@ -318,8 +318,8 @@ class Module(
 
             maxIndex = max(self.__element.keys())
             finalSize = (
-                self.__element[maxIndex].endAddress
-                - self.__element[0].startAddress
+                self.__element[maxIndex].end_address
+                - self.__element[0].start_address
                 + 1
             )
         else:
@@ -352,28 +352,28 @@ class Module(
 
             # Module size is the difference between the address of the first memory unit and the last memory unit
             # consumed by the last register
-            startAddress = self.__element[0].startAddress
-            endAddress = startAddress
+            start_address = self.__element[0].start_address
+            end_address = start_address
 
             if len(self.__coreData["registers"].value) == 0:
                 totalRegisterSpan = 0
             else:
                 for register in self.__coreData["registers"].value.values():
-                    if (register.endAddress is not None) and (
-                        register.endAddress > endAddress
+                    if (register.end_address is not None) and (
+                        register.end_address > end_address
                     ):
-                        endAddress = register.endAddress
-                    elif register.endAddress is None:
+                        end_address = register.end_address
+                    elif register.end_address is None:
                         log.debug(
                             "Register has None end address during span calculation, "
                             + repr(register["name"])
                         )
 
-                totalRegisterSpan = endAddress - startAddress + 1
+                totalRegisterSpan = end_address - start_address + 1
 
             return totalRegisterSpan
 
-        if self.__element[0].startAddress is not None:
+        if self.__element[0].start_address is not None:
             moduleRegisterSpan = sizeCalculationWithAddresses()
         else:
             moduleRegisterSpan = None

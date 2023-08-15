@@ -35,7 +35,7 @@ class TestModuleYamlLoadSave:
     @pytest.fixture()
     def this_context(self):
         self.observer = MockObserver()
-        self.previous_module = MockPreviousModule(endAddress=0x0)
+        self.previous_module = MockPreviousModule(end_address=0x0)
         self.set_collection = SetCollection()
         self.test_space = MemoryConfiguration()
         self.under_test = Module(self.test_space, self.set_collection)
@@ -113,7 +113,7 @@ class TestModuleYamlLoadSave:
 class TestModuleYamlParameters:
     @pytest.fixture()
     def this_context(self):
-        self.previous_module = MockPreviousModule(endAddress=0x215)
+        self.previous_module = MockPreviousModule(end_address=0x215)
         self.set_collection = SetCollection()
         self.test_space = MemoryConfiguration()
         self.under_test = Module(self.test_space, self.set_collection)
@@ -122,7 +122,7 @@ class TestModuleYamlParameters:
 
     def test_yaml_data_address(self, this_context):
         # The address data is automatically generated so it is prefixed by '_'.
-        assert self.previous_module.endAddress == 0x215
+        assert self.previous_module.end_address == 0x215
 
         expected_name = "_address"
         expected_value = 0x216
@@ -152,7 +152,7 @@ class TestModuleYamlParameters:
 class TestLoadSaveUserDefinedParameters:
     @pytest.fixture()
     def this_context(self):
-        self.previous_module = MockPreviousModule(endAddress=0x0)
+        self.previous_module = MockPreviousModule(end_address=0x0)
         self.set_collection = SetCollection()
         self.test_space = MemoryConfiguration()
         self.under_test = Module(self.test_space, self.set_collection)
@@ -182,7 +182,7 @@ class TestModuleYamlAddressRestoration:
     @pytest.fixture()
     def this_context(self):
         self.observer = MockObserver()
-        self.previous_module = MockPreviousModule(endAddress=0x0)
+        self.previous_module = MockPreviousModule(end_address=0x0)
         self.set_collection = SetCollection()
         self.test_space = MemoryConfiguration()
         self.under_test = Module(self.test_space, self.set_collection)
@@ -227,7 +227,7 @@ class TestModuleYamlAddressRestoration:
         assert 1 == len(self.acquired_set_collection.moduleSet)
 
         decoded_r1 = decoded_module["registers"]["r1"]
-        assert r1.startAddress == decoded_r1.startAddress
+        assert r1.start_address == decoded_r1.start_address
 
         decoded_r2 = decoded_module["registers"]["r2"]
-        assert r2.startAddress == decoded_r2.startAddress
+        assert r2.start_address == decoded_r2.start_address

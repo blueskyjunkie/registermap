@@ -250,7 +250,7 @@ class CommonYamlIoTests:
             )
 
             self.previous_register = MockPreviousRegister(
-                endAddress=0x3E7, sizeMemoryUnits=4
+                end_address=0x3E7, size_memory_units=4
             )
             self.under_test.previousElement = self.previous_register
 
@@ -259,10 +259,10 @@ class CommonYamlIoTests:
 
         def test_yaml_data_span(self, this_context):
             # The address data is automatically generated so it is prefixed by '_'.
-            expected_name = "_sizeMemoryUnits"
+            expected_name = "_size_memory_units"
             expected_value = 1
 
-            assert expected_value == self.under_test.sizeMemoryUnits
+            assert expected_value == self.under_test.size_memory_units
 
             yaml_data = self.under_test.to_yamlData()
             assert expected_value == yaml_data["register"][expected_name]

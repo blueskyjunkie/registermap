@@ -73,12 +73,12 @@ class TestRegisterBasePrecedingGapProperty:
 
         self.register1 = self.module1.addRegister("r1")
 
-        assert 0 == self.register1.startAddress
+        assert 0 == self.register1.start_address
 
     def test_type(self, elements_context):
         r2 = self.module1.addRegister("r2")
 
-        assert 1 == r2.startAddress
+        assert 1 == r2.start_address
 
         export_under_test = RegisterBase(r2, MockField)
 
@@ -87,7 +87,7 @@ class TestRegisterBasePrecedingGapProperty:
     def test_zero_gap(self, elements_context):
         r2 = self.module1.addRegister("r2")
 
-        assert 1 == r2.startAddress
+        assert 1 == r2.start_address
 
         export_under_test = RegisterBase(r2, MockField)
 
@@ -97,7 +97,7 @@ class TestRegisterBasePrecedingGapProperty:
         r2 = self.module1.addRegister("r2")
         r2["constraints"]["fixedAddress"] = 0x10
 
-        assert 0x10 == r2.startAddress
+        assert 0x10 == r2.start_address
 
         export_under_test = RegisterBase(r2, MockField)
 
@@ -109,7 +109,7 @@ class TestRegisterBasePrecedingGapProperty:
         r2 = self.module1.addRegister("r2")
         r2["constraints"]["fixedAddress"] = 0x10
 
-        assert 0x10 == r2.startAddress
+        assert 0x10 == r2.start_address
 
         export_under_test = RegisterBase(r2, MockField)
 
