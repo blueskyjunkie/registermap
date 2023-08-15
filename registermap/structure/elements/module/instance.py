@@ -55,7 +55,7 @@ class ModuleInstance(IdentityElement, ModuleInterface):
         return self.__parent.assignedMemoryUnits
 
     @property
-    def baseAddress(self):
+    def base_address(self):
         if self.__previousElement.end_address is not None:
             proposedValue = self.__previousElement.end_address + 1
         else:
@@ -71,7 +71,7 @@ class ModuleInstance(IdentityElement, ModuleInterface):
     def canonicalId(self):
         # Append the instance base address to the parent module canonical id.
         value = "{0}[{1}]".format(
-            self.__parent.canonicalId, hex(self.baseAddress)
+            self.__parent.canonicalId, hex(self.base_address)
         )
         return value
 
@@ -85,7 +85,7 @@ class ModuleInstance(IdentityElement, ModuleInterface):
 
     @property
     def offset(self):
-        value = self.baseAddress - self.memory.baseAddress
+        value = self.base_address - self.memory.base_address
 
         return value
 

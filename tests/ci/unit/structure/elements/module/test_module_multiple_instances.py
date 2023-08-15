@@ -112,13 +112,13 @@ class TestModuleInstanceAddresses:
         Since a module has no size until registers are added, changing the number of instances consumes doesn't change
         the addresses.
         """
-        assert 0x11 == self.under_test.baseAddress
-        assert 0x11 == self.m2.baseAddress
+        assert 0x11 == self.under_test.base_address
+        assert 0x11 == self.m2.base_address
 
         self.under_test["instances"] = 4
 
-        assert 0x11 == self.under_test.baseAddress
-        assert 0x11 == self.m2.baseAddress
+        assert 0x11 == self.under_test.base_address
+        assert 0x11 == self.m2.base_address
 
 
 class TestModuleInstancesConstraints:

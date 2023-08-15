@@ -51,7 +51,7 @@ class TestModuleInstance:
 
         self.under_test.previousElement = self.mock_previousElement
 
-        assert 0x101 == self.under_test.baseAddress
+        assert 0x101 == self.under_test.base_address
 
         assert "one.two[0x101]" == self.under_test.canonicalId
 
@@ -79,7 +79,7 @@ class TestModuleInstanceBaseAddressProperty:
         """
         With no constraints and no previous element specified, the base address can only be `None`.
         """
-        assert self.under_test.baseAddress is None
+        assert self.under_test.base_address is None
 
     def test_no_constraints_none_previous_end_address(self, this_context):
         """
@@ -89,7 +89,7 @@ class TestModuleInstanceBaseAddressProperty:
         self.mock_previous_element.end_address = None
         self.under_test.previousElement = self.mock_previous_element
 
-        assert self.under_test.baseAddress is None
+        assert self.under_test.base_address is None
 
     def test_no_constraints_previous_end_address_defined(self, this_context):
         """
@@ -100,7 +100,7 @@ class TestModuleInstanceBaseAddressProperty:
 
         expected_value = self.mock_previous_element.end_address + 1
 
-        assert expected_value == self.under_test.baseAddress
+        assert expected_value == self.under_test.base_address
 
 
 class TestModuleInstanceConstraints(

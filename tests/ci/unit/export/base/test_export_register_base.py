@@ -104,7 +104,7 @@ class TestRegisterBasePrecedingGapProperty:
         assert (0x10 - 1) == export_under_test.precedingGapBytes
 
     def test_non_zero_gap16_bit_memory_unit(self, elements_context):
-        self.module1.memory.memoryUnitBits = 16
+        self.module1.memory.memory_unit_bits = 16
 
         r2 = self.module1.addRegister("r2")
         r2["constraints"]["fixedAddress"] = 0x10

@@ -70,15 +70,15 @@ class BitsMemoryElement(Observable):
 
 class MemoryUnitMemoryElement(BitsMemoryElement):
     def __init__(
-        self, memoryUnitBits: SizeValue, size_memory_units: SizeValue = None
+        self, memory_unit_bits: SizeValue, size_memory_units: SizeValue = None
     ):
         sizeBits = None
         if size_memory_units is not None:
-            sizeBits = size_memory_units * memoryUnitBits
+            sizeBits = size_memory_units * memory_unit_bits
 
         super().__init__(sizeBits=sizeBits)
 
-        self.__memoryUnitBits = memoryUnitBits
+        self.__memory_unit_bits = memory_unit_bits
 
     @BitsMemoryElement.sizeBits.setter
     def sizeBits(self, v: SizeValue):
@@ -90,7 +90,7 @@ class MemoryUnitMemoryElement(BitsMemoryElement):
 
         :return:
         """
-        if (v % self.__memoryUnitBits) != 0:
+        if (v % self.__memory_unit_bits) != 0:
             raise RuntimeError(
                 "Cannot assign bits a non integer multiple of memory units, {0}".format(
                     v
@@ -105,9 +105,9 @@ class MemoryUnitMemoryElement(BitsMemoryElement):
         Number of memory units spanned by the element.
         """
         if self.sizeBits is not None:
-            assert (self.sizeBits % self.__memoryUnitBits) == 0
+            assert (self.sizeBits % self.__memory_unit_bits) == 0
 
-            value = SizeValue(int(self.sizeBits / self.__memoryUnitBits))
+            value = SizeValue(int(self.sizeBits / self.__memory_unit_bits))
         else:
             value = self.sizeBits
 
@@ -115,7 +115,7 @@ class MemoryUnitMemoryElement(BitsMemoryElement):
 
     @size_memory_units.setter
     def size_memory_units(self, v: SizeValue):
-        self.sizeBits = v * self.__memoryUnitBits
+        self.sizeBits = v * self.__memory_unit_bits
 
     def __setattr__(self, key, value):
         if key == "size_memory_unitsNoNotify":
@@ -207,7 +207,7 @@ class AddressableMemoryElement(AddressableElementInterface):
     def __updateSizeBits(self, newSizeMemoryUnits: SizeValue):
         if newSizeMemoryUnits is not None:
             self.__size.sizeBitsNoNotify = (
-                newSizeMemoryUnits * self.memoryConfiguration.memoryUnitBits
+                newSizeMemoryUnits * self.memoryConfiguration.memory_unit_bits
             )
         else:
             self.__size.sizeBitsNoNotify = None
@@ -293,7 +293,9 @@ class AddressableMemoryElement(AddressableElementInterface):
         if self.__start_address is None:
             offset = None
         else:
-            offset = self.__start_address - self.memoryConfiguration.baseAddress
+            offset = (
+                self.__start_address - self.memoryConfiguration.base_address
+            )
 
         return offset
 
@@ -301,7 +303,7 @@ class AddressableMemoryElement(AddressableElementInterface):
         sizeBits = None
         if size_memory_units is not None:
             sizeBits = (
-                size_memory_units * self.memoryConfiguration.memoryUnitBits
+                size_memory_units * self.memoryConfiguration.memory_unit_bits
             )
 
         return sizeBits
@@ -313,13 +315,13 @@ class AddressableMemoryElement(AddressableElementInterface):
         else:
             assert isinstance(self.__size.sizeBits, int)
             assert (
-                self.__size.sizeBits % self.memoryConfiguration.memoryUnitBits
+                self.__size.sizeBits % self.memoryConfiguration.memory_unit_bits
             ) == 0
 
             value = SizeValue(
                 int(
                     self.__size.sizeBits
-                    / self.memoryConfiguration.memoryUnitBits
+                    / self.memoryConfiguration.memory_unit_bits
                 )
             )
 
@@ -364,7 +366,7 @@ class AddressableMemoryElement(AddressableElementInterface):
     def reviewSizeChange(self):
         if self.__size.sizeBits is not None:
             assert (
-                self.__size.sizeBits % self.memoryConfiguration.memoryUnitBits
+                self.__size.sizeBits % self.memoryConfiguration.memory_unit_bits
             ) == 0
 
         self.__evaluateEndAddressFromSizeChange(self.size_memory_units)

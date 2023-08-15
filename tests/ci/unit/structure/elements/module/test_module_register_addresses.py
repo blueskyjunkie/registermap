@@ -82,7 +82,7 @@ class TestModuleAddRegisterNoneAddresses:
 
         self.under_test.previousElement = previous_module
 
-        assert 0x11 == self.under_test.baseAddress
+        assert 0x11 == self.under_test.base_address
         assert 0x11 == r1.start_address
         assert 0x12 == r2.start_address
 
@@ -115,18 +115,20 @@ class TestModuleAddRegisterConcreteAddresses:
         # The addRegister method returns the created register
         assert added_register == self.under_test["registers"][expected_name]
 
-        assert self.under_test.baseAddress == added_register.start_address
+        assert self.under_test.base_address == added_register.start_address
 
     def test_add_register_after_multibyte(self, this_context):
         r1 = self.under_test.addRegister("r1")
 
         r1.addField("f1", (0, 10))
 
-        assert self.under_test.baseAddress == r1.start_address
+        assert self.under_test.base_address == r1.start_address
         assert 2 == r1.size_memory_units
 
         r2 = self.under_test.addRegister("r2")
 
-        expected_r2_address = self.under_test.baseAddress + r1.size_memory_units
+        expected_r2_address = (
+            self.under_test.base_address + r1.size_memory_units
+        )
 
         assert expected_r2_address == r2.start_address

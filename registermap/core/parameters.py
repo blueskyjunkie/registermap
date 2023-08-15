@@ -91,9 +91,9 @@ class ModulesParameter(Parameter):
         self.__createFirstModulePrevious()
 
     def __createFirstModulePrevious(self):
-        assert self.__owner.memory.baseAddress >= 0
+        assert self.__owner.memory.base_address >= 0
         firstModule = ModulesParameter.FirstModule(
-            end_address=(self.__owner.memory.baseAddress - 1)
+            end_address=(self.__owner.memory.base_address - 1)
         )
 
         self.firstElement = firstModule

@@ -26,13 +26,13 @@ class TestRegisterFixedAddressConstraint:
 
     def test_fixed_address_ok(self, elements_under_test):
         """Applying a fixed address constraint changes the address."""
-        assert 0x0 == elements_under_test.register_map.memory.baseAddress
+        assert 0x0 == elements_under_test.register_map.memory.base_address
         assert (
-            elements_under_test.register_map.memory.baseAddress
-            == elements_under_test.module.baseAddress
+            elements_under_test.register_map.memory.base_address
+            == elements_under_test.module.base_address
         )
         assert (
-            elements_under_test.module.baseAddress
+            elements_under_test.module.base_address
             == elements_under_test.r1.start_address
         )
 
@@ -47,13 +47,13 @@ class TestRegisterFixedAddressConstraint:
 
         r2 = elements_under_test.module.addRegister("r2")
 
-        assert 0x0 == elements_under_test.register_map.memory.baseAddress
+        assert 0x0 == elements_under_test.register_map.memory.base_address
         assert (
-            elements_under_test.register_map.memory.baseAddress
-            == elements_under_test.module.baseAddress
+            elements_under_test.register_map.memory.base_address
+            == elements_under_test.module.base_address
         )
         assert (
-            elements_under_test.module.baseAddress
+            elements_under_test.module.base_address
             == elements_under_test.r1.start_address
         )
 
@@ -87,7 +87,7 @@ class TestRegisterFixedSizeConstraint:
     def test_fixed_size_ok(self, elements_under_test):
         """Show that when a fixed size constraint is applied, that the next register address is shifted appropriately."""
         assert (
-            elements_under_test.module.baseAddress
+            elements_under_test.module.base_address
             == elements_under_test.register1.start_address
         )
         assert (
@@ -114,7 +114,7 @@ class TestRegisterMemoryAlignmentConstraint:
     class ElementsUnderTest:
         def __init__(self):
             self.register_map = RegisterMap()
-            self.register_map.memory.baseAddress = 0x1
+            self.register_map.memory.base_address = 0x1
             self.module = self.register_map.addModule("m1")
 
             self.under_test = self.module.addRegister("r1")
@@ -125,13 +125,13 @@ class TestRegisterMemoryAlignmentConstraint:
 
     def test_memory_alignment_ok(self, elements_under_test):
         """Show that address alignment shuffles a register address appropriately."""
-        assert 0x1 == elements_under_test.register_map.memory.baseAddress
+        assert 0x1 == elements_under_test.register_map.memory.base_address
         assert (
-            elements_under_test.register_map.memory.baseAddress
-            == elements_under_test.module.baseAddress
+            elements_under_test.register_map.memory.base_address
+            == elements_under_test.module.base_address
         )
         assert (
-            elements_under_test.register_map.memory.baseAddress
+            elements_under_test.register_map.memory.base_address
             == elements_under_test.under_test.start_address
         )
 

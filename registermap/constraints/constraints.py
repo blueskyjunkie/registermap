@@ -184,8 +184,8 @@ class FixedAddress(AbstractConstraint):
         assert isinstance(value, int)
         validatePositive(value, "Fixed address constraint")
 
-        if self.__memory.pageSize is not None:
-            if self.__memory.isPageRegister(value):
+        if self.__memory.page_size is not None:
+            if self.__memory.is_page_register(value):
                 raise ConstraintError(
                     "Cannot constrain address to page register"
                 )

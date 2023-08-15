@@ -1,11 +1,9 @@
+#  Copyright (c) 2018 Russell Smiley
 #
-# Copyright 2018 Russell Smiley
+#  This file is part of registermap.
 #
-# This file is part of registermap.
-#
-# You should have received a copy of the GNU General Public License
-# along with registermap.  If not, see <http://www.gnu.org/licenses/>.
-#
+#  You should have received a copy of the GNU General Public License
+#  along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 
 """Memory related interface definitions."""
 

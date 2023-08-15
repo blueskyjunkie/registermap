@@ -7,9 +7,9 @@
 
 from ..memory import BitIndex, MemoryIndex, OptionalMemoryIndex
 
-DEFAULT_ADDRESS_BITS: BitIndex = 48
+DEFAULT_ADDRESS_BITS: BitIndex = 32
 DEFAULT_BASE_ADDRESS: MemoryIndex = 0x0
 DEFAULT_PAGE_SIZE_MEMORY_UNITS: OptionalMemoryIndex = None
-DEFAULT_MEMORY_UNIT_BITS: BitIndex = 16
+DEFAULT_MEMORY_UNIT_BITS: BitIndex = 8
 
 DEFAULT_EMPTY_TEXT = ""

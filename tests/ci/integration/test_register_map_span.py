@@ -97,7 +97,7 @@ class TestRegisterMapSpan:
     def test_discontiguous_register_span_multiple_modules(self, map_under_test):
         expected_m2_address_offset = 0x15
 
-        assert 0 == map_under_test.memory.baseAddress
+        assert 0 == map_under_test.memory.base_address
 
         m1 = map_under_test.addModule("m1")
 

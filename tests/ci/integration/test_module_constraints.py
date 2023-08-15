@@ -24,10 +24,10 @@ class TestModuleFixedAddressConstraint:
         return TestModuleFixedAddressConstraint.ElementsUnderTest()
 
     def test_fixed_address_ok(self, elements_under_test):
-        assert 0x0 == elements_under_test.register_map.memory.baseAddress
+        assert 0x0 == elements_under_test.register_map.memory.base_address
         assert (
-            elements_under_test.register_map.memory.baseAddress
-            == elements_under_test.module_under_test.baseAddress
+            elements_under_test.register_map.memory.base_address
+            == elements_under_test.module_under_test.base_address
         )
 
         expected_value = 0x20F0
@@ -37,10 +37,10 @@ class TestModuleFixedAddressConstraint:
         ] = expected_value
 
         # The register map base address is unchanged.
-        assert 0x0 == elements_under_test.register_map.memory.baseAddress
+        assert 0x0 == elements_under_test.register_map.memory.base_address
         # The module has the specified base address.
         assert (
-            expected_value == elements_under_test.module_under_test.baseAddress
+            expected_value == elements_under_test.module_under_test.base_address
         )
 
 
@@ -105,7 +105,7 @@ class TestModuleMemoryAlignmentConstraint:
         def __init__(self):
             self.register_map = RegisterMap()
             # Assign an unaligned base address to the map.
-            self.register_map.memory.baseAddress = 0x1
+            self.register_map.memory.base_address = 0x1
             self.module_under_test = self.register_map.addModule("m1")
 
     @pytest.fixture()
@@ -113,10 +113,10 @@ class TestModuleMemoryAlignmentConstraint:
         return TestModuleMemoryAlignmentConstraint.ElementsUnderTest()
 
     def testWordAlignedAddress(self, elements_under_test):
-        assert 8 == elements_under_test.register_map.memory.memoryUnitBits
+        assert 8 == elements_under_test.register_map.memory.memory_unit_bits
         assert (
-            elements_under_test.register_map.memory.baseAddress
-            == elements_under_test.module_under_test.baseAddress
+            elements_under_test.register_map.memory.base_address
+            == elements_under_test.module_under_test.base_address
         )
 
         # Align the module start address to 32 bit (8 bits * 4 memory units).
@@ -124,7 +124,7 @@ class TestModuleMemoryAlignmentConstraint:
             "alignmentMemoryUnits"
         ] = 4
 
-        assert 0x4 == elements_under_test.module_under_test.baseAddress
+        assert 0x4 == elements_under_test.module_under_test.base_address
 
 
 class TestModuleConstraintCombinations:

@@ -56,11 +56,11 @@ class RegistersParameter(Parameter):
         self.__createFirstRegisterPrevious()
 
     def __createFirstRegisterPrevious(self):
-        if self.__owner.baseAddress is None:
+        if self.__owner.base_address is None:
             # Have to deal with None addresses as a special case
             thisEndAddress = None
         else:
-            thisEndAddress = self.__owner.baseAddress - 1
+            thisEndAddress = self.__owner.base_address - 1
 
         self.firstElement = RegistersParameter.FirstRegister(
             end_address=thisEndAddress

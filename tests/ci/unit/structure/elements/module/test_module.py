@@ -72,20 +72,20 @@ class TestModule:
         self.under_test.addressChangeNotifier.addObserver(self.observer)
 
     def test_default_memory(self, this_context):
-        assert 8 == self.under_test.memory.memoryUnitBits
+        assert 8 == self.under_test.memory.memory_unit_bits
 
-        assert self.under_test.baseAddress is None
+        assert self.under_test.base_address is None
         assert self.under_test.end_address is None
         assert self.under_test.previousElement is None
         assert 0 == self.under_test.spanMemoryUnits
         assert 0 == self.under_test.assignedMemoryUnits
 
     def test_add_single_register(self, this_context):
-        assert 8 == self.under_test.memory.memoryUnitBits
+        assert 8 == self.under_test.memory.memory_unit_bits
 
         r = self.under_test.addRegister("r1")
 
-        assert self.under_test.baseAddress is None
+        assert self.under_test.base_address is None
         assert self.under_test.end_address is None
         assert self.under_test.previousElement is None
         assert 0 == self.under_test.spanMemoryUnits
@@ -100,7 +100,7 @@ class TestModule:
         # No exceptions should be thrown
         under_test.reviewAddressChange()
 
-        assert under_test.baseAddress is None
+        assert under_test.base_address is None
 
     def test_review_address_change_empty_module_from_yaml(self, this_context):
         under_test = Module(self.test_space, self.set_collection)
@@ -115,7 +115,7 @@ class TestModule:
         # No exceptions should be thrown
         generated_module.reviewAddressChange()
 
-        assert generated_module.baseAddress is None
+        assert generated_module.base_address is None
 
 
 class TestModuleWithPreviousModule:
@@ -133,26 +133,26 @@ class TestModuleWithPreviousModule:
         self.under_test.addressChangeNotifier.addObserver(self.observer)
 
     def test_default_memory(self, this_context):
-        assert 8 == self.under_test.memory.memoryUnitBits
+        assert 8 == self.under_test.memory.memory_unit_bits
 
         assert (
             self.previous_module.end_address + 1
-        ) == self.under_test.baseAddress
+        ) == self.under_test.base_address
         # size 0 implies the end address of the module must be "before" the base address.
-        assert (self.under_test.baseAddress - 1) == self.under_test.end_address
+        assert (self.under_test.base_address - 1) == self.under_test.end_address
         assert 0 == self.under_test.spanMemoryUnits
         assert 0 == self.under_test.assignedMemoryUnits
 
     def test_add_single_register(self, this_context):
-        assert 8 == self.under_test.memory.memoryUnitBits
+        assert 8 == self.under_test.memory.memory_unit_bits
 
         self.under_test.addRegister("r1")
 
         assert (
             self.previous_module.end_address + 1
-        ) == self.under_test.baseAddress
+        ) == self.under_test.base_address
         # size 1 implies the end address of the module must be the same as the base address.
-        assert self.under_test.baseAddress == self.under_test.end_address
+        assert self.under_test.base_address == self.under_test.end_address
         assert 1 == self.under_test.spanMemoryUnits
         assert 1 == self.under_test.assignedMemoryUnits
 
@@ -170,7 +170,7 @@ class TestModuleConstraints(CommonModuleInterfaceTests.TestModuleConstraints):
     def test_add_register_over_fixed_size_raises(self, this_context):
         assert 0 == self.under_test.spanMemoryUnits
         assert 0 == self.under_test.assignedMemoryUnits
-        assert 8 == self.mock_memory.memoryUnitBits
+        assert 8 == self.mock_memory.memory_unit_bits
 
         self.mock_previousElement.end_address = 0x10
 
@@ -238,8 +238,8 @@ class TestModulePageRegisterInteraction:
         self.under_test.previousElement = self.previous_module
 
     def test_module_on_page_register(self, this_context):
-        assert 32 == self.test_space.addressBits
-        assert 8 == self.test_space.memoryUnitBits
+        assert 32 == self.test_space.address_bits
+        assert 8 == self.test_space.memory_unit_bits
 
         self.previous_module.end_address = 0x27B
 
@@ -250,26 +250,27 @@ class TestModulePageRegisterInteraction:
         assert 0x27B == self.previous_module.end_address
         log.debug(
             "Test module start address no page size: "
-            + hex(self.under_test.baseAddress)
+            + hex(self.under_test.base_address)
         )
         log.debug(
             "Test module end address no page size: "
             + hex(self.under_test.end_address)
         )
-        assert 0x27C == self.under_test.baseAddress
+        assert 0x27C == self.under_test.base_address
 
-        self.test_space.pageSize = 0x80
+        self.test_space.page_size = 0x80
         log.debug(
             "Test module start address page size {0}: {1}".format(
-                hex(self.test_space.pageSize), hex(self.under_test.baseAddress)
+                hex(self.test_space.page_size),
+                hex(self.under_test.base_address),
             )
         )
         log.debug(
             "Test module end address page size {0}: {1}".format(
-                hex(self.test_space.pageSize), hex(self.under_test.end_address)
+                hex(self.test_space.page_size), hex(self.under_test.end_address)
             )
         )
-        assert 0x280 == self.under_test.baseAddress
+        assert 0x280 == self.under_test.base_address
 
 
 class TestModulePreviousModule(
@@ -311,7 +312,7 @@ class TestModuleSizePreviousConcreteAddresses:
     def test_contiguous_registers(self, this_context):
         assert 0 == self.under_test.spanMemoryUnits
         assert 0 == self.under_test.assignedMemoryUnits
-        assert 8 == self.test_space.memoryUnitBits
+        assert 8 == self.test_space.memory_unit_bits
 
         r1 = self.under_test.addRegister("r1")
         assert 1 == self.under_test.spanMemoryUnits
@@ -329,10 +330,10 @@ class TestModuleSizePreviousConcreteAddresses:
     def test_discontiguous_registers(self, this_context):
         assert 0 == self.under_test.spanMemoryUnits
         assert 0 == self.under_test.assignedMemoryUnits
-        assert 8 == self.test_space.memoryUnitBits
+        assert 8 == self.test_space.memory_unit_bits
         assert (
             self.previous_module.end_address + 1
-        ) == self.under_test.baseAddress
+        ) == self.under_test.base_address
 
         r1 = self.under_test.addRegister("r1")
         r1.addField("f1", [0, 10], (0, 10))
@@ -349,7 +350,7 @@ class TestModuleSizePreviousConcreteAddresses:
 
         assert r2.start_address == expected_address
         assert (
-            expected_address - self.under_test.baseAddress + 1
+            expected_address - self.under_test.base_address + 1
         ) == self.under_test.spanMemoryUnits
         assert 3 == self.under_test.assignedMemoryUnits
 
@@ -358,10 +359,10 @@ class TestModuleSizePreviousConcreteAddresses:
     ):
         assert 0 == self.under_test.spanMemoryUnits
         assert 0 == self.under_test.assignedMemoryUnits
-        assert 8 == self.test_space.memoryUnitBits
+        assert 8 == self.test_space.memory_unit_bits
         assert (
             self.previous_module.end_address + 1
-        ) == self.under_test.baseAddress
+        ) == self.under_test.base_address
 
         r1 = self.under_test.addRegister("r1")
         assert 1 == self.under_test.spanMemoryUnits
@@ -397,8 +398,8 @@ class TestModuleSizePreviousNoneAddresses:
     def test_discontiguous_registers(self, this_context):
         assert 0 == self.under_test.spanMemoryUnits
         assert 0 == self.under_test.assignedMemoryUnits
-        assert 8 == self.test_space.memoryUnitBits
-        assert self.under_test.baseAddress is None
+        assert 8 == self.test_space.memory_unit_bits
+        assert self.under_test.base_address is None
 
         r1 = self.under_test.addRegister("r1")
         r1.addField("f1", [0, 10], (0, 10))
@@ -439,5 +440,5 @@ class TestModuleSpanPreviousAddressChange:
         self.previous_module.end_address = 0x10
         # Because of the fixedAddress constraint on the register, the module span is implicitly a function of the
         # base address and the fixed address constraint.
-        assert 0x11 == self.under_test.baseAddress
+        assert 0x11 == self.under_test.base_address
         assert 5 == self.under_test.spanMemoryUnits

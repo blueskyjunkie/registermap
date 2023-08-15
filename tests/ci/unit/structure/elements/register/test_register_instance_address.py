@@ -216,8 +216,8 @@ class TestRegisterPageRegisterInteraction:
         self.under_test.previousElement = self.previous_register
 
     def test_page_size(self, this_context):
-        assert 32 == self.test_space.addressBits
-        assert 8 == self.test_space.memoryUnitBits
+        assert 32 == self.test_space.address_bits
+        assert 8 == self.test_space.memory_unit_bits
 
         self.previous_register.address = 0x278
 
@@ -240,16 +240,16 @@ class TestRegisterPageRegisterInteraction:
         )
         assert 0x27C == self.under_test.start_address
 
-        self.test_space.pageSize = 0x80
+        self.test_space.page_size = 0x80
         log.debug(
             "Test register start address page size {0}: {1}".format(
-                hex(self.test_space.pageSize),
+                hex(self.test_space.page_size),
                 hex(self.under_test.start_address),
             )
         )
         log.debug(
             "Test register end address page size {0}: {1}".format(
-                hex(self.test_space.pageSize), hex(self.under_test.end_address)
+                hex(self.test_space.page_size), hex(self.under_test.end_address)
             )
         )
         assert 0x280 == self.under_test.start_address
@@ -311,7 +311,7 @@ class TestRegisterOffset:
         self.previous_register = MockPreviousRegister()
         self.test_bit_field_set = SetCollection()
         self.test_space = MemoryConfiguration()
-        self.test_space.baseAddress = 0x20F0
+        self.test_space.base_address = 0x20F0
 
         self.under_test = RegisterInstance(
             self.test_space, setCollection=self.test_bit_field_set
@@ -327,7 +327,7 @@ class TestRegisterOffset:
 
     def test_data_assignment(self, this_context):
         expected_value = 0xDE
-        input_value = self.test_space.baseAddress + expected_value
+        input_value = self.test_space.base_address + expected_value
 
         assert expected_value != self.under_test.offset
 
@@ -345,9 +345,9 @@ class TestRegisterModuleOffset:
         self.previous_register = MockPreviousRegister()
         self.test_bit_field_set = SetCollection()
         self.test_space = MemoryConfiguration()
-        self.test_space.baseAddress = 0x20F0
+        self.test_space.base_address = 0x20F0
         self.mock_module = mocker.create_autospec(Module)
-        self.mock_module.baseAddress = 0x21F0
+        self.mock_module.base_address = 0x21F0
 
         self.under_test = RegisterInstance(
             self.test_space,
@@ -365,7 +365,7 @@ class TestRegisterModuleOffset:
 
     def test_data_assignment(self, this_context):
         expected_value = 0xDE
-        input_value = self.mock_module.baseAddress + expected_value
+        input_value = self.mock_module.base_address + expected_value
 
         assert expected_value != self.under_test.moduleOffset
 

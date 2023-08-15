@@ -35,10 +35,12 @@ class Memory(MemoryBase):
 
     @property
     def sizeType(self):
-        assert self.memoryUnitBits <= max([x for x in self.__knownTypes.keys()])
+        assert self.memory_unit_bits <= max(
+            [x for x in self.__knownTypes.keys()]
+        )
 
         leastSize = min(
-            [x for x in self.__knownTypes.keys() if x >= self.memoryUnitBits]
+            [x for x in self.__knownTypes.keys() if x >= self.memory_unit_bits]
         )
 
         thisType = self.__knownTypes[leastSize]

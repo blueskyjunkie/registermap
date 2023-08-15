@@ -40,7 +40,7 @@ class TestDefaultConstructor:
     def this_context(self):
         self.memory = MemoryConfiguration()
 
-        assert 8 == self.memory.memoryUnitBits
+        assert 8 == self.memory.memory_unit_bits
 
     def test_default_arguments(self, this_context):
         under_test = AddressableMemoryElement(self.memory)
@@ -136,7 +136,7 @@ class TestDefaultConstructor:
         )
 
         assert (
-            int(expected_size_bits / self.memory.memoryUnitBits)
+            int(expected_size_bits / self.memory.memory_unit_bits)
             == element_under_test.size_memory_units
         )
 
@@ -150,7 +150,7 @@ class TestDefaultConstructor:
         )
 
         assert (
-            int(expected_size_bits / self.memory.memoryUnitBits)
+            int(expected_size_bits / self.memory.memory_unit_bits)
             == element_under_test.size_memory_units
         )
 
@@ -159,7 +159,7 @@ class TestMemoryElementOffset:
     @pytest.fixture()
     def this_context(self):
         self.memory = MemoryConfiguration()
-        self.memory.baseAddress = 0x2010
+        self.memory.base_address = 0x2010
 
         self.under_test = AddressableMemoryElement(self.memory)
 
@@ -169,7 +169,9 @@ class TestMemoryElementOffset:
     def test_offset(self, this_context):
         self.under_test.start_address = 0x21E4
 
-        expected_value = self.under_test.start_address - self.memory.baseAddress
+        expected_value = (
+            self.under_test.start_address - self.memory.base_address
+        )
 
         assert expected_value == self.under_test.offset
 

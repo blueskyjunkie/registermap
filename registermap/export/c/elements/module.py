@@ -31,7 +31,7 @@ class Module(ModuleBase):
         """
         The absolute base address of the module formatted for C, in hexadecimal.
         """
-        return hex(self._element.baseAddress)
+        return hex(self._element.base_address)
 
     @property
     def offset(self):

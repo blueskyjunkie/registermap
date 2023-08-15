@@ -69,7 +69,7 @@ class Register(
         # self.__element is only used here for tracking the size.
         self.__elementSize = BitsMemoryElement(memorySpace)
         self.__elementSize.sizeBits = (
-            self.__DEFAULT_SIZE_MEMORY_UNITS * memorySpace.memoryUnitBits
+            self.__DEFAULT_SIZE_MEMORY_UNITS * memorySpace.memory_unit_bits
         )
 
         self.__memory = memorySpace
@@ -108,11 +108,11 @@ class Register(
         """
         newSizeMemoryUnits = self.__calculateExtentMemoryUnits()
         if (newSizeMemoryUnits is not None) and (
-            (newSizeMemoryUnits * self.__memory.memoryUnitBits)
+            (newSizeMemoryUnits * self.__memory.memory_unit_bits)
             != self.__elementSize.sizeBits
         ):
             self.__elementSize.sizeBits = (
-                newSizeMemoryUnits * self.__memory.memoryUnitBits
+                newSizeMemoryUnits * self.__memory.memory_unit_bits
             )
             self.sizeChangeNotifier.notifyObservers()
 
@@ -126,7 +126,7 @@ class Register(
         allBits = self.sizeAllocatedFields
 
         size_memory_units = math.ceil(
-            float(allBits) / self.__memory.memoryUnitBits
+            float(allBits) / self.__memory.memory_unit_bits
         )
 
         finalSize = self.__coreData["constraints"].value.applySizeConstraints(
@@ -220,9 +220,11 @@ class Register(
         """
         The integer number of memory units used by the register.
         """
-        assert (self.__elementSize.sizeBits % self.__memory.memoryUnitBits) == 0
+        assert (
+            self.__elementSize.sizeBits % self.__memory.memory_unit_bits
+        ) == 0
 
-        return int(self.__elementSize.sizeBits / self.__memory.memoryUnitBits)
+        return int(self.__elementSize.sizeBits / self.__memory.memory_unit_bits)
 
     def addField(
         self, name, registerBitInterval, fieldBitInterval=None, isGlobal=False
@@ -392,15 +394,17 @@ class Register(
 
             newSizeChangeMemoryUnits = math.ceil(
                 float(proposedRegisterExtent - self.sizeBits)
-                / self.__memory.memoryUnitBits
+                / self.__memory.memory_unit_bits
             )
 
             assert (
-                self.__elementSize.sizeBits % self.__memory.memoryUnitBits
+                self.__elementSize.sizeBits % self.__memory.memory_unit_bits
             ) == 0
 
             newSizeMemoryUnits = (
-                int(self.__elementSize.sizeBits / self.__memory.memoryUnitBits)
+                int(
+                    self.__elementSize.sizeBits / self.__memory.memory_unit_bits
+                )
                 + newSizeChangeMemoryUnits
             )
             finalSize = self.__coreData[
@@ -408,7 +412,7 @@ class Register(
             ].value.applySizeConstraints(newSizeMemoryUnits)
 
             self.__elementSize.sizeBits = (
-                finalSize * self.__memory.memoryUnitBits
+                finalSize * self.__memory.memory_unit_bits
             )
             self.__sizeChangeMade = True
 

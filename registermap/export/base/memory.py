@@ -35,18 +35,18 @@ class MemoryBase(metaclass=abc.ABCMeta):
         self.__memorySize = memorySize
 
     @property
-    def baseAddress(self):
+    def base_address(self):
         """
         The base address of the memory space.
         """
-        return hex(self._element.baseAddress)
+        return hex(self._element.base_address)
 
     @property
-    def memoryUnitBits(self):
+    def memory_unit_bits(self):
         """
         The number of bits per memory unit.
         """
-        return self._element.memoryUnitBits
+        return self._element.memory_unit_bits
 
     @property
     def size(self):

@@ -45,7 +45,7 @@ class TestMemoryTemplates:
         self.source_directory = "source/path"
 
         self.mock_memory = mocker.create_autospec(Memory)
-        self.mock_memory.baseAddress = 1234
+        self.mock_memory.base_address = 1234
         self.mock_memory.size = 345
         self.mock_memory.sizeType = "uint_least8_t"
 

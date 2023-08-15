@@ -18,10 +18,10 @@ class TestYamlLoadSave:
     def test_encode_decode(self):
         m = RegisterMap()
 
-        m.memory.addressBits = 48
-        m.memory.baseAddress = 0x1000
-        m.memory.memoryUnitBits = 16
-        m.memory.pageSize = 128
+        m.memory.address_bits = 48
+        m.memory.base_address = 0x1000
+        m.memory.memory_unit_bits = 16
+        m.memory.page_size = 128
         m["description"] = "some description"
         m["summary"] = "a summary"
         self._create_sample_module(m, "m1")
@@ -30,10 +30,10 @@ class TestYamlLoadSave:
         log.debug("Encoded yaml data: " + repr(encoded_yaml_data))
         decoded_map = RegisterMap.from_yamlData(encoded_yaml_data)
 
-        assert decoded_map.memory.addressBits == m.memory.addressBits
-        assert decoded_map.memory.baseAddress == m.memory.baseAddress
-        assert decoded_map.memory.memoryUnitBits == m.memory.memoryUnitBits
-        assert decoded_map.memory.pageSize == m.memory.pageSize
+        assert decoded_map.memory.address_bits == m.memory.address_bits
+        assert decoded_map.memory.base_address == m.memory.base_address
+        assert decoded_map.memory.memory_unit_bits == m.memory.memory_unit_bits
+        assert decoded_map.memory.page_size == m.memory.page_size
         assert decoded_map["description"] == m["description"]
         assert decoded_map["summary"] == m["summary"]
 
@@ -72,19 +72,19 @@ class TestYamlLoadSave:
 
         m = RegisterMap.from_yamlData(yaml_data, optional=True)
 
-        assert m.memory.addressBits == 32
-        assert m.memory.baseAddress == 0
-        assert m.memory.memoryUnitBits == 8
-        assert m.memory.pageSize is None
+        assert m.memory.address_bits == 32
+        assert m.memory.base_address == 0
+        assert m.memory.memory_unit_bits == 8
+        assert m.memory.page_size is None
         assert len(m["modules"]) == 0
 
     def test_synchronization(self):
         this_map = RegisterMap()
 
-        this_map.memory.addressBits = 48
-        this_map.memory.baseAddress = 0
-        this_map.memory.memoryUnitBits = 8
-        this_map.memory.pageSize = None
+        this_map.memory.address_bits = 48
+        this_map.memory.base_address = 0
+        this_map.memory.memory_unit_bits = 8
+        this_map.memory.page_size = None
 
         m1 = this_map.addModule("m1")
         r1 = m1.addRegister("r1")
@@ -99,16 +99,16 @@ class TestYamlLoadSave:
 
         # Changing the base address for each map must mean that elements end up
         # with the same addresses.
-        this_map.memory.baseAddress = 0x10
-        decoded_map.memory.baseAddress = 0x10
+        this_map.memory.base_address = 0x10
+        decoded_map.memory.base_address = 0x10
 
         # Existing registers and modules must reflect the base address change.
-        assert decoded_map["modules"]["m1"].baseAddress == m1.baseAddress
+        assert decoded_map["modules"]["m1"].base_address == m1.base_address
         assert (
             decoded_map["modules"]["m1"]["registers"]["r1"].start_address
             == r1.start_address
         )
-        assert decoded_map["modules"]["m2"].baseAddress == m2.baseAddress
+        assert decoded_map["modules"]["m2"].base_address == m2.base_address
         assert (
             decoded_map["modules"]["m2"]["registers"]["r2"].start_address
             == r2.start_address

@@ -17,13 +17,13 @@ In any register map you must have at least one module.
      memorySpace: {
        # but all the parameters are optional.
        # Default: 0x0
-       baseAddress: 0x1000
+       base_address: 0x1000
        # Default: None
-       pageSize: None
+       page_size: None
        # Default: 32
-       addressBits: 48
+       address_bits: 48
        # Default: 8
-       memoryUnitBits: 16
+       memory_unit_bits: 16
      }
      summary: 'A short summary of the register map'
      description: 'A longer description of the register map'
@@ -42,9 +42,9 @@ Let's test that the register map properties are loaded as expected.
 
 .. code-block:: python
 
-   assert myMap.memory.addressBits == 48
-   assert myMap.memory.memoryUnitBits == 16
-   assert myMap.memory.baseAddress == 0x1000
+   assert myMap.memory.address_bits == 48
+   assert myMap.memory.memory_unit_bits == 16
+   assert myMap.memory.base_address == 0x1000
 
 Another way to quickly get started is to use the Python API to create a register map, export it to
 YAML and then copy-paste the YAML structures you find to create your data.

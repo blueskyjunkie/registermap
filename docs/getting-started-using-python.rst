@@ -10,9 +10,9 @@ modules defined.
    import register_map
    myMap = registerMap.RegisterMap()
 
-   assert myMap.memory.addressBits == 32
-   assert myMap.memory.memoryUnitBits == 8
-   assert myMap.memory.baseAddress == 0x0
+   assert myMap.memory.address_bits == 32
+   assert myMap.memory.memory_unit_bits == 8
+   assert myMap.memory.base_address == 0x0
    assert len( myMap[ 'modules' ] ) == 0
 
 Now that the register map is defined, it can be saved.

@@ -22,7 +22,7 @@ namespace {{ registermapName }}
 #ifndef OFF_TARGET_MEMORY
 
   {{ memoryPointerType }}
-    MemorySpace::base = reinterpret_cast<{{ memoryPointerType }}>( {{ memory.baseAddress }} );
+    MemorySpace::base = reinterpret_cast<{{ memoryPointerType }}>( {{ memory.base_address }} );
 
 #else
 

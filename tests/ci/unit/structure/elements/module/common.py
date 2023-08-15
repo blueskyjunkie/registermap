@@ -65,11 +65,11 @@ class CommonModuleInterfaceTests:
             expected_value = 0x15
 
             assert expected_value > self.mock_previousElement.end_address
-            assert expected_value != self.under_test.baseAddress
+            assert expected_value != self.under_test.base_address
 
             self.under_test["constraints"]["fixedAddress"] = expected_value
 
-            assert expected_value == self.under_test.baseAddress
+            assert expected_value == self.under_test.base_address
 
         def test_aligned_address(self, this_context):
             self.mock_previousElement.end_address = 0x10
@@ -78,15 +78,15 @@ class CommonModuleInterfaceTests:
             expected_value = self.mock_previousElement.end_address + 2
 
             assert 0 == (expected_value % alignment_value)
-            assert self.under_test.baseAddress < expected_value
+            assert self.under_test.base_address < expected_value
 
-            assert expected_value != self.under_test.baseAddress
+            assert expected_value != self.under_test.base_address
 
             self.under_test["constraints"][
                 "alignmentMemoryUnits"
             ] = alignment_value
 
-            assert expected_value == self.under_test.baseAddress
+            assert expected_value == self.under_test.base_address
 
         def test_fixed_address_constraint_previous_element_none(
             self, this_context
@@ -98,18 +98,18 @@ class CommonModuleInterfaceTests:
 
             expected_value = 0x500
 
-            assert expected_value != self.under_test.baseAddress
+            assert expected_value != self.under_test.base_address
 
             self.under_test["constraints"]["fixedAddress"] = expected_value
 
-            assert expected_value == self.under_test.baseAddress
+            assert expected_value == self.under_test.base_address
 
     class TestModuleOffsetProperty(CommonTestInterface):
         @pytest.fixture()
         def this_context(self):
             self.set_collection = SetCollection()
             self.mock_memory = MemoryConfiguration()
-            self.mock_memory.baseAddress = 0x100
+            self.mock_memory.base_address = 0x100
 
             self.mock_previousElement = MockPreviousModule(end_address=0xFF)
 
@@ -120,18 +120,18 @@ class CommonModuleInterfaceTests:
         def test_default(self, this_context):
             self.under_test["constraints"][
                 "fixedAddress"
-            ] = self.mock_memory.baseAddress
+            ] = self.mock_memory.base_address
 
-            assert self.mock_memory.baseAddress == self.under_test.baseAddress
+            assert self.mock_memory.base_address == self.under_test.base_address
             assert 0 == self.under_test.offset
 
         def test_address_changed(self, this_context):
             expected_address = 0x300
-            expected_offset = expected_address - self.mock_memory.baseAddress
+            expected_offset = expected_address - self.mock_memory.base_address
 
             self.under_test["constraints"]["fixedAddress"] = expected_address
 
-            assert expected_address == self.under_test.baseAddress
+            assert expected_address == self.under_test.base_address
             assert expected_offset == self.under_test.offset
 
         def test_offset_property(self, this_context):
@@ -141,14 +141,14 @@ class CommonModuleInterfaceTests:
             expected_address = 0x200
 
             assert expected_offset == self.under_test.offset
-            assert expected_address == self.under_test.baseAddress
+            assert expected_address == self.under_test.base_address
 
     class TestModulePreviousElementProperty:
         @pytest.fixture()
         def this_context(self):
             self.set_collection = SetCollection()
             self.mock_memory = MemoryConfiguration()
-            self.mock_memory.baseAddress = 0x100
+            self.mock_memory.base_address = 0x100
 
             self.mock_previousElement = MockPreviousModule(end_address=0xFF)
 
@@ -175,7 +175,7 @@ class CommonModuleInterfaceTests:
             expected_address = 0x10
             previous_module.end_address = expected_address - 1
 
-            assert expected_address == self.under_test.baseAddress
+            assert expected_address == self.under_test.base_address
 
     class TestModuleNameParameter:
         @pytest.fixture()

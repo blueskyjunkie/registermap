@@ -85,7 +85,7 @@ class Module(
         self.__moduleInstance = BitsMemoryElement()
         self.__moduleInstance.sizeBits = (
             self.__DEFAULT_MODULE_SIZE_MEMORY_UNITS
-            * self.__memory.memoryUnitBits
+            * self.__memory.memory_unit_bits
         )
 
         self.__element = {
@@ -117,7 +117,7 @@ class Module(
         return totalSize
 
     @property
-    def baseAddress(self):
+    def base_address(self):
         """
         Address of the first register of the module (the "base" address of the module), or the fixed address if a
         'fixedAddress' constraint is applied.
@@ -150,7 +150,7 @@ class Module(
         """
         :return: The offset of the module relative to the base address of the register map.
         """
-        return self.baseAddress - self.__memory.baseAddress
+        return self.base_address - self.__memory.base_address
 
     @property
     def previousElement(self):
@@ -249,11 +249,11 @@ class Module(
 
         newSpanMemoryUnits = self.__calculateSingleModuleSpan()
         if (newSpanMemoryUnits is not None) and (
-            (newSpanMemoryUnits * self.__memory.memoryUnitBits)
+            (newSpanMemoryUnits * self.__memory.memory_unit_bits)
             != self.__moduleInstance.sizeBits
         ):
             self.__moduleInstance.sizeBits = (
-                newSpanMemoryUnits * self.__memory.memoryUnitBits
+                newSpanMemoryUnits * self.__memory.memory_unit_bits
             )
             self.sizeChangeNotifier.notifyObservers()
 
@@ -297,7 +297,7 @@ class Module(
             # Page register impact is calculate before application of constraints. This means that constraints could
             # still affect the address. eg. if address alignment modified the affect of page register on the address.
             proposedAddress = self.__previousModule.end_address + 1
-            initialAddress = self.__memory.calculatePageRegisterImpact(
+            initialAddress = self.__memory.calculate_page_register_impact(
                 proposedAddress
             )
         else:
@@ -493,7 +493,7 @@ class Module(
         :return: List of encoded parameters.
         """
         encodedParameters = list()
-        encodedParameters.append(parameter("_address", self.baseAddress))
+        encodedParameters.append(parameter("_address", self.base_address))
         encodedParameters.append(
             parameter("_spanMemoryUnits", self.spanMemoryUnits)
         )

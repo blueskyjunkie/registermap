@@ -28,7 +28,7 @@ class TestDefaultModuleInstantiation:
 class TestBaseAddress:
     def test_default_base_address(self, map_under_test):
         expected_base_address = 0
-        actual_base_address = map_under_test.memory.baseAddress
+        actual_base_address = map_under_test.memory.base_address
 
         assert isinstance(actual_base_address, int)
         assert actual_base_address == expected_base_address
@@ -37,10 +37,10 @@ class TestBaseAddress:
         expected_base_address = 25
 
         # Don't test with the default value
-        assert expected_base_address != map_under_test.memory.baseAddress
+        assert expected_base_address != map_under_test.memory.base_address
 
-        map_under_test.memory.baseAddress = expected_base_address
-        actual_base_address = map_under_test.memory.baseAddress
+        map_under_test.memory.base_address = expected_base_address
+        actual_base_address = map_under_test.memory.base_address
 
         assert actual_base_address == expected_base_address
 
@@ -48,7 +48,7 @@ class TestBaseAddress:
 class TestMemoryAddress:
     def test_default_memory_address_bits(self, map_under_test):
         expected_memory_address_bits = 32
-        actual_memory_address_bits = map_under_test.memory.addressBits
+        actual_memory_address_bits = map_under_test.memory.address_bits
 
         assert isinstance(actual_memory_address_bits, int)
         assert actual_memory_address_bits == expected_memory_address_bits
@@ -56,10 +56,12 @@ class TestMemoryAddress:
     def test_set_good_value(self, map_under_test):
         expected_memory_address_bits = 20
 
-        assert expected_memory_address_bits != map_under_test.memory.addressBits
+        assert (
+            expected_memory_address_bits != map_under_test.memory.address_bits
+        )
 
-        map_under_test.memory.addressBits = expected_memory_address_bits
-        actual_memory_address_bits = map_under_test.memory.addressBits
+        map_under_test.memory.address_bits = expected_memory_address_bits
+        actual_memory_address_bits = map_under_test.memory.address_bits
 
         assert actual_memory_address_bits == expected_memory_address_bits
 
@@ -67,7 +69,7 @@ class TestMemoryAddress:
 class TestMemoryUnit:
     def test_default_memory_unit_bits(self, map_under_test):
         expected_memory_unit_bits = 8
-        actual_memory_unit_bits = map_under_test.memory.memoryUnitBits
+        actual_memory_unit_bits = map_under_test.memory.memory_unit_bits
 
         assert isinstance(actual_memory_unit_bits, int)
         assert actual_memory_unit_bits == expected_memory_unit_bits
@@ -75,17 +77,17 @@ class TestMemoryUnit:
 
 class TestPageSize:
     def test_default_page_size(self, map_under_test):
-        actual_page_size = map_under_test.memory.pageSize
+        actual_page_size = map_under_test.memory.page_size
 
         assert actual_page_size is None
 
     def test_page_size_assignment(self, map_under_test):
         expected_page_size = 128
 
-        assert expected_page_size != map_under_test.memory.pageSize
+        assert expected_page_size != map_under_test.memory.page_size
 
-        map_under_test.memory.pageSize = expected_page_size
-        actual_page_size = map_under_test.memory.pageSize
+        map_under_test.memory.page_size = expected_page_size
+        actual_page_size = map_under_test.memory.page_size
 
         assert actual_page_size == expected_page_size
 
@@ -109,7 +111,7 @@ class TestAddModule:
         assert 1 == len(map_under_test["modules"])
         assert isinstance(new_module, Module)
 
-        assert new_module.baseAddress == map_under_test.memory.baseAddress
+        assert new_module.base_address == map_under_test.memory.base_address
 
     def test_add_duplicate_module_name_raises(self, map_under_test):
         assert map_under_test.spanMemoryUnits is None
@@ -135,19 +137,19 @@ class TestModuleAddresses:
         assert 0 == map_under_test.spanMemoryUnits
         assert 0 == map_under_test.assignedMemoryUnits
         assert 1 == len(map_under_test["modules"])
-        assert map_under_test.memory.baseAddress == m1.baseAddress
+        assert map_under_test.memory.base_address == m1.base_address
 
         r1 = m1.addRegister("r1")
         assert 1 == map_under_test.spanMemoryUnits
         assert 1 == map_under_test.assignedMemoryUnits
         assert 1 == len(map_under_test["modules"])
-        assert map_under_test.memory.baseAddress == r1.start_address
+        assert map_under_test.memory.base_address == r1.start_address
 
-        map_under_test.memory.baseAddress = 0x10
+        map_under_test.memory.base_address = 0x10
 
         # Existing register and module must reflect the base address change.
-        assert map_under_test.memory.baseAddress == m1.baseAddress
-        assert map_under_test.memory.baseAddress == r1.start_address
+        assert map_under_test.memory.base_address == m1.base_address
+        assert map_under_test.memory.base_address == r1.start_address
 
     def test_module_sequential_addresses(self, map_under_test):
         assert map_under_test.spanMemoryUnits is None
@@ -158,27 +160,27 @@ class TestModuleAddresses:
         assert 0 == map_under_test.spanMemoryUnits
         assert 0 == map_under_test.assignedMemoryUnits
         assert 1 == len(map_under_test["modules"])
-        assert map_under_test.memory.baseAddress == m1.baseAddress
+        assert map_under_test.memory.base_address == m1.base_address
 
         r1 = m1.addRegister("r1")
         assert 1 == map_under_test.spanMemoryUnits
         assert 1 == map_under_test.assignedMemoryUnits
         assert 1 == len(map_under_test["modules"])
-        assert map_under_test.memory.baseAddress == r1.start_address
+        assert map_under_test.memory.base_address == r1.start_address
 
         m2 = map_under_test.addModule("m2")
         r2 = m2.addRegister("r2")
 
-        map_under_test.memory.baseAddress = 0x10
+        map_under_test.memory.base_address = 0x10
 
         # Existing registers and modules must reflect the base address change.
-        assert map_under_test.memory.baseAddress == m1.baseAddress
-        assert map_under_test.memory.baseAddress == r1.start_address
-        assert (map_under_test.memory.baseAddress + 1) == m2.baseAddress
-        assert (map_under_test.memory.baseAddress + 1) == r2.start_address
+        assert map_under_test.memory.base_address == m1.base_address
+        assert map_under_test.memory.base_address == r1.start_address
+        assert (map_under_test.memory.base_address + 1) == m2.base_address
+        assert (map_under_test.memory.base_address + 1) == r2.start_address
 
     def test_assigned_count(self, map_under_test):
-        assert 8 == map_under_test.memory.memoryUnitBits
+        assert 8 == map_under_test.memory.memory_unit_bits
         assert map_under_test.spanMemoryUnits is None
         assert 0 == map_under_test.assignedMemoryUnits
         assert 0 == len(map_under_test["modules"])
@@ -190,8 +192,8 @@ class TestModuleAddresses:
         r2.addField("f2", [3, 10], (3, 10))
         r2["constraints"]["fixedAddress"] = 0x15
 
-        log.debug("m1 address before base assigment: " + hex(m1.baseAddress))
-        log.debug("m2 address before base assigment: " + hex(m2.baseAddress))
+        log.debug("m1 address before base assigment: " + hex(m1.base_address))
+        log.debug("m2 address before base assigment: " + hex(m2.base_address))
         log.debug("r1 address before base assigment: " + hex(r1.start_address))
         log.debug("r2 address before base assigment: " + hex(r2.start_address))
 
@@ -199,10 +201,10 @@ class TestModuleAddresses:
         assert 23 == map_under_test.spanMemoryUnits
 
         log.debug("register map base address assignment")
-        map_under_test.memory.baseAddress = 0x10
+        map_under_test.memory.base_address = 0x10
 
-        log.debug("m1 address after base assigment: " + hex(m1.baseAddress))
-        log.debug("m2 address after base assigment: " + hex(m2.baseAddress))
+        log.debug("m1 address after base assigment: " + hex(m1.base_address))
+        log.debug("m2 address after base assigment: " + hex(m2.base_address))
         log.debug("r1 address after base assigment: " + hex(r1.start_address))
         log.debug("r2 address after base assigment: " + hex(r2.start_address))
 

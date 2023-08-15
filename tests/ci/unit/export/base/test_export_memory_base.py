@@ -52,14 +52,14 @@ def elements_context() -> ElementsContext:
 class TestMemory:
     def test_base_address_property(self, elements_context):
         assert (
-            hex(elements_context.memory_space.baseAddress)
-            == elements_context.memory_under_test.baseAddress
+            hex(elements_context.memory_space.base_address)
+            == elements_context.memory_under_test.base_address
         )
 
     def test_memory_unit_size_bits_property(self, elements_context):
         assert (
-            elements_context.memory_space.memoryUnitBits
-            == elements_context.memory_under_test.memoryUnitBits
+            elements_context.memory_space.memory_unit_bits
+            == elements_context.memory_under_test.memory_unit_bits
         )
 
     def test_size_property(self, elements_context):

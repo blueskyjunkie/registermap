@@ -31,11 +31,11 @@ SCENARIO( "register offsets", "[register]" )
 
     WHEN( "the register offset is acquired" )
     {
-      uintptr_t const baseAddress = (uintptr_t)( myRegisterMap_memory.base );
+      uintptr_t const base_address = (uintptr_t)( myRegisterMap_memory.base );
 
-      uintptr_t const r1_offset = (uintptr_t)( &myRegisterMap.m1->r1 ) - baseAddress;
-      uintptr_t const r2_offset = (uintptr_t)( &myRegisterMap.m2->r2 ) - baseAddress;
-      uintptr_t const r3_offset = (uintptr_t)( &myRegisterMap.m2->r3 ) - baseAddress;
+      uintptr_t const r1_offset = (uintptr_t)( &myRegisterMap.m1->r1 ) - base_address;
+      uintptr_t const r2_offset = (uintptr_t)( &myRegisterMap.m2->r2 ) - base_address;
+      uintptr_t const r3_offset = (uintptr_t)( &myRegisterMap.m2->r3 ) - base_address;
 
       THEN( "the register offsets are as expected" )
       {
@@ -77,10 +77,10 @@ SCENARIO( "register names are local to a module", "[register]" )
 
     WHEN( "the register offset is acquired" )
     {
-      uintptr_t const baseAddress = (uintptr_t)( myRegisterMap_memory.base );
+      uintptr_t const base_address = (uintptr_t)( myRegisterMap_memory.base );
 
-      uintptr_t const r2_offset = (uintptr_t)( &myRegisterMap.m3->r2 ) - baseAddress;
-      uintptr_t const r4_offset = (uintptr_t)( &myRegisterMap.m3->r4 ) - baseAddress;
+      uintptr_t const r2_offset = (uintptr_t)( &myRegisterMap.m3->r2 ) - base_address;
+      uintptr_t const r4_offset = (uintptr_t)( &myRegisterMap.m3->r4 ) - base_address;
 
       THEN( "the register offsets are as expected" )
       {

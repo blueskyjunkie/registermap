@@ -44,7 +44,7 @@ class TestCModuleTemplates:
     def __setup_register_map(self):
         registermap = ImportedRegisterMap()
 
-        registermap.memory.baseAddress = 0x20F0
+        registermap.memory.base_address = 0x20F0
 
         self.m1 = registermap.addModule("m1")
 
@@ -149,7 +149,7 @@ class TestNoncontiguousRegisterOutput:
         self.source_directory = "source/path"
 
         registermap = ImportedRegisterMap()
-        registermap.memory.baseAddress = 0x20F0
+        registermap.memory.base_address = 0x20F0
 
         self.m1 = registermap.addModule("m1")
 
@@ -355,7 +355,7 @@ class TestEmptyModuleOutput:
         self.sourceDirectory = "source/path"
 
         registermap = ImportedRegisterMap()
-        registermap.memory.baseAddress = 0x20F0
+        registermap.memory.base_address = 0x20F0
 
         m1 = registermap.addModule("m1")
 

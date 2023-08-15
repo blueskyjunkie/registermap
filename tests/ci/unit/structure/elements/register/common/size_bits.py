@@ -45,7 +45,7 @@ class CommonSizeBitsTests:
         def test_correct_size_for_fields_added(self, this_context):
             assert 0 == self.observer.update_count
 
-            memory_units_size_bits = self.test_space.memoryUnitBits
+            memory_units_size_bits = self.test_space.memory_unit_bits
 
             self.under_test.addField("f1", [0, 7], (0, 7))
             assert memory_units_size_bits == self.under_test.sizeBits
@@ -76,7 +76,7 @@ class CommonSizeBitsTests:
             # Adding two intervals to a register increases the register size:
             #  - from different fields
             #  - the second register interval exceeds the existing register size
-            assert 8 == self.test_space.memoryUnitBits
+            assert 8 == self.test_space.memory_unit_bits
             assert 0 == self.observer.update_count
 
             self.under_test.addField("f1", [0, 7], (0, 7))
@@ -94,7 +94,7 @@ class CommonSizeBitsTests:
             # Adding two intervals to a register increases the register size:
             #  - from different fields
             #  - the first register interval does not exceed the register size, but the second interval does
-            assert 8 == self.test_space.memoryUnitBits
+            assert 8 == self.test_space.memory_unit_bits
             assert 0 == self.observer.update_count
 
             self.under_test.addField("f1", [0, 3], (0, 3))
@@ -113,7 +113,7 @@ class CommonSizeBitsTests:
             #  - the extent of the new register intervals is less than the size of the register
             #  - the extent of the second field interval changes the size of the field
             #  - the FieldSet does not change size
-            assert 8 == self.test_space.memoryUnitBits
+            assert 8 == self.test_space.memory_unit_bits
             assert 0 == self.observer.update_count
 
             self.under_test.addField("f1", [0, 3], (0, 3))
@@ -130,7 +130,7 @@ class CommonSizeBitsTests:
             assert 2 == len(self.under_test.bitMap.sourceIntervals)
 
         def test_fixed_size_exceeded_add_bitfield_raises(self, this_context):
-            assert 8 == self.test_space.memoryUnitBits
+            assert 8 == self.test_space.memory_unit_bits
 
             self.under_test["constraints"]["fixedSizeMemoryUnits"] = 1
             self.under_test.addField("f1", [0, 6], [0, 6])
@@ -138,7 +138,7 @@ class CommonSizeBitsTests:
                 self.under_test.addField("f2", [8, 10], (0, 2))
 
         def test_fixed_size_constraint_reports_as_size(self, this_context):
-            assert 8 == self.test_space.memoryUnitBits
+            assert 8 == self.test_space.memory_unit_bits
 
             expected_size = 2
             update_count_before_add_field = self.observer.update_count
@@ -153,7 +153,7 @@ class CommonSizeBitsTests:
             ) == self.observer.update_count
 
         def test_single_field_spans_multiple_bytes(self, this_context):
-            assert 8 == self.test_space.memoryUnitBits
+            assert 8 == self.test_space.memory_unit_bits
 
             expected_size = 2
             update_count_before_add_field = self.observer.update_count

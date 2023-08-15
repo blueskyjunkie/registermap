@@ -31,14 +31,14 @@ SCENARIO( "register offsets", "[register]" )
 
     WHEN( "the register offset is acquired" )
     {
-      std::uintptr_t const baseAddress = reinterpret_cast<std::uintptr_t>( myRegisterMap::myRegisterMap.memory.base );
+      std::uintptr_t const base_address = reinterpret_cast<std::uintptr_t>( myRegisterMap::myRegisterMap.memory.base );
 
       std::uintptr_t const r1_offset =
-        reinterpret_cast<std::uintptr_t>( &myRegisterMap::myRegisterMap.m1->r1 ) - baseAddress;
+        reinterpret_cast<std::uintptr_t>( &myRegisterMap::myRegisterMap.m1->r1 ) - base_address;
       std::uintptr_t const r2_offset =
-        reinterpret_cast<std::uintptr_t>( &myRegisterMap::myRegisterMap.m2->r2 ) - baseAddress;
+        reinterpret_cast<std::uintptr_t>( &myRegisterMap::myRegisterMap.m2->r2 ) - base_address;
       std::uintptr_t const r3_offset =
-        reinterpret_cast<std::uintptr_t>( &myRegisterMap::myRegisterMap.m2->r3 ) - baseAddress;
+        reinterpret_cast<std::uintptr_t>( &myRegisterMap::myRegisterMap.m2->r3 ) - base_address;
 
       THEN( "the register offsets are as expected" )
       {
@@ -55,12 +55,12 @@ SCENARIO( "register offsets", "[register]" )
 
     WHEN( "the register offset is acquired" )
     {
-      std::uintptr_t const baseAddress = reinterpret_cast<std::uintptr_t>( myRegisterMap::myRegisterMap.memory.base );
+      std::uintptr_t const base_address = reinterpret_cast<std::uintptr_t>( myRegisterMap::myRegisterMap.memory.base );
 
       std::uintptr_t const r2_offset =
-        reinterpret_cast<std::uintptr_t>( &myRegisterMap::myRegisterMap.m3->r2 ) - baseAddress;
+        reinterpret_cast<std::uintptr_t>( &myRegisterMap::myRegisterMap.m3->r2 ) - base_address;
       std::uintptr_t const r4_offset =
-        reinterpret_cast<std::uintptr_t>( &myRegisterMap::myRegisterMap.m3->r4 ) - baseAddress;
+        reinterpret_cast<std::uintptr_t>( &myRegisterMap::myRegisterMap.m3->r4 ) - base_address;
 
       THEN( "the register offsets are as expected" )
       {

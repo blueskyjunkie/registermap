@@ -35,6 +35,6 @@ class TestCppMemory:
         assert "" == self.memory_under_test.alignment
 
     def test_size_type_property(self, elements_context):
-        self.memory_space.memoryUnitBits = 32
+        self.memory_space.memory_unit_bits = 32
 
         assert "std::uint_least32_t" == self.memory_under_test.sizeType

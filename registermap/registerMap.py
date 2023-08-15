@@ -55,7 +55,7 @@ class RegisterMap:
 
     def __initializeElement(self):
         self.__element = AddressableMemoryElement(self.__memorySpace)
-        self.__element.start_address = self.__memorySpace.baseAddress
+        self.__element.start_address = self.__memorySpace.base_address
         self.__element.size_memory_units = None
 
     def __initializeMemorySpace(self):
@@ -126,11 +126,11 @@ class RegisterMap:
         """
         if self.__data["modules"].firstElement is not None:
             self.__data["modules"].firstElement.end_address = (
-                self.__memorySpace.baseAddress - 1
+                self.__memorySpace.base_address - 1
             )
 
     def reviewSizeChange(self):
-        start_address = self.__memorySpace.baseAddress
+        start_address = self.__memorySpace.base_address
         # Assume the map has size 0
         end_address = start_address - 1
         for thisModule in self.__data["modules"].value.values():

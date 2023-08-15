@@ -90,8 +90,10 @@ class RegisterInstance(
             # Page register impact is calculate before application of constraints. This means that constraints could
             # still affect the address. eg. if address alignment modified the affect of page register on the address.
             proposedAddress = self.__previousRegister.end_address + 1
-            initialAddress = self.__register.memory.calculatePageRegisterImpact(
-                proposedAddress
+            initialAddress = (
+                self.__register.memory.calculate_page_register_impact(
+                    proposedAddress
+                )
             )
         else:
             initialAddress = None
@@ -136,7 +138,7 @@ class RegisterInstance(
         ):
             value = (
                 self.__element.start_address
-                - self.__register.parent.baseAddress
+                - self.__register.parent.base_address
             )
         else:
             value = None

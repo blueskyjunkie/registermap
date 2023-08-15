@@ -54,7 +54,7 @@ class CommonFieldTests:
         def test_multiple_fields_added_to_arbitrary_size_without_constraint(
             self, this_context
         ):
-            assert self.test_space.memoryUnitBits == 8
+            assert self.test_space.memory_unit_bits == 8
             assert len(self.under_test["fields"]) == 0
 
             self.under_test.addField("testField1", [0, 3], (0, 3))

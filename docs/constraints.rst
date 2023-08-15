@@ -59,18 +59,18 @@ word boundaries (2, 4, 8 memory units respectively).
    import register_map
    myMap = registerMap.RegisterMap()
 
-   myMap.memory.baseAddress = 0x1
+   myMap.memory.base_address = 0x1
 
    module1 = myMap.addModule( 'module1' )
    # with no constraint module1 base address is the register map base address
-   assert module1.baseAddress == myMap.memory.baseAddress
+   assert module1.base_address == myMap.memory.base_address
 
    module1[ 'constraints' ][ 'alignmentMemoryUnits' ] = 4
 
    # memory space base address set to a non-aligned address
-   assert myMap.memory.baseAddress == 0x1
+   assert myMap.memory.base_address == 0x1
    # module1 aligned base address
-   assert module1.baseAddress == 0x4
+   assert module1.base_address == 0x4
 
 
 Fixed address constraint
@@ -83,18 +83,18 @@ The fixed address constraint enables the user to specify the base address of a r
    import register_map
    myMap = registerMap.RegisterMap()
    # default memory space base address
-   assert myMap.memory.baseAddress == 0x0
+   assert myMap.memory.base_address == 0x0
 
    module1 = myMap.addModule( 'module1' )
    # with no constraint module1 base address is the register map base address
-   assert module1.baseAddress == myMap.memory.baseAddress
+   assert module1.base_address == myMap.memory.base_address
 
    module1[ 'constraints' ][ 'fixedAddress' ] = 0x2000
 
    # default memory space base address is retained
-   assert myMap.memory.baseAddress == 0x0
+   assert myMap.memory.base_address == 0x0
    # specified module1 base address
-   assert module1.baseAddress == 0x2000
+   assert module1.base_address == 0x2000
 
 
 Fixed size constraint
@@ -114,8 +114,8 @@ a register, or register are allocated to a module, that exceed the fixed size, t
    module2 = myMap.addModule( 'module2' )
 
    # default memory space base address
-   assert myMap.memory.baseAddress == 0x0
+   assert myMap.memory.base_address == 0x0
    # module1 base address is memory space base address
-   assert module1.baseAddress == myMap.memory.baseAddress
+   assert module1.base_address == myMap.memory.base_address
    # module1 spans 6 memory units so the next available address for module2 is 0x6
-   assert module2.baseAddress == 0x6
+   assert module2.base_address == 0x6

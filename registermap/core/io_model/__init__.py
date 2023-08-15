@@ -6,3 +6,5 @@
 #  along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 
 """Core data model for input and output."""
+
+from .memory import MemoryConfiguration  # noqa: F401

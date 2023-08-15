@@ -39,7 +39,7 @@ class TestCRegisterMapHeaderSource:
     def __setup_register_map(self):
         self.registermap = RegisterMap()
 
-        self.registermap.memory.baseAddress = 0x20F0
+        self.registermap.memory.base_address = 0x20F0
 
         m1 = self.registermap.addModule("m1")
         r1 = m1.addRegister("r1")

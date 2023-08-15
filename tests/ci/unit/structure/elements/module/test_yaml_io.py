@@ -127,7 +127,7 @@ class TestModuleYamlParameters:
         expected_name = "_address"
         expected_value = 0x216
 
-        assert self.under_test.baseAddress == expected_value
+        assert self.under_test.base_address == expected_value
 
         yaml_data = self.under_test.to_yamlData()
         assert yaml_data["module"][expected_name] == expected_value

@@ -31,7 +31,7 @@ class ModuleInterface(metaclass=abc.ABCMeta):
 
     @property
     @abc.abstractmethod
-    def baseAddress(self):
+    def base_address(self):
         """
         The base (smallest numerical value) address of the module, or module instance.
         """

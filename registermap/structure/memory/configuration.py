@@ -1,25 +1,16 @@
-"""
-Define register map memory space parameters. These parameters typically relate to physical properties of underlying hardware.
-"""
-#
 # Copyright 2016 Russell Smiley
-#
-# This program is free software: you can redistribute it and/or modify
-# it under the terms of the GNU General Public License as published by
-# the Free Software Foundation, either version 3 of the License, or
-# (at your option) any later version.
-#
-# This program is distributed in the hope that it will be useful
-# but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-# GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
-#
+
+"""Define register map memory space parameters. 
+
+These parameters typically relate to physical properties of underlying hardware.
+"""
 
 import math
 
+from ...core.io_model import MemoryConfiguration as MemoryConfigurationBase
 from ...core.observable import Observable
 from ...exceptions import ConfigurationError, ParseError
 from ...export.io import yaml
@@ -34,100 +25,97 @@ class MemoryConfiguration(yaml.Export, yaml.Import):
         self.addressChangeNotifier = Observable()
         self.sizeChangeNotifier = Observable()
 
-        self.__baseAddress = 0
-        self.__addressBits = 32
-        self.__memoryUnitBits = 8
-        self.__pageSize = None
+        self.__base = MemoryConfigurationBase()
 
-        self.__maximumMemoryAddress = pow(2, self.__addressBits)
+        self.__maximum_memory_address = pow(2, self.__base.address_bits)
 
     @property
-    def addressBits(self):
+    def address_bits(self):
         """
         :return: The maximum number of bits for register map addresses.
         :default: 32
         """
-        return self.__addressBits
+        return self.__base.address_bits
 
-    @addressBits.setter
-    def addressBits(self, value):
+    @address_bits.setter
+    def address_bits(self, value):
         if (not isinstance(value, int)) or (value < 1):
             raise ConfigurationError(
                 "Memory address bits must be specified as positive non-zero integer"
             )
 
-        maximumMemoryAddress = pow(2, value)
-        if maximumMemoryAddress < self.__baseAddress:
+        maximum_memory_address = pow(2, value)
+        if maximum_memory_address < self.__base.base_address:
             raise ConfigurationError(
                 "Addressable memory must be greater than the base address, "
-                + hex(maximumMemoryAddress)
+                + hex(maximum_memory_address)
                 + " < "
-                + hex(self.__baseAddress)
+                + hex(self.__base.base_address)
             )
 
-        self.__addressBits = value
-        self.__maximumMemoryAddress = maximumMemoryAddress
+        self.__base.address_bits = value
+        self.__maximum_memory_address = maximum_memory_address
 
-        if self.__pageSize is not None:
-            self.addressChangeNotifier.notifyObservers(arguments="addressBits")
+        if self.__base.page_size is not None:
+            self.addressChangeNotifier.notifyObservers(arguments="address_bits")
 
     @property
-    def baseAddress(self):
+    def base_address(self):
         """
         :return: The address of offset zero in the register map; the first address location.
         :default: 0x0
         """
-        return self.__baseAddress
+        return self.__base.base_address
 
-    @baseAddress.setter
-    def baseAddress(self, value):
+    @base_address.setter
+    def base_address(self, value):
         if (not isinstance(value, int)) or (value < 0):
             raise ConfigurationError(
                 "Base address must be specified as non-negative integer"
             )
 
-        if value > self.__maximumMemoryAddress:
+        if value > self.__maximum_memory_address:
             raise ConfigurationError(
                 "Base address must be less than maximum addressable memory, "
                 + hex(value)
                 + " < "
-                + hex(self.__maximumMemoryAddress)
+                + hex(self.__maximum_memory_address)
             )
 
-        self.__baseAddress = value
+        self.__base.base_address = value
 
-        self.addressChangeNotifier.notifyObservers(arguments="baseAddress")
-
-    @property
-    def maximumMemoryAddress(self):
-        return self.__maximumMemoryAddress
+        self.addressChangeNotifier.notifyObservers(arguments="base_address")
 
     @property
-    def memoryUnitBits(self):
+    def maximum_memory_address(self):
+        return self.__maximum_memory_address
+
+    @property
+    def memory_unit_bits(self):
         """
         :return: The maximum number of bits for a register map location.
         :default: 8
         """
-        return self.__memoryUnitBits
+        return self.__base.memory_unit_bits
 
-    @memoryUnitBits.setter
-    def memoryUnitBits(self, value):
+    @memory_unit_bits.setter
+    def memory_unit_bits(self, value):
         if (not isinstance(value, int)) or (value < 1):
             raise ConfigurationError(
                 "Memory unit bits must be specified as positive non-zero integer"
             )
 
-        self.__memoryUnitBits = value
+        self.__base.memory_unit_bits = value
 
-        if self.__pageSize is not None:
+        if self.__base.page_size is not None:
             self.addressChangeNotifier.notifyObservers(
-                arguments="memoryUnitBits"
+                arguments="memory_unit_bits"
             )
 
     @property
-    def pageSize(self):
+    def page_size(self):
         """
-        By default, paging is disabled and pageSize is None.
+        By default, paging is disabled and page_size is None.
 
         If paging is enabled, then the last N bits of the page are reserved for page addressing, where N is equal to
         memoryAddressBits.
@@ -135,50 +123,55 @@ class MemoryConfiguration(yaml.Export, yaml.Import):
         :return: The maximum number of memory units in a page.
         :default: None
         """
-        return self.__pageSize
+        return self.__base.page_size
 
-    @pageSize.setter
-    def pageSize(self, newPageSize):
-        if (newPageSize is not None) and (not isinstance(newPageSize, int)):
+    @page_size.setter
+    def page_size(self, new_page_size):
+        if (new_page_size is not None) and (not isinstance(new_page_size, int)):
             raise ConfigurationError("Page size must be specified as integer")
-        elif newPageSize is None:
-            self.__pageSize = None
+        elif new_page_size is None:
+            self.__base.page_size = None
         else:
             # Must be an integer
-            pageRegisterReservedUnits = self.__calculateNumberPageRegisters()
-            if (newPageSize - pageRegisterReservedUnits) < 0:
-                raise ConfigurationError("Bad page size, " + repr(newPageSize))
-
-            self.__pageSize = newPageSize
-
-        self.addressChangeNotifier.notifyObservers(arguments="pageSize")
-
-    def __calculateNumberPageRegisters(self):
-        pageRegisterReservedUnits = math.ceil(
-            float(self.__addressBits) / self.__memoryUnitBits
-        )
-        return pageRegisterReservedUnits
-
-    def __calculatePageRegisterOffsets(self):
-        pageRegisterOffsets = None
-        if self.__pageSize is not None:
-            numberPageRegisters = self.__calculateNumberPageRegisters()
-            pageRegisterOffsets = list()
-            for offset in range(numberPageRegisters, 0, -1):
-                pageRegisterOffsets.append(self.__pageSize - offset)
-        return pageRegisterOffsets
-
-    def calculatePageRegisterImpact(self, proposedAddress):
-        if self.__pageSize is not None:
-            if self.isPageRegister(proposedAddress):
-                # Propose the first address of the next page.
-                proposedAddress = (
-                    self.pageBaseAddress(proposedAddress) + self.__pageSize
+            page_register_reserved_units = (
+                self.__calculate_number_page_registers()
+            )
+            if (new_page_size - page_register_reserved_units) < 0:
+                raise ConfigurationError(
+                    "Bad page size, " + repr(new_page_size)
                 )
 
-        return proposedAddress
+            self.__base.page_size = new_page_size
 
-    def isPageRegister(self, address):
+        self.addressChangeNotifier.notifyObservers(arguments="page_size")
+
+    def __calculate_number_page_registers(self):
+        page_register_reserved_units = math.ceil(
+            float(self.__base.address_bits) / self.__base.memory_unit_bits
+        )
+        return page_register_reserved_units
+
+    def __calculate_page_register_offsets(self):
+        page_register_offsets = None
+        if self.__base.page_size is not None:
+            number_page_registers = self.__calculate_number_page_registers()
+            page_register_offsets = list()
+            for offset in range(number_page_registers, 0, -1):
+                page_register_offsets.append(self.__base.page_size - offset)
+        return page_register_offsets
+
+    def calculate_page_register_impact(self, proposed_address):
+        if self.__base.page_size is not None:
+            if self.is_page_register(proposed_address):
+                # Propose the first address of the next page.
+                proposed_address = (
+                    self.page_base_address(proposed_address)
+                    + self.__base.page_size
+                )
+
+        return proposed_address
+
+    def is_page_register(self, address):
         """
         Determine if specified address is a page register.
 
@@ -188,94 +181,98 @@ class MemoryConfiguration(yaml.Export, yaml.Import):
         :return: True if address is a page register.
         """
         result = False
-        if self.__pageSize is not None:
-            pageRegisterOffsets = self.__calculatePageRegisterOffsets()
+        if self.__base.page_size is not None:
+            page_register_offsets = self.__calculate_page_register_offsets()
 
-            if (address % self.__pageSize) in pageRegisterOffsets:
+            if (address % self.__base.page_size) in page_register_offsets:
                 result = True
 
         return result
 
-    def pageBaseAddress(self, address):
+    def page_base_address(self, address):
         """
-        Determine base address of page for specfied address.
+        Determine base address of page for specified address.
 
         :param address:
         :return: Page base address, or None if page size is not specified.
         """
-        thisPageBaseAddress = None
-        if self.__pageSize is not None:
-            thisPageBaseAddress = (
-                math.floor(float(address) / self.__pageSize) * self.__pageSize
+        this_page_base_address = None
+        if self.__base.page_size is not None:
+            this_page_base_address = (
+                math.floor(float(address) / self.__base.page_size)
+                * self.__base.page_size
             )
-        return thisPageBaseAddress
+        return this_page_base_address
 
     @classmethod
-    def from_yamlData(cls, yamlData):
-        memorySpace = cls()
-        goodResult = memorySpace.__decodeMemorySpace(yamlData)
+    def from_yamlData(cls, yaml_data):
+        memory_space = cls()
+        good_result = memory_space.__decode_memory_space(yaml_data)
 
-        if not goodResult:
+        if not good_result:
             raise ParseError(
                 "Processing memory space data failed. Check log for details. "
-                + repr(yamlData)
+                + repr(yaml_data)
             )
 
-        return memorySpace
+        return memory_space
 
-    def __decodeMemorySpace(self, yamlData):
-        def recordBaseAddress(value):
+    def __decode_memory_space(self, yaml_data):
+        def record_base_address(value):
             nonlocal self
-            self.__baseAddress = value
+            self.__base.base_address = value
 
-        def recordAddressBits(value):
+        def record_address_bits(value):
             nonlocal self
-            self.__addressBits = value
+            self.__base.address_bits = value
 
-        def recordMemoryUnitBits(value):
+        def record_memory_unit_bits(value):
             nonlocal self
-            self.__memoryUnitBits = value
+            self.__base.memory_unit_bits = value
 
-        def recordPageSizeMemoryUnits(value):
+        def record_page_size_memory_units(value):
             nonlocal self
-            self.__pageSize = value
+            self.__base.page_size = value
 
-        def getParameters(thisData):
-            thisGoodResult = ryp.integerParameter(
-                thisData, "baseAddress", recordBaseAddress, optional=True
+        def get_parameters(thisData):
+            this_good_result = ryp.integerParameter(
+                thisData, "base_address", record_base_address, optional=True
             )
-            thisGoodResult &= ryp.integerParameter(
-                thisData, "addressBits", recordAddressBits, optional=True
+            this_good_result &= ryp.integerParameter(
+                thisData, "address_bits", record_address_bits, optional=True
             )
-            thisGoodResult &= ryp.integerParameter(
-                thisData, "memoryUnitBits", recordMemoryUnitBits, optional=True
-            )
-            thisGoodResult &= ryp.integerParameter(
+            this_good_result &= ryp.integerParameter(
                 thisData,
-                "pageSizeMemoryUnits",
-                recordPageSizeMemoryUnits,
+                "memory_unit_bits",
+                record_memory_unit_bits,
+                optional=True,
+            )
+            this_good_result &= ryp.integerParameter(
+                thisData,
+                "page_size_memory_units",
+                record_page_size_memory_units,
                 optional=True,
                 noneValid=True,
             )
 
-            return thisGoodResult
+            return this_good_result
 
-        keyName = "memorySpace"
+        key_name = "memory_space"
 
-        return ryp.complexParameter(yamlData, keyName, getParameters)
+        return ryp.complexParameter(yaml_data, key_name, get_parameters)
 
     def to_yamlData(self):
         parameters = [
-            rye.parameter("baseAddress", rye.HexInt(self.__baseAddress)),
-            rye.parameter("addressBits", self.__addressBits),
-            rye.parameter("memoryUnitBits", self.__memoryUnitBits),
-            rye.parameter("pageSizeMemoryUnits", self.__pageSize),
+            rye.parameter("base_address", rye.HexInt(self.__base.base_address)),
+            rye.parameter("address_bits", self.__base.address_bits),
+            rye.parameter("memory_unit_bits", self.__base.memory_unit_bits),
+            rye.parameter("page_size_memory_units", self.__base.page_size),
         ]
 
-        keyName = "memorySpace"
-        yamlData = {keyName: {}}
+        key_name = "memory_space"
+        yaml_data = {key_name: {}}
 
-        for thisParameter in parameters:
-            yamlData[keyName].update(thisParameter)
+        for this_parameter in parameters:
+            yaml_data[key_name].update(this_parameter)
 
-        return yamlData
+        return yaml_data
