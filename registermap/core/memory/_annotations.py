@@ -12,8 +12,8 @@ import typing
 AddressIndex = typing.NewType("AddressIndex", int)
 OptionalAddressIndex = typing.Optional[AddressIndex]
 
-BitIndex = typing.NewType("BitIndex", int)
-OptionalBitIndex = typing.Optional[BitIndex]
+BitSize = typing.NewType("BitSize", int)
+OptionalBitSize = typing.Optional[BitSize]
 
 MemorySize = typing.NewType("MemorySize", int)
 OptionalMemorySize = typing.Optional[MemorySize]
