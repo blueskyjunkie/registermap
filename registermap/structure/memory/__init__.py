@@ -20,5 +20,4 @@
 """Define register map memory configuration."""
 
 from .address import AddressQueryResult  # noqa: F401
-from .configuration import MemoryConfiguration  # noqa: F401
 from .element import AddressableMemoryElement, BitsMemoryElement  # noqa: F401

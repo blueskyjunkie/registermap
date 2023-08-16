@@ -19,10 +19,10 @@
 
 import pytest
 
+from registermap.core.memory import MemoryConfiguration
 from registermap.structure.elements.field import Field
 from registermap.structure.elements.module import Module
 from registermap.structure.elements.register import RegisterInstance
-from registermap.structure.memory.configuration import MemoryConfiguration
 from registermap.structure.set.fieldSet import FieldSet
 
 

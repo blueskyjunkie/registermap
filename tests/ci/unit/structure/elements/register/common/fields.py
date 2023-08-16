@@ -22,8 +22,8 @@ import logging
 
 import pytest
 
+from registermap.core.memory import MemoryConfiguration
 from registermap.exceptions import ConfigurationError
-from registermap.structure.memory.configuration import MemoryConfiguration
 from registermap.structure.set import SetCollection
 
 from ...mock_observer import MockObserver

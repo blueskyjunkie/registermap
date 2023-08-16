@@ -9,19 +9,19 @@ import pytest
 
 import registermap.registerMap as rm
 import registermap.structure.elements.base as rmbs
-import registermap.structure.memory.configuration as rmm
+from registermap.core.memory import MemoryConfiguration
 from registermap.structure.set import SetCollection
 
 
 class ElementsContext:
-    memory_space: rmm.MemoryConfiguration
+    memory_space: MemoryConfiguration
     register_map: rm.RegisterMap
 
     acquired_field_set: SetCollection
     source_field_set: SetCollection
 
     def __init__(self) -> None:
-        self.memory_space = rmm.MemoryConfiguration()
+        self.memory_space = MemoryConfiguration()
         self.register_map = rm.RegisterMap()
         self.source_field_set = SetCollection()
 

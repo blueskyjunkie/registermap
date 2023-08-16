@@ -20,6 +20,7 @@ Definition of RegisterMap
 
 import logging
 
+from .core.memory import MemoryConfiguration
 from .core.observer import AddressChangeObserver
 from .core.parameters import ElementsParameter, ModulesParameter
 from .exceptions import ConfigurationError, ParseError
@@ -27,7 +28,6 @@ from .export.io.yaml.stream import load as load_yaml_data
 from .export.io.yaml.stream import save as save_yaml_data
 from .structure.elements.base.parameter import Parameter
 from .structure.elements.module import Module
-from .structure.memory.configuration import MemoryConfiguration
 from .structure.memory.element import AddressableMemoryElement
 from .structure.set import SetCollection
 

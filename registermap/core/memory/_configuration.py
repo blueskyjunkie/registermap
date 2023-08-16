@@ -1,4 +1,9 @@
-# Copyright 2016 Russell Smiley
+#  Copyright (c) 2023 Russell Smiley
+#
+#  This file is part of registermap.
+#
+#  You should have received a copy of the GNU General Public License
+#  along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
@@ -11,17 +16,17 @@ import logging
 import math
 import typing
 
-from ...core.io_model import MemoryConfiguration as MemoryConfigurationBase
-from ...core.memory import (
+from ...exceptions import ConfigurationError
+from ...export.io import yaml
+from ..io_model import MemoryConfiguration as MemoryConfigurationBase
+from ..observable import Observable
+from ._annotations import (
     AddressIndex,
     MemorySize,
     OptionalAddressIndex,
     OptionalBitSize,
     OptionalMemorySize,
 )
-from ...core.observable import Observable
-from ...exceptions import ConfigurationError
-from ...export.io import yaml
 
 log = logging.getLogger(__name__)
 

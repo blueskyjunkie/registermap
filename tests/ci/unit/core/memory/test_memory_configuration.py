@@ -1,8 +1,14 @@
 """
 Unit tests for MemorySpace.
 """
+#  Copyright (c) 2023 Russell Smiley
 #
-# Copyright 2016 Russell Smiley
+#  This file is part of registermap.
+#
+#  You should have received a copy of the GNU General Public License
+#  along with registermap.  If not, see <http://www.gnu.org/licenses/>.
+
+#
 #
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -25,10 +31,8 @@ import pytest
 from registermap.core.io_model._default_values import (
     DEFAULT_PAGE_SIZE_MEMORY_UNITS,
 )
-from registermap.structure.memory.configuration import (
-    ConfigurationError,
-    MemoryConfiguration,
-)
+from registermap.core.memory import MemoryConfiguration
+from registermap.exceptions import ConfigurationError
 from tests.ci.unit.structure.elements.mock_observer import MockObserver
 
 log = logging.getLogger(__name__)

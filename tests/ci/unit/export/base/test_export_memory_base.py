@@ -17,12 +17,10 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-import unittest.mock
-
 import pytest
 
+from registermap.core.memory import MemoryConfiguration
 from registermap.export.base.memory import MemoryBase
-from registermap.structure.memory.configuration import MemoryConfiguration
 
 
 class MockMemory(MemoryBase):

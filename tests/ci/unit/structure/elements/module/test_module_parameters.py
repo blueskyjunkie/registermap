@@ -17,6 +17,7 @@
 
 import pytest
 
+from registermap.core.memory import MemoryConfiguration
 from registermap.structure.elements.base import ElementList
 from registermap.structure.elements.module.module import (
     Module,
@@ -24,7 +25,6 @@ from registermap.structure.elements.module.module import (
     RegisterInstance,
 )
 from registermap.structure.elements.module.parameters import RegistersParameter
-from registermap.structure.memory.configuration import MemoryConfiguration
 from registermap.structure.set import SetCollection
 
 

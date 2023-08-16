@@ -27,7 +27,7 @@ from registermap.constraints.constraints import (
     ConstraintError,
     ParseError,
 )
-from registermap.structure.memory.configuration import MemoryConfiguration
+from registermap.core.memory import MemoryConfiguration
 
 log = logging.getLogger(__name__)
 

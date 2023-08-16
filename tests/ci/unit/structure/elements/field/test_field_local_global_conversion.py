@@ -19,9 +19,9 @@
 
 import pytest
 
+from registermap.core.memory import MemoryConfiguration
 from registermap.structure.elements.field.field import ConfigurationError
 from registermap.structure.elements.register import RegisterInstance
-from registermap.structure.memory.configuration import MemoryConfiguration
 from registermap.structure.set import SetCollection
 
 

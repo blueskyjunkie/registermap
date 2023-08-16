@@ -19,7 +19,7 @@
 
 import pytest
 
-from registermap.structure.memory.configuration import MemoryConfiguration
+from registermap.core.memory import MemoryConfiguration
 from registermap.structure.set import SetCollection
 
 

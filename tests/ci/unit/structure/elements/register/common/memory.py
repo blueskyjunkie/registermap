@@ -20,7 +20,7 @@
 
 import pytest
 
-from ...memory.configuration import MemoryConfiguration
+from ...memory import MemoryConfiguration
 from ...set import SetCollection
 
 

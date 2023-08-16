@@ -19,8 +19,8 @@
 
 import pytest
 
+from registermap.core.memory import MemoryConfiguration
 from registermap.export.cpp.elements.memory import Memory as CppMemory
-from registermap.structure.memory.configuration import MemoryConfiguration
 
 
 class TestCppMemory:

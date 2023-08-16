@@ -19,11 +19,10 @@
 
 import typing
 
-from ...core.memory import AddressableElementInterface
+from ...core.memory import AddressableElementInterface, MemoryConfiguration
 from ...core.observable import Observable
 from ...core.observer import SizeChangeObserver
 from ...exceptions import ConfigurationError
-from .configuration import MemoryConfiguration
 
 SizeValue = typing.NewType("SizeValue", int)
 
