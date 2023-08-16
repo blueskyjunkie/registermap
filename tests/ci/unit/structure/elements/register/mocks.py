@@ -61,7 +61,7 @@ class MockPreviousRegister:
             self.__address = value
             self.__end_address = self.__address + self.__size_memory_units - 1
 
-        self.addressChangeNotifier.notifyObservers()
+        self.addressChangeNotifier.notify_observers()
 
     @property
     def end_address(self):
@@ -72,7 +72,7 @@ class MockPreviousRegister:
         self.__end_address = value
         # For the purpose of testing, assume that a change in end address always signals a size change.
         self.__size_memory_units = self.__end_address - self.__address + 1
-        self.sizeChangeNotifier.notifyObservers()
+        self.sizeChangeNotifier.notify_observers()
 
     @property
     def size_memory_units(self):
@@ -82,4 +82,4 @@ class MockPreviousRegister:
     def size_memory_units(self, value):
         self.__size_memory_units = value
         self.__end_address = self.__address + self.__size_memory_units - 1
-        self.sizeChangeNotifier.notifyObservers()
+        self.sizeChangeNotifier.notify_observers()

@@ -60,7 +60,7 @@ class RegisterInstance(
             )
         else:
             self.__register = register
-        self.__register.sizeChangeNotifier.addObserver(self.__sizeObserver)
+        self.__register.sizeChangeNotifier.add_observer(self.__sizeObserver)
         self.__element = AddressableMemoryElement(
             memorySpace, size_object=self.__register.size
         )
@@ -69,20 +69,20 @@ class RegisterInstance(
         self.__registerConstraintNotifiers()
 
     def __registerConstraintNotifiers(self):
-        self.__register.memory.addressChangeNotifier.addObserver(
+        self.__register.memory.addressChangeNotifier.add_observer(
             self.__addressObserver
         )
 
         # RegisterInstance only cares about address constraints. Size constraints are managed by the Register object.
-        self.__register["constraints"].addressChangeNotifier.addObserver(
+        self.__register["constraints"].addressChangeNotifier.add_observer(
             self.__addressObserver
         )
 
-    def reviewAddressChange(self):
+    def review_address_change(self):
         newStartAddress = self.__calculateStartAddress()
         if newStartAddress != self.__element.start_address:
             self.__element.start_address = newStartAddress
-            self.addressChangeNotifier.notifyObservers()
+            self.addressChangeNotifier.notify_observers()
 
     def __calculateStartAddress(self):
         if (self.__previousRegister is not None) and (
@@ -178,17 +178,17 @@ class RegisterInstance(
         :param previousRegister:
         """
         self.__previousRegister = previousRegister
-        self.__previousRegister.sizeChangeNotifier.addObserver(
+        self.__previousRegister.sizeChangeNotifier.add_observer(
             self.__addressObserver
         )
-        self.__previousRegister.addressChangeNotifier.addObserver(
+        self.__previousRegister.addressChangeNotifier.add_observer(
             self.__addressObserver
         )
 
         # An address or size change in the previous register can affect the address of the current register, but the
         # previous register should have no effect on the size of the current register which is determined by
         # constraints and bit fields.
-        self.reviewAddressChange()
+        self.review_address_change()
 
     @property
     def size_bits(self):

@@ -33,7 +33,7 @@ class Parameter(Observable):
 
         if value is not None:
             # notify an initial value
-            self.notifyObservers()
+            self.notify_observers()
 
     def validate(self, value):
         # By default, do nothing (implicitly pass validation)
@@ -49,7 +49,7 @@ class Parameter(Observable):
         self.__value = v
 
         # Notify any observers.
-        self.notifyObservers()
+        self.notify_observers()
 
     @classmethod
     def from_yamlData(cls, yamlData, name, optional=False):

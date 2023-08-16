@@ -39,8 +39,10 @@ class TestModuleMultipleInstances:
         self.under_test = Module(self.test_space, self.set_collection)
         self.under_test["name"] = "module"
 
-        self.under_test.sizeChangeNotifier.addObserver(self.sizeObserver)
-        self.under_test.addressChangeNotifier.addObserver(self.address_observer)
+        self.under_test.sizeChangeNotifier.add_observer(self.sizeObserver)
+        self.under_test.addressChangeNotifier.add_observer(
+            self.address_observer
+        )
 
         self.under_test.previousElement = self.previous_module
 
@@ -99,8 +101,8 @@ class TestModuleInstanceAddresses:
         self.under_test = Module(self.test_space, self.set_collection)
         self.under_test["name"] = "m1"
 
-        self.under_test.sizeChangeNotifier.addObserver(self.observer)
-        self.under_test.addressChangeNotifier.addObserver(self.observer)
+        self.under_test.sizeChangeNotifier.add_observer(self.observer)
+        self.under_test.addressChangeNotifier.add_observer(self.observer)
 
         self.under_test.previousElement = self.previous_module
 
@@ -132,8 +134,8 @@ class TestModuleInstancesConstraints:
         self.under_test = Module(self.test_space, self.set_collection)
         self.under_test["name"] = "module"
 
-        self.under_test.sizeChangeNotifier.addObserver(self.observer)
-        self.under_test.addressChangeNotifier.addObserver(self.observer)
+        self.under_test.sizeChangeNotifier.add_observer(self.observer)
+        self.under_test.addressChangeNotifier.add_observer(self.observer)
 
         self.under_test.previousElement = self.mock_previous_module
 

@@ -40,7 +40,7 @@ class CommonModeParameterTests:
                 self.test_space, setCollection=self.set_collection
             )
 
-            self.under_test.sizeChangeNotifier.addObserver(self.observer)
+            self.under_test.sizeChangeNotifier.add_observer(self.observer)
 
         def test_default_value(self, this_context):
             expected_value = "rw"

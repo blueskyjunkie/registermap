@@ -41,8 +41,8 @@ class TestModuleAddRegisterNoneAddresses:
 
         self.under_test.previousElement = self.previous_module
 
-        self.under_test.sizeChangeNotifier.addObserver(self.observer)
-        self.under_test.addressChangeNotifier.addObserver(self.observer)
+        self.under_test.sizeChangeNotifier.add_observer(self.observer)
+        self.under_test.addressChangeNotifier.add_observer(self.observer)
 
     def test_add_single_register(self, this_context):
         expected_name = "r1"
@@ -98,8 +98,8 @@ class TestModuleAddRegisterConcreteAddresses:
 
         self.under_test.previousElement = self.previous_module
 
-        self.under_test.sizeChangeNotifier.addObserver(self.observer)
-        self.under_test.addressChangeNotifier.addObserver(self.observer)
+        self.under_test.sizeChangeNotifier.add_observer(self.observer)
+        self.under_test.addressChangeNotifier.add_observer(self.observer)
 
     def test_add_single_register(self, this_context):
         expected_name = "r1"

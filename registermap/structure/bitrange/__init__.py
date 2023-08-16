@@ -68,7 +68,7 @@ class BitRange(yaml.Export, yaml.Import, rmbi.ClosedIntegerInterval):
     def value(self, v):
         rmbi.ClosedIntegerInterval.value.fset(self, v)
         log.debug("Notifying of a bit range value change")
-        self.sizeChangeNotifier.notifyObservers()
+        self.sizeChangeNotifier.notify_observers()
 
     @classmethod
     def from_yamlData(cls, yamlData):

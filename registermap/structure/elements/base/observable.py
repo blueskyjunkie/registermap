@@ -28,5 +28,5 @@ class SizeObservableInterface(metaclass=abc.ABCMeta):
 
 class AddressObservableInterface(metaclass=abc.ABCMeta):
     @abc.abstractmethod
-    def reviewAddressChange(self):
+    def review_address_change(self):
         pass

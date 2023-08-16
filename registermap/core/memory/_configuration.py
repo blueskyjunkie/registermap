@@ -92,7 +92,9 @@ class MemoryConfiguration(yaml.Export, yaml.Import):
         self.__maximum_memory_address = maximum_memory_address
 
         if self.__base.page_size_memory_units is not None:
-            self.addressChangeNotifier.notifyObservers(arguments="address_bits")
+            self.addressChangeNotifier.notify_observers(
+                arguments="address_bits"
+            )
 
     @property
     def base_address(self: T) -> AddressIndex:
@@ -124,7 +126,7 @@ class MemoryConfiguration(yaml.Export, yaml.Import):
 
         self.__base.base_address = value
 
-        self.addressChangeNotifier.notifyObservers(arguments="base_address")
+        self.addressChangeNotifier.notify_observers(arguments="base_address")
 
     @property
     def maximum_memory_address(self: T):
@@ -148,7 +150,7 @@ class MemoryConfiguration(yaml.Export, yaml.Import):
         self.__base.memory_unit_bits = value
 
         if self.__base.page_size_memory_units is not None:
-            self.addressChangeNotifier.notifyObservers(
+            self.addressChangeNotifier.notify_observers(
                 arguments="memory_unit_bits"
             )
 
@@ -202,7 +204,7 @@ class MemoryConfiguration(yaml.Export, yaml.Import):
 
             self.__base.page_size_memory_units = new_page_size
 
-        self.addressChangeNotifier.notifyObservers(
+        self.addressChangeNotifier.notify_observers(
             arguments="page_size_memory_units"
         )
 

@@ -41,7 +41,7 @@ class TestAddRemoveObservers:
     def test_add_observer(self, observable_under_test):
         expected_observer = TestAddRemoveObservers.MockObserver()
 
-        observable_under_test.addObserver(expected_observer)
+        observable_under_test.add_observer(expected_observer)
 
         assert len(observable_under_test.observers) == 1
         assert observable_under_test.observers[0] == expected_observer
@@ -49,25 +49,25 @@ class TestAddRemoveObservers:
     def test_remove_observer(self, observable_under_test):
         expected_observer = TestAddRemoveObservers.MockObserver()
 
-        observable_under_test.addObserver(expected_observer)
+        observable_under_test.add_observer(expected_observer)
 
         assert len(observable_under_test.observers) == 1
         assert observable_under_test.observers[0] == expected_observer
 
-        observable_under_test.removeObserver(expected_observer)
+        observable_under_test.remove_observer(expected_observer)
 
         assert len(observable_under_test.observers) == 0
 
     def test_remove_observers(self, observable_under_test):
         expected_number_observers = 4
         for i in range(0, expected_number_observers):
-            observable_under_test.addObserver(
+            observable_under_test.add_observer(
                 TestAddRemoveObservers.MockObserver()
             )
 
         assert len(observable_under_test.observers) == expected_number_observers
 
-        observable_under_test.removeObservers()
+        observable_under_test.remove_observers()
 
         assert len(observable_under_test.observers) == 0
 
@@ -91,11 +91,11 @@ class TestNotifyObservers:
     def test_single_notification(self, observable_under_test):
         expected_observer = TestNotifyObservers.MockObserver()
 
-        observable_under_test.addObserver(expected_observer)
+        observable_under_test.add_observer(expected_observer)
 
         assert len(observable_under_test.observers) == 1
         assert observable_under_test.observers[0] == expected_observer
 
-        observable_under_test.notifyObservers()
+        observable_under_test.notify_observers()
 
         assert expected_observer.updated

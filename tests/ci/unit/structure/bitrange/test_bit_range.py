@@ -32,7 +32,7 @@ class TestBitRange:
         self.under_test = BitRange()
         self.observer = MockObserver()
 
-        self.under_test.sizeChangeNotifier.addObserver(self.observer)
+        self.under_test.sizeChangeNotifier.add_observer(self.observer)
 
     def test_default_value(self, this_context):
         assert self.under_test == None

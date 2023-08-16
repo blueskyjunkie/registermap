@@ -162,4 +162,4 @@ class SizeParameter(Parameter):
 
     def review_size_change(self):
         # Cascade the size change
-        self.sizeChangeNotifier.notifyObservers()
+        self.sizeChangeNotifier.notify_observers()

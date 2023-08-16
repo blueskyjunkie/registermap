@@ -62,7 +62,7 @@ class TestBitsMemoryElementSizeProperties:
         self.mock_observer = mocker.MagicMock()
 
         self.under_test = BitsMemoryElement()
-        self.under_test.addObserver(self.mock_observer)
+        self.under_test.add_observer(self.mock_observer)
 
     def test_assign_size_observer_notified(self, this_context):
         assert self.under_test.size_bits is None

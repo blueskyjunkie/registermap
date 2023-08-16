@@ -43,7 +43,7 @@ class RegistersParameter(Parameter):
         def end_address(self, value):
             self.__end_address = value
             # Notify observers that their address might need to change.
-            self.addressChangeNotifier.notifyObservers()
+            self.addressChangeNotifier.notify_observers()
 
     def __init__(self, owner):
         super().__init__(self.__parameterName, ElementList(self))

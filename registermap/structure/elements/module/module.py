@@ -74,8 +74,8 @@ class Module(
             "registers": RegistersParameter(self),
             "summary": Parameter("summary", ""),
         }
-        self.__coreData["registers"].addObserver(self.__sizeObserver)
-        self.__coreData["instances"].addObserver(self.__sizeObserver)
+        self.__coreData["registers"].add_observer(self.__sizeObserver)
+        self.__coreData["instances"].add_observer(self.__sizeObserver)
 
         self.__userData = dict()
 
@@ -96,12 +96,12 @@ class Module(
         }
 
     def __registerConstraintNotifiers(self):
-        self.__memory.addressChangeNotifier.addObserver(self.__addressObserver)
+        self.__memory.addressChangeNotifier.add_observer(self.__addressObserver)
 
-        self.__coreData["constraints"].value.addressChangeNotifier.addObserver(
+        self.__coreData["constraints"].value.addressChangeNotifier.add_observer(
             self.__addressObserver
         )
-        self.__coreData["constraints"].value.sizeChangeNotifier.addObserver(
+        self.__coreData["constraints"].value.sizeChangeNotifier.add_observer(
             self.__sizeObserver
         )
 
@@ -164,14 +164,14 @@ class Module(
         self.__previousModule = value
         # If the previous module changes address or size, then these events could both impact the address of the
         # current register.
-        self.__previousModule.sizeChangeNotifier.addObserver(
+        self.__previousModule.sizeChangeNotifier.add_observer(
             self.__addressObserver
         )
-        self.__previousModule.addressChangeNotifier.addObserver(
+        self.__previousModule.addressChangeNotifier.add_observer(
             self.__addressObserver
         )
 
-        self.reviewAddressChange()
+        self.review_address_change()
 
     @property
     def spanMemoryUnits(self):
@@ -255,9 +255,9 @@ class Module(
             self.__moduleInstance.size_bits = (
                 newSpanMemoryUnits * self.__memory.memory_unit_bits
             )
-            self.sizeChangeNotifier.notifyObservers()
+            self.sizeChangeNotifier.notify_observers()
 
-    def reviewAddressChange(self):
+    def review_address_change(self):
         def updateFirstRegister():
             nonlocal self
 
@@ -274,7 +274,7 @@ class Module(
             updateFirstRegister()
             self.review_size_change()
 
-            self.addressChangeNotifier.notifyObservers()
+            self.addressChangeNotifier.notify_observers()
 
     def __recalculateInstanceStartAddresses(self, singleInstanceSize):
         assert (

@@ -96,7 +96,7 @@ class Register(
         """
         Subscribe to size change notificatioins from constraints.
         """
-        self.__coreData["constraints"].value.sizeChangeNotifier.addObserver(
+        self.__coreData["constraints"].value.sizeChangeNotifier.add_observer(
             self.__sizeObserver
         )
 
@@ -114,7 +114,7 @@ class Register(
             self.__elementSize.size_bits = (
                 newSizeMemoryUnits * self.__memory.memory_unit_bits
             )
-            self.sizeChangeNotifier.notifyObservers()
+            self.sizeChangeNotifier.notify_observers()
 
     def __calculateExtentMemoryUnits(self):
         """
@@ -350,10 +350,10 @@ class Register(
             )
         )
         # Watch the field for size changes.
-        field.sizeChangeNotifier.addObserver(self.__sizeObserver)
+        field.sizeChangeNotifier.add_observer(self.__sizeObserver)
 
         if self.__sizeChangeMade:
-            self.sizeChangeNotifier.notifyObservers()
+            self.sizeChangeNotifier.notify_observers()
             self.__sizeChangeMade = False
 
         return field
@@ -433,7 +433,7 @@ class Register(
             )
             existingField["size"] = proposedFieldExtent
 
-            existingField.sizeChangeNotifier.notifyObservers()
+            existingField.sizeChangeNotifier.notify_observers()
 
     def fieldExists(self, name):
         fieldInData = name in self.__coreData["fields"].value

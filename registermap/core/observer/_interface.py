@@ -1,28 +1,34 @@
-#
 # Copyright 2016 Russell Smiley
 #
-# This program is free software: you can redistribute it and/or modify
-# it under the terms of the GNU General Public License as published by
-# the Free Software Foundation, either version 3 of the License, or
-# (at your option) any later version.
-#
-# This program is distributed in the hope that it will be useful
-# but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-# GNU General Public License for more details.
+# This file is part of registermap.
 #
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
-#
+
+"""Observer interface."""
 
 import abc
+import typing
+
+T = typing.TypeVar("T", bound="Observer")
 
 
-class Observer(metaclass=abc.ABCMeta):
-    """
-    Abstract interface of a class that wants to observe events from other classes.
-    """
+class Observer(abc.ABC):
+    """Abstract interface that wants to observe events from other classes."""
 
     @abc.abstractmethod
-    def update(self, observable, arguments):
+    def update(
+        self: T,
+        observer: typing.Any,
+        arguments: typing.Optional[typing.Any] = None,
+    ) -> None:
+        """Update this observer with the latest event.
+
+        The observable object will call this method for each of it's registered
+        observers when it wants to notify them of an event.
+
+        Args:
+            observer:  The observable object that is calling this method.
+            arguments: Optional arguments that the observable object may pass.
+        """
         pass

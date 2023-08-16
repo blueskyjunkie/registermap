@@ -44,8 +44,8 @@ class TestBaseAddress:
         self.this_space = MemoryConfiguration()
 
         self.observer = MockObserver()
-        self.this_space.addressChangeNotifier.addObserver(self.observer)
-        self.this_space.sizeChangeNotifier.addObserver(self.observer)
+        self.this_space.addressChangeNotifier.add_observer(self.observer)
+        self.this_space.sizeChangeNotifier.add_observer(self.observer)
 
     def test_default_base_address(self, this_context):
         expected_base_address = 0
@@ -123,7 +123,7 @@ class TestMemoryAddress:
         self.this_space = MemoryConfiguration()
 
         self.observer = MockObserver()
-        self.this_space.addressChangeNotifier.addObserver(self.observer)
+        self.this_space.addressChangeNotifier.add_observer(self.observer)
 
     def test_default_memory_address_bits(self, this_context):
         assert self.this_space.address_bits is None
@@ -192,7 +192,7 @@ class TestMemoryUnit:
         self.this_space = MemoryConfiguration()
 
         self.observer = MockObserver()
-        self.this_space.addressChangeNotifier.addObserver(self.observer)
+        self.this_space.addressChangeNotifier.add_observer(self.observer)
 
     def test_default_memory_unit_bits(self, this_context):
         expected_memory_unit_bits = 8
@@ -257,7 +257,7 @@ class TestPageSize:
         self.this_space = MemoryConfiguration()
 
         self.observer = MockObserver()
-        self.this_space.addressChangeNotifier.addObserver(self.observer)
+        self.this_space.addressChangeNotifier.add_observer(self.observer)
         self.this_space.address_bits = 16
 
     def test_default_page_size(self, this_context):

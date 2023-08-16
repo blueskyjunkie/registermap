@@ -1,32 +1,41 @@
-#
 # Copyright 2018 Russell Smiley
 #
 # This file is part of registermap.
 #
-# registermap is free software: you can redistribute it and/or modify
-# it under the terms of the GNU General Public License as published by
-# the Free Software Foundation, either version 3 of the License, or
-# (at your option) any later version.
-#
-# registermap is distributed in the hope that it will be useful
-# but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-# GNU General Public License for more details.
-#
 # You should have received a copy of the GNU General Public License
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
-#
+
+"""Size change observer."""
+
+import typing
 
 from ._interface import Observer
 
+T = typing.TypeVar("T", bound="SizeChangeObserver")
+
 
 class SizeChangeObserver(Observer):
-    """
-    Narrow the generic Observer to a specific type of event relating to element size.
-    """
+    """Narrow the generic Observer to size change events."""
 
-    def __init__(self, owner):
+    __owner: typing.Any
+
+    def __init__(self: T, owner: typing.Any) -> None:
+        """Construct ``SizeChangeObserver`` object.
+
+        Args:
+            owner: The observer class that wants to be notified of size changes.
+        """
+        super().__init__()
+
         self.__owner = owner
 
-    def update(self, observable, arguments):
+    def update(
+        self: T,
+        observer: typing.Any,
+        arguments: typing.Optional[typing.Any] = None,
+    ) -> None:
+        """Notify the owner of a size change event.
+
+        Observer and arguments are ignored.
+        """
         self.__owner.review_size_change()

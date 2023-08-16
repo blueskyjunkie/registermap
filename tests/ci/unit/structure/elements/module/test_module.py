@@ -68,8 +68,8 @@ class TestModule:
         self.under_test = Module(self.test_space, self.set_collection)
         self.under_test["name"] = "module"
 
-        self.under_test.sizeChangeNotifier.addObserver(self.observer)
-        self.under_test.addressChangeNotifier.addObserver(self.observer)
+        self.under_test.sizeChangeNotifier.add_observer(self.observer)
+        self.under_test.addressChangeNotifier.add_observer(self.observer)
 
     def test_default_memory(self, this_context):
         assert 8 == self.under_test.memory.memory_unit_bits
@@ -98,7 +98,7 @@ class TestModule:
         assert 0 == len(under_test["registers"])
 
         # No exceptions should be thrown
-        under_test.reviewAddressChange()
+        under_test.review_address_change()
 
         assert under_test.base_address is None
 
@@ -113,7 +113,7 @@ class TestModule:
         )
 
         # No exceptions should be thrown
-        generated_module.reviewAddressChange()
+        generated_module.review_address_change()
 
         assert generated_module.base_address is None
 
@@ -129,8 +129,8 @@ class TestModuleWithPreviousModule:
 
         self.under_test.previousElement = self.previous_module
 
-        self.under_test.sizeChangeNotifier.addObserver(self.observer)
-        self.under_test.addressChangeNotifier.addObserver(self.observer)
+        self.under_test.sizeChangeNotifier.add_observer(self.observer)
+        self.under_test.addressChangeNotifier.add_observer(self.observer)
 
     def test_default_memory(self, this_context):
         assert 8 == self.under_test.memory.memory_unit_bits
@@ -162,8 +162,8 @@ class TestModuleConstraints(CommonModuleInterfaceTests.TestModuleConstraints):
         under_test = Module(self.mock_memory, self.mock_setCollection)
         self.mock_observer = MockObserver()
 
-        under_test.sizeChangeNotifier.addObserver(self.mock_observer)
-        under_test.addressChangeNotifier.addObserver(self.mock_observer)
+        under_test.sizeChangeNotifier.add_observer(self.mock_observer)
+        under_test.addressChangeNotifier.add_observer(self.mock_observer)
 
         return under_test
 
@@ -196,8 +196,8 @@ class TestModuleDescription:
         self.test_space = MemoryConfiguration()
         self.under_test = Module(self.test_space, self.set_collection)
 
-        self.under_test.sizeChangeNotifier.addObserver(self.observer)
-        self.under_test.addressChangeNotifier.addObserver(self.observer)
+        self.under_test.sizeChangeNotifier.add_observer(self.observer)
+        self.under_test.addressChangeNotifier.add_observer(self.observer)
 
     def test_default_value(self, this_context):
         assert "" == self.under_test["description"]
@@ -210,8 +210,8 @@ class TestModuleNameParameter(
         under_test = Module(self.mock_memory, self.set_collection)
 
         self.observer = MockObserver()
-        under_test.sizeChangeNotifier.addObserver(self.observer)
-        under_test.addressChangeNotifier.addObserver(self.observer)
+        under_test.sizeChangeNotifier.add_observer(self.observer)
+        under_test.addressChangeNotifier.add_observer(self.observer)
 
         return under_test
 
@@ -281,8 +281,8 @@ class TestModulePreviousModule(
         under_test = Module(self.mock_memory, self.set_collection)
 
         self.observer = MockObserver()
-        under_test.sizeChangeNotifier.addObserver(self.observer)
-        under_test.addressChangeNotifier.addObserver(self.observer)
+        under_test.sizeChangeNotifier.add_observer(self.observer)
+        under_test.addressChangeNotifier.add_observer(self.observer)
 
         return under_test
 
@@ -303,8 +303,8 @@ class TestModuleSizePreviousConcreteAddresses:
 
         self.under_test.previousElement = self.previous_module
 
-        self.under_test.sizeChangeNotifier.addObserver(self.observer)
-        self.under_test.addressChangeNotifier.addObserver(self.observer)
+        self.under_test.sizeChangeNotifier.add_observer(self.observer)
+        self.under_test.addressChangeNotifier.add_observer(self.observer)
 
     def test_default_value(self, this_context):
         assert 0 == self.under_test.spanMemoryUnits
@@ -393,8 +393,8 @@ class TestModuleSizePreviousNoneAddresses:
 
         self.under_test.previousElement = self.previous_module
 
-        self.under_test.sizeChangeNotifier.addObserver(self.observer)
-        self.under_test.addressChangeNotifier.addObserver(self.observer)
+        self.under_test.sizeChangeNotifier.add_observer(self.observer)
+        self.under_test.addressChangeNotifier.add_observer(self.observer)
 
     def test_discontiguous_registers(self, this_context):
         assert 0 == self.under_test.spanMemoryUnits
@@ -431,8 +431,8 @@ class TestModuleSpanPreviousAddressChange:
         self.under_test.previousElement = self.previous_module
 
         self.observer = MockObserver()
-        self.under_test.sizeChangeNotifier.addObserver(self.observer)
-        self.under_test.addressChangeNotifier.addObserver(self.observer)
+        self.under_test.sizeChangeNotifier.add_observer(self.observer)
+        self.under_test.addressChangeNotifier.add_observer(self.observer)
 
     def test_span_after_previous_address_change(self, this_context):
         r1 = self.under_test.addRegister("r1")

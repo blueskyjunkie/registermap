@@ -49,10 +49,10 @@ class ElementList(collections.OrderedDict):
         value.previousElement = previousElement
 
         # Size change of an element means the owner might also need to change size.
-        value.sizeChangeNotifier.addObserver(self.__owner.sizeObserver)
+        value.sizeChangeNotifier.add_observer(self.__owner.sizeObserver)
 
         # Address change of an element implies a potential size change to its owner.
-        value["constraints"].addressChangeNotifier.addObserver(
+        value["constraints"].addressChangeNotifier.add_observer(
             self.__owner.sizeObserver
         )
-        value.reviewAddressChange()
+        value.review_address_change()

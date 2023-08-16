@@ -52,7 +52,7 @@ class BitsMemoryElement(Observable):
     @size_bits.setter
     def size_bits(self: T, v: OptionalBitSize) -> None:
         self.__size_bits = v
-        self.notifyObservers()
+        self.notify_observers()
 
     def __setattr__(self: T, key: str, value: typing.Any) -> None:
         """Create a "set only" property for ``size_bits_no_notify``.
@@ -193,7 +193,7 @@ class AddressableMemoryElement(AddressableElementInterface):
             )
             self.__size = BitsMemoryElement(size_bits)
 
-        self.__size.addObserver(self.__size_observer)
+        self.__size.add_observer(self.__size_observer)
 
         self.__start_address = start_address
         if start_address is None:

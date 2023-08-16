@@ -78,7 +78,7 @@ class ModulesParameter(Parameter):
         @end_address.setter
         def end_address(self, value):
             self.__end_address = value
-            self.sizeChangeNotifier.notifyObservers()
+            self.sizeChangeNotifier.notify_observers()
 
     def __init__(self, owner):
         super().__init__(self.__parameterName, ElementList(self))

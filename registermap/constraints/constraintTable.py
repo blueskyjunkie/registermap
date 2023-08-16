@@ -63,9 +63,9 @@ class ConstraintTable(yaml.Import, yaml.Export):
         self.__memory = memory
         self.__constraints = collections.OrderedDict()
         self.__notifiers = {
-            "alignmentMemoryUnits": self.addressChangeNotifier.notifyObservers,
-            "fixedAddress": self.addressChangeNotifier.notifyObservers,
-            "fixedSizeMemoryUnits": self.sizeChangeNotifier.notifyObservers,
+            "alignmentMemoryUnits": self.addressChangeNotifier.notify_observers,
+            "fixedAddress": self.addressChangeNotifier.notify_observers,
+            "fixedSizeMemoryUnits": self.sizeChangeNotifier.notify_observers,
         }
 
         if validConstraints is None:

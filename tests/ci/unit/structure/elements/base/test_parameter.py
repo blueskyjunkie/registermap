@@ -40,7 +40,7 @@ class TestObserveParameter:
 
         self.observer = MockObserver()
 
-        self.parameter_under_test.addObserver(self.observer)
+        self.parameter_under_test.add_observer(self.observer)
 
     def test_value_change_notifies(self, this_context):
         assert self.parameter_under_test.value != self.observer.value

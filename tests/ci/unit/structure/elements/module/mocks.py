@@ -34,4 +34,4 @@ class MockPreviousModule:
     @end_address.setter
     def end_address(self, value):
         self.__end_address = value
-        self.sizeChangeNotifier.notifyObservers()
+        self.sizeChangeNotifier.notify_observers()

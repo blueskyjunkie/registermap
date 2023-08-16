@@ -55,7 +55,7 @@ class CommonYamlIoTests:
             )
 
             self.observer = MockObserver()
-            self.under_test.sizeChangeNotifier.addObserver(self.observer)
+            self.under_test.sizeChangeNotifier.add_observer(self.observer)
 
             self.acquired_collection = SetCollection()
 
@@ -255,7 +255,7 @@ class CommonYamlIoTests:
             self.under_test.previousElement = self.previous_register
 
             self.observer = MockObserver()
-            self.under_test.sizeChangeNotifier.addObserver(self.observer)
+            self.under_test.sizeChangeNotifier.add_observer(self.observer)
 
         def test_yaml_data_span(self, this_context):
             # The address data is automatically generated so it is prefixed by '_'.
@@ -321,7 +321,7 @@ class CommonYamlIoTests:
             )
 
             self.observer = MockObserver()
-            self.under_test.sizeChangeNotifier.addObserver(self.observer)
+            self.under_test.sizeChangeNotifier.add_observer(self.observer)
 
             self.acquired_collection = SetCollection()
 

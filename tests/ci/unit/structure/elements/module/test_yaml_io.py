@@ -42,7 +42,7 @@ class TestModuleYamlLoadSave:
 
         self.under_test.previousElement = self.previous_module
         self.under_test["name"] = "module"
-        self.under_test.sizeChangeNotifier.addObserver(self.observer)
+        self.under_test.sizeChangeNotifier.add_observer(self.observer)
 
         self.set_collection.moduleSet.add(self.under_test)
 
@@ -69,7 +69,7 @@ class TestModuleYamlLoadSave:
 
         decoded_module.previousElement = self.previous_module
         # No exceptions should be thrown
-        decoded_module.reviewAddressChange()
+        decoded_module.review_address_change()
 
     def create_register(self, name):
         self.under_test.addRegister(name)
@@ -189,7 +189,7 @@ class TestModuleYamlAddressRestoration:
 
         self.under_test.previousElement = self.previous_module
         self.under_test["name"] = "module"
-        self.under_test.sizeChangeNotifier.addObserver(self.observer)
+        self.under_test.sizeChangeNotifier.add_observer(self.observer)
 
         self.set_collection.moduleSet.add(self.under_test)
 
@@ -214,7 +214,7 @@ class TestModuleYamlAddressRestoration:
         )
 
         # This is needed to have the sizes from the export registered correctly.
-        decoded_module.reviewAddressChange()
+        decoded_module.review_address_change()
         decoded_module.review_size_change()
 
         assert (

@@ -80,7 +80,7 @@ class AlignmentMemoryUnits(AbstractConstraint, yaml.Import, yaml.Export):
         self.__observer = ConstraintObserver(self)
 
         self.__memory = memorySpace
-        self.__memory.addressChangeNotifier.addObserver(self.__observer)
+        self.__memory.addressChangeNotifier.add_observer(self.__observer)
 
         if constraintValue is not None:
             self.__validateConstraint(constraintValue)
@@ -164,7 +164,7 @@ class FixedAddress(AbstractConstraint):
         self.__observer = ConstraintObserver(self)
 
         self.__memory = memorySpace
-        self.__memory.addressChangeNotifier.addObserver(self.__observer)
+        self.__memory.addressChangeNotifier.add_observer(self.__observer)
 
         if constraintValue is not None:
             self.__validateConstraint(constraintValue)
@@ -260,7 +260,7 @@ class FixedSizeMemoryUnits(AbstractConstraint):
         self.__observer = ConstraintObserver(self)
 
         self.__memory = memorySpace
-        self.__memory.sizeChangeNotifier.addObserver(self.__observer)
+        self.__memory.sizeChangeNotifier.add_observer(self.__observer)
 
         if constraintValue is not None:
             self.validate(constraintValue)

@@ -1,21 +1,18 @@
-#
 # Copyright 2018 Russell Smiley
 #
 # This file is part of registermap.
 #
-# registermap is free software: you can redistribute it and/or modify
-# it under the terms of the GNU General Public License as published by
-# the Free Software Foundation, either version 3 of the License, or
-# (at your option) any later version.
-#
-# registermap is distributed in the hope that it will be useful
-# but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-# GNU General Public License for more details.
-#
 # You should have received a copy of the GNU General Public License
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
-#
+
+"""Observable interface."""
+
+import logging
+import typing
+
+log = logging.getLogger(__name__)
+
+T = typing.TypeVar("T", bound="Observable")
 
 
 class Observable:
@@ -23,20 +20,44 @@ class Observable:
 
     # http://python-3-patterns-idioms-test.readthedocs.io/en/latest/Observer.html
 
-    def __init__(self):
-        self.observers = list()
+    changed: bool
+    observers: typing.List[typing.Any]
+
+    def __init__(self: T) -> None:
+        """Construct ``Observable`` object."""
+        self.observers = []
         self.changed = False
 
-    def addObserver(self, thisObserver):
-        if thisObserver not in self.observers:
-            self.observers.append(thisObserver)
+    def add_observer(self: T, this_observer: typing.Any) -> None:
+        """Register an observer.
 
-    def notifyObservers(self, arguments=None):
-        for thisObserver in self.observers:
-            thisObserver.update(self, arguments)
+        Args:
+            this_observer:
+        """
+        if this_observer not in self.observers:
+            self.observers.append(this_observer)
 
-    def removeObserver(self, thisObserver):
-        self.observers.remove(thisObserver)
+    def notify_observers(
+        self: T, arguments: typing.Optional[typing.Any] = None
+    ) -> None:
+        """Notify observers of an event.
 
-    def removeObservers(self):
-        self.observers = list()
+        Args:
+            arguments:
+        """
+        for this_observer in self.observers:
+            this_observer.update(self, arguments)
+
+    def remove_observer(self: T, this_observer: typing.Any) -> None:
+        """Unregister an observer.
+
+        Args:
+            this_observer: Observer to be removed
+        """
+        log.warning("Removing observer: " + repr(this_observer))
+        self.observers.remove(this_observer)
+
+    def remove_observers(self: T) -> None:
+        """Unregister all observers."""
+        log.warning("Removing all observers.")
+        self.observers = []
