@@ -100,17 +100,8 @@ class TestMaximumAddressableMemory:
         self.this_space = MemoryConfiguration()
 
     def test_default_maximum_addressable_memory(self, this_context):
-        expected_maximum_addressable_memory = pow(
-            2, self.this_space.address_bits
-        )
-        actual_maximum_addressable_memory = (
-            self.this_space.maximum_memory_address
-        )
-
-        assert (
-            actual_maximum_addressable_memory
-            == expected_maximum_addressable_memory
-        )
+        assert self.this_space.address_bits is None
+        assert self.this_space.maximum_memory_address is None
 
     def test_set_number_of_address_bits(self, this_context):
         number_bits = 24
@@ -119,7 +110,7 @@ class TestMaximumAddressableMemory:
         self.this_space.address_bits = number_bits
 
         assert self.this_space.address_bits == number_bits
-        assert self.this_space.maximum_memory_address, pow(2 == number_bits)
+        assert self.this_space.maximum_memory_address == pow(2, number_bits)
 
 
 class TestMemoryAddress:
@@ -131,11 +122,7 @@ class TestMemoryAddress:
         self.this_space.addressChangeNotifier.addObserver(self.observer)
 
     def test_default_memory_address_bits(self, this_context):
-        expected_memory_address_bits = 32
-        actual_memory_address_bits = self.this_space.address_bits
-
-        assert isinstance(actual_memory_address_bits, int)
-        assert actual_memory_address_bits == expected_memory_address_bits
+        assert self.this_space.address_bits is None
 
     def test_set_good_value(self, this_context):
         expected_memory_address_bits = 20
@@ -182,6 +169,8 @@ class TestMemoryAddress:
         assert self.observer.update_count == 0
 
     def test_assigned_page_size_notify_on_change(self, this_context):
+        self.this_space.address_bits = 12
+        self.this_space.memory_unit_bits = 8
         self.this_space.page_size_memory_units = 0x80
         # One notification for the page size change
         assert self.observer.update_count == 1
@@ -246,6 +235,7 @@ class TestMemoryUnit:
         assert self.observer.update_count == 0
 
     def test_assigned_page_size_notify_on_change(self, this_context):
+        self.this_space.address_bits = 16
         self.this_space.page_size_memory_units = 0x80
         # One notification for the page size change
         assert self.observer.update_count == 1
@@ -264,6 +254,7 @@ class TestPageSize:
 
         self.observer = MockObserver()
         self.this_space.addressChangeNotifier.addObserver(self.observer)
+        self.this_space.address_bits = 16
 
     def test_default_page_size(self, this_context):
         actual_page_size = self.this_space.page_size_memory_units
@@ -271,6 +262,7 @@ class TestPageSize:
         assert actual_page_size == DEFAULT_PAGE_SIZE_MEMORY_UNITS
 
     def test_page_size_assignment(self, this_context):
+        self.this_space.address_bits = 16
         expected_page_size = 128
 
         assert expected_page_size != self.this_space.page_size_memory_units
@@ -292,10 +284,10 @@ class TestPageSize:
         assert self.this_space.page_size_memory_units is None
 
     def test_page_size_less_than_memory_address_raises(self, this_context):
+        self.this_space.address_bits = 32
         expected_page_size = 3
 
         assert self.this_space.memory_unit_bits == 8
-        assert self.this_space.address_bits == 32
 
         with pytest.raises(ConfigurationError, match="^Bad page size"):
             self.this_space.page_size_memory_units = expected_page_size
@@ -326,10 +318,10 @@ class TestPageRegisters:
         expected_page_register_test = [True, True, True, True, False, False]
         actual_page_register_test = list()
         for offset in range(expected_number_page_registers, 0, -1):
-            thisAddress = (self.this_space.page_size_memory_units * 3) - offset
+            this_address = (self.this_space.page_size_memory_units * 3) - offset
 
             actual_page_register_test.append(
-                self.this_space.is_page_register(thisAddress)
+                self.this_space.is_page_register(this_address)
             )
 
         actual_page_register_test.append(
@@ -346,6 +338,7 @@ class TestPageRegisters:
         assert actual_page_register_test == expected_page_register_test
 
     def test_page_base_address(self, this_context):
+        self.this_space.address_bits = 16
         self.this_space.page_size_memory_units = 0x80
 
         expected_page_base_addresses = [
@@ -374,10 +367,10 @@ class TestCalculatePageRegisterImpact:
     @pytest.fixture()
     def this_context(self):
         self.this_space = MemoryConfiguration()
+        self.this_space.address_bits = 32
         self.this_space.page_size_memory_units = 0x80
 
     def test_no_shift_non_page_register(self, this_context):
-        assert self.this_space.address_bits == 32
         assert self.this_space.memory_unit_bits == 8
 
         expected_address = 0x27B
@@ -388,7 +381,6 @@ class TestCalculatePageRegisterImpact:
         assert actual_address == expected_address
 
     def test_shift_on_page_register(self, this_context):
-        assert self.this_space.address_bits == 32
         assert self.this_space.memory_unit_bits == 8
 
         expected_address = 0x400
@@ -456,7 +448,7 @@ class TestYamlLoadSave:
         }
         decoded_memory_space = MemoryConfiguration.from_yamlData(yaml_data)
 
-        assert decoded_memory_space.address_bits == 32
+        assert decoded_memory_space.address_bits is None
         assert decoded_memory_space.base_address == 0x10
         assert decoded_memory_space.memory_unit_bits == 16
         assert decoded_memory_space.page_size_memory_units == 128

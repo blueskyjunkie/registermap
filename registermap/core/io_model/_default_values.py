@@ -4,12 +4,13 @@
 #
 #  You should have received a copy of the GNU General Public License
 #  along with registermap.  If not, see <http://www.gnu.org/licenses/>.
+import typing
 
-from ..memory import BitSize, MemorySize, OptionalMemorySize
+from ..memory import BitSize, MemorySize, OptionalBitSize, OptionalMemorySize
 
-DEFAULT_ADDRESS_BITS: BitSize = 32
-DEFAULT_BASE_ADDRESS: MemorySize = 0x0
+DEFAULT_ADDRESS_BITS: OptionalBitSize = None
+DEFAULT_BASE_ADDRESS: MemorySize = typing.cast(MemorySize, 0x0)
 DEFAULT_PAGE_SIZE_MEMORY_UNITS: OptionalMemorySize = None
-DEFAULT_MEMORY_UNIT_BITS: BitSize = 8
+DEFAULT_MEMORY_UNIT_BITS: BitSize = typing.cast(BitSize, 8)
 
 DEFAULT_EMPTY_TEXT = ""

@@ -195,6 +195,7 @@ class TestConstraintTable:
     def test_fixed_address_on_page_register_raises(
         self, address_constraint_context: ElementsContext
     ):
+        address_constraint_context.memory.address_bits = 16
         address_constraint_context.memory.page_size_memory_units = 128
         number_memory_units = math.ceil(
             float(address_constraint_context.memory.address_bits)

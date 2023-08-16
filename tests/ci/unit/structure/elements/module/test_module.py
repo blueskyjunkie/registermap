@@ -238,7 +238,7 @@ class TestModulePageRegisterInteraction:
         self.under_test.previousElement = self.previous_module
 
     def test_module_on_page_register(self, this_context):
-        assert 32 == self.test_space.address_bits
+        self.test_space.address_bits = 32
         assert 8 == self.test_space.memory_unit_bits
 
         self.previous_module.end_address = 0x27B

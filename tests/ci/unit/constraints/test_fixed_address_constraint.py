@@ -44,16 +44,6 @@ def fixed_address_constraint() -> ElementContext:
     return ElementContext()
 
 
-@pytest.fixture()
-def verified_fixed_address_constraint() -> ElementContext:
-    # Verify that the memory defaults are what are assumed in these tests.
-    v = ElementContext()
-    assert v.memory.address_bits == 32
-    assert v.memory.memory_unit_bits == 8
-
-    return v
-
-
 class TestFixedAddress:
     def test_name(self, fixed_address_constraint):
         assert fixed_address_constraint.constraint.name == FixedAddress.name
@@ -88,6 +78,7 @@ class TestFixedAddressCalculation:
     def test_fixed_address_on_page_register_raises(
         self, fixed_address_constraint
     ):
+        fixed_address_constraint.memory.address_bits = 32
         fixed_address_constraint.memory.page_size_memory_units = 128
 
         number_memory_units = math.ceil(
@@ -123,55 +114,56 @@ class TestFixedAddressCalculation:
 
 
 class TestFixedAddressValidation:
-    def test_no_page_register_passes(self, verified_fixed_address_constraint):
+    @pytest.fixture()
+    def this_context(self) -> ElementContext:
+        # Verify that the memory defaults are what are assumed in these tests.
+        v = ElementContext()
+        v.memory.address_bits = 32
+        assert v.memory.memory_unit_bits == 8
+
+        return v
+
+    def test_no_page_register_passes(self, this_context):
         # No page register means any address should pass
-        verified_fixed_address_constraint.constraint.value = 0x12
-        verified_fixed_address_constraint.constraint.validate(0x14)
+        this_context.constraint.value = 0x12
+        this_context.constraint.validate(0x14)
 
-    def test_none_address_passes(self, verified_fixed_address_constraint):
-        verified_fixed_address_constraint.constraint.validate(None)
+    def test_none_address_passes(self, this_context):
+        this_context.constraint.validate(None)
 
-    def test_fixed_address_on_page_register_raises(
-        self, verified_fixed_address_constraint
-    ):
-        verified_fixed_address_constraint.memory.page_size_memory_units = 0x13
+    def test_fixed_address_on_page_register_raises(self, this_context):
+        this_context.memory.page_size_memory_units = 0x13
 
         with pytest.raises(
             ConstraintError, match="^Cannot constrain address to page register"
         ):
-            verified_fixed_address_constraint.constraint.value = 0x12
+            this_context.constraint.value = 0x12
 
-    def testFixedAddressOnPageRegisterRaisesWhenPageSizeIntroduced(
-        self, verified_fixed_address_constraint
+    def test_fixed_address_on_page_register_raises_when_page_size_introduced(
+        self, this_context
     ):
-        verified_fixed_address_constraint.constraint.value = 0x12
+        this_context.constraint.value = 0x12
 
         with pytest.raises(
             ConstraintError, match="^Cannot constrain address to page register"
         ):
             # Changing the memory page size is expected to notify the constraint which will now raise because it is no
             # longer valid.
-            verified_fixed_address_constraint.memory.page_size_memory_units = (
-                0x13
-            )
+            this_context.memory.page_size_memory_units = 0x13
 
-    def testFixedAddressNotOnPageRegisterPasses(
-        self, verified_fixed_address_constraint
-    ):
-        assert verified_fixed_address_constraint.memory.address_bits == 32
+    def test_fixed_address_not_on_page_register_passes(self, this_context):
+        assert this_context.memory.address_bits == 32
 
-        verified_fixed_address_constraint.memory.page_size_memory_units = 0x13
-        verified_fixed_address_constraint.constraint.value = (
-            verified_fixed_address_constraint.memory.page_size_memory_units
-            - 4
-            - 1
+        this_context.memory.page_size_memory_units = 0x13
+        this_context.constraint.value = (
+            this_context.memory.page_size_memory_units - 4 - 1
         )
 
-        assert not verified_fixed_address_constraint.memory.is_page_register(
-            verified_fixed_address_constraint.constraint.value
+        assert not this_context.memory.is_page_register(
+            this_context.constraint.value
         )
 
-        verified_fixed_address_constraint.constraint.validate(0x12)
+        this_context.constraint.validate(0x12)
 
 
 class TestFixedAddressMemoryUnitsValueProperty:
@@ -197,7 +189,7 @@ class TestFixedAddressMemoryUnitsValueProperty:
 
 
 class TestLoadSave:
-    def testEncodeDecode(self, fixed_address_constraint):
+    def test_encode_decode(self, fixed_address_constraint):
         fixed_address_constraint.constraint.value = 4
 
         encoded_yaml_data = fixed_address_constraint.constraint.to_yamlData()

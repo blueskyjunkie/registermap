@@ -9,7 +9,7 @@
 
 import pydantic
 
-from ..memory import BitSize, MemorySize, OptionalMemorySize
+from ..memory import AddressIndex, BitSize, OptionalBitSize, OptionalMemorySize
 from ._default_values import (
     DEFAULT_ADDRESS_BITS,
     DEFAULT_BASE_ADDRESS,
@@ -21,7 +21,7 @@ from ._default_values import (
 class MemoryConfiguration(pydantic.BaseModel):
     """Define memory configuration parameters."""
 
-    address_bits: BitSize = DEFAULT_ADDRESS_BITS
-    base_address: MemorySize = DEFAULT_BASE_ADDRESS
+    address_bits: OptionalBitSize = DEFAULT_ADDRESS_BITS
+    base_address: AddressIndex = DEFAULT_BASE_ADDRESS
     memory_unit_bits: BitSize = DEFAULT_MEMORY_UNIT_BITS
     page_size_memory_units: OptionalMemorySize = DEFAULT_PAGE_SIZE_MEMORY_UNITS
