@@ -75,7 +75,7 @@ class TestYamlLoadSave:
 
         m = RegisterMap.from_yamlData(yaml_data, optional=True)
 
-        assert m.memory.address_bits == 32
+        assert m.memory.address_bits is None
         assert m.memory.base_address == 0
         assert m.memory.memory_unit_bits == 8
         assert m.memory.page_size_memory_units is None

@@ -21,10 +21,10 @@ from registermap.structure.elements.base import IdentityElement
 
 
 class MockBitStore(IdentityElement):
-    def __init__(self, id, sizeBits, bitMap=None):
+    def __init__(self, id, size_bits, bitMap=None):
         self.__bitMap = bitMap
         self.__id = id
-        self.__sizeBits = sizeBits
+        self.__size_bits = size_bits
 
     @property
     def bitMap(self):
@@ -39,5 +39,5 @@ class MockBitStore(IdentityElement):
         return self.__id
 
     @property
-    def sizeBits(self):
-        return self.__sizeBits
+    def size_bits(self):
+        return self.__size_bits

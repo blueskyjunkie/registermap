@@ -200,7 +200,7 @@ class CommonYamlIoTests:
 
             self.under_test.addField("f1", (0, 11))
 
-            assert expected_register_size_bits == self.under_test.sizeBits
+            assert expected_register_size_bits == self.under_test.size_bits
 
             assert self.under_test.canonicalId == self.under_test["name"]
 
@@ -211,7 +211,7 @@ class CommonYamlIoTests:
             )
 
             assert self.under_test["name"] == decoded_register["name"]
-            assert expected_register_size_bits == decoded_register.sizeBits
+            assert expected_register_size_bits == decoded_register.size_bits
 
         def test_register_with_multiples_fields_across_byte_boundary(
             self, this_context
@@ -224,7 +224,7 @@ class CommonYamlIoTests:
             self.under_test.addField("f1", (3, 5))
             self.under_test.addField("f2", (10, 11))
 
-            assert expected_register_size_bits == self.under_test.sizeBits
+            assert expected_register_size_bits == self.under_test.size_bits
 
             assert self.under_test.canonicalId == self.under_test["name"]
 
@@ -235,7 +235,7 @@ class CommonYamlIoTests:
             )
 
             assert self.under_test["name"] == decoded_register["name"]
-            assert expected_register_size_bits == decoded_register.sizeBits
+            assert expected_register_size_bits == decoded_register.size_bits
 
     class TestRegisterYamlParameters:
         # The tests will fail unless a test case loader correctly fulfills this value.

@@ -19,12 +19,12 @@
 
 import logging
 
+from ....core.memory import AddressableMemoryElement, BitsMemoryElement
 from ....core.observable import Observable
 from ....core.observer import AddressChangeObserver, SizeChangeObserver
 from ....exceptions import ConfigurationError, ParseError
 from ....export.io.yaml.parameters.encode import parameter
 from ....export.io.yaml.parameters.parse import complexParameter
-from ...memory.element import AddressableMemoryElement, BitsMemoryElement
 from ..base import (
     AddressObservableInterface,
     IdentityElement,
@@ -83,14 +83,14 @@ class Module(
 
     def __initialiseElements(self):
         self.__moduleInstance = BitsMemoryElement()
-        self.__moduleInstance.sizeBits = (
+        self.__moduleInstance.size_bits = (
             self.__DEFAULT_MODULE_SIZE_MEMORY_UNITS
             * self.__memory.memory_unit_bits
         )
 
         self.__element = {
             x: AddressableMemoryElement(
-                self.__memory, sizeObject=self.__moduleInstance
+                self.__memory, size_object=self.__moduleInstance
             )
             for x in range(self.__DEFAULT_NUMBER_INSTANCES)
         }
@@ -198,7 +198,7 @@ class Module(
         self.__coreData["registers"].value[register["name"]] = register
 
         log.debug("Notifying on register change in module")
-        self.reviewSizeChange()
+        self.review_size_change()
 
         return register
 
@@ -235,7 +235,7 @@ class Module(
         checkUniqueName()
         checkSpan()
 
-    def reviewSizeChange(self):
+    def review_size_change(self):
         numberInstances = self.__coreData["instances"].value
         if len(self.__element) != numberInstances:
             # Number of instances has changed.
@@ -244,15 +244,15 @@ class Module(
 
             for x in range(len(self.__element), numberInstances):
                 self.__element[x] = AddressableMemoryElement(
-                    self.__memory, sizeObject=self.__moduleInstance
+                    self.__memory, size_object=self.__moduleInstance
                 )
 
         newSpanMemoryUnits = self.__calculateSingleModuleSpan()
         if (newSpanMemoryUnits is not None) and (
             (newSpanMemoryUnits * self.__memory.memory_unit_bits)
-            != self.__moduleInstance.sizeBits
+            != self.__moduleInstance.size_bits
         ):
-            self.__moduleInstance.sizeBits = (
+            self.__moduleInstance.size_bits = (
                 newSpanMemoryUnits * self.__memory.memory_unit_bits
             )
             self.sizeChangeNotifier.notifyObservers()
@@ -272,7 +272,7 @@ class Module(
         ):
             self.__element[0].start_address = newStartAddress
             updateFirstRegister()
-            self.reviewSizeChange()
+            self.review_size_change()
 
             self.addressChangeNotifier.notifyObservers()
 

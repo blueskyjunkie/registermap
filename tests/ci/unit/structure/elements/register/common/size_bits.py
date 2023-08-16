@@ -48,10 +48,10 @@ class CommonSizeBitsTests:
             memory_units_size_bits = self.test_space.memory_unit_bits
 
             self.under_test.addField("f1", [0, 7], (0, 7))
-            assert memory_units_size_bits == self.under_test.sizeBits
+            assert memory_units_size_bits == self.under_test.size_bits
 
             self.under_test.addField("f2", [8, 10], (0, 2))
-            assert (2 * memory_units_size_bits) == self.under_test.sizeBits
+            assert (2 * memory_units_size_bits) == self.under_test.size_bits
 
     class TestRegisterSize:
         # The tests will fail unless a test case loader correctly fulfills this value.

@@ -18,10 +18,8 @@
 #
 
 
-class Observable(object):
-    """
-    Parent interface of a class that wants other classes to observe its generated events.
-    """
+class Observable:
+    """Interface of a class that wants other classes to see its events."""
 
     # http://python-3-patterns-idioms-test.readthedocs.io/en/latest/Observer.html
 

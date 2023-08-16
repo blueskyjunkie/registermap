@@ -35,7 +35,7 @@ class RegisterInterface(AddressableElementInterface, metaclass=abc.ABCMeta):
 
     @property
     @abc.abstractmethod
-    def sizeBits(self):
+    def size_bits(self):
         pass
 
     @abc.abstractmethod

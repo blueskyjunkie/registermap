@@ -162,10 +162,10 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
         return self.__parentRegister
 
     @property
-    def sizeBits(self):
+    def size_bits(self):
         return self.__coreData["size"].value
 
-    def reviewSizeChange(self):
+    def review_size_change(self):
         # Cascade the size change
         self.sizeChangeNotifier.notifyObservers()
 

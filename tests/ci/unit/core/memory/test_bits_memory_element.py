@@ -1,5 +1,11 @@
+#  Copyright (c) 2023 Russell Smiley
 #
-# Copyright 2018 Russell Smiley
+#  This file is part of registermap.
+#
+#  You should have received a copy of the GNU General Public License
+#  along with registermap.  If not, see <http://www.gnu.org/licenses/>.
+
+#
 #
 # This file is part of registerMap.
 #
@@ -23,8 +29,7 @@ Test ``BitsMemoryELement``.
 
 import pytest
 
-from registermap.core.memory import MemoryConfiguration
-from registermap.structure.memory.element import BitsMemoryElement
+from registermap.core.memory import BitsMemoryElement, MemoryConfiguration
 
 
 class TestBitsMemoryElementConstructor:
@@ -37,13 +42,13 @@ class TestBitsMemoryElementConstructor:
     def test_default_arguments(self, this_context):
         under_test = BitsMemoryElement()
 
-        assert under_test.sizeBits is None
+        assert under_test.size_bits is None
 
     def test_construct_size(self, this_context):
         expected_size = 10
         under_test = BitsMemoryElement(expected_size)
 
-        assert expected_size == under_test.sizeBits
+        assert expected_size == under_test.size_bits
 
 
 class TestBitsMemoryElementSizeProperties:
@@ -60,17 +65,17 @@ class TestBitsMemoryElementSizeProperties:
         self.under_test.addObserver(self.mock_observer)
 
     def test_assign_size_observer_notified(self, this_context):
-        assert self.under_test.sizeBits is None
+        assert self.under_test.size_bits is None
         expected_size = 1
-        self.under_test.sizeBits = expected_size
+        self.under_test.size_bits = expected_size
 
-        assert expected_size == self.under_test.sizeBits
+        assert expected_size == self.under_test.size_bits
         self.mock_observer.update.assert_called_once()
 
     def test_assign_size_observer_not_notified(self, this_context):
-        assert self.under_test.sizeBits is None
+        assert self.under_test.size_bits is None
         expected_size = 1
-        self.under_test.sizeBitsNoNotify = expected_size
+        self.under_test.size_bits_no_notify = expected_size
 
-        assert expected_size == self.under_test.sizeBits
+        assert expected_size == self.under_test.size_bits
         self.mock_observer.update.assert_not_called()

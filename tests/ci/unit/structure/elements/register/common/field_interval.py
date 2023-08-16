@@ -47,7 +47,7 @@ class CommonFieldIntervalTests:
             assert len(new_fields) == 1
 
             new_field = new_fields.pop()
-            assert new_field.sizeBits == 4
+            assert new_field.size_bits == 4
 
         def test_missing_field_interval_asserts(self, this_context):
             # Not specifying the field interval when changing an existing field asserts

@@ -22,7 +22,7 @@ import abc
 
 class SizeObservableInterface(metaclass=abc.ABCMeta):
     @abc.abstractmethod
-    def reviewSizeChange(self):
+    def review_size_change(self):
         pass
 
 

@@ -33,5 +33,5 @@ class BitStoreInterface(metaclass=abc.ABCMeta):
 
     @property
     @abc.abstractmethod
-    def sizeBits(self):
+    def size_bits(self):
         pass

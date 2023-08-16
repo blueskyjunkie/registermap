@@ -20,7 +20,7 @@ Definition of RegisterMap
 
 import logging
 
-from .core.memory import MemoryConfiguration
+from .core.memory import AddressableMemoryElement, MemoryConfiguration
 from .core.observer import AddressChangeObserver
 from .core.parameters import ElementsParameter, ModulesParameter
 from .exceptions import ConfigurationError, ParseError
@@ -28,7 +28,6 @@ from .export.io.yaml.stream import load as load_yaml_data
 from .export.io.yaml.stream import save as save_yaml_data
 from .structure.elements.base.parameter import Parameter
 from .structure.elements.module import Module
-from .structure.memory.element import AddressableMemoryElement
 from .structure.set import SetCollection
 
 log = logging.getLogger(__name__)
@@ -103,7 +102,7 @@ class RegisterMap:
         self.__data["modules"].value[thisModule["name"]] = thisModule
 
         log.debug("Notifying on module change in register map")
-        self.reviewSizeChange()
+        self.review_size_change()
 
         return thisModule
 
@@ -129,7 +128,7 @@ class RegisterMap:
                 self.__memorySpace.base_address - 1
             )
 
-    def reviewSizeChange(self):
+    def review_size_change(self):
         start_address = self.__memorySpace.base_address
         # Assume the map has size 0
         end_address = start_address - 1
@@ -192,7 +191,7 @@ class RegisterMap:
             acquireModules(yamlData[cls.__yamlName])
 
             thisMap.reviewAddressChange()
-            thisMap.reviewSizeChange()
+            thisMap.review_size_change()
 
         return thisMap
 

@@ -17,11 +17,12 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+from registermap.core.memory import AddressableMemoryElement
+
 from ....core.observable import Observable
 from ....core.observer import AddressChangeObserver, SizeChangeObserver
 from ....export.io import yaml
 from ....export.io.yaml.parameters.encode import parameter
-from ...memory.element import AddressableMemoryElement
 from ..base import AddressObservableInterface, IdentityElement
 from .interface import RegisterInterface
 from .register import Register
@@ -61,7 +62,7 @@ class RegisterInstance(
             self.__register = register
         self.__register.sizeChangeNotifier.addObserver(self.__sizeObserver)
         self.__element = AddressableMemoryElement(
-            memorySpace, sizeObject=self.__register.size
+            memorySpace, size_object=self.__register.size
         )
         self.__previousRegister = None
 
@@ -104,7 +105,7 @@ class RegisterInstance(
 
         return newAddress
 
-    def reviewSizeChange(self):
+    def review_size_change(self):
         pass
 
     @property
@@ -190,8 +191,8 @@ class RegisterInstance(
         self.reviewAddressChange()
 
     @property
-    def sizeBits(self):
-        return self.__register.sizeBits
+    def size_bits(self):
+        return self.__register.size_bits
 
     @property
     def size_memory_units(self):

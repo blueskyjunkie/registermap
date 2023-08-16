@@ -47,11 +47,9 @@ class TestBaseAddress:
 
 class TestMemoryAddress:
     def test_default_memory_address_bits(self, map_under_test):
-        expected_memory_address_bits = 32
         actual_memory_address_bits = map_under_test.memory.address_bits
 
-        assert isinstance(actual_memory_address_bits, int)
-        assert actual_memory_address_bits == expected_memory_address_bits
+        assert actual_memory_address_bits is None
 
     def test_set_good_value(self, map_under_test):
         expected_memory_address_bits = 20
@@ -84,12 +82,13 @@ class TestPageSize:
     def test_page_size_assignment(self, map_under_test):
         expected_page_size = 128
 
+        map_under_test.memory.address_bits = 20
         assert (
-            expected_page_size_memory_units != map_under_test.memory.page_size
+            map_under_test.memory.page_size_memory_units != expected_page_size
         )
 
-        map_under_test.memory.page_size = expected_page_size
-        actual_page_size = map_under_test.memory.page_size
+        map_under_test.memory.page_size_memory_units = expected_page_size
+        actual_page_size = map_under_test.memory.page_size_memory_units
 
         assert actual_page_size == expected_page_size
 

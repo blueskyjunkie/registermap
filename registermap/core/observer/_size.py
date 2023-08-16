@@ -29,4 +29,4 @@ class SizeChangeObserver(Observer):
         self.__owner = owner
 
     def update(self, observable, arguments):
-        self.__owner.reviewSizeChange()
+        self.__owner.review_size_change()

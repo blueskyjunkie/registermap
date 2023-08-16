@@ -53,7 +53,7 @@ class TestCppRegisterFieldOrdering:
             self.r1.addField("f2", (4, 6)),
             self.r1.addField("f3", (7, 7)),
         ]
-        assert 8 == self.r1.sizeBits
+        assert 8 == self.r1.size_bits
 
         register_intervals = sort_intervals(self.r1.bitMap.sourceIntervals)
         fields_under_test = self.cpp_register_under_test.fields
@@ -80,7 +80,7 @@ class TestCppRegisterFieldOrdering:
         # Unassigned interval (6, 6)
         self.r1.addField("f3", (7, 7))
 
-        assert 8 == self.r1.sizeBits
+        assert 8 == self.r1.size_bits
 
         expected_number_fields = 5
 
@@ -119,7 +119,7 @@ class TestCppRegisterFieldOrdering:
         # Unassigned interval (6, 6)
         self.r1.addField("f3", (7, 7))
 
-        assert 8 == self.r1.sizeBits
+        assert 8 == self.r1.size_bits
 
         expected_number_fields = 6
 

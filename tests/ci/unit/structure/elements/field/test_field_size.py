@@ -75,7 +75,7 @@ class TestFieldSizeBitsMethod:
     def test_default_size_bits(self, this_context):
         expected_size = 0
 
-        actual_size = self.under_test.sizeBits
+        actual_size = self.under_test.size_bits
 
         assert actual_size == expected_size
 
@@ -85,6 +85,6 @@ class TestFieldSizeBitsMethod:
         assert self.under_test != expected_size
 
         self.under_test["size"] = expected_size
-        actual_size_bits = self.under_test.sizeBits
+        actual_size_bits = self.under_test.size_bits
 
         assert actual_size_bits == expected_size

@@ -21,6 +21,7 @@ import collections
 import logging
 import math
 
+from ....core.memory import BitsMemoryElement
 from ....core.observable import Observable
 from ....core.observer import SizeChangeObserver
 from ....exceptions import ParseError
@@ -30,7 +31,6 @@ from ....export.io.yaml.parameters.parse import complexParameter
 from ...bitmap import BitMap
 from ...bitrange import BitRange
 from ...elements.field import Field
-from ...memory import BitsMemoryElement
 from ..base import BitStoreInterface, IdentityElement, SizeObservableInterface
 from ..base.parameter import ConstraintsParameter, Parameter
 from .parameters import (
@@ -68,7 +68,7 @@ class Register(
 
         # self.__element is only used here for tracking the size.
         self.__elementSize = BitsMemoryElement(memorySpace)
-        self.__elementSize.sizeBits = (
+        self.__elementSize.size_bits = (
             self.__DEFAULT_SIZE_MEMORY_UNITS * memorySpace.memory_unit_bits
         )
 
@@ -100,7 +100,7 @@ class Register(
             self.__sizeObserver
         )
 
-    def reviewSizeChange(self):
+    def review_size_change(self):
         """
         Used by size change subscriptions to notify a Register object that it may need to reconsider it's size.
 
@@ -109,9 +109,9 @@ class Register(
         newSizeMemoryUnits = self.__calculateExtentMemoryUnits()
         if (newSizeMemoryUnits is not None) and (
             (newSizeMemoryUnits * self.__memory.memory_unit_bits)
-            != self.__elementSize.sizeBits
+            != self.__elementSize.size_bits
         ):
-            self.__elementSize.sizeBits = (
+            self.__elementSize.size_bits = (
                 newSizeMemoryUnits * self.__memory.memory_unit_bits
             )
             self.sizeChangeNotifier.notifyObservers()
@@ -208,11 +208,11 @@ class Register(
         return allocatedBits
 
     @property
-    def sizeBits(self):
+    def size_bits(self):
         """
         The number of bits in the memory units used by the register.
         """
-        numberBits = self.__elementSize.sizeBits
+        numberBits = self.__elementSize.size_bits
         return numberBits
 
     @property
@@ -221,10 +221,12 @@ class Register(
         The integer number of memory units used by the register.
         """
         assert (
-            self.__elementSize.sizeBits % self.__memory.memory_unit_bits
+            self.__elementSize.size_bits % self.__memory.memory_unit_bits
         ) == 0
 
-        return int(self.__elementSize.sizeBits / self.__memory.memory_unit_bits)
+        return int(
+            self.__elementSize.size_bits / self.__memory.memory_unit_bits
+        )
 
     def addField(
         self, name, registerBitInterval, fieldBitInterval=None, isGlobal=False
@@ -384,7 +386,7 @@ class Register(
         #       therefore the register potentially only needs to increase by 3 bits (interval size)
         proposedRegisterExtent = max(registerInterval) + 1
 
-        if proposedRegisterExtent > self.sizeBits:
+        if proposedRegisterExtent > self.size_bits:
             # Increase the size of the register to accommodate.
             log.debug(
                 "Register size increasing from adding new field, {0}".format(
@@ -393,17 +395,18 @@ class Register(
             )
 
             newSizeChangeMemoryUnits = math.ceil(
-                float(proposedRegisterExtent - self.sizeBits)
+                float(proposedRegisterExtent - self.size_bits)
                 / self.__memory.memory_unit_bits
             )
 
             assert (
-                self.__elementSize.sizeBits % self.__memory.memory_unit_bits
+                self.__elementSize.size_bits % self.__memory.memory_unit_bits
             ) == 0
 
             newSizeMemoryUnits = (
                 int(
-                    self.__elementSize.sizeBits / self.__memory.memory_unit_bits
+                    self.__elementSize.size_bits
+                    / self.__memory.memory_unit_bits
                 )
                 + newSizeChangeMemoryUnits
             )
@@ -411,7 +414,7 @@ class Register(
                 "constraints"
             ].value.applySizeConstraints(newSizeMemoryUnits)
 
-            self.__elementSize.sizeBits = (
+            self.__elementSize.size_bits = (
                 finalSize * self.__memory.memory_unit_bits
             )
             self.__sizeChangeMade = True
@@ -422,7 +425,7 @@ class Register(
         # If the extent from the interval is greater than the current field size (extent) then the field must be
         # resized.
         proposedFieldExtent = max(fieldInterval) + 1
-        if proposedFieldExtent > existingField.sizeBits:
+        if proposedFieldExtent > existingField.size_bits:
             log.debug(
                 "Existing field size increasing with new interval, {0}".format(
                     existingField["name"]

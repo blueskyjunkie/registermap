@@ -215,7 +215,7 @@ class TestModuleYamlAddressRestoration:
 
         # This is needed to have the sizes from the export registered correctly.
         decoded_module.reviewAddressChange()
-        decoded_module.reviewSizeChange()
+        decoded_module.review_size_change()
 
         assert (
             self.under_test["constraints"]["fixedAddress"]

@@ -160,6 +160,6 @@ class SizeParameter(Parameter):
     def value(self, v):
         self.__sizeResetParameter.size = v
 
-    def reviewSizeChange(self):
+    def review_size_change(self):
         # Cascade the size change
         self.sizeChangeNotifier.notifyObservers()

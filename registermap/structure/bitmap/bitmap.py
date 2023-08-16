@@ -175,11 +175,11 @@ class BitMap(yaml.Export):
                 )
             )
 
-        expectedSize = element.sizeBits
-        if bitRange.numberBits > expectedSize:
+        expected_size = element.size_bits
+        if bitRange.numberBits > expected_size:
             raise RuntimeError(
                 "Range {2} cannot exceed size, {0} (range), {1} (size)".format(
-                    bitRange.numberBits, expectedSize, rangeText
+                    bitRange.numberBits, expected_size, rangeText
                 )
             )
 

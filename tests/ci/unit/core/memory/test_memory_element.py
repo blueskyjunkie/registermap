@@ -1,5 +1,11 @@
+#  Copyright (c) 2023 Russell Smiley
 #
-# Copyright 2018 Russell Smiley
+#  This file is part of registermap.
+#
+#  You should have received a copy of the GNU General Public License
+#  along with registermap.  If not, see <http://www.gnu.org/licenses/>.
+
+#
 #
 # This file is part of registerMap.
 #
@@ -21,10 +27,7 @@ import logging
 
 import pytest
 
-from registermap.structure.memory.element import (
-    MemoryUnitMemoryElement,
-    SizeValue,
-)
+from registermap.core.memory import MemorySize, MemoryUnitMemoryElement
 
 log = logging.getLogger(__name__)
 
@@ -32,20 +35,20 @@ log = logging.getLogger(__name__)
 class TestMemoryUnitsMemoryElementDefaultConstructor:
     @pytest.fixture()
     def this_context(self):
-        self.memory_unit_bits = SizeValue(8)
+        self.memory_unit_bits = MemorySize(8)
 
     def test_default_arguments(self, this_context):
         under_test = MemoryUnitMemoryElement(self.memory_unit_bits)
 
-        assert under_test.sizeBits is None
+        assert under_test.size_bits is None
         assert under_test.size_memory_units is None
 
     def test_assign_size_bits(self, this_context):
         under_test = MemoryUnitMemoryElement(self.memory_unit_bits)
 
-        under_test.sizeBits = 16
+        under_test.size_bits = 16
 
-        assert 16 == under_test.sizeBits
+        assert 16 == under_test.size_bits
         assert 2 == under_test.size_memory_units
 
     def test_assign_size_memory_units(self, this_context):
@@ -53,7 +56,7 @@ class TestMemoryUnitsMemoryElementDefaultConstructor:
 
         under_test.size_memory_units = 4
 
-        assert 32 == under_test.sizeBits
+        assert 32 == under_test.size_bits
         assert 4 == under_test.size_memory_units
 
     def test_assign_size_bits_raises(self, this_context):
@@ -64,4 +67,4 @@ class TestMemoryUnitsMemoryElementDefaultConstructor:
             RuntimeError,
             match="^Cannot assign bits a non integer multiple of memory units",
         ):
-            under_test.sizeBits = 15
+            under_test.size_bits = 15

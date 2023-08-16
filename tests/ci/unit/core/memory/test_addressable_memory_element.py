@@ -1,5 +1,11 @@
+#  Copyright (c) 2023 Russell Smiley
 #
-# Copyright 2016 Russell Smiley
+#  This file is part of registermap.
+#
+#  You should have received a copy of the GNU General Public License
+#  along with registermap.  If not, see <http://www.gnu.org/licenses/>.
+
+#
 #
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -23,12 +29,12 @@ import logging
 
 import pytest
 
-from registermap.core.memory import MemoryConfiguration
-from registermap.exceptions import ConfigurationError
-from registermap.structure.memory.element import (
+from registermap.core.memory import (
     AddressableMemoryElement,
     BitsMemoryElement,
+    MemoryConfiguration,
 )
+from registermap.exceptions import ConfigurationError
 
 log = logging.getLogger(__name__)
 
@@ -129,10 +135,10 @@ class TestDefaultConstructor:
     def test_size_object_non_default_size_none_start(self, this_context):
         expected_size_bits = 16
         size = BitsMemoryElement(self.memory)
-        size.sizeBits = expected_size_bits
+        size.size_bits = expected_size_bits
 
         element_under_test = AddressableMemoryElement(
-            self.memory, sizeObject=size
+            self.memory, size_object=size
         )
 
         assert (
@@ -143,10 +149,10 @@ class TestDefaultConstructor:
     def test_size_object_non_default_size_numeric_start(self, this_context):
         expected_size_bits = 16
         size = BitsMemoryElement(self.memory)
-        size.sizeBits = expected_size_bits
+        size.size_bits = expected_size_bits
 
         element_under_test = AddressableMemoryElement(
-            self.memory, sizeObject=size, start_address=0x10
+            self.memory, size_object=size, start_address=0x10
         )
 
         assert (
@@ -194,27 +200,31 @@ class TestMemoryElementStartAddress:
         self.under_test.start_address = expected_value
 
         assert expected_value == self.under_test.start_address
-        assert self.under_test.end_address == self.under_test.start_address
+        assert self.under_test.start_address == self.under_test.end_address
 
     def test_assign_value_size_defined(self, this_context):
         """
         Assigning a start address when the size is already defined, correctly defines the end address.
         """
+        assert self.memory.memory_unit_bits == 8
+        assert self.memory.address_bits is None
+        assert self.memory.maximum_memory_address is None
+
         self.under_test.size_memory_units = 5
 
         expected_start_address = 0x10
         expected_end_address = 0x14
 
         # Test that the element doesn't already have these values.
-        assert expected_start_address != self.under_test.start_address
-        assert expected_end_address != self.under_test.end_address
+        assert self.under_test.start_address != expected_start_address
+        assert self.under_test.end_address != expected_end_address
 
         # Assign the start address
         self.under_test.start_address = expected_start_address
 
         # Test that start and end addresses are correct.
-        assert expected_start_address == self.under_test.start_address
-        assert expected_end_address == self.under_test.end_address
+        assert self.under_test.start_address == expected_start_address
+        assert self.under_test.end_address == expected_end_address
 
     def test_assign_value_with_end_address(self, this_context):
         initial_start_address = 0x10

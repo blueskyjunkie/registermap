@@ -157,7 +157,7 @@ class TestFieldSize:
         expected_value = 0
 
         assert self.test_field["size"] == expected_value
-        assert self.test_field["size"] == self.test_field.sizeBits
+        assert self.test_field["size"] == self.test_field.size_bits
 
     def test_data_assignment(self, this_context):
         expected_value = 10
