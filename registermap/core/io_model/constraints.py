@@ -9,11 +9,11 @@
 
 import pydantic
 
-from ..memory import OptionalMemoryIndex
+from ..memory import OptionalMemorySize
 
-FixedAddressConstraint = OptionalMemoryIndex
-FixedSizeConstraint = OptionalMemoryIndex
-MemoryAlignmentConstraint = OptionalMemoryIndex
+FixedAddressConstraint = OptionalMemorySize
+FixedSizeConstraint = OptionalMemorySize
+MemoryAlignmentConstraint = OptionalMemorySize
 
 
 class ConstraintCollection(pydantic.BaseModel):

@@ -10,7 +10,7 @@
 import abc
 import typing
 
-from ._annotations import AddressIndex, MemoryIndex
+from ._annotations import AddressIndex, MemorySize
 
 T = typing.TypeVar("T", bound="AddressableElementInterface")
 
@@ -32,6 +32,6 @@ class AddressableElementInterface(abc.ABC):
 
     @property
     @abc.abstractmethod
-    def size_memory_units(self: T) -> MemoryIndex:
+    def size_memory_units(self: T) -> MemorySize:
         """Size of the memory element in memory units."""
         pass

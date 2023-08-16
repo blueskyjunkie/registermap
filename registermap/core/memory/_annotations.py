@@ -15,5 +15,5 @@ OptionalAddressIndex = typing.Optional[AddressIndex]
 BitIndex = typing.NewType("BitIndex", int)
 OptionalBitIndex = typing.Optional[BitIndex]
 
-MemoryIndex = typing.NewType("MemoryIndex", int)
-OptionalMemoryIndex = typing.Optional[MemoryIndex]
+MemorySize = typing.NewType("MemorySize", int)
+OptionalMemorySize = typing.Optional[MemorySize]
