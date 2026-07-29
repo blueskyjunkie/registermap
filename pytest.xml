@@ -1,0 +1,2001 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="pytest tests">
+    <testsuite name="pytest" errors="0" failures="0" skipped="0" tests="661"
+               time="5.707" timestamp="2026-07-29T14:58:48.835183-04:00"
+               hostname="btck-rcs-mbp.local">
+        <testcase
+                classname="registerMap.base.tests.testElementsParameter.TestElementsParameter"
+                name="testElementNotFound" time="0.001"/>
+        <testcase
+                classname="registerMap.base.tests.testElementsParameter.TestElementsParameter"
+                name="testGlobalFieldFound" time="0.001"/>
+        <testcase
+                classname="registerMap.base.tests.testElementsParameter.TestElementsParameter"
+                name="testLocalFieldFound" time="0.001"/>
+        <testcase
+                classname="registerMap.base.tests.testElementsParameter.TestElementsParameter"
+                name="testModuleFound" time="0.001"/>
+        <testcase
+                classname="registerMap.base.tests.testElementsParameter.TestElementsParameter"
+                name="testRegisterFound" time="0.001"/>
+        <testcase
+                classname="registerMap.base.tests.testModulesParameter.TestModulesParameter"
+                name="testEmptyYamlLoadSave" time="0.000"/>
+        <testcase
+                classname="registerMap.base.tests.testModulesParameter.TestModulesParameter"
+                name="testFromOptionalYamlData" time="0.000"/>
+        <testcase
+                classname="registerMap.base.tests.testModulesParameter.TestModulesParameter"
+                name="testInitialization" time="0.000"/>
+        <testcase
+                classname="registerMap.base.tests.testModulesParameter.TestModulesParameter"
+                name="testSingleModuleYamlLoadSave" time="0.002"/>
+        <testcase
+                classname="registerMap.constraints.tests.testAlignmentConstraint.TestAlignmentMemoryUnits"
+                name="testName" time="0.001"/>
+        <testcase
+                classname="registerMap.constraints.tests.testAlignmentConstraint.TestAlignmentMemoryUnits"
+                name="testType" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testAlignmentConstraint.TestAlignmentMemoryUnitsConstructor"
+                name="testDefaultConstructorNoRaise" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testAlignmentConstraint.TestAlignmentMemoryUnitsConstructor"
+                name="testNonIntConstraintValueAsserts" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testAlignmentConstraint.TestAlignmentMemoryUnitsConstructor"
+                name="testNoneConstraintValueNoRaise" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testAlignmentConstraint.TestAlignmentMemoryUnitsConstructor"
+                name="testZeroConstraintValueRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testAlignmentConstraint.TestAlignmentMemoryUnitsCalculation"
+                name="testAlignAddress" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testAlignmentConstraint.TestAlignmentMemoryUnitsCalculation"
+                name="testNegativeAddressRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testAlignmentConstraint.TestAlignmentMemoryUnitsCalculation"
+                name="testNonIntAddressRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testAlignmentConstraint.TestAlignmentMemoryUnitsCalculation"
+                name="testNoneAddress" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testAlignmentConstraint.TestAlignmentMemoryUnitsCalculation"
+                name="testNoneConstraintAsserts" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testAlignmentConstraint.TestAlignmentMemoryUnitsCalculation"
+                name="testZeroAddress" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testAlignmentConstraint.TestAlignmentMemoryUnitsCalculation"
+                name="testZeroAddressNoRaise" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testAlignmentConstraint.TestAlignmentMemoryUnitsValidation"
+                name="testNegativeAddressRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testAlignmentConstraint.TestAlignmentMemoryUnitsValidation"
+                name="testNonIntAddressRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testAlignmentConstraint.TestAlignmentMemoryUnitsValidation"
+                name="testZeroAddressNoRaise" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testAlignmentConstraint.TestAlignmentMemoryUnitsValueProperty"
+                name="testGetProperty" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testAlignmentConstraint.TestAlignmentMemoryUnitsValueProperty"
+                name="testNonIntValueAsserts" time="0.001"/>
+        <testcase
+                classname="registerMap.constraints.tests.testAlignmentConstraint.TestAlignmentMemoryUnitsValueProperty"
+                name="testZeroValueRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testAlignmentConstraint.TestLoadSave"
+                name="testDecodeNonAlignmentConstraintRaises" time="0.001"/>
+        <testcase
+                classname="registerMap.constraints.tests.testAlignmentConstraint.TestLoadSave"
+                name="testDecodeOptionalAlignmentConstraintRaises"
+                time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testAlignmentConstraint.TestLoadSave"
+                name="testEncodeDecode" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testConstraintTable.TestConstraintTable"
+                name="testAddAlignmentAgainstBadFixedAddressRaises"
+                time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testConstraintTable.TestConstraintTable"
+                name="testAddBadFixedAddressAgainstAlignmentRaises"
+                time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testConstraintTable.TestConstraintTable"
+                name="testAddInvalidConstraintRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testConstraintTable.TestConstraintTable"
+                name="testAddValidConstraint" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testConstraintTable.TestConstraintTable"
+                name="testDeleteConstraint" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testConstraintTable.TestConstraintTable"
+                name="testDeleteInvalidConstraintRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testConstraintTable.TestConstraintTable"
+                name="testDeleteValidConstraintNoAppliedRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testConstraintTable.TestConstraintTable"
+                name="testFixedAddressOnPageRegisterRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testConstraintTable.TestConstraintTable"
+                name="testInvalidConstraintNameRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testConstraintTable.TestConstraintTable"
+                name="testIsEmpty" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testConstraintTable.TestConstraintTable"
+                name="testQueryEmptyConstraintTableRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testConstraintTable.TestConstraintTable"
+                name="testTwoConstraints" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testConstraintTable.TestConstraintTable"
+                name="testTwoConstraintsDifferentOrder" time="0.001"/>
+        <testcase
+                classname="registerMap.constraints.tests.testConstraintTable.TestApplyConstraints"
+                name="testApplyAddressConstraintsNoConstraints" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testConstraintTable.TestApplyConstraints"
+                name="testApplySizeConstraintNoConstraints" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testConstraintTable.TestApplyFixedAddress"
+                name="testCurrentAddressEqualsFixedAddress" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testConstraintTable.TestApplyFixedAddress"
+                name="testCurrentAddressExceedsFixedAddressRaises"
+                time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testConstraintTable.TestApplyFixedAddress"
+                name="testCurrentAddressIsNone" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testConstraintTable.TestApplyFixedAddress"
+                name="testFixedAddressChanges" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testConstraintTable.TestApplyFixedAddress"
+                name="testNegativeRaises" time="0.001"/>
+        <testcase
+                classname="registerMap.constraints.tests.testConstraintTable.TestApplyAddressAlignment"
+                name="testAddressAlignmentChange" time="0.001"/>
+        <testcase
+                classname="registerMap.constraints.tests.testConstraintTable.TestApplyAddressAlignment"
+                name="testAddressAlignmentNoChange" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testConstraintTable.TestApplyAddressAlignment"
+                name="testNegativeRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testConstraintTable.TestApplyAddressAlignment"
+                name="testZeroRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testConstraintTable.TestApplySize"
+                name="testNegativeRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testConstraintTable.TestApplySize"
+                name="testOverSizeRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testConstraintTable.TestApplySize"
+                name="testUnderSizeOk" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testConstraintTable.TestApplySize"
+                name="testZeroNoRaise" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testConstraintTable.TestConstraintTableLen"
+                name="testAddOneConstraintLenEqualsOne" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testConstraintTable.TestConstraintTableLen"
+                name="testEmptyEqualsZero" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testConstraintTable.TestLoadSave"
+                name="testDecodeEmpty" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testConstraintTable.TestLoadSave"
+                name="testEncodeDecode" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testConstraintTable.TestLimitedConstraintSet"
+                name="testDefaultValidConstraints" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testConstraintTable.TestLimitedConstraintSet"
+                name="testExcludedConstraintRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testConstraintTable.TestLimitedConstraintSet"
+                name="testLimitedConstraintAppliesConstraint" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testFixedAddressConstraint.TestFixedAddress"
+                name="testName" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testFixedAddressConstraint.TestFixedAddress"
+                name="testType" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testFixedAddressConstraint.TestFixedAddressCalculation"
+                name="testAddressOverRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testFixedAddressConstraint.TestFixedAddressCalculation"
+                name="testConstraintCalculation" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testFixedAddressConstraint.TestFixedAddressCalculation"
+                name="testFixedAddressOnPageRegisterRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testFixedAddressConstraint.TestFixedAddressCalculation"
+                name="testNonIntAddressAsserts" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testFixedAddressConstraint.TestFixedAddressCalculation"
+                name="testNoneAddress" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testFixedAddressConstraint.TestFixedAddressValidation"
+                name="testFixedAddressNotOnPageRegisterPasses" time="0.001"/>
+        <testcase
+                classname="registerMap.constraints.tests.testFixedAddressConstraint.TestFixedAddressValidation"
+                name="testFixedAddressOnPageRegisterRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testFixedAddressConstraint.TestFixedAddressValidation"
+                name="testFixedAddressOnPageRegisterRaisesWhenPageSizeIntroduced"
+                time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testFixedAddressConstraint.TestFixedAddressValidation"
+                name="testNoPageRegisterPasses" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testFixedAddressConstraint.TestFixedAddressValidation"
+                name="testNoneAddressPasses" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testFixedAddressConstraint.TestFixedAddressMemoryUnitsValueProperty"
+                name="testGetProperty" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testFixedAddressConstraint.TestFixedAddressMemoryUnitsValueProperty"
+                name="testNoneValueAsserts" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testFixedAddressConstraint.TestFixedAddressMemoryUnitsValueProperty"
+                name="testZeroValueNoRaise" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testFixedAddressConstraint.TestLoadSave"
+                name="testDecodeNonAlignmentConstraintRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testFixedAddressConstraint.TestLoadSave"
+                name="testDecodeOptionalAlignmentConstraintRaises"
+                time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testFixedAddressConstraint.TestLoadSave"
+                name="testEncodeDecode" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testFixedSizeConstraint.TestFixedSizeMemoryUnits"
+                name="testName" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testFixedSizeConstraint.TestFixedSizeMemoryUnits"
+                name="testType" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testFixedSizeConstraint.TestFixedSizeMemoryUnitsCalculation"
+                name="testConstraintCalculation" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testFixedSizeConstraint.TestFixedSizeMemoryUnitsCalculation"
+                name="testNegativeSizeRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testFixedSizeConstraint.TestFixedSizeMemoryUnitsCalculation"
+                name="testNonIntSizeRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testFixedSizeConstraint.TestFixedSizeMemoryUnitsCalculation"
+                name="testNoneConstraintAsserts" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testFixedSizeConstraint.TestFixedSizeMemoryUnitsCalculation"
+                name="testOverSizeRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testFixedSizeConstraint.TestFixedSizeMemoryUnitsValidation"
+                name="testNegativeSizeRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testFixedSizeConstraint.TestFixedSizeMemoryUnitsValidation"
+                name="testNonIntSizeRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testFixedSizeConstraint.TestFixedSizeMemoryUnitsValueProperty"
+                name="testGetProperty" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testFixedSizeConstraint.TestFixedSizeMemoryUnitsValueProperty"
+                name="testNegativeConstraintRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testFixedSizeConstraint.TestLoadSave"
+                name="testDecodeNonAlignmentConstraintRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testFixedSizeConstraint.TestLoadSave"
+                name="testDecodeOptionalAlignmentConstraintRaises"
+                time="0.000"/>
+        <testcase
+                classname="registerMap.constraints.tests.testFixedSizeConstraint.TestLoadSave"
+                name="testEncodeDecode" time="0.000"/>
+        <testcase
+                classname="registerMap.export.base.tests.testExportFieldBase.TestExportFieldBase"
+                name="testName" time="0.001"/>
+        <testcase
+                classname="registerMap.export.base.tests.testExportFieldBase.TestExportFieldBase"
+                name="testSize" time="0.000"/>
+        <testcase
+                classname="registerMap.export.base.tests.testExportFieldBase.TestExportFieldBase"
+                name="testType" time="0.000"/>
+        <testcase
+                classname="registerMap.export.base.tests.testExportMemoryBase.TestMemory"
+                name="testBaseAddressProperty" time="0.000"/>
+        <testcase
+                classname="registerMap.export.base.tests.testExportMemoryBase.TestMemory"
+                name="testMemoryUnitSizeBitsProperty" time="0.000"/>
+        <testcase
+                classname="registerMap.export.base.tests.testExportMemoryBase.TestMemory"
+                name="testSizeProperty" time="0.000"/>
+        <testcase
+                classname="registerMap.export.base.tests.testExportModuleBase.TestExportModuleBase"
+                name="testEmptyModule" time="0.001"/>
+        <testcase
+                classname="registerMap.export.base.tests.testExportModuleBase.TestExportModuleBase"
+                name="testHexAddress" time="0.000"/>
+        <testcase
+                classname="registerMap.export.base.tests.testExportModuleBase.TestExportModuleBase"
+                name="testName" time="0.000"/>
+        <testcase
+                classname="registerMap.export.base.tests.testExportModuleBase.TestExportModuleBase"
+                name="testOffset" time="0.000"/>
+        <testcase
+                classname="registerMap.export.base.tests.testExportModuleBase.TestExportModuleBase"
+                name="testRegisters" time="0.001"/>
+        <testcase
+                classname="registerMap.export.base.tests.testExportOutputBase.TestOutputBase"
+                name="testOutputDirectoryProperty" time="0.001"/>
+        <testcase
+                classname="registerMap.export.base.tests.testExportOutputBase.TestOutputBase"
+                name="testPackAlignmentOption" time="0.001"/>
+        <testcase
+                classname="registerMap.export.base.tests.testExportRegisterBase.TestExportRegisterBase"
+                name="testAddressProperty" time="0.001"/>
+        <testcase
+                classname="registerMap.export.base.tests.testExportRegisterBase.TestExportRegisterBase"
+                name="testEmptyRegister" time="0.001"/>
+        <testcase
+                classname="registerMap.export.base.tests.testExportRegisterBase.TestExportRegisterBase"
+                name="testFields" time="0.001"/>
+        <testcase
+                classname="registerMap.export.base.tests.testExportRegisterBase.TestExportRegisterBase"
+                name="testName" time="0.001"/>
+        <testcase
+                classname="registerMap.export.base.tests.testExportRegisterBase.TestExportRegisterBase"
+                name="testOffsetProperty" time="0.001"/>
+        <testcase
+                classname="registerMap.export.base.tests.testExportRegisterBase.TestRegisterBasePrecedingGapProperty"
+                name="testNonZeroGap" time="0.001"/>
+        <testcase
+                classname="registerMap.export.base.tests.testExportRegisterBase.TestRegisterBasePrecedingGapProperty"
+                name="testNonZeroGap16BitMemoryUnit" time="0.001"/>
+        <testcase
+                classname="registerMap.export.base.tests.testExportRegisterBase.TestRegisterBasePrecedingGapProperty"
+                name="testType" time="0.001"/>
+        <testcase
+                classname="registerMap.export.base.tests.testExportRegisterBase.TestRegisterBasePrecedingGapProperty"
+                name="testZeroGap" time="0.001"/>
+        <testcase
+                classname="registerMap.export.base.tests.testExportRegisterContiguousFields.TestCppRegisterFieldOrdering"
+                name="testContiguousLocalFields" time="0.002"/>
+        <testcase
+                classname="registerMap.export.base.tests.testExportRegisterContiguousFields.TestCppRegisterFieldOrdering"
+                name="testNoncontiguousLocalFields16BitRegister" time="0.001"/>
+        <testcase
+                classname="registerMap.export.base.tests.testExportRegisterContiguousFields.TestCppRegisterFieldOrdering"
+                name="testNoncontiguousLocalFields8BitRegister" time="0.001"/>
+        <testcase
+                classname="registerMap.export.base.tests.testExportRegisterContiguousFields.TestCppRegisterFieldOrdering"
+                name="testNoncontiguousLocalFields8BitRegisterStartsWithUnassignedf"
+                time="0.001"/>
+        <testcase
+                classname="registerMap.export.base.tests.testExportRegisterMapBase.TestRegisterMapBase"
+                name="testMemoryProperty" time="0.001"/>
+        <testcase
+                classname="registerMap.export.base.tests.testExportRegisterMapBase.TestRegisterMapBase"
+                name="testModuleIndirection" time="0.001"/>
+        <testcase
+                classname="registerMap.export.base.tests.testExportRegisterMapBase.TestRegisterMapBase"
+                name="testSpanMemoryUnitsProperty" time="0.001"/>
+        <testcase
+                classname="registerMap.export.base.tests.testExportTemplateBase.TestExportTemplateBase"
+                name="testCreateDirectorry" time="0.001"/>
+        <testcase
+                classname="registerMap.export.base.tests.testExportTemplateBase.TestExportTemplateBase"
+                name="testDefaults" time="0.000"/>
+        <testcase
+                classname="registerMap.export.base.tests.testExportTemplateBase.TestExportTemplateBase"
+                name="testTemplateLicenseTextLines" time="0.000"/>
+        <testcase
+                classname="registerMap.export.base.tests.testExportTemplateBase.TestExportTemplateBase"
+                name="testTemplateSubDir" time="0.001"/>
+        <testcase
+                classname="registerMap.export.c.elements.tests.testCField.TestCExportField"
+                name="testTypeGreaterThan64Asserts" time="0.001"/>
+        <testcase
+                classname="registerMap.export.c.elements.tests.testCField.TestCExportField"
+                name="testValidTypes" time="0.000"/>
+        <testcase
+                classname="registerMap.export.c.elements.tests.testCMemory.TestCMemory"
+                name="testDefaultAlignmentProperty" time="0.000"/>
+        <testcase
+                classname="registerMap.export.c.elements.tests.testCMemory.TestCMemory"
+                name="testMemorySizeType" time="0.000"/>
+        <testcase
+                classname="registerMap.export.c.output.tests.testCMacroTemplate.TestMacroTemplate"
+                name="testDefaults" time="0.001"/>
+        <testcase
+                classname="registerMap.export.c.output.tests.testCMacroTemplate.TestMacroTemplate"
+                name="testInitialCreatedFiles" time="0.016"/>
+        <testcase
+                classname="registerMap.export.c.output.tests.testCMacroTemplate.TestAssertMacroTemplate"
+                name="testAssertMacroOutput" time="0.007"/>
+        <testcase
+                classname="registerMap.export.c.output.tests.testCMacroTemplate.TestExternMacroTemplate"
+                name="testExternMacroOutput" time="0.005"/>
+        <testcase
+                classname="registerMap.export.c.output.tests.testCMemoryTemplate.TestCMemoryTemplates"
+                name="testDefaults" time="0.002"/>
+        <testcase
+                classname="registerMap.export.c.output.tests.testCMemoryTemplate.TestCMemoryTemplates"
+                name="testInitialCreatedFiles" time="0.013"/>
+        <testcase
+                classname="registerMap.export.c.output.tests.testCMemoryTemplate.TestCMemoryTemplates"
+                name="testMemoryOutput" time="0.006"/>
+        <testcase
+                classname="registerMap.export.c.output.tests.testCModuleTemplate.TestCModuleTemplates"
+                name="testContiguousFieldsRegisterData" time="0.011"/>
+        <testcase
+                classname="registerMap.export.c.output.tests.testCModuleTemplate.TestCModuleTemplates"
+                name="testInitialCreatedFiles" time="0.013"/>
+        <testcase
+                classname="registerMap.export.c.output.tests.testCModuleTemplate.TestNoncontiguousRegisterOutput"
+                name="testNoncontiguousFieldsMultiByteRegisterData"
+                time="0.011"/>
+        <testcase
+                classname="registerMap.export.c.output.tests.testCModuleTemplate.TestNoncontiguousRegisterOutput"
+                name="testNoncontiguousFieldsSingleByteRegisterData"
+                time="0.012"/>
+        <testcase
+                classname="registerMap.export.c.output.tests.testCModuleTemplate.TestNoncontiguousRegisterOutput"
+                name="testNoncontiguousFieldsStartsRegisterData" time="0.010"/>
+        <testcase
+                classname="registerMap.export.c.output.tests.testCModuleTemplate.TestEmptyModuleOutput"
+                name="testLicenseLines" time="0.009"/>
+        <testcase
+                classname="registerMap.export.c.output.tests.testCModuleTemplate.TestEmptyModuleOutput"
+                name="testNoRegistersEmptyFile" time="0.009"/>
+        <testcase
+                classname="registerMap.export.c.output.tests.testCRegisterMapTemplate.TestCRegisterMapTemplates"
+                name="testHeader" time="0.009"/>
+        <testcase
+                classname="registerMap.export.c.output.tests.testCRegisterMapTemplate.TestCRegisterMapTemplates"
+                name="testInitialCreatedFiles" time="0.012"/>
+        <testcase
+                classname="registerMap.export.c.output.tests.testCRegisterMapTemplate.TestCRegisterMapTemplates"
+                name="testSource" time="0.008"/>
+        <testcase
+                classname="registerMap.export.c.tests.testCArgumentParser.TestCppArgumentParser"
+                name="testDefaultIncludePath" time="0.001"/>
+        <testcase
+                classname="registerMap.export.c.tests.testCArgumentParser.TestCppArgumentParser"
+                name="testIncludePath" time="0.001"/>
+        <testcase
+                classname="registerMap.export.c.tests.testCArgumentParser.TestCppArgumentParser"
+                name="testMissingOutputRaises" time="0.001"/>
+        <testcase
+                classname="registerMap.export.c.tests.testCArgumentParser.TestCppArgumentParser"
+                name="testOutputSpecified" time="0.001"/>
+        <testcase
+                classname="registerMap.export.c.tests.testCArgumentParser.TestCppArgumentParser"
+                name="testPack" time="0.001"/>
+        <testcase
+                classname="registerMap.export.c.tests.testCRegisterMapOutput.TestCRegisterMapHeaderSource"
+                name="testExecution" time="0.009"/>
+        <testcase
+                classname="registerMap.export.cpp.elements.tests.testCppField.TestCppExportField"
+                name="testTypeGreaterThan64Asserts" time="0.001"/>
+        <testcase
+                classname="registerMap.export.cpp.elements.tests.testCppField.TestCppExportField"
+                name="testValidTypes" time="0.000"/>
+        <testcase
+                classname="registerMap.export.cpp.elements.tests.testCppMemory.TestCppMemory"
+                name="testDefaultAlignmentProperty" time="0.000"/>
+        <testcase
+                classname="registerMap.export.cpp.elements.tests.testCppMemory.TestCppMemory"
+                name="testSizeTypeProperty" time="0.000"/>
+        <testcase
+                classname="registerMap.export.cpp.output.tests.testCppMacroTemplate.TestMacroTemplate"
+                name="testDefaults" time="0.001"/>
+        <testcase
+                classname="registerMap.export.cpp.output.tests.testCppMacroTemplate.TestMacroTemplate"
+                name="testInitialCreatedFiles" time="0.012"/>
+        <testcase
+                classname="registerMap.export.cpp.output.tests.testCppMacroTemplate.TestAssertMacroTemplate"
+                name="testAssertMacroOutput" time="0.006"/>
+        <testcase
+                classname="registerMap.export.cpp.output.tests.testCppMemoryTemplate.TestMemoryTemplates"
+                name="testDefaults" time="0.001"/>
+        <testcase
+                classname="registerMap.export.cpp.output.tests.testCppMemoryTemplate.TestMemoryTemplates"
+                name="testInitialCreatedFiles" time="0.023"/>
+        <testcase
+                classname="registerMap.export.cpp.output.tests.testCppMemoryTemplate.TestMemoryTemplates"
+                name="testMemoryHeader" time="0.006"/>
+        <testcase
+                classname="registerMap.export.cpp.output.tests.testCppMemoryTemplate.TestMemoryTemplates"
+                name="testMemorySource" time="0.005"/>
+        <testcase
+                classname="registerMap.export.cpp.output.tests.testCppModuleTemplate.TestModuleTemplates"
+                name="testContiguousFieldsRegisterData" time="0.010"/>
+        <testcase
+                classname="registerMap.export.cpp.output.tests.testCppModuleTemplate.TestModuleTemplates"
+                name="testInitialCreatedFiles" time="0.012"/>
+        <testcase
+                classname="registerMap.export.cpp.output.tests.testCppModuleTemplate.TestNoncontiguousRegisterOutput"
+                name="testNoncontiguousFieldsMultiByteRegisterData"
+                time="0.009"/>
+        <testcase
+                classname="registerMap.export.cpp.output.tests.testCppModuleTemplate.TestNoncontiguousRegisterOutput"
+                name="testNoncontiguousFieldsSingleByteRegisterData"
+                time="0.009"/>
+        <testcase
+                classname="registerMap.export.cpp.output.tests.testCppModuleTemplate.TestNoncontiguousRegisterOutput"
+                name="testNoncontiguousFieldsStartsRegisterData" time="0.008"/>
+        <testcase
+                classname="registerMap.export.cpp.output.tests.testCppModuleTemplate.TestEmptyModuleOutput"
+                name="testLicenseLines" time="0.008"/>
+        <testcase
+                classname="registerMap.export.cpp.output.tests.testCppModuleTemplate.TestEmptyModuleOutput"
+                name="testNoRegistersEmptyFile" time="0.009"/>
+        <testcase
+                classname="registerMap.export.cpp.output.tests.testCppRegisterMapTemplate.TestRegisterMapTemplates"
+                name="testHeader" time="0.009"/>
+        <testcase
+                classname="registerMap.export.cpp.output.tests.testCppRegisterMapTemplate.TestRegisterMapTemplates"
+                name="testInitialCreatedFiles" time="0.014"/>
+        <testcase
+                classname="registerMap.export.cpp.output.tests.testCppRegisterMapTemplate.TestRegisterMapTemplates"
+                name="testSource" time="0.006"/>
+        <testcase
+                classname="registerMap.export.cpp.tests.testCppArgumentParser.TestCppArgumentParser"
+                name="testDefaultIncludePath" time="0.001"/>
+        <testcase
+                classname="registerMap.export.cpp.tests.testCppArgumentParser.TestCppArgumentParser"
+                name="testIncludePath" time="0.001"/>
+        <testcase
+                classname="registerMap.export.cpp.tests.testCppArgumentParser.TestCppArgumentParser"
+                name="testMissingOutputRaises" time="0.001"/>
+        <testcase
+                classname="registerMap.export.cpp.tests.testCppArgumentParser.TestCppArgumentParser"
+                name="testOutputSpecified" time="0.001"/>
+        <testcase
+                classname="registerMap.export.cpp.tests.testCppArgumentParser.TestCppArgumentParser"
+                name="testPack" time="0.001"/>
+        <testcase
+                classname="registerMap.export.cpp.tests.testCppRegisterMapOutput.TestCRegisterMapHeaderSource"
+                name="testExecution" time="0.006"/>
+        <testcase
+                classname="registerMap.export.io.yaml.parameters.tests.testEncode.TestEncodeParameter"
+                name="testSaveLoad" time="0.002"/>
+        <testcase
+                classname="registerMap.export.io.yaml.parameters.tests.testParse.TestBooleanParameter"
+                name="testGoodData" time="0.000"/>
+        <testcase
+                classname="registerMap.export.io.yaml.parameters.tests.testParse.TestStringParameter"
+                name="testBadKey" time="0.000"/>
+        <testcase
+                classname="registerMap.export.io.yaml.parameters.tests.testParse.TestStringParameter"
+                name="testGoodData" time="0.000"/>
+        <testcase
+                classname="registerMap.export.io.yaml.parameters.tests.testParse.TestIntegerParameter"
+                name="testBadValue" time="0.001"/>
+        <testcase
+                classname="registerMap.export.io.yaml.parameters.tests.testParse.TestIntegerParameter"
+                name="testGoodData" time="0.000"/>
+        <testcase
+                classname="registerMap.export.io.yaml.parameters.tests.testParse.TestIntegerParameter"
+                name="testNoneValueInvalid" time="0.000"/>
+        <testcase
+                classname="registerMap.export.io.yaml.parameters.tests.testParse.TestIntegerParameter"
+                name="testNoneValueValid" time="0.000"/>
+        <testcase
+                classname="registerMap.export.io.yaml.parameters.tests.testParse.TestIntegerParameter"
+                name="testUseNameActive" time="0.000"/>
+        <testcase
+                classname="registerMap.export.io.yaml.parameters.tests.testParse.TestComplexParameter"
+                name="testBadValue" time="0.000"/>
+        <testcase
+                classname="registerMap.export.io.yaml.parameters.tests.testParse.TestComplexParameter"
+                name="testGoodData" time="0.000"/>
+        <testcase
+                classname="registerMap.export.tests.testArguments.TestExporterArgumentParser"
+                name="testDefaultRegisterMapName" time="0.002"/>
+        <testcase
+                classname="registerMap.export.tests.testArguments.TestExporterArgumentParser"
+                name="testLongLicenseFileOption" time="0.001"/>
+        <testcase
+                classname="registerMap.export.tests.testArguments.TestExporterArgumentParser"
+                name="testLongRegisterMapNameOption" time="0.001"/>
+        <testcase
+                classname="registerMap.export.tests.testArguments.TestExporterArgumentParser"
+                name="testMissingLanguageRaises" time="0.001"/>
+        <testcase
+                classname="registerMap.export.tests.testArguments.TestExporterArgumentParser"
+                name="testRegisterMapFilePath" time="0.001"/>
+        <testcase
+                classname="registerMap.export.tests.testArguments.TestExporterArgumentParser"
+                name="testShortLicenseFileOption" time="0.001"/>
+        <testcase
+                classname="registerMap.export.tests.testArguments.TestExporterArgumentParser"
+                name="testShortRegisterMapNameOption" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.bitmap.tests.testBitMap.TestBitMapRegisterSize"
+                name="testRegisterSize" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.bitmap.tests.testBitMapMapDestinationBits.TestDestinationRangePersists"
+                name="testDestinationAddedToDestinationAsSource" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.bitmap.tests.testBitMapMapDestinationBits.TestDestinationRangePersists"
+                name="testDestinationAddedToSource" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.bitmap.tests.testBitMapMapDestinationBits.TestDestinationRangePersists"
+                name="testSourceAddedToDestinationAsDestination" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.bitmap.tests.testBitMapMapDestinationBits.TestAssignOverlappingDestinationIntervals"
+                name="testOverlappedDestinationIntervalRaises" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.bitmap.tests.testBitMapMapSourceBits.TestAssignOverlappingSourceIntervals"
+                name="testAddingDifferentIntervalsIncreasesSize" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.bitmap.tests.testBitMapMapSourceBits.TestAssignOverlappingSourceIntervals"
+                name="testIdenticalSourceIntervalWritesNewMapping"
+                time="0.000"/>
+        <testcase
+                classname="registerMap.structure.bitmap.tests.testBitMapMapSourceBits.TestAssignOverlappingSourceIntervals"
+                name="testOverlappedSourceIntervalRaises" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.bitmap.tests.testBitMapQuery.TestQueryRanges"
+                name="testAssignedDestinationRangePersists" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.bitmap.tests.testBitMapQuery.TestQueryRanges"
+                name="testAssignedRangesPersists" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.bitmap.tests.testBitMapQuery.TestQueryRanges"
+                name="testAssignedSourceRangePersists" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.bitmap.tests.testBitMapRanges.TestBitMapAssignRanges"
+                name="testAssignBadDestinationBitsTypeRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.bitmap.tests.testBitMapRanges.TestBitMapAssignRanges"
+                name="testAssignBadSourceBitsTypeRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.bitmap.tests.testBitMapRanges.TestBitMapAssignRanges"
+                name="testAssignMismatchedSizes" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.bitmap.tests.testBitMapRanges.TestBitMapAssignRanges"
+                name="testDestinationBitsExceedsDestinationSizeRaises"
+                time="0.001"/>
+        <testcase
+                classname="registerMap.structure.bitmap.tests.testBitMapRanges.TestBitMapAssignRanges"
+                name="testMapBitRange" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.bitmap.tests.testBitMapRanges.TestBitMapAssignRanges"
+                name="testSourceBitsExceedsSourceSizeRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.bitmap.tests.testBitMapYamlEncode.TestEncodeYamlBitMap"
+                name="testEncodeEmptyBitMap" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.bitmap.tests.testBitMapYamlEncode.TestEncodeYamlBitMapIntervals"
+                name="testEncodeMapping" time="0.014"/>
+        <testcase
+                classname="registerMap.structure.bitmap.tests.testRemoveMap.TestBitMapRemoveMap"
+                name="testNeitherDestinationNorIntervalAsserts" time="0.011"/>
+        <testcase
+                classname="registerMap.structure.bitmap.tests.testRemoveMap.TestBitMapRemoveMap"
+                name="testRemoveDestination" time="0.013"/>
+        <testcase
+                classname="registerMap.structure.bitmap.tests.testRemoveMap.TestBitMapRemoveMap"
+                name="testRemoveDestinationInterval" time="0.014"/>
+        <testcase
+                classname="registerMap.structure.bitmap.tests.testRemoveMap.TestBitMapRemoveMap"
+                name="testRemoveNonexistentDestinationIntervalRaises"
+                time="0.011"/>
+        <testcase
+                classname="registerMap.structure.bitmap.tests.testRemoveMap.TestBitMapRemoveMap"
+                name="testRemoveSourceInterval" time="0.012"/>
+        <testcase
+                classname="registerMap.structure.bitmap.tests.testRemoveMap.TestBitMapRemoveMap"
+                name="testRemoveSourceRaises" time="0.013"/>
+        <testcase
+                classname="registerMap.structure.bitrange.tests.testBitRange.TestBitRange"
+                name="testBadConstructedValueRaises" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.bitrange.tests.testBitRange.TestBitRange"
+                name="testConstructedValue" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.bitrange.tests.testBitRange.TestBitRange"
+                name="testDefaultValue" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.bitrange.tests.testBitRange.TestBitRange"
+                name="testListNonIntRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.bitrange.tests.testBitRange.TestBitRange"
+                name="testMaxValue" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.bitrange.tests.testBitRange.TestBitRange"
+                name="testNegativeValuesRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.bitrange.tests.testBitRange.TestBitRange"
+                name="testNonListRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.bitrange.tests.testBitRange.TestBitRange"
+                name="testValueAssignment" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.bitrange.tests.testBitRange.TestBitRange"
+                name="testWrongLengthRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.bitrange.tests.testBitRange.TestNumberBits"
+                name="testCalculateNumberBits" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.bitrange.tests.testBitRange.TestNumberBits"
+                name="testNumberBitsNoneValueIsZero" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.bitrange.tests.testBitRange.TestEqualOperator"
+                name="testBitRange" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.bitrange.tests.testBitRange.TestEqualOperator"
+                name="testList" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.bitrange.tests.testBitRange.TestEqualOperator"
+                name="testNone" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.bitrange.tests.testBitRange.TestNotEqualOperator"
+                name="testBitRange" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.bitrange.tests.testBitRange.TestNotEqualOperator"
+                name="testList" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.bitrange.tests.testBitRange.TestNotEqualOperator"
+                name="testNone" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.bitrange.tests.testBitRangeYamlIo.TestBitRangeLoadSave"
+                name="testLoadSave" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.bitrange.tests.testBitRangeYamlIo.TestBitRangeLoadSave"
+                name="testNoneValueDecode" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.base.tests.testId.TestIdentityElement"
+                name="testIdConsistency" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.base.tests.testId.TestIdentityElement"
+                name="testInitialId" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.base.tests.testParameter.TestObserveParameter"
+                name="testValueChangeNotifies" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.parameters.testBooleanParameter.TestBooleanParameter"
+                name="testDataAssignment" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.parameters.testBooleanParameter.TestBooleanParameter"
+                name="testNonBoolRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.parameters.testGlobalParameter.TestGlobalParameter"
+                name="testIsGlobal" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.parameters.testGlobalParameter.TestGlobalParameter"
+                name="testIsNotGlobal" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.parameters.testIntParameter.TestIntParameter"
+                name="testConstructorNonIntRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.parameters.testIntParameter.TestIntParameter"
+                name="testConstructorNoneRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.parameters.testIntParameter.TestIntParameter"
+                name="testDefaultConstructorOk" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.parameters.testIntParameter.TestIntParameter"
+                name="testValueNonIntRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.parameters.testIntParameter.TestPositiveIntParameter"
+                name="testConstructorNonIntRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.parameters.testIntParameter.TestPositiveIntParameter"
+                name="testConstructorNoneRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.parameters.testIntParameter.TestPositiveIntParameter"
+                name="testDefaultConstructorOk" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.parameters.testIntParameter.TestPositiveIntParameter"
+                name="testNegativeValueRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.parameters.testIntParameter.TestPositiveIntParameter"
+                name="testValueNonIntRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.parameters.testResetValueParameter.TestPositiveIntParameter"
+                name="testConstructorNonIntRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.parameters.testResetValueParameter.TestPositiveIntParameter"
+                name="testConstructorNoneRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.parameters.testResetValueParameter.TestPositiveIntParameter"
+                name="testDefaultConstructorOk" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.parameters.testResetValueParameter.TestPositiveIntParameter"
+                name="testNegativeValueRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.parameters.testResetValueParameter.TestPositiveIntParameter"
+                name="testValueNonIntRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.parameters.testResetValueParameter.TestResetValueParameter"
+                name="testConstructorNonIntRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.parameters.testResetValueParameter.TestResetValueParameter"
+                name="testConstructorNoneRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.parameters.testResetValueParameter.TestResetValueParameter"
+                name="testDefaultConstructorOk" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.parameters.testResetValueParameter.TestResetValueParameter"
+                name="testDefaultMaxValue" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.parameters.testResetValueParameter.TestResetValueParameter"
+                name="testNegativeValueRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.parameters.testResetValueParameter.TestResetValueParameter"
+                name="testValueNonIntRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.parameters.testResetValueParameter.TestResetValueParameterSize"
+                name="testConstructSize" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.parameters.testResetValueParameter.TestResetValueParameterSize"
+                name="testDefaultSize" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.parameters.testResetValueParameter.TestResetValueParameterSize"
+                name="testNegativeConstructSizeRaises" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.parameters.testResetValueParameter.TestResetValueParameterSize"
+                name="testNegativeSetSizeRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.parameters.testResetValueParameter.TestResetValueParameterSize"
+                name="testSetSize" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.parameters.testResetValueParameter.TestResetValueParameterMaxValue"
+                name="testMaxValue" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.testCanonicalId.TestFieldCanonicalId"
+                name="testGlobalCanonicalId" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.testCanonicalId.TestFieldCanonicalId"
+                name="testLocalCanonicalId" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.testField.TestFieldDescription"
+                name="testDataAssignment" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.testField.TestFieldDescription"
+                name="testDefaultValue" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.testField.TestFieldGlobal"
+                name="testDataAssignment" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.testField.TestFieldGlobal"
+                name="testDefaultValue" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.testField.TestFieldName"
+                name="testDataAssignment" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.testField.TestFieldName"
+                name="testDefaultValue" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.testField.TestFieldResetValue"
+                name="testDataAssignment" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.testField.TestFieldResetValue"
+                name="testDefaultValue" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.testField.TestFieldResetValue"
+                name="testNegativeIntRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.testField.TestFieldResetValue"
+                name="testNonIntRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.testField.TestFieldResetValue"
+                name="testResetValueAssignBitRangeUndefinedRaises"
+                time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.testField.TestFieldResetValue"
+                name="testResetValueGreaterThanBitRangeRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.testField.TestFieldSize"
+                name="testChangedValueNotifies" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.testField.TestFieldSize"
+                name="testDataAssignment" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.testField.TestFieldSize"
+                name="testDefaultValue" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.testField.TestFieldSummary"
+                name="testDataAssignment" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.testField.TestFieldSummary"
+                name="testDefaultValue" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.testField.TestFieldParametersProperty"
+                name="testDefaultCoreParametersProperty" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.testField.TestFieldParametersProperty"
+                name="testDefaultUserParametersProperty" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.testField.TestFieldParametersProperty"
+                name="testUserParametersProperty" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.testFieldLocalGlobalConversion.TestConvertToGlobal"
+                name="testConvertLocalToGlobal" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.testFieldLocalGlobalConversion.TestConvertToLocal"
+                name="testAbsentRegister" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.testFieldLocalGlobalConversion.TestConvertToLocal"
+                name="testConvertGlobalToLocalSingleRegister" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.testFieldLocalGlobalConversion.TestConvertToLocal"
+                name="testForceSingleParent" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.testFieldLocalGlobalConversion.TestConvertToLocal"
+                name="testMultipleRegistersRaises" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.testFieldSize.TestFieldSizeParameter"
+                name="testAssignSize" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.testFieldSize.TestFieldSizeParameter"
+                name="testDefaultSize" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.testFieldSize.TestFieldSizeParameterNotification"
+                name="testSizeChangeNotification" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.testFieldSize.TestFieldSizeBitsMethod"
+                name="testAssignSize" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.testFieldSize.TestFieldSizeBitsMethod"
+                name="testDefaultSizeBits" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.testFieldUserDefinedParameter.TestFieldUserDefinedParameter"
+                name="testAssignParameterOk" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.testFieldUserDefinedParameter.TestFieldUserDefinedParameter"
+                name="testBadParameterRaises" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.testFieldUserDefinedParameter.TestFieldUserDefinedParameter"
+                name="testUnderscorePrefixAsserts" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.testYamlIo.TestLoadSaveGlobalField"
+                name="testEncodeDecodeGlobalField" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.testYamlIo.TestLoadSaveGlobalField"
+                name="testEncodeDecodeLocalField" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.testYamlIo.TestLoadSaveGlobalField"
+                name="testFieldLargerThanOneByte" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.testYamlIo.TestLoadSaveGlobalField"
+                name="testOptionalDescription" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.testYamlIo.TestLoadSaveGlobalField"
+                name="testOptionalSummary" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.testYamlIo.TestLoadSaveLocalField"
+                name="testDecodeMissingParentRaises" time="0.006"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.testYamlIo.TestLoadSaveLocalField"
+                name="testDecodeWrongParentRaises" time="0.011"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.testYamlIo.TestLoadSaveLocalField"
+                name="testEncodeDecodeLocalField" time="0.007"/>
+        <testcase
+                classname="registerMap.structure.elements.field.tests.testYamlIo.TestLoadSaveUserDefinedParameters"
+                name="testEncodeDecodeUserDefinedParameters" time="0.005"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testCanonicalId.TestModuleCananicalId"
+                name="testCanonicalIdOkay" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModule.TestFirstRegister"
+                name="testGetEndAddressProperty" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModule.TestFirstRegister"
+                name="testSetEndAddressProperty" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModule.TestModule"
+                name="testAddSingleRegister" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModule.TestModule"
+                name="testDefaultMemory" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModule.TestModule"
+                name="testReviewAddressChangeEmptyModule" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModule.TestModule"
+                name="testReviewAddressChangeEmptyModuleFromYaml" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModule.TestModuleWithPreviousModule"
+                name="testAddSingleRegister" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModule.TestModuleWithPreviousModule"
+                name="testDefaultMemory" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModule.TestModuleConstraints"
+                name="testAddRegisterOverFixedSizeRaises" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModule.TestModuleConstraints"
+                name="testAlignedAddress" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModule.TestModuleConstraints"
+                name="testFixedAddress" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModule.TestModuleConstraints"
+                name="testFixedAddressConstraintPreviousElementNone"
+                time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModule.TestModuleDescription"
+                name="testDefaultValue" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModule.TestModuleNameParameter"
+                name="testDefaultValue" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModule.TestModuleNameParameter"
+                name="testNameAssignment" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModule.TestModuleOffsetProperty"
+                name="testAddressChanged" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModule.TestModuleOffsetProperty"
+                name="testDefault" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModule.TestModuleOffsetProperty"
+                name="testOffsetProperty" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModule.TestModulePageRegisterInteraction"
+                name="testModuleOnPageRegister" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModule.TestModulePreviousModule"
+                name="testAssignPreviousModuleNoneEndAddress" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModule.TestModulePreviousModule"
+                name="testDefaultValue" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModule.TestModulePreviousModule"
+                name="testPreviousElementAssignment" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModule.TestModulePreviousModule"
+                name="testUpdatePreviousModuleEndAddress" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModule.TestModuleSizePreviousConcreteAddresses"
+                name="testContiguousRegisters" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModule.TestModuleSizePreviousConcreteAddresses"
+                name="testDefaultValue" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModule.TestModuleSizePreviousConcreteAddresses"
+                name="testDiscontiguousRegisters" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModule.TestModuleSizePreviousConcreteAddresses"
+                name="testDiscontiguousRegistersWithMultiunitRegister"
+                time="0.002"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModule.TestModuleSizePreviousNoneAddresses"
+                name="testDiscontiguousRegisters" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModule.TestModuleSpanPreviousAddressChange"
+                name="testSpanAfterPreviousAddressChange" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModuleInstance.TestModuleInstance"
+                name="testAssignedMemoryUnitsProperty" time="0.010"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModuleInstance.TestModuleInstance"
+                name="testCanonicalIdProperty" time="0.010"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModuleInstance.TestModuleInstance"
+                name="testMemoryProperty" time="0.010"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModuleInstance.TestModuleInstanceBaseAddressProperty"
+                name="testDefault" time="0.010"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModuleInstance.TestModuleInstanceBaseAddressProperty"
+                name="testNoConstraintsNonePreviousEndAddress" time="0.010"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModuleInstance.TestModuleInstanceBaseAddressProperty"
+                name="testNoConstraintsPreviousEndAddressDefined" time="0.010"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModuleInstance.TestModuleInstanceConstraints"
+                name="testAlignedAddress" time="0.009"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModuleInstance.TestModuleInstanceConstraints"
+                name="testFixedAddress" time="0.010"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModuleInstance.TestModuleInstanceConstraints"
+                name="testFixedAddressConstraintPreviousElementNone"
+                time="0.010"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModuleInstance.TestModuleInstanceOffsetProperty"
+                name="testAddressChanged" time="0.025"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModuleInstance.TestModuleInstanceOffsetProperty"
+                name="testDefault" time="0.010"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModuleInstance.TestModuleInstanceOffsetProperty"
+                name="testOffsetProperty" time="0.010"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModuleInstance.TestModuleInstancePreviousElementProperty"
+                name="testAssignPreviousModuleNoneEndAddress" time="0.010"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModuleInstance.TestModuleInstancePreviousElementProperty"
+                name="testDefaultValue" time="0.012"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModuleInstance.TestModuleInstancePreviousElementProperty"
+                name="testPreviousElementAssignment" time="0.010"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModuleInstance.TestModuleInstancePreviousElementProperty"
+                name="testUpdatePreviousModuleEndAddress" time="0.010"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModuleInstance.TestModuleNameParameter"
+                name="testDefaultValue" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModuleInstance.TestModuleNameParameter"
+                name="testNameAssignment" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModuleInstance.TestModuleNameParameter"
+                name="testParentNameAssignment" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModuleMultipleInstances.TestModuleMultipleInstances"
+                name="testInstanceChangeNotifiesObservers" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModuleMultipleInstances.TestModuleMultipleInstances"
+                name="testMultipleInstanceContinuousSpan" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModuleMultipleInstances.TestModuleMultipleInstances"
+                name="testSingleInstanceSpan" time="0.002"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModuleMultipleInstances.TestModuleInstanceAddresses"
+                name="testDefaultMultipleInstanceAddress" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModuleMultipleInstances.TestModuleInstancesConstraints"
+                name="testAlignmentConstrainedInstancesSpan" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModuleMultipleInstances.TestModuleInstancesConstraints"
+                name="testFixedSizeAndAlignmentInstancesSpan" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModuleMultipleInstances.TestModuleInstancesConstraints"
+                name="testFixedSizeConstrainedInstancesSpan" time="0.002"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModuleParameters.TestModuleRegistersParameter"
+                name="testEmptyBitFieldsToYamlData" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModuleParameters.TestModuleRegistersParameter"
+                name="testFromBadYamlData" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModuleParameters.TestModuleRegistersParameter"
+                name="testFromGoodYamlData" time="0.002"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModuleParameters.TestModuleRegistersParameter"
+                name="testInitialization" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModuleParameters.TestModuleRegistersParameter"
+                name="testMultipleRegistersToYamlData" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModuleParameters.TestModuleRegistersParameter"
+                name="testOptionalYamlData" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModuleParameters.TestModuleRegistersParameter"
+                name="testSingleRegisterToYamlData" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModuleRegisterAddresses.TestModuleAddRegisterNoneAddresses"
+                name="testAddDuplicateRegisterRaises" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModuleRegisterAddresses.TestModuleAddRegisterNoneAddresses"
+                name="testAddMultipleRegistersWithSubsequentConcreteAddress"
+                time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModuleRegisterAddresses.TestModuleAddRegisterNoneAddresses"
+                name="testAddSingleRegister" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModuleRegisterAddresses.TestModuleAddRegisterConcreteAddresses"
+                name="testAddRegisterAfterMultibyte" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModuleRegisterAddresses.TestModuleAddRegisterConcreteAddresses"
+                name="testAddSingleRegister" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModuleUserDefinedParameter.TestModuleUserDefinedParameter"
+                name="testAssignUserParameterOk" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModuleUserDefinedParameter.TestModuleUserDefinedParameter"
+                name="testBadParameterRaises" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testModuleUserDefinedParameter.TestModuleUserDefinedParameter"
+                name="testUnderscorePrefixAsserts" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testYamlIo.TestModuleYamlLoadSave"
+                name="testEncodeDecode" time="0.002"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testYamlIo.TestModuleYamlLoadSave"
+                name="testFromBadYamlData" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testYamlIo.TestModuleYamlLoadSave"
+                name="testFromOptionalYamlData" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testYamlIo.TestModuleYamlParameters"
+                name="testYamlDataAddress" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testYamlIo.TestModuleYamlParameters"
+                name="testYamlDataNoneAddress" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testYamlIo.TestModuleYamlParameters"
+                name="testYamlDataSpan" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testYamlIo.TestLoadSaveUserDefinedParameters"
+                name="testEncodeDecode" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.module.tests.testYamlIo.TestModuleYamlAddressRestoration"
+                name="testEncodeDecodeAddressesRestored" time="0.002"/>
+        <testcase
+                classname="registerMap.structure.elements.register.tests.testRegister.TestFieldParametersProperty"
+                name="testDefaultCoreParametersProperty" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.register.tests.testRegister.TestFieldParametersProperty"
+                name="testDefaultUserParametersProperty" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.register.tests.testRegister.TestFieldParametersProperty"
+                name="testUserParametersProperty" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.register.tests.testRegisterCanonicalId.TestRegisterCanonicalId"
+                name="testGlobalCanonicalId" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.register.tests.testRegisterCanonicalId.TestRegisterCanonicalId"
+                name="testLocalCanonicalId" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.register.tests.testRegisterInstanceAddress.TestRegisterAddressPreviousNoneAddress"
+                name="testAlignedAddress" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.register.tests.testRegisterInstanceAddress.TestRegisterAddressPreviousNoneAddress"
+                name="testDefaultValue" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.register.tests.testRegisterInstanceAddress.TestRegisterAddressPreviousNoneAddress"
+                name="testFixedAddress" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.register.tests.testRegisterInstanceAddress.TestRegisterAddressPreviousConcreteAddress"
+                name="testAlignedAddress" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.register.tests.testRegisterInstanceAddress.TestRegisterAddressPreviousConcreteAddress"
+                name="testEndAddressMultipleFieldsSameSize" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.register.tests.testRegisterInstanceAddress.TestRegisterAddressPreviousConcreteAddress"
+                name="testEndAddressMultipleMemoryUnits" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.register.tests.testRegisterInstanceAddress.TestRegisterAddressPreviousConcreteAddress"
+                name="testEndAddressMultipleMemoryUnitsMultipleFields"
+                time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.register.tests.testRegisterInstanceAddress.TestRegisterAddressPreviousConcreteAddress"
+                name="testFixedAddress" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.register.tests.testRegisterInstanceAddress.TestRegisterAddressPreviousConcreteAddress"
+                name="testFixedAddressOnPreviousRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.register.tests.testRegisterInstanceAddress.TestRegisterPageRegisterInteraction"
+                name="testPageSize" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.register.tests.testRegisterInstanceAddress.TestRegisterPreviousRegister"
+                name="testAssignPreviousRegisterEndAddress" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.register.tests.testRegisterInstanceAddress.TestRegisterPreviousRegister"
+                name="testDefaultValue" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.register.tests.testRegisterInstanceAddress.TestRegisterPreviousRegister"
+                name="testPreviousRegisterAssign" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.register.tests.testRegisterInstanceAddress.TestRegisterPreviousRegister"
+                name="testUnassignedEndAddress" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.register.tests.testRegisterInstanceAddress.TestRegisterPreviousRegister"
+                name="testUnassignedPreviousRegisterNoneAddress" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.register.tests.testRegisterInstanceAddress.TestRegisterOffset"
+                name="testDataAssignment" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.register.tests.testRegisterInstanceAddress.TestRegisterOffset"
+                name="testDefaultValue" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.register.tests.testRegisterInstanceAddress.TestRegisterModuleOffset"
+                name="testDataAssignment" time="0.010"/>
+        <testcase
+                classname="registerMap.structure.elements.register.tests.testRegisterInstanceAddress.TestRegisterModuleOffset"
+                name="testDefaultValue" time="0.011"/>
+        <testcase
+                classname="registerMap.structure.elements.register.tests.testRegisterInstanceYamlAddress.TestRegisterInstanceYamlAddress"
+                name="testYamlDataAddressSingleRegister" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.register.tests.testRegisterParameterTypes.TestBitFieldsParameter"
+                name="testEmptyBitFieldsToYamlData" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.register.tests.testRegisterParameterTypes.TestBitFieldsParameter"
+                name="testFromGoodYamlData" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.register.tests.testRegisterParameterTypes.TestBitFieldsParameter"
+                name="testInitialization" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.register.tests.testRegisterParameterTypes.TestBitFieldsParameter"
+                name="testMultipleBitFieldToYamlData" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.register.tests.testRegisterParameterTypes.TestBitFieldsParameter"
+                name="testOptionalYamlData" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.register.tests.testRegisterParameterTypes.TestBitFieldsParameter"
+                name="testSingleBitFieldToYamlData" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.register.tests.testRegisterParameterTypes.TestModeParameter"
+                name="testBadYamlDataRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.register.tests.testRegisterParameterTypes.TestModeParameter"
+                name="testFromGoodYamlData" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.register.tests.testRegisterParameterTypes.TestModeParameter"
+                name="testGoodValueInitializationNoRaise" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.register.tests.testRegisterParameterTypes.TestModeParameter"
+                name="testInitialization" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.register.tests.testRegisterParameterTypes.TestModeParameter"
+                name="testInitializationBadValueRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.register.tests.testRegisterParameterTypes.TestModeParameter"
+                name="testOptionalYamlData" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.register.tests.testRegisterParameterTypes.TestModeParameter"
+                name="testToYamlData" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.register.tests.testRegisterParameterTypes.TestModeParameter"
+                name="testValidateBadValueRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.register.tests.testRegisterParameterTypes.TestPublicParameter"
+                name="testBadYamlDataRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.register.tests.testRegisterParameterTypes.TestPublicParameter"
+                name="testFromGoodYamlData" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.register.tests.testRegisterParameterTypes.TestPublicParameter"
+                name="testInitialization" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.register.tests.testRegisterParameterTypes.TestPublicParameter"
+                name="testInitializationBadValueRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.register.tests.testRegisterParameterTypes.TestPublicParameter"
+                name="testOptionalYamlData" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.register.tests.testRegisterParameterTypes.TestPublicParameter"
+                name="testToYamlData" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.register.tests.testRegisterParameterTypes.TestPublicParameter"
+                name="testValidateBadValueRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.tests.testParameter.TestParameter"
+                name="testFromBadYamlDataRaises" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.elements.tests.testParameter.TestParameter"
+                name="testFromGoodYamlData" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.tests.testParameter.TestParameter"
+                name="testInitialization" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.tests.testParameter.TestParameter"
+                name="testOptionalFromYamlDataNoRaise" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.tests.testParameter.TestParameter"
+                name="testToYamlData" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.tests.testParameter.TestConstraintsParameter"
+                name="testBadYamlDataRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.tests.testParameter.TestConstraintsParameter"
+                name="testFromGoodYamlData" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.tests.testParameter.TestConstraintsParameter"
+                name="testGoodDataWithOtherParameter" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.tests.testParameter.TestConstraintsParameter"
+                name="testInitialization" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.tests.testParameter.TestConstraintsParameter"
+                name="testOptionalYamlData" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.elements.tests.testParameter.TestConstraintsParameter"
+                name="testToYamlData" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testInterval.TestIntervalDefaultConstructor"
+                name="testConstructedValue" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testInterval.TestIntervalDefaultConstructor"
+                name="testDefaultValue" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testInterval.TestIntervalDefaultConstructor"
+                name="testHashTwoEqualIntervalsIsSame" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testInterval.TestIntervalDefaultConstructor"
+                name="testHashable" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testInterval.TestIntervalAssignment"
+                name="testBadConstructedValueRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testInterval.TestIntervalAssignment"
+                name="testListNonIntRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testInterval.TestIntervalAssignment"
+                name="testListSingleValueAssignment" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testInterval.TestIntervalAssignment"
+                name="testListValueAssignment" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testInterval.TestIntervalAssignment"
+                name="testNegativeValuesRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testInterval.TestIntervalAssignment"
+                name="testNonListRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testInterval.TestIntervalAssignment"
+                name="testSetSingleValueAssignment" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testInterval.TestIntervalAssignment"
+                name="testSetValueAssignment" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testInterval.TestIntervalAssignment"
+                name="testTupleSingleValueAssignment" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testInterval.TestIntervalAssignment"
+                name="testTupleValueAssignment" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testInterval.TestIntervalAssignment"
+                name="testWrongLengthRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testInterval.TestIntervalSize"
+                name="testDefaultSize" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testInterval.TestIntervalSize"
+                name="testSizeMultiple" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testInterval.TestIntervalSize"
+                name="testSizeSingle" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testInterval.TestEqualOperator"
+                name="testBitRange" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testInterval.TestEqualOperator"
+                name="testEqualList" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testInterval.TestEqualOperator"
+                name="testEqualSet" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testInterval.TestEqualOperator"
+                name="testEqualTuple" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testInterval.TestEqualOperator"
+                name="testNone" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testInterval.TestNotEqualOperator"
+                name="testBitRange" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testInterval.TestNotEqualOperator"
+                name="testList" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testInterval.TestNotEqualOperator"
+                name="testNone" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testInterval.TestIntegerOffsetArithmetic"
+                name="testAddInteger" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testInterval.TestIntegerOffsetArithmetic"
+                name="testIntegerAddInPlace" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testInterval.TestIntegerOffsetArithmetic"
+                name="testIntegerSubtractInPlace" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testInterval.TestIntegerOffsetArithmetic"
+                name="testSubtractInteger" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testIntervalContiguous.TestMakeContiguous"
+                name="testContiguousIntervalsUnchanged" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testIntervalContiguous.TestMakeContiguous"
+                name="testLastNoncontiguousIntervalAdded" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testIntervalContiguous.TestMakeContiguous"
+                name="testNoncontiguousIntervalsAdded" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testIntervalOverlap.TestIntervalOverlap"
+                name="testEqualOverlap" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testIntervalOverlap.TestIntervalOverlap"
+                name="testInsideOverlap1" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testIntervalOverlap.TestIntervalOverlap"
+                name="testInsideOverlap2" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testIntervalOverlap.TestIntervalOverlap"
+                name="testLowerOverlap1" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testIntervalOverlap.TestIntervalOverlap"
+                name="testLowerOverlap2" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testIntervalOverlap.TestIntervalOverlap"
+                name="testNoOverlap" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testIntervalOverlap.TestIntervalOverlap"
+                name="testUpperOverlap1" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testIntervalOverlap.TestIntervalOverlap"
+                name="testUpperOverlap2" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testIntervalOverlap.TestIsEncapsulated"
+                name="testEqualOverlap" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testIntervalOverlap.TestIsEncapsulated"
+                name="testIsEncapsulated" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testIntervalOverlap.TestIsEncapsulated"
+                name="testIsNotEncapsulated" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testIntervalOverlap.TestAnyOverlap"
+                name="testOverlapTrue" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testIntervalSort.TestIntervalSort"
+                name="testOverlappingIntervalAsserts" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testIntervalSort.TestIntervalSort"
+                name="testSortContiguousIntervalSet" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testIntervalSort.TestIntervalSort"
+                name="testSortIntervalList" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.interval.tests.testIntervalSort.TestIntervalSort"
+                name="testSortNoncontiguousIntervalSet" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testAddressQueryResult.TestAddressQueryResult"
+                name="testDefault" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testAddressableMemoryElement.TestDefaultConstructor"
+                name="testAssignStartAddressWithDefaultSize" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testAddressableMemoryElement.TestDefaultConstructor"
+                name="testAssignStartAddressWithNoneSizeEnd" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testAddressableMemoryElement.TestDefaultConstructor"
+                name="testDefaultArguments" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testAddressableMemoryElement.TestDefaultConstructor"
+                name="testNoneSizeEndThenAssignStartAddress" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testAddressableMemoryElement.TestDefaultConstructor"
+                name="testSizeObjectNonDefaultSizeNoneStart" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testAddressableMemoryElement.TestDefaultConstructor"
+                name="testSizeObjectNonDefaultSizeNumericStart" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testAddressableMemoryElement.TestDefaultConstructor"
+                name="testSpecifyBothEndAddressAndSizeRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testAddressableMemoryElement.TestDefaultConstructor"
+                name="testValidStartAddressArgument" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testAddressableMemoryElement.TestDefaultConstructor"
+                name="testValidStartAddressSizeArguments" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testAddressableMemoryElement.TestDefaultConstructor"
+                name="testValidStartEndAddressArguments" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testAddressableMemoryElement.TestMemoryElementOffset"
+                name="testDefaultValue" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testAddressableMemoryElement.TestMemoryElementOffset"
+                name="testOffset" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testAddressableMemoryElement.TestMemoryElementStartAddress"
+                name="testAssignNone" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testAddressableMemoryElement.TestMemoryElementStartAddress"
+                name="testAssignValueNoSize" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testAddressableMemoryElement.TestMemoryElementStartAddress"
+                name="testAssignValueSizeDefined" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testAddressableMemoryElement.TestMemoryElementStartAddress"
+                name="testAssignValueWithEndAddress" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testAddressableMemoryElement.TestMemoryElementStartAddress"
+                name="testDefaultValue" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testAddressableMemoryElement.TestMemoryElementStartAddress"
+                name="testUnassignedStartAddressRaises" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testAddressableMemoryElement.TestMemoryElementEndAddress"
+                name="testAssignValue" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testAddressableMemoryElement.TestMemoryElementEndAddress"
+                name="testDefaultValue" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testAddressableMemoryElement.TestMemoryElementSize"
+                name="testAssignValue" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testAddressableMemoryElement.TestMemoryElementSize"
+                name="testDefaultValue" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testAddressableMemoryElement.TestMemoryElementSize"
+                name="testPrematureAssignmentNoRaise" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testAddressableMemoryElement.TestMemoryElementSize"
+                name="testValueAfterInitialStartAddressAssign" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testBitsMemoryElement.TestBitsMemoryElementConstructor"
+                name="testConstructSize" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testBitsMemoryElement.TestBitsMemoryElementConstructor"
+                name="testDefaultArguments" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testBitsMemoryElement.TestBitsMemoryElementSizeProperties"
+                name="testAssignSizeObserverNotNotified" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testBitsMemoryElement.TestBitsMemoryElementSizeProperties"
+                name="testAssignSizeObserverNotified" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testMemoryConfiguration.TestBaseAddress"
+                name="testBaseAddressGreaterThanMemoryAddressBitsRaises"
+                time="0.001"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testMemoryConfiguration.TestBaseAddress"
+                name="testDefaultBaseAddress" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testMemoryConfiguration.TestBaseAddress"
+                name="testNegativeRaises" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testMemoryConfiguration.TestBaseAddress"
+                name="testNonIntRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testMemoryConfiguration.TestBaseAddress"
+                name="testSetBaseAddressGoodValue" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testMemoryConfiguration.TestMaximumAddressableMemory"
+                name="testDefaultMaximumAddressableMemory" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testMemoryConfiguration.TestMaximumAddressableMemory"
+                name="testSetNumberOfAddressBits" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testMemoryConfiguration.TestMemoryAddress"
+                name="testAssignedPageSizeNotifyOnChange" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testMemoryConfiguration.TestMemoryAddress"
+                name="testDefaultMemoryAddressBits" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testMemoryConfiguration.TestMemoryAddress"
+                name="testNonIntRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testMemoryConfiguration.TestMemoryAddress"
+                name="testNonePageSizeNoNotifyOnChange" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testMemoryConfiguration.TestMemoryAddress"
+                name="testSetGoodValue" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testMemoryConfiguration.TestMemoryAddress"
+                name="testSetMemoryAddressBitsLessThanBaseAddressRaises"
+                time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testMemoryConfiguration.TestMemoryAddress"
+                name="testZeroNegativeRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testMemoryConfiguration.TestMemoryUnit"
+                name="testAssignedPageSizeNotifyOnChange" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testMemoryConfiguration.TestMemoryUnit"
+                name="testDefaultMemoryUnitBits" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testMemoryConfiguration.TestMemoryUnit"
+                name="testDirectAssignment" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testMemoryConfiguration.TestMemoryUnit"
+                name="testNegativeRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testMemoryConfiguration.TestMemoryUnit"
+                name="testNonIntRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testMemoryConfiguration.TestMemoryUnit"
+                name="testNonePageSizeNoNotifyOnChange" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testMemoryConfiguration.TestMemoryUnit"
+                name="testZeroRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testMemoryConfiguration.TestPageSize"
+                name="testChangePageSizeNotifiesObserver" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testMemoryConfiguration.TestPageSize"
+                name="testDefaultPageSize" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testMemoryConfiguration.TestPageSize"
+                name="testNonIntRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testMemoryConfiguration.TestPageSize"
+                name="testNoneOkay" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testMemoryConfiguration.TestPageSize"
+                name="testPageSizeAssignment" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testMemoryConfiguration.TestPageSize"
+                name="testPageSizeLessThanMemoryAddressRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testMemoryConfiguration.TestPageRegisters"
+                name="testPageBaseAddress" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testMemoryConfiguration.TestPageRegisters"
+                name="testPageRegisters" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testMemoryConfiguration.TestCalculatePageRegisterImpact"
+                name="testNoShiftNonPageRegister" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testMemoryConfiguration.TestCalculatePageRegisterImpact"
+                name="testShiftOnPageRegister" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testMemoryConfiguration.TestYamlLoadSave"
+                name="testEncodeDecode" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testMemoryConfiguration.TestYamlLoadSave"
+                name="testNonDefaultValues" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testMemoryConfiguration.TestYamlLoadSave"
+                name="testOptionalAddressBits" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testMemoryConfiguration.TestYamlLoadSave"
+                name="testOptionalBaseAddress" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testMemoryConfiguration.TestYamlLoadSave"
+                name="testOptionalMemoryUnitBits" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testMemoryConfiguration.TestYamlLoadSave"
+                name="testOptionalPageSizeMemoryUnits" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testMemoryElement.TestMemoryUnitsMemoryElementDefaultConstructor"
+                name="testAssignSizeBits" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testMemoryElement.TestMemoryUnitsMemoryElementDefaultConstructor"
+                name="testAssignSizeBitsRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testMemoryElement.TestMemoryUnitsMemoryElementDefaultConstructor"
+                name="testAssignSizeMemoryUnits" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.memory.tests.testMemoryElement.TestMemoryUnitsMemoryElementDefaultConstructor"
+                name="testDefaultArguments" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.set.tests.elementSet.testElementSet.TestConstructElementSet"
+                name="testDefaultConstructor" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.set.tests.elementSet.testElementSet.TestElementSetAdd"
+                name="testAddElement" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.set.tests.elementSet.testElementSet.TestElementSetDiscard"
+                name="testDiscardAbsentElement" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.set.tests.elementSet.testElementSet.TestElementSetDiscard"
+                name="testDiscardElement" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.set.tests.elementSet.testElementSet.TestElementSetRemove"
+                name="testRemoveAbsentElementRaises" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.set.tests.elementSet.testElementSet.TestElementSetRemove"
+                name="testRemoveElement" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.set.tests.elementSet.testElementSet.TestElementSetOrder"
+                name="testSetOrder" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.set.tests.elementSet.testElementSet.TestElementSetSingleElement"
+                name="testFindSingleItem" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.set.tests.elementSet.testElementSet.TestElementSetSingleElement"
+                name="testItemsFoundEmptyWhenElementNotInSet" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.set.tests.elementSet.testElementSet.TestElementSetMultipleElements"
+                name="testFindMultipleItems" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.set.tests.fieldSet.testAddField.TestAddField"
+                name="testAddGlobalFieldNonGlobalBitFieldOkay" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.set.tests.fieldSet.testAddField.TestAddField"
+                name="testAddGlobalFieldsRaises" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.set.tests.fieldSet.testAddField.TestAddField"
+                name="testAddNonGlobalFieldGlobalBitFieldOkay" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.set.tests.fieldSet.testAddField.TestAddField"
+                name="testAddNonGlobalFieldsOkay" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.set.tests.fieldSet.testAddField.TestAddField"
+                name="testAddSingleFieldOkay" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.set.tests.fieldSet.testAddField.TestFieldSetMultipleElements"
+                name="testFindMultipleItems" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.set.tests.fieldSet.testFieldSet.TestConstructFieldSet"
+                name="testDefaultConstructor" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.set.tests.fieldSet.testFieldSet.TestSetAdd"
+                name="testAddElement" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.set.tests.fieldSet.testFieldSet.TestSetDiscard"
+                name="testDiscardAbsentElement" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.set.tests.fieldSet.testFieldSet.TestSetDiscard"
+                name="testDiscardElement" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.set.tests.fieldSet.testFieldSet.TestSetSingleElement"
+                name="testFindSingleItem" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.set.tests.fieldSet.testFieldSet.TestSetSingleElement"
+                name="testItemsFoundEmptyWhenElementNotInSet" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.set.tests.fieldSet.testFieldSet.TestSetMultipleElements"
+                name="testFindMultipleItems" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.set.tests.fieldSet.testRemoveField.TestRemoveField"
+                name="testNonexistentFieldRemoveRaises" time="0.001"/>
+        <testcase
+                classname="registerMap.structure.set.tests.fieldSet.testRemoveField.TestRemoveField"
+                name="testSingleGlobalFieldRemove" time="0.000"/>
+        <testcase
+                classname="registerMap.structure.set.tests.fieldSet.testRemoveField.TestRemoveField"
+                name="testSingleNonGlobalFieldRemove" time="0.001"/>
+        <testcase
+                classname="registerMap.tests.testExporter.TestAcquireRegisterMap"
+                name="testEmptyRegisterMap" time="0.001"/>
+        <testcase classname="registerMap.tests.testExporter.TestExporter"
+                  name="testExporterSequence" time="0.006"/>
+        <testcase classname="registerMap.tests.testExporter.TestExporter"
+                  name="testLicenseFileNone" time="0.005"/>
+        <testcase
+                classname="registerMap.tests.testModuleConstraints.TestModuleFixedAddressConstraint"
+                name="testFixedAddressOk" time="0.001"/>
+        <testcase
+                classname="registerMap.tests.testModuleConstraints.TestModuleFixedSizeConstraint"
+                name="testExceededSizeConstraintTooSmallRaises" time="0.001"/>
+        <testcase
+                classname="registerMap.tests.testModuleConstraints.TestModuleFixedSizeConstraint"
+                name="testExceededSizeRegisterAddRaises" time="0.001"/>
+        <testcase
+                classname="registerMap.tests.testModuleConstraints.TestModuleFixedSizeConstraint"
+                name="testFixedSizeOk" time="0.000"/>
+        <testcase
+                classname="registerMap.tests.testModuleConstraints.TestModuleMemoryAlignmentConstraint"
+                name="testWordAlignedAddress" time="0.001"/>
+        <testcase
+                classname="registerMap.tests.testModuleConstraints.TestModuleConstraintCombinations"
+                name="testAlignmentAndSizeOk" time="0.001"/>
+        <testcase
+                classname="registerMap.tests.testModuleConstraints.TestModuleConstraintCombinations"
+                name="testFixedAddressAndAlignmentOk" time="0.000"/>
+        <testcase
+                classname="registerMap.tests.testModuleConstraints.TestModuleConstraintCombinations"
+                name="testFixedAddressAndAlignmentRaises" time="0.001"/>
+        <testcase
+                classname="registerMap.tests.testModuleConstraints.TestModuleConstraintCombinations"
+                name="testFixedAddressAndAlignmentWithAddressChangeRaises"
+                time="0.000"/>
+        <testcase
+                classname="registerMap.tests.testModuleConstraints.TestModuleConstraintCombinations"
+                name="testFixedAddressAndSizeOk" time="0.001"/>
+        <testcase
+                classname="registerMap.tests.testRegisterConstraints.TestRegisterFixedAddressConstraint"
+                name="testFixedAddressAdjustsOtherRegisters" time="0.001"/>
+        <testcase
+                classname="registerMap.tests.testRegisterConstraints.TestRegisterFixedAddressConstraint"
+                name="testFixedAddressOk" time="0.001"/>
+        <testcase
+                classname="registerMap.tests.testRegisterConstraints.TestRegisterFixedSizeConstraint"
+                name="testFixedSizeOk" time="0.001"/>
+        <testcase
+                classname="registerMap.tests.testRegisterConstraints.TestRegisterMemoryAlignmentConstraint"
+                name="testMemoryAlignmentOk" time="0.001"/>
+        <testcase
+                classname="registerMap.tests.testRegisterConstraints.TestRegisterConstraintCombinations"
+                name="testAlignmentAndSizeOk" time="0.002"/>
+        <testcase
+                classname="registerMap.tests.testRegisterConstraints.TestRegisterConstraintCombinations"
+                name="testFixedAddressAndAlignmentOk" time="0.001"/>
+        <testcase
+                classname="registerMap.tests.testRegisterConstraints.TestRegisterConstraintCombinations"
+                name="testFixedAddressAndAlignmentRaises" time="0.001"/>
+        <testcase
+                classname="registerMap.tests.testRegisterConstraints.TestRegisterConstraintCombinations"
+                name="testFixedAddressAndAlignmentWithAddressChangeRaises"
+                time="0.001"/>
+        <testcase
+                classname="registerMap.tests.testRegisterConstraints.TestRegisterConstraintCombinations"
+                name="testFixedAddressAndSizeOk" time="0.001"/>
+        <testcase
+                classname="registerMap.tests.testRegisterMap.TestDefaultModuleInstantiation"
+                name="testDefaultValues" time="0.000"/>
+        <testcase classname="registerMap.tests.testRegisterMap.TestBaseAddress"
+                  name="testDefaultBaseAddress" time="0.000"/>
+        <testcase classname="registerMap.tests.testRegisterMap.TestBaseAddress"
+                  name="testSetBaseAddressGoodValue" time="0.000"/>
+        <testcase
+                classname="registerMap.tests.testRegisterMap.TestMemoryAddress"
+                name="testDefaultMemoryAddressBits" time="0.000"/>
+        <testcase
+                classname="registerMap.tests.testRegisterMap.TestMemoryAddress"
+                name="testSetGoodValue" time="0.000"/>
+        <testcase classname="registerMap.tests.testRegisterMap.TestMemoryUnit"
+                  name="testDefaultMemoryUnitBits" time="0.000"/>
+        <testcase classname="registerMap.tests.testRegisterMap.TestPageSize"
+                  name="testDefaultPageSize" time="0.000"/>
+        <testcase classname="registerMap.tests.testRegisterMap.TestPageSize"
+                  name="testPageSizeAssignment" time="0.000"/>
+        <testcase
+                classname="registerMap.tests.testRegisterMap.TestRegisterMapModules"
+                name="testDefaultModules" time="0.000"/>
+        <testcase classname="registerMap.tests.testRegisterMap.TestAddModule"
+                  name="testAddDuplicateModuleNameRaises" time="0.001"/>
+        <testcase classname="registerMap.tests.testRegisterMap.TestAddModule"
+                  name="testAddSingleModule" time="0.000"/>
+        <testcase
+                classname="registerMap.tests.testRegisterMap.TestModuleAddresses"
+                name="testAssignedCount" time="0.001"/>
+        <testcase
+                classname="registerMap.tests.testRegisterMap.TestModuleAddresses"
+                name="testBaseAddressUpdate" time="0.001"/>
+        <testcase
+                classname="registerMap.tests.testRegisterMap.TestModuleAddresses"
+                name="testModuleSequentialAddresses" time="0.001"/>
+        <testcase
+                classname="registerMap.tests.testRegisterMapLength.TestRegisterMapLen"
+                name="testFieldLen3" time="0.001"/>
+        <testcase
+                classname="registerMap.tests.testRegisterMapLength.TestRegisterMapLen"
+                name="testGlobalFieldLen3" time="0.001"/>
+        <testcase
+                classname="registerMap.tests.testRegisterMapLength.TestRegisterMapLen"
+                name="testModuleLen1" time="0.000"/>
+        <testcase
+                classname="registerMap.tests.testRegisterMapLength.TestRegisterMapLen"
+                name="testRegisterLen2" time="0.001"/>
+        <testcase
+                classname="registerMap.tests.testRegisterMapLength.TestRegisterMapLen"
+                name="testSecondLocalFieldLen4" time="0.001"/>
+        <testcase
+                classname="registerMap.tests.testRegisterMapSpan.TestRegisterMapSpan"
+                name="testContiguousRegisterSpan" time="0.001"/>
+        <testcase
+                classname="registerMap.tests.testRegisterMapSpan.TestRegisterMapSpan"
+                name="testContiguousRegisterSpanMultipleModules" time="0.001"/>
+        <testcase
+                classname="registerMap.tests.testRegisterMapSpan.TestRegisterMapSpan"
+                name="testDiscontiguousRegisterSpan" time="0.001"/>
+        <testcase
+                classname="registerMap.tests.testRegisterMapSpan.TestRegisterMapSpan"
+                name="testDiscontiguousRegisterSpanMultipleModules"
+                time="0.001"/>
+        <testcase classname="registerMap.tests.testYamlIo.TestYamlLoadSave"
+                  name="testEncodeDecode" time="0.002"/>
+        <testcase classname="registerMap.tests.testYamlIo.TestYamlLoadSave"
+                  name="testFromBadYamlDataRaises" time="0.000"/>
+        <testcase classname="registerMap.tests.testYamlIo.TestYamlLoadSave"
+                  name="testOptionalYamlData" time="0.000"/>
+        <testcase classname="registerMap.tests.testYamlIo.TestYamlLoadSave"
+                  name="testSynchronization" time="0.002"/>
+        <testcase classname="registerMap.tests.test_load_save.TestLoad"
+                  name="test_load" time="0.001"/>
+        <testcase classname="registerMap.tests.test_load_save.TestSave"
+                  name="test_save" time="0.006"/>
+        <testcase
+                classname="registerMap.utility.observer.tests.testObservable.TestObservable"
+                name="testConstruct" time="0.001"/>
+        <testcase
+                classname="registerMap.utility.observer.tests.testObservable.TestAddRemoveObservers"
+                name="testAddObserver" time="0.000"/>
+        <testcase
+                classname="registerMap.utility.observer.tests.testObservable.TestAddRemoveObservers"
+                name="testRemoveObserver" time="0.000"/>
+        <testcase
+                classname="registerMap.utility.observer.tests.testObservable.TestAddRemoveObservers"
+                name="testRemoveObservers" time="0.000"/>
+        <testcase
+                classname="registerMap.utility.observer.tests.testObservable.TestNotifyObservers"
+                name="testSingleNotification" time="0.000"/>
+    </testsuite>
+</testsuites>
