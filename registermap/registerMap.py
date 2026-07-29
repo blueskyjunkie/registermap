@@ -50,7 +50,9 @@ class RegisterMap:
             "summary": Parameter("summary", ""),
         }
         self.__sizeObserver = self.__data["modules"].sizeObserver
-        self.__memorySpace.sizeChangeNotifier.add_observer(self.__sizeObserver)
+        self.__memorySpace.size_change_notifier.add_observer(
+            self.__sizeObserver
+        )
 
     def __initializeElement(self):
         self.__element = AddressableMemoryElement(self.__memorySpace)
@@ -59,7 +61,7 @@ class RegisterMap:
 
     def __initializeMemorySpace(self):
         self.__memorySpace = MemoryConfiguration()
-        self.__memorySpace.addressChangeNotifier.add_observer(
+        self.__memorySpace.address_change_notifier.add_observer(
             self.__addressObserver
         )
 
@@ -149,10 +151,10 @@ class RegisterMap:
         def acquireMemorySpace(thisData):
             nonlocal thisMap
             thisMap.__memorySpace = MemoryConfiguration.from_yamlData(thisData)
-            thisMap.__memorySpace.sizeChangeNotifier.add_observer(
+            thisMap.__memorySpace.size_change_notifier.add_observer(
                 thisMap.__sizeObserver
             )
-            thisMap.__memorySpace.addressChangeNotifier.add_observer(
+            thisMap.__memorySpace.address_change_notifier.add_observer(
                 thisMap.__addressObserver
             )
 

@@ -50,8 +50,8 @@ class TestRegisterAddressPreviousNoneAddress:
 
         self.register_under_test.previousElement = self.previous_register
 
-        self.register_under_test.sizeChangeNotifier.add_observer(self.observer)
-        self.register_under_test.addressChangeNotifier.add_observer(
+        self.register_under_test.size_change_notifier.add_observer(self.observer)
+        self.register_under_test.address_change_notifier.add_observer(
             self.observer
         )
 
@@ -102,8 +102,8 @@ class TestRegisterAddressPreviousConcreteAddress:
 
         self.under_test.previousElement = self.previous_register
 
-        self.under_test.sizeChangeNotifier.add_observer(self.observer)
-        self.under_test.addressChangeNotifier.add_observer(self.observer)
+        self.under_test.size_change_notifier.add_observer(self.observer)
+        self.under_test.address_change_notifier.add_observer(self.observer)
 
     def test_fixed_address(self, this_context):
         expected_value = 0x16
@@ -266,7 +266,7 @@ class TestRegisterPreviousRegister:
             self.test_space, setCollection=self.test_bit_field_set
         )
 
-        self.under_test.sizeChangeNotifier.add_observer(self.observer)
+        self.under_test.size_change_notifier.add_observer(self.observer)
 
     def test_default_value(self, this_context):
         assert self.under_test.previousElement is None
@@ -320,8 +320,8 @@ class TestRegisterOffset:
 
         self.under_test.previousElement = self.previous_register
 
-        self.under_test.sizeChangeNotifier.add_observer(self.observer)
-        self.under_test.addressChangeNotifier.add_observer(self.observer)
+        self.under_test.size_change_notifier.add_observer(self.observer)
+        self.under_test.address_change_notifier.add_observer(self.observer)
 
     def test_default_value(self, this_context):
         assert self.under_test.offset is None
@@ -358,8 +358,8 @@ class TestRegisterModuleOffset:
 
         self.under_test.previousElement = self.previous_register
 
-        self.under_test.sizeChangeNotifier.add_observer(self.observer)
-        self.under_test.addressChangeNotifier.add_observer(self.observer)
+        self.under_test.size_change_notifier.add_observer(self.observer)
+        self.under_test.address_change_notifier.add_observer(self.observer)
 
     def test_default_value(self, this_context):
         assert self.under_test.offset is None

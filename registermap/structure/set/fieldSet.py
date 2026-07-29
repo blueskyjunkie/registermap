@@ -17,8 +17,8 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-import registermap.structure.set.elementSet as rmese
-from registermap.exceptions import ConfigurationError
+from ...exceptions import ConfigurationError
+from . import elementSet as rmese
 
 
 class FieldSet(rmese.ElementSet):

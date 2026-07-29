@@ -35,7 +35,7 @@ class TestLoadSaveGlobalField:
         self.observer = MockObserver()
         self.test_field = Field()
 
-        self.test_field.sizeChangeNotifier.add_observer(self.observer)
+        self.test_field.size_change_notifier.add_observer(self.observer)
 
     def test_encode_decode_global_field(self, this_context):
         self.test_field["description"] = "some description"

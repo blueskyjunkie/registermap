@@ -23,6 +23,7 @@ Definition of BitRange
 import logging
 import re
 
+from ...core import SizeObservedElement
 from ...core import interval as rmbi
 from ...core.observable import Observable
 from ...exceptions import ParseError
@@ -33,7 +34,9 @@ from ...export.io.yaml.parameters import parse as ryp
 log = logging.getLogger(__name__)
 
 
-class BitRange(yaml.Export, yaml.Import, rmbi.ClosedIntegerInterval):
+class BitRange(
+    SizeObservedElement, yaml.Export, yaml.Import, rmbi.ClosedIntegerInterval
+):
     """
     A representation of a closed interval of bit indices. The interval can be imported to, and exported from, a YAML file.
     """
@@ -42,8 +45,6 @@ class BitRange(yaml.Export, yaml.Import, rmbi.ClosedIntegerInterval):
 
     def __init__(self, value=None):
         super().__init__(value=value)
-
-        self.sizeChangeNotifier = Observable()
 
     @property
     def maxValue(self):
@@ -68,7 +69,7 @@ class BitRange(yaml.Export, yaml.Import, rmbi.ClosedIntegerInterval):
     def value(self, v):
         rmbi.ClosedIntegerInterval.value.fset(self, v)
         log.debug("Notifying of a bit range value change")
-        self.sizeChangeNotifier.notify_observers()
+        self.size_change_notifier.notify_observers()
 
     @classmethod
     def from_yamlData(cls, yamlData):

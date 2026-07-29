@@ -65,9 +65,9 @@ class ElementsContext:
         self.constraints = ConstraintTable(self.memory)
         self.observer = MockObserver()
         if notify_type == NotifyType.ADDRESS:
-            self.constraints.addressChangeNotifier.add_observer(self.observer)
+            self.constraints.address_change_notifier.add_observer(self.observer)
         elif notify_type == NotifyType.SIZE:
-            self.constraints.sizeChangeNotifier.add_observer(self.observer)
+            self.constraints.size_change_notifier.add_observer(self.observer)
         else:
             raise ValueError("Invalid notify_type")
 
@@ -277,7 +277,7 @@ class TestApplyFixedAddress:
         )
         address_constraint_context.observer = MockObserver()
 
-        address_constraint_context.constraints.addressChangeNotifier.add_observer(
+        address_constraint_context.constraints.address_change_notifier.add_observer(
             address_constraint_context.observer
         )
 

@@ -42,7 +42,7 @@ class TestRegisterInstanceYamlAddress:
         self.under_test.previousElement = self.previous_register
 
         self.observer = MockObserver()
-        self.under_test.sizeChangeNotifier.add_observer(self.observer)
+        self.under_test.size_change_notifier.add_observer(self.observer)
 
     def test_yaml_data_address_single_register(self, this_context):
         # The address data is automatically generated so it is prefixed by '_'.

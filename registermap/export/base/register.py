@@ -21,7 +21,7 @@
 
 import abc
 
-from registermap.core.interval import make_contiguous
+from ...core.interval import make_contiguous
 
 
 class RegisterFieldsIndirection:

@@ -53,7 +53,7 @@ class TestFieldSizeParameterNotification:
         self.observer = MockObserver()
         self.under_test = Field()
 
-        self.under_test.sizeChangeNotifier.add_observer(self.observer)
+        self.under_test.size_change_notifier.add_observer(self.observer)
 
     def testSizeChangeNotification(self, this_context):
         expected_size = 15

@@ -39,7 +39,7 @@ class CommonSummaryParameterTests:
                 self.test_space, setCollection=self.set_collection
             )
 
-            self.under_test.sizeChangeNotifier.add_observer(self.observer)
+            self.under_test.size_change_notifier.add_observer(self.observer)
 
         def test_default_value(self, this_context):
             expected_value = ""

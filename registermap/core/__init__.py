@@ -9,5 +9,6 @@
 
 """Core objects consumed by other parts of ``registermap``."""
 
+from ._core import AddressObservedElement, SizeObservedElement  # noqa: F401
 from .memory import *  # noqa: F401
 from .parameters import ElementsParameter, ModulesParameter  # noqa: F401

@@ -12,12 +12,14 @@
 
 These parameters typically relate to physical properties of underlying hardware.
 """
+
 import logging
 import math
 import typing
 
 from ...exceptions import ConfigurationError
 from ...export.io import yaml
+from .._core import AddressObservedElement, SizeObservedElement
 from ..io_model import MemoryConfiguration as MemoryConfigurationBase
 from ..observable import Observable
 from ._annotations import (
@@ -33,7 +35,9 @@ log = logging.getLogger(__name__)
 T = typing.TypeVar("T", bound="MemoryConfiguration")
 
 
-class MemoryConfiguration(yaml.Export, yaml.Import):
+class MemoryConfiguration(
+    AddressObservedElement, SizeObservedElement, yaml.Export, yaml.Import
+):
     """Define memory configuration parameters."""
 
     __key_name = "memory_space"
@@ -44,9 +48,6 @@ class MemoryConfiguration(yaml.Export, yaml.Import):
     def __init__(self: T) -> None:
         """Construct ``MemoryConfiguration`` object."""
         super().__init__()
-
-        self.addressChangeNotifier = Observable()
-        self.sizeChangeNotifier = Observable()
 
         self.__base = MemoryConfigurationBase()
         self.__maximum_memory_address = (
@@ -92,7 +93,7 @@ class MemoryConfiguration(yaml.Export, yaml.Import):
         self.__maximum_memory_address = maximum_memory_address
 
         if self.__base.page_size_memory_units is not None:
-            self.addressChangeNotifier.notify_observers(
+            self.address_change_notifier.notify_observers(
                 arguments="address_bits"
             )
 
@@ -126,7 +127,7 @@ class MemoryConfiguration(yaml.Export, yaml.Import):
 
         self.__base.base_address = value
 
-        self.addressChangeNotifier.notify_observers(arguments="base_address")
+        self.address_change_notifier.notify_observers(arguments="base_address")
 
     @property
     def maximum_memory_address(self: T):
@@ -150,7 +151,7 @@ class MemoryConfiguration(yaml.Export, yaml.Import):
         self.__base.memory_unit_bits = value
 
         if self.__base.page_size_memory_units is not None:
-            self.addressChangeNotifier.notify_observers(
+            self.address_change_notifier.notify_observers(
                 arguments="memory_unit_bits"
             )
 
@@ -204,7 +205,7 @@ class MemoryConfiguration(yaml.Export, yaml.Import):
 
             self.__base.page_size_memory_units = new_page_size
 
-        self.addressChangeNotifier.notify_observers(
+        self.address_change_notifier.notify_observers(
             arguments="page_size_memory_units"
         )
 

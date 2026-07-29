@@ -11,8 +11,8 @@ from ..exceptions import ParseError
 from ..structure.elements.base import ElementList
 from ..structure.elements.base.parameter import Parameter
 from ..structure.elements.module import Module
-from .observable import Observable
 from .observer import SizeChangeObserver
+from ._core import AddressObservedElement, SizeObservedElement
 
 
 class ElementsParameter(Parameter):
@@ -64,11 +64,9 @@ class ElementsParameter(Parameter):
 class ModulesParameter(Parameter):
     __parameterName = "modules"
 
-    class FirstModule:
+    class FirstModule(AddressObservedElement, SizeObservedElement):
         def __init__(self, end_address=None):
-            self.addressChangeNotifier = Observable()
-            self.sizeChangeNotifier = Observable()
-
+            super().__init__()
             self.__end_address = end_address
 
         @property
@@ -78,7 +76,7 @@ class ModulesParameter(Parameter):
         @end_address.setter
         def end_address(self, value):
             self.__end_address = value
-            self.sizeChangeNotifier.notify_observers()
+            self.size_change_notifier.notify_observers()
 
     def __init__(self, owner):
         super().__init__(self.__parameterName, ElementList(self))

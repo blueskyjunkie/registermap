@@ -19,8 +19,7 @@
 
 import collections
 
-from registermap.core.interval import is_overlap
-
+from ...core.interval import is_overlap
 from ...exceptions import ConfigurationError
 from ...export.io import yaml
 from ...export.io.yaml.parameters import encode as rye

@@ -42,7 +42,7 @@ class TestModuleYamlLoadSave:
 
         self.under_test.previousElement = self.previous_module
         self.under_test["name"] = "module"
-        self.under_test.sizeChangeNotifier.add_observer(self.observer)
+        self.under_test.size_change_notifier.add_observer(self.observer)
 
         self.set_collection.moduleSet.add(self.under_test)
 
@@ -189,7 +189,7 @@ class TestModuleYamlAddressRestoration:
 
         self.under_test.previousElement = self.previous_module
         self.under_test["name"] = "module"
-        self.under_test.sizeChangeNotifier.add_observer(self.observer)
+        self.under_test.size_change_notifier.add_observer(self.observer)
 
         self.set_collection.moduleSet.add(self.under_test)
 

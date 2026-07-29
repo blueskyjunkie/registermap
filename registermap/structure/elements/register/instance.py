@@ -17,8 +17,7 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from registermap.core.memory import AddressableMemoryElement
-
+from ....core.memory import AddressableMemoryElement
 from ....core.observable import Observable
 from ....core.observer import AddressChangeObserver, SizeChangeObserver
 from ....export.io import yaml
@@ -46,7 +45,7 @@ class RegisterInstance(
     ):
         super().__init__()
 
-        self.addressChangeNotifier = Observable()
+        self.address_change_notifier = Observable()
 
         self.__addressObserver = AddressChangeObserver(self)
         self.__memory = memorySpace
@@ -60,7 +59,7 @@ class RegisterInstance(
             )
         else:
             self.__register = register
-        self.__register.sizeChangeNotifier.add_observer(self.__sizeObserver)
+        self.__register.size_change_notifier.add_observer(self.__sizeObserver)
         self.__element = AddressableMemoryElement(
             memorySpace, size_object=self.__register.size
         )
@@ -69,12 +68,12 @@ class RegisterInstance(
         self.__registerConstraintNotifiers()
 
     def __registerConstraintNotifiers(self):
-        self.__register.memory.addressChangeNotifier.add_observer(
+        self.__register.memory.address_change_notifier.add_observer(
             self.__addressObserver
         )
 
         # RegisterInstance only cares about address constraints. Size constraints are managed by the Register object.
-        self.__register["constraints"].addressChangeNotifier.add_observer(
+        self.__register["constraints"].address_change_notifier.add_observer(
             self.__addressObserver
         )
 
@@ -82,7 +81,7 @@ class RegisterInstance(
         newStartAddress = self.__calculateStartAddress()
         if newStartAddress != self.__element.start_address:
             self.__element.start_address = newStartAddress
-            self.addressChangeNotifier.notify_observers()
+            self.address_change_notifier.notify_observers()
 
     def __calculateStartAddress(self):
         if (self.__previousRegister is not None) and (
@@ -178,10 +177,10 @@ class RegisterInstance(
         :param previousRegister:
         """
         self.__previousRegister = previousRegister
-        self.__previousRegister.sizeChangeNotifier.add_observer(
+        self.__previousRegister.size_change_notifier.add_observer(
             self.__addressObserver
         )
-        self.__previousRegister.addressChangeNotifier.add_observer(
+        self.__previousRegister.address_change_notifier.add_observer(
             self.__addressObserver
         )
 
@@ -199,8 +198,8 @@ class RegisterInstance(
         return self.__register.size_memory_units
 
     @property
-    def sizeChangeNotifier(self):
-        return self.__register.sizeChangeNotifier
+    def size_change_notifier(self):
+        return self.__register.size_change_notifier
 
     def addField(
         self, name, registerBitInterval, fieldBitInterval=None, isGlobal=False

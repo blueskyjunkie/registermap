@@ -36,7 +36,7 @@ class TestFieldDescription:
         self.observer = MockObserver()
         self.test_field = Field()
 
-        self.test_field.sizeChangeNotifier.add_observer(self.observer)
+        self.test_field.size_change_notifier.add_observer(self.observer)
 
     def test_default_value(self, this_context):
         expected_value = ""
@@ -58,7 +58,7 @@ class TestFieldGlobal:
         self.observer = MockObserver()
         self.test_field = Field()
 
-        self.test_field.sizeChangeNotifier.add_observer(self.observer)
+        self.test_field.size_change_notifier.add_observer(self.observer)
 
     def test_default_value(self, this_context):
         assert self.test_field["global"]
@@ -81,7 +81,7 @@ class TestFieldName:
         self.observer = MockObserver()
         self.test_field = Field()
 
-        self.test_field.sizeChangeNotifier.add_observer(self.observer)
+        self.test_field.size_change_notifier.add_observer(self.observer)
 
     def test_default_value(self, this_context):
         expected_value = "unassigned"
@@ -103,7 +103,7 @@ class TestFieldResetValue:
         self.observer = MockObserver()
         self.test_field = Field()
 
-        self.test_field.sizeChangeNotifier.add_observer(self.observer)
+        self.test_field.size_change_notifier.add_observer(self.observer)
 
     def test_default_value(self, this_context):
         assert self.test_field["resetValue"] == 0
@@ -151,7 +151,7 @@ class TestFieldSize:
         self.observer = MockObserver()
         self.test_field = Field()
 
-        self.test_field.sizeChangeNotifier.add_observer(self.observer)
+        self.test_field.size_change_notifier.add_observer(self.observer)
 
     def test_default_value(self, this_context):
         expected_value = 0
@@ -184,7 +184,7 @@ class TestFieldSummary:
         self.observer = MockObserver()
         self.test_field = Field()
 
-        self.test_field.sizeChangeNotifier.add_observer(self.observer)
+        self.test_field.size_change_notifier.add_observer(self.observer)
 
     def test_default_value(self, this_context):
         expected_value = ""
@@ -206,7 +206,7 @@ class TestFieldParametersProperty:
         self.observer = MockObserver()
         self.test_field = Field()
 
-        self.test_field.sizeChangeNotifier.add_observer(self.observer)
+        self.test_field.size_change_notifier.add_observer(self.observer)
 
     def test_default_core_parameters_property(self, this_context):
         expected_value = {

@@ -65,7 +65,7 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
     def __init__(self, parent=None):
         super().__init__()
 
-        self.sizeChangeNotifier = Observable()
+        self.size_change_notifier = Observable()
 
         self.__bitMap = BitMap(self)
         self.__parentRegister = parent
@@ -111,7 +111,7 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
                     self.__coreData["name"].value, value
                 )
             )
-            self.sizeChangeNotifier.notify_observers()
+            self.size_change_notifier.notify_observers()
 
     @property
     def bitMap(self):
@@ -167,7 +167,7 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
 
     def review_size_change(self):
         # Cascade the size change
-        self.sizeChangeNotifier.notify_observers()
+        self.size_change_notifier.notify_observers()
 
     @classmethod
     def from_yamlData(cls, yamlData, parentRegister=None):
@@ -228,7 +228,7 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
             self.__coreData["size"].value = value
 
             # Make sure that we subscribe to notification of bit range size changes.
-            self.__coreData["size"].sizeChangeNotifier.add_observer(
+            self.__coreData["size"].size_change_notifier.add_observer(
                 self.__sizeChangeObserver
             )
 

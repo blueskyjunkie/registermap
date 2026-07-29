@@ -22,7 +22,7 @@
 import collections
 import logging
 
-from ..core.observable import Observable
+from ..core import AddressObservedElement, SizeObservedElement
 from ..exceptions import ConstraintError, ParseError
 from ..export.io import yaml
 from ..export.io.yaml.parameters import parse as ryp
@@ -36,7 +36,9 @@ from .constraints import (
 log = logging.getLogger(__name__)
 
 
-class ConstraintTable(yaml.Import, yaml.Export):
+class ConstraintTable(
+    yaml.Import, yaml.Export,AddressObservedElement, SizeObservedElement
+):
     """Express constraints to be applied to elements.
 
     Valid for RegisterMap, Module, Register or Field.
@@ -57,15 +59,12 @@ class ConstraintTable(yaml.Import, yaml.Export):
     def __init__(self, memory, validConstraints=None):
         super().__init__()
 
-        self.addressChangeNotifier = Observable()
-        self.sizeChangeNotifier = Observable()
-
         self.__memory = memory
         self.__constraints = collections.OrderedDict()
         self.__notifiers = {
-            "alignmentMemoryUnits": self.addressChangeNotifier.notify_observers,
-            "fixedAddress": self.addressChangeNotifier.notify_observers,
-            "fixedSizeMemoryUnits": self.sizeChangeNotifier.notify_observers,
+            "alignmentMemoryUnits": self.address_change_notifier.notify_observers,
+            "fixedAddress": self.address_change_notifier.notify_observers,
+            "fixedSizeMemoryUnits": self.size_change_notifier.notify_observers,
         }
 
         if validConstraints is None:

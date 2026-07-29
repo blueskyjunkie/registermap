@@ -12,6 +12,8 @@ keywords = ["registermap", "digital", "electronic", "design", "csr"]
 readme = "README.rst"
 license = {file = "LICENSE"}
 
+# Only support active Python releases
+# https://devguide.python.org/versions/
 requires-python = ">=3.11"
 
 dependencies = [

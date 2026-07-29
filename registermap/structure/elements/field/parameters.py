@@ -150,7 +150,7 @@ class SizeParameter(Parameter):
         self.__sizeChangeObserver = SizeChangeObserver(self)
         self.__sizeResetParameter = sizeResetParameter
 
-        self.sizeChangeNotifier = Observable()
+        self.size_change_notifier = Observable()
 
     @property
     def value(self):
@@ -162,4 +162,4 @@ class SizeParameter(Parameter):
 
     def review_size_change(self):
         # Cascade the size change
-        self.sizeChangeNotifier.notify_observers()
+        self.size_change_notifier.notify_observers()
