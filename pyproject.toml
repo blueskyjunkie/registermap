@@ -22,10 +22,14 @@ Home = "https://gitlab.com/registerMap/registerMap"
 
 [project.optional-dependencies]
 dev = [
-    "nose",
-    "nose-cov",
-    "nosehtmloutput-2",
+    "pytest",
+    "pytest-cov",
 ]
 
 [project.scripts]
 export-map = "registerMap.exporter:entry"
+
+[tool.pytest.ini_options]
+# Test modules use nose-style names (e.g. testFoo.py, no underscore).
+python_files = ["test*.py"]
+testpaths = ["registerMap"]
