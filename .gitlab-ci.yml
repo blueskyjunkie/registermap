@@ -1,4 +1,4 @@
-image: registry.gitlab.com/registermap/utility/registry-images/python-build:8.0.0
+image: registry.gitlab.com/registermap/utility/registry-images/python-build:11.0.1
 
 variables:
   PACKAGE_NAME: registerMap
@@ -8,7 +8,7 @@ variables:
   FLIT_USERNAME: SECURE
   FLIT_PASSWORD: SECURE
 
-  CPP_IMAGE_PATH: registry.gitlab.com/registermap/utility/registry-images/gpp-build:0.1.0
+  CPP_IMAGE_PATH: registry.gitlab.com/registermap/utility/registry-images/gpp-build:0.3.1
 
 
 stages:
