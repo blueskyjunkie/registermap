@@ -21,7 +21,7 @@ import yaml
 def load( filename ) :
     data = None
     with open( filename, 'r' ) as yamlFile :
-        data = yaml.load( yamlFile )
+        data = yaml.safe_load( yamlFile )
 
     assert (data is not None)
 

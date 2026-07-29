@@ -1,16 +1,16 @@
 image: registry.gitlab.com/registermap/utility/registry-images/python-build:8.0.0
 
 variables:
-  FLIT_ROOT_INSTALL: 1
-
   PACKAGE_NAME: registerMap
 
+  # NOTE: these must still be configured as secret CI/CD variables under
+  # these names; only the publish command underneath them changed to uv.
   FLIT_USERNAME: SECURE
   FLIT_PASSWORD: SECURE
 
   CPP_IMAGE_PATH: registry.gitlab.com/registermap/utility/registry-images/gpp-build:0.1.0
-    
-    
+
+
 stages:
   - build
   - test
@@ -19,7 +19,7 @@ stages:
 
 .wheel-build: &build-wheel
   script:
-    - '/venv/bin/flit build --format wheel'
+    - 'uv build --wheel'
 
   artifacts:
     paths:
@@ -29,7 +29,7 @@ stages:
 
 .sdist-build: &build-sdist
   script:
-    - '/venv/bin/flit build --format sdist'
+    - 'uv build --sdist'
 
   artifacts:
     paths:
@@ -55,13 +55,19 @@ stages:
 
 .release-version: &acquire-tagged-version
   before_script:
+    - pip install uv
     - echo ${CI_COMMIT_REF_NAME} > ${PACKAGE_NAME}/VERSION
+    # flit_core (unlike legacy flit) only reads the version statically from
+    # pyproject.toml, so the built wheel's version must be patched here too.
+    - sed -i "s/^version = .*/version = \"${CI_COMMIT_REF_NAME}\"/" pyproject.toml
 
 
 .pipeline-version: &acquire-pipeline-version
   before_script:
+    - pip install uv
     # Use the VERSION 0.0.0 for feature branches appended with the pipeline id.
     - echo "0.0.0.dev${CI_PIPELINE_ID}" > ${PACKAGE_NAME}/VERSION
+    - sed -i "s/^version = .*/version = \"0.0.0.dev${CI_PIPELINE_ID}\"/" pyproject.toml
 
 
 build-wheel-package:
@@ -104,10 +110,11 @@ python-unittests:
   stage: test
 
   before_script:
+    - pip install uv
     # Ensure that dependencies are installed
-    - '/venv/bin/flit install -s'
+    - 'uv sync --extra dev'
   script:
-    - '/venv/bin/nosetests
+    - 'uv run nosetests
          --logging-level=INFO'
 
 
@@ -115,10 +122,11 @@ python-coverage-report:
   stage: test
 
   before_script:
+    - pip install uv
     # Ensure that dependencies are installed
-    - '/venv/bin/flit install -s'
+    - 'uv sync --extra dev'
   script:
-    - '/venv/bin/nosetests
+    - 'uv run nosetests
           --with-xunit
           --with-cov
           --cov-config .coveragerc
@@ -145,7 +153,8 @@ wheel-install-test:
     - build-wheel-package
 
   script:
-    - '/venv/bin/pip3 install dist/${PACKAGE_NAME}*.whl'
+    - pip install uv
+    - 'uv pip install --system dist/${PACKAGE_NAME}*.whl'
 
   <<: *feature-restricted
 
@@ -156,7 +165,8 @@ source-install-test:
     - build-source-package
 
   script:
-    - '/venv/bin/pip3 install dist/${PACKAGE_NAME}*.tar.gz'
+    - pip install uv
+    - 'uv pip install --system dist/${PACKAGE_NAME}*.tar.gz'
 
   <<: *feature-restricted
 
@@ -200,6 +210,6 @@ deploy-pypi:
 
   <<: *acquire-tagged-version
   script:
-    - '/venv/bin/flit publish'
+    - 'uv publish --username "$FLIT_USERNAME" --password "$FLIT_PASSWORD"'
 
   <<: *tags-restricted

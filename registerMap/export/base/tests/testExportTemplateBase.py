@@ -75,8 +75,9 @@ class TestExportTemplateBase( unittest.TestCase ) :
         paths.sourceDirectory = self.sourceDirectory
         paths.templatePackagePath = 'registerMap.export.c.output'
 
-        outputUnderTest = TemplateBase( paths,
-                                        subdir = subdir )
+        with unittest.mock.patch( 'registerMap.export.base.template.jinja2.PackageLoader' ) :
+            outputUnderTest = TemplateBase( paths,
+                                            subdir = subdir )
 
         actualValue = outputUnderTest.templateDirectory
 
