@@ -147,7 +147,7 @@ wheel-install-test:
 
   script:
     - 'uv venv --clear /venv'
-    - 'uv pip install --python /venv/bin/python dist/${PACKAGE_NAME}*.whl'
+    - 'uv pip install --python /venv/bin/python dist/*.whl'
 
   <<: *feature-restricted
 
@@ -159,7 +159,7 @@ source-install-test:
 
   script:
     - 'uv venv --clear /venv'
-    - 'uv pip install --python /venv/bin/python dist/${PACKAGE_NAME}*.tar.gz'
+    - 'uv pip install --python /venv/bin/python dist/*.tar.gz'
 
   <<: *feature-restricted
 
@@ -167,7 +167,7 @@ source-install-test:
 .exporter-prep: &prepare-exporter
   before_script:
     - 'uv venv --clear --python ${PYTHON_VERSION} /venv'
-    - 'uv pip install --python /venv/bin/python dist/${PACKAGE_NAME}*.whl'
+    - 'uv pip install --python /venv/bin/python dist/*.whl'
 
 
 .exporter-python-versions: &exporter-python-versions
