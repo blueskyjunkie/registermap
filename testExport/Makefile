@@ -17,10 +17,10 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-VENV_PATH := /venv/bin
+UV_RUN := uv run --no-sync
 YAML_DIR := yaml
 
 export-yaml:
-	$(VENV_PATH)/python3 \
+	$(UV_RUN) python3 \
 	  $(YAML_DIR)/defineSimpleRegisterMap.py \
 	  $(YAML_DIR)

@@ -17,7 +17,7 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-VENV_PATH := /venv/bin
+UV_RUN := uv run --no-sync
 YAML_DIR := ../yaml
 
 REGISTERMAP_YAML_FILE := $(YAML_DIR)/test-export.yml
@@ -37,9 +37,9 @@ idiomatic-tests: clean export build-tests run-tests
 
 .PHONY: export
 export:
-	$(VENV_PATH)/python3 $(YAML_DIR)/defineSimpleRegisterMap.py \
+	$(UV_RUN) python3 $(YAML_DIR)/defineSimpleRegisterMap.py \
 	  $(YAML_DIR)
-	$(VENV_PATH)/export-map \
+	$(UV_RUN) export-map \
 	  $(REGISTERMAP_YAML_FILE) \
 	  --registermap-name $(REGISTERMAP_NAME) \
 	  c \
