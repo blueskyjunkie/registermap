@@ -166,8 +166,12 @@ source-install-test:
 
 .exporter-prep: &prepare-exporter
   before_script:
-    - 'uv venv --clear /venv'
+    - 'uv venv --clear --python ${PYTHON_VERSION} /venv'
     - 'uv pip install --python /venv/bin/python dist/${PACKAGE_NAME}*.whl'
+
+
+.exporter-python-versions: &exporter-python-versions
+  - PYTHON_VERSION: ['3.11', '3.12', '3.13', '3.14']
 
 
 cpp-exporter-tests:
@@ -175,6 +179,8 @@ cpp-exporter-tests:
   stage: test
   dependencies:
     - build-wheel-package
+  parallel:
+    matrix: *exporter-python-versions
 
   script:
     - 'make -C testExport/cpp all'
@@ -188,6 +194,8 @@ c-exporter-tests:
   stage: test
   dependencies:
     - build-wheel-package
+  parallel:
+    matrix: *exporter-python-versions
 
   script:
     - 'make -C testExport/c all'

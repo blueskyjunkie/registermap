@@ -10,7 +10,8 @@ authors = [{name = "Russell Smiley", email = "im.russell.smiley@gmail.com"}]
 classifiers = ["License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)"]
 keywords = ["registermap", "register", "digital", "electronic", "design", "csr", "control", "status"]
 readme = "README.rst"
-requires-python = ">=3.6"
+
+requires-python = ">=3.11"
 
 dependencies = [
     "jinja2",
