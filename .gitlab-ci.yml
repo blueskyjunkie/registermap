@@ -146,7 +146,7 @@ wheel-install-test:
     - build-wheel-package
 
   script:
-    - 'uv venv'
+    - 'uv venv --clear'
     - 'uv pip install  dist/${PACKAGE_NAME}*.whl'
 
   <<: *feature-restricted
@@ -158,7 +158,7 @@ source-install-test:
     - build-source-package
 
   script:
-    - 'uv venv'
+    - 'uv venv --clear'
     - 'uv pip install dist/${PACKAGE_NAME}*.tar.gz'
 
   <<: *feature-restricted
@@ -166,7 +166,7 @@ source-install-test:
 
 .exporter-prep: &prepare-exporter
   before_script:
-    - 'uv venv'
+    - 'uv venv --clear'
     - 'uv pip install dist/${PACKAGE_NAME}*.whl'
 
 
