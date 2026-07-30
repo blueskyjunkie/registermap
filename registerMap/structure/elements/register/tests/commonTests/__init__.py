@@ -17,8 +17,6 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-import types
-
 from .description import CommonDescriptionParameterTests
 from .fieldInterval import CommonFieldIntervalTests
 from .fields import CommonFieldTests
@@ -58,17 +56,3 @@ def copyCommonClasses( typename ) :
         renamedTests.append( newTest )
 
     return renamedTests
-
-
-def addCommonTestCases( UnderTestType, thisSuite ) :
-    thisTests = copyCommonClasses( UnderTestType.__name__ )
-    for thisTestCase in thisTests :
-        thisTestCase.RegisterType = UnderTestType
-
-        testMethods = [ x for x, y in thisTestCase.__dict__.items() if
-                        (type( y ) == types.FunctionType) and x.startswith( 'test' ) ]
-
-        for thisTest in testMethods :
-            thisSuite.addTest( thisTestCase( thisTest ) )
-
-    return thisSuite

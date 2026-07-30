@@ -27,22 +27,22 @@ from registerMap.structure.memory import MemoryConfiguration
 from ..register import Register
 
 from .commonTests import \
-    addCommonTestCases
+    copyCommonClasses
 
 
 log = logging.getLogger( __name__ )
 
 
-# https://docs.python.org/3.6/library/unittest.html#load-tests-protocol
-#
-# nosetests doesn't use the loader, tests, patten arguments with load_tests
-# so since they aren't being used anyway, just made them optional.
-def load_tests( loader = None, tests = None, pattern = None ) :
-    thisSuite = unittest.TestSuite()
-
-    thisSuite = addCommonTestCases( Register, thisSuite )
-
-    return thisSuite
+# Bind renamed copies of the common Register/RegisterInstance mixin test
+# cases into this module's namespace so that standard class-based test
+# discovery (pytest, unittest) finds and runs them directly. Previously this
+# was done via the load_tests protocol, which nosetests didn't actually
+# honour (it only ran load_tests itself as a single no-op test), so none of
+# these common test cases were ever actually being executed.
+for _commonTestCase in copyCommonClasses( Register.__name__ ) :
+    _commonTestCase.RegisterType = Register
+    globals()[ _commonTestCase.__name__ ] = _commonTestCase
+del _commonTestCase
 
 
 class TestFieldParametersProperty( unittest.TestCase ) :
