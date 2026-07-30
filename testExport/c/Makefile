@@ -53,6 +53,7 @@ build-tests:
 	g++ \
 	-std=c++17 \
 	-D OFF_TARGET_MEMORY \
+	-D CATCH_CONFIG_NO_POSIX_SIGNALS \
 	-I ./include \
 	-o $(OUTPUT_FILE) \
 	$(TEST_SOURCE)
