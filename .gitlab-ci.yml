@@ -55,8 +55,6 @@ stages:
 
 .release-version: &acquire-tagged-version
   before_script:
-    - curl -LsSf https://astral.sh/uv/install.sh | sh
-    - export PATH="$HOME/.local/bin:$PATH"
     - echo ${CI_COMMIT_REF_NAME} > ${PACKAGE_NAME}/VERSION
     # flit_core (unlike legacy flit) only reads the version statically from
     # pyproject.toml, so the built wheel's version must be patched here too.
@@ -65,8 +63,6 @@ stages:
 
 .pipeline-version: &acquire-pipeline-version
   before_script:
-    - curl -LsSf https://astral.sh/uv/install.sh | sh
-    - export PATH="$HOME/.local/bin:$PATH"
     # Use the VERSION 0.0.0 for feature branches appended with the pipeline id.
     - echo "0.0.0.dev${CI_PIPELINE_ID}" > ${PACKAGE_NAME}/VERSION
     - sed -i "s/^version = .*/version = \"0.0.0.dev${CI_PIPELINE_ID}\"/" pyproject.toml
@@ -112,8 +108,6 @@ python-unittests:
   stage: test
 
   before_script:
-    - curl -LsSf https://astral.sh/uv/install.sh | sh
-    - export PATH="$HOME/.local/bin:$PATH"
     # Ensure that dependencies are installed
     - 'uv sync --extra dev'
   script:
@@ -124,8 +118,6 @@ python-coverage-report:
   stage: test
 
   before_script:
-    - curl -LsSf https://astral.sh/uv/install.sh | sh
-    - export PATH="$HOME/.local/bin:$PATH"
     # Ensure that dependencies are installed
     - 'uv sync --extra dev'
   script:
@@ -154,8 +146,6 @@ wheel-install-test:
     - build-wheel-package
 
   script:
-    - curl -LsSf https://astral.sh/uv/install.sh | sh
-    - export PATH="$HOME/.local/bin:$PATH"
     - 'uv pip install --system dist/${PACKAGE_NAME}*.whl'
 
   <<: *feature-restricted
@@ -167,8 +157,6 @@ source-install-test:
     - build-source-package
 
   script:
-    - curl -LsSf https://astral.sh/uv/install.sh | sh
-    - export PATH="$HOME/.local/bin:$PATH"
     - 'uv pip install --system dist/${PACKAGE_NAME}*.tar.gz'
 
   <<: *feature-restricted
