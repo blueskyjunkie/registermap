@@ -93,7 +93,8 @@ class ElementSet(OrderedSet):
 
     def find(self, name):
         """
-        Find Element's in the ElementSet with the specified name. Assumes Element's have a name property for comparison.
+        Find Element's in the ElementSet with the specified name. Assumes
+        Element's have a name property for comparison.
 
         :param name: Name of Element to find in set.
 

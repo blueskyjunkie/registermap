@@ -46,7 +46,8 @@ class TestRemoveField:
         self, elements_context: ElementsContext
     ):
         """
-        When: a bit field is removed And: the bit field does not exist in the bit field set Then: an exception is raised
+        When: a bit field is removed And: the bit field does not exist in the
+        bit field set Then: an exception is raised
         """
         bf = Field()
 
@@ -61,7 +62,9 @@ class TestRemoveField:
         self, elements_context: ElementsContext
     ):
         """
-        When: a bit field is removed And: the bit field exists in the bit field set And: the bit field is defined as non-global Then: the size of the bit field set is reduced by 1
+        When: a bit field is removed And: the bit field exists in the bit field
+        set And: the bit field is defined as non-global Then: the size of the
+        bit field set is reduced by 1
         """
 
         def check_initial_set():
@@ -74,7 +77,7 @@ class TestRemoveField:
 
             this_field = bit_fields.pop()
 
-            assert this_field["global"] == False
+            assert this_field["global"] is False
 
         expected_name = "test"
         bf = Field(parent=elements_context.register)
@@ -92,7 +95,9 @@ class TestRemoveField:
         self, elements_context: ElementsContext
     ):
         """
-        When: a bit field is removed And: there is a single bit field in the bit field set And: the bit field is defined as non-global Then: the size of the bit field set is reduced by 1
+        When: a bit field is removed And: there is a single bit field in the bit
+        field set And: the bit field is defined as non-global Then: the size of
+        the bit field set is reduced by 1
         """
 
         def check_initial_set():
@@ -105,7 +110,7 @@ class TestRemoveField:
 
             this_field = bit_fields.pop()
 
-            assert this_field["global"] == True
+            assert this_field["global"] is True
 
         expected_name = "test"
         bf = Field()

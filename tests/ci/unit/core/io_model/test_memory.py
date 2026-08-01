@@ -5,7 +5,6 @@
 #  You should have received a copy of the GNU General Public License
 #  along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 
-import pytest
 
 from registermap.core.io_model._default_values import (
     DEFAULT_ADDRESS_BITS,

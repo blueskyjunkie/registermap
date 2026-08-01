@@ -28,7 +28,8 @@ class CArgumentParser(LanguageParser):
 
         self.parser.add_argument(
             "output",
-            help="Directory to place the generated files. Created if not present.",
+            help="Directory to place the generated files. Created if not "
+            "present.",
         )
         self.parser.add_argument(
             "--pack",

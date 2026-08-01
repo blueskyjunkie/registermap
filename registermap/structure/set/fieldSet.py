@@ -35,8 +35,9 @@ class FieldSet(rmese.ElementSet):
         globalStateOfSameName = self.findGlobalStateSameName(bitField["name"])
 
         if (not any(globalStateOfSameName)) or (not bitField["global"]):
-            # A non-global bit field must always be added.
-            # A global bit field can only be added if there is no existing global bit field with that name.
+            # A non-global bit field must always be added. A global bit field
+            # can only be added if there is no existing global bit field with
+            # that name.
             super().add(bitField)
         else:
             raise ConfigurationError(
@@ -54,7 +55,7 @@ class FieldSet(rmese.ElementSet):
         """
         try:
             super().remove(bitField)
-        except KeyError as e:
+        except KeyError:
             raise ConfigurationError(
                 "Field does not exist in set, {0}".format(bitField["name"])
             )

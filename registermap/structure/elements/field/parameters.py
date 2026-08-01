@@ -134,9 +134,8 @@ class ResetValueParameter(PositiveIntParameter):
         maxValue = self.maxValue
         if value > maxValue:
             raise ConfigurationError(
-                "Reset value cannot exceed number of bits of field, {0} maximum, {1} specified".format(
-                    maxValue, value
-                )
+                "Reset value cannot exceed number of bits of field, {0} "
+                "maximum, {1} specified".format(maxValue, value)
             )
 
 

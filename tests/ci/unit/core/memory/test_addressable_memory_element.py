@@ -204,7 +204,8 @@ class TestMemoryElementStartAddress:
 
     def test_assign_value_size_defined(self, this_context):
         """
-        Assigning a start address when the size is already defined, correctly defines the end address.
+        Assigning a start address when the size is already defined, correctly
+        defines the end address.
         """
         assert self.memory.memory_unit_bits == 8
         assert self.memory.address_bits is None
@@ -250,7 +251,8 @@ class TestMemoryElementStartAddress:
         under_test = AddressableMemoryElement(self.memory)
         with pytest.raises(
             ConfigurationError,
-            match="^Must define start address before attempting to define end address",
+            match="^Must define start address before attempting to define "
+            "end address",
         ):
             under_test.end_address = 0x5
 
@@ -283,7 +285,8 @@ class TestMemoryElementEndAddress:
         # Assign the end address
         self.under_test.end_address = expected_end_address
 
-        # Expect the size to be modified as a result of the end address assignment.
+        # Expect the size to be modified as a result of the end address
+        # assignment.
         assert expected_end_address == self.under_test.end_address
         assert (
             expected_end_address - self.under_test.start_address + 1

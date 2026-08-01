@@ -35,7 +35,8 @@ log = logging.getLogger(__name__)
 
 class TestRegisterAddressPreviousNoneAddress:
     """
-    Test register address when the previous address has no defined address or size.
+    Test register address when the previous address has no defined address or
+    size.
     """
 
     @pytest.fixture()
@@ -50,7 +51,9 @@ class TestRegisterAddressPreviousNoneAddress:
 
         self.register_under_test.previousElement = self.previous_register
 
-        self.register_under_test.size_change_notifier.add_observer(self.observer)
+        self.register_under_test.size_change_notifier.add_observer(
+            self.observer
+        )
         self.register_under_test.address_change_notifier.add_observer(
             self.observer
         )
@@ -73,9 +76,9 @@ class TestRegisterAddressPreviousNoneAddress:
     def test_aligned_address(self, this_context):
         alignment_value = 2
 
-        self.register_under_test["constraints"][
-            "alignmentMemoryUnits"
-        ] = alignment_value
+        self.register_under_test["constraints"]["alignmentMemoryUnits"] = (
+            alignment_value
+        )
 
         # Attempt to constrain alignment with no concrete addresses does nothing
         assert self.register_under_test.start_address is None
@@ -85,7 +88,8 @@ class TestRegisterAddressPreviousNoneAddress:
 
 class TestRegisterAddressPreviousConcreteAddress:
     """
-    Test register address when the previous register has concrete address and size.
+    Test register address when the previous register has concrete address and
+    size.
     """
 
     @pytest.fixture()
@@ -138,7 +142,7 @@ class TestRegisterAddressPreviousConcreteAddress:
         assert self.observer.update_count == 1
 
     def test_end_address_multiple_memory_units(self, this_context):
-        f1 = self.under_test.addField("f1", (0, 10))
+        self.under_test.addField("f1", (0, 10))
 
         assert 1 < self.under_test.size_memory_units
 

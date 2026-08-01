@@ -7,7 +7,8 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-# import the top-level module to test that load, save are importable at this level
+# import the top-level module to test that load, save are importable at this
+# level
 import registermap
 
 

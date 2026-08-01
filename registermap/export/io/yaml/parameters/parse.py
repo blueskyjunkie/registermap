@@ -69,11 +69,10 @@ def integerParameter(
     """
     Parse yaml data for an integer value.
 
-    :param yamlData: Source yaml data.
-    :param keyName: Parameter name.
-    :param recordValue: Function to record the parameter value.
-    :param optional: The parameter is optional, so no error state if parameter is not present.
-    :param noneValid: The parameter value can be None.
+    :param yamlData: Source yaml data. :param keyName: Parameter name. :param
+    recordValue: Function to record the parameter value. :param optional: The
+    parameter is optional, so no error state if parameter is not present. :param
+    noneValid: The parameter value can be None.
 
     :return: Error state of parameter parsing.
     """

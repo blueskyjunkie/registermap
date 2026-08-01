@@ -60,7 +60,10 @@ class TestMemoryUnitsMemoryElementDefaultConstructor:
         assert 4 == under_test.size_memory_units
 
     def test_assign_size_bits_raises(self, this_context):
-        """Assigning a non integer multiple of memory_unit_bits raises an exception."""
+        """
+        Assigning a non integer multiple of memory_unit_bits raises an
+        exception.
+        """
         under_test = MemoryUnitMemoryElement(self.memory_unit_bits)
 
         with pytest.raises(

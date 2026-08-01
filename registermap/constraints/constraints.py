@@ -56,17 +56,18 @@ class ConstraintObserver:
 
     def update(self, notifier, arguments):
         currentConstraint = self.__owner.value
-        # The constraint can initially be None until it is set by the users and while this is true, validation should
-        # not be done.
+        # The constraint can initially be None until it is set by the users and
+        # while this is true, validation should not be done.
         if currentConstraint is not None:
-            # Redundantly setting the value to its current value will still trigger the validation method.
+            # Redundantly setting the value to its current value will still
+            # trigger the validation method.
             self.__owner.value = currentConstraint
 
 
 class AlignmentMemoryUnits(AbstractConstraint, yaml.Import, yaml.Export):
     """
-    Alignment memory units means that the address will be aligned to the next highest multiple of the specified number
-    of memory units.
+    Alignment memory units means that the address will be aligned to the next
+    highest multiple of the specified number of memory units.
     """
 
     name = "alignmentMemoryUnits"

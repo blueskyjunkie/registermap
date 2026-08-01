@@ -111,8 +111,8 @@ class TestModuleInstanceAddresses:
 
     def test_default_multiple_instance_address(self, this_context):
         """
-        Since a module has no size until registers are added, changing the number of instances consumes doesn't change
-        the addresses.
+        Since a module has no size until registers are added, changing the
+        number of instances consumes doesn't change the addresses.
         """
         assert 0x11 == self.under_test.base_address
         assert 0x11 == self.m2.base_address
@@ -153,12 +153,14 @@ class TestModuleInstancesConstraints:
     def test_alignment_constrained_instances_span(self, this_context):
         assert 0x10 == self.mock_previous_module.end_address
 
-        # Prior to instances or alignment the span is the size of a single module.
+        # Prior to instances or alignment the span is the size of a single
+        # module.
         assert 3 == self.under_test.spanMemoryUnits
 
         number_instances = 4
 
-        # Applying instances and the size is the instance multiple of the single module size.
+        # Applying instances and the size is the instance multiple of the single
+        # module size.
 
         self.under_test["instances"] = number_instances
 
@@ -176,9 +178,9 @@ class TestModuleInstancesConstraints:
         expected_module_size = 10
         number_instances = 4
 
-        self.under_test["constraints"][
-            "fixedSizeMemoryUnits"
-        ] = expected_module_size
+        self.under_test["constraints"]["fixedSizeMemoryUnits"] = (
+            expected_module_size
+        )
 
         assert expected_module_size == self.under_test.spanMemoryUnits
 
@@ -192,13 +194,14 @@ class TestModuleInstancesConstraints:
         expected_module_size = 5
 
         self.under_test["constraints"]["alignmentMemoryUnits"] = 4
-        self.under_test["constraints"][
-            "fixedSizeMemoryUnits"
-        ] = expected_module_size
+        self.under_test["constraints"]["fixedSizeMemoryUnits"] = (
+            expected_module_size
+        )
 
-        # Expect 8 memory units to be consumed by each module in the series, except the last module.
-        # The next module could start at the next available memory unit, unless it also has an alignment constraint (which
-        # would be sensible, but not necessary).
+        # Expect 8 memory units to be consumed by each module in the series,
+        # except the last module. The next module could start at the next
+        # available memory unit, unless it also has an alignment constraint
+        # (which would be sensible, but not necessary).
 
         assert expected_module_size == self.under_test.spanMemoryUnits
 

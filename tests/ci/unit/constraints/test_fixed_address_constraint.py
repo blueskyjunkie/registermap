@@ -147,8 +147,8 @@ class TestFixedAddressValidation:
         with pytest.raises(
             ConstraintError, match="^Cannot constrain address to page register"
         ):
-            # Changing the memory page size is expected to notify the constraint which will now raise because it is no
-            # longer valid.
+            # Changing the memory page size is expected to notify the constraint
+            # which will now raise because it is no longer valid.
             this_context.memory.page_size_memory_units = 0x13
 
     def test_fixed_address_not_on_page_register_passes(self, this_context):

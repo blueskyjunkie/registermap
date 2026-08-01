@@ -27,7 +27,8 @@ from ...mock_observer import MockObserver
 
 class CommonDescriptionParameterTests:
     class TestRegisterDescription:
-        # The tests will fail unless a test case loader correctly fulfills this value.
+        # The tests will fail unless a test case loader correctly fulfills this
+        # value.
         RegisterType = None
 
         @pytest.fixture()

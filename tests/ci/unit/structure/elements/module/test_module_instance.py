@@ -77,14 +77,15 @@ class TestModuleInstanceBaseAddressProperty:
 
     def test_default(self, this_context):
         """
-        With no constraints and no previous element specified, the base address can only be `None`.
+        With no constraints and no previous element specified, the base address
+        can only be `None`.
         """
         assert self.under_test.base_address is None
 
     def test_no_constraints_none_previous_end_address(self, this_context):
         """
-        With no constraints applied and a previous element with undefined end address, the base address can only be
-        `None`.
+        With no constraints applied and a previous element with undefined end
+        address, the base address can only be `None`.
         """
         self.mock_previous_element.end_address = None
         self.under_test.previousElement = self.mock_previous_element
@@ -93,8 +94,8 @@ class TestModuleInstanceBaseAddressProperty:
 
     def test_no_constraints_previous_end_address_defined(self, this_context):
         """
-        With no constraints applied and a previous element with defined end address, the base address can only be the
-        next address.
+        With no constraints applied and a previous element with defined end
+        address, the base address can only be the next address.
         """
         self.mock_previous_element.end_address = 0x100
 
@@ -162,7 +163,8 @@ class TestModuleNameParameter(
 
     def test_parent_name_assignment(self, this_context):
         """
-        A name assigned to a module instance assigns the name to the parent module.
+        A name assigned to a module instance assigns the name to the parent
+        module.
         """
         expected_value = "some-name"
 

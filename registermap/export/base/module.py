@@ -63,7 +63,8 @@ class ModuleBase(metaclass=abc.ABCMeta):
     @abc.abstractmethod
     def address(self):
         """
-        The absolute base address of the module formatted for the target language.
+        The absolute base address of the module formatted for the target
+        language.
         """
         pass
 
@@ -71,6 +72,7 @@ class ModuleBase(metaclass=abc.ABCMeta):
     @abc.abstractmethod
     def offset(self):
         """
-        The offset of the module formatted for the target language, relative to the base address of the register map.
+        The offset of the module formatted for the target language, relative to
+        the base address of the register map.
         """
         pass

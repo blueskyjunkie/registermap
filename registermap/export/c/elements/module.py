@@ -36,6 +36,7 @@ class Module(ModuleBase):
     @property
     def offset(self):
         """
-        The offset of the module formated for C, relative to the base address of the register map.
+        The offset of the module formated for C, relative to the base address of
+        the register map.
         """
         return hex(self._element.offset)

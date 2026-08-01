@@ -35,7 +35,8 @@ class TestBitRange:
         self.under_test.size_change_notifier.add_observer(self.observer)
 
     def test_default_value(self, this_context):
-        assert self.under_test == None
+        # exercising __eq__, not identity
+        assert self.under_test == None  # noqa: E711
 
     def test_constructed_value(self, this_context):
         expected_value = [3, 6]
@@ -117,8 +118,10 @@ class TestEqualOperator:
         assert self.under_test == self.expected_value
 
     def test_none(self, this_context):
-        # It is necessary to use == operator here because 'is' operator cannot be overridden in Python.
-        assert not self.under_test == None
+        # It is necessary to use == operator here because 'is' operator cannot
+        # be overridden in Python.
+        # exercising __eq__, not identity
+        assert not self.under_test == None  # noqa: E711
 
     def test_bit_range(self, this_context):
         assert self.under_test == BitRange(value=self.expected_value)
@@ -137,7 +140,8 @@ class TestNotEqualOperator:
     def test_none(self, this_context):
         # It is necessary to use != operator here because 'is' operator cannot
         # be overridden in Python.
-        assert self.under_test != None
+        # exercising __ne__, not identity
+        assert self.under_test != None  # noqa: E711
 
     def test_bit_range(self, this_context):
         assert not self.under_test != BitRange(value=self.expected_value)

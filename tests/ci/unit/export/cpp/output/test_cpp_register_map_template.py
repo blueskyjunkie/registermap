@@ -26,7 +26,10 @@ from registermap.export.c.elements.registerMap import RegisterMap
 from registermap.export.cpp.output.registerMap import RegisterMapTemplates
 from tests.ci.unit.export.common_cpp_c.output import do_template_test
 
-CREATE_DIRECTORY_MODULE_PATH = "registermap.export.cpp.output.registerMap.RegisterMapTemplates.createDirectory"
+CREATE_DIRECTORY_MODULE_PATH = (
+    "registermap.export.cpp.output.registerMap.RegisterMapTemplates"
+    ".createDirectory"
+)
 OPEN_MODULE_PATH = "registermap.export.commonCppC.output.registerMap.open"
 
 HEADER_MODULE_PATH = (
@@ -112,7 +115,8 @@ class TestRegisterMapTemplates:
             "      MemorySpace memory;\n",
             "\n",
             "      someName_t() :\n",
-            "          m1( reinterpret_cast<m1_t volatile* const>( memory.base + 0x0 ) )\n",
+            "          m1( reinterpret_cast<m1_t volatile* const>( memory.base "
+            "+ 0x0 ) )\n",
             "        {};\n",
             "\n",
             "      m1_t volatile* const m1;\n",
@@ -126,7 +130,7 @@ class TestRegisterMapTemplates:
             "\n",
             "}\n",
             "\n",
-            "#endif" "\n",
+            "#endif\n",
         ]
 
         paths = RegisterMapTemplates.Paths()

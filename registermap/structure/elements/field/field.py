@@ -157,7 +157,8 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
     @property
     def parent(self):
         """
-        :return: Parent register of field. None if no parent (implies a global field).
+        :return: Parent register of field. None if no parent (implies a global
+        field).
         """
         return self.__parentRegister
 
@@ -197,11 +198,13 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
             if parentRegister is None:
                 # Must specify a parent register for local fields.
                 raise ParseError(
-                    "Parent register not specified for YAML acquisition of a local field"
+                    "Parent register not specified for YAML acquisition of a "
+                    "local field"
                 )
             elif parentRegister.canonicalId != value:
                 raise ParseError(
-                    "Parent register does not match YAML specification, spec({0}), yaml({1})".format(
+                    "Parent register does not match YAML specification, "
+                    "spec({0}), yaml({1})".format(
                         parentRegister.canonicalId, value
                     )
                 )
@@ -227,7 +230,8 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
             )
             self.__coreData["size"].value = value
 
-            # Make sure that we subscribe to notification of bit range size changes.
+            # Make sure that we subscribe to notification of bit range size
+            # changes.
             self.__coreData["size"].size_change_notifier.add_observer(
                 self.__sizeChangeObserver
             )
@@ -251,7 +255,8 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
             acquireName(thisData)
             acquireResetValue(thisData)
 
-            # The size record is tightly coupled to the reset value, but it needs a separate parsing implementation.
+            # The size record is tightly coupled to the reset value, but it
+            # needs a separate parsing implementation.
             goodResult = integerParameter(thisData, "size", recordSize)
 
             acquireDescription(thisData)
@@ -267,7 +272,8 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
 
     def convertToLocal(self, parentRegister, removeOthers=False):
         """
-        Convert field to non-global, that is, dedicated bit maps to a single register.
+        Convert field to non-global, that is, dedicated bit maps to a single
+        register.
         """
 
         def removeOtherRegisters():
@@ -300,7 +306,8 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
 
     def convertToGlobal(self):
         """
-        Convert field to global, that is, allowing bit maps to multiple registers.
+        Convert field to global, that is, allowing bit maps to multiple
+        registers.
         """
         self.__parentRegister = None
 
@@ -350,7 +357,8 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
 
     def to_yamlData(self):
         """
-        Generate YAML data structure representation of Field ready for use with yaml.dump.
+        Generate YAML data structure representation of Field ready for use with
+        yaml.dump.
 
         :return: YAML data structure.
         """

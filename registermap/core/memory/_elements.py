@@ -97,9 +97,8 @@ class MemoryUnitMemoryElement(BitsMemoryElement):
         """
         if (v % self.__memory_unit_bits) != 0:
             raise RuntimeError(
-                "Cannot assign bits a non integer multiple of memory units, {0}".format(
-                    v
-                )
+                "Cannot assign bits a non integer multiple of memory units, "
+                "{0}".format(v)
             )
 
         BitsMemoryElement.size_bits.fset(self, v)
@@ -175,9 +174,8 @@ class AddressableMemoryElement(AddressableElementInterface):
 
         if (end_address is not None) and (size_memory_units is not None):
             raise ConfigurationError(
-                "Cannot specify both end_address and size_memory_units, {0}, {1}".format(
-                    end_address, size_memory_units
-                )
+                "Cannot specify both end_address and size_memory_units, {0}, "
+                "{1}".format(end_address, size_memory_units)
             )
 
         self.__size_observer = SizeChangeObserver(self)

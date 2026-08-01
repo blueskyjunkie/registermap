@@ -166,7 +166,8 @@ class TestLoadSaveLocalField:
         encoded_yaml_data = self.source_field.to_yamlData()
         with pytest.raises(
             ParseError,
-            match="^Parent register not specified for YAML acquisition of a local field",
+            match="^Parent register not specified for YAML acquisition of a "
+            "local field",
         ):
             Field.from_yamlData(encoded_yaml_data)
 

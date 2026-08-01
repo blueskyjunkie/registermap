@@ -40,8 +40,9 @@ class RegisterBase(metaclass=abc.ABCMeta):
     """
     Representation of a Register for output using jinja2.
 
-    `RegisterBase` just represents the assigned fields in the export. See `RegisterContiguousFieldIntervals` for a
-    representation including unassigned and reserved bit intervals.
+    `RegisterBase` just represents the assigned fields in the export. See
+    `RegisterContiguousFieldIntervals` for a representation including unassigned
+    and reserved bit intervals.
     """
 
     def __init__(self, element, FieldType):
@@ -63,33 +64,35 @@ class RegisterBase(metaclass=abc.ABCMeta):
     @property
     def address(self):
         """
-        The absolute address of the register in the register map, formatted for text output in hexadecimal.
+        The absolute address of the register in the register map, formatted for
+        text output in hexadecimal.
         """
         return hex(self._element.start_address)
 
     @property
     def offset(self):
         """
-        The offset of the register in the register map, relative to the base address of the register map,
-        formatted for text output in hexadecimal.
+        The offset of the register in the register map, relative to the base
+        address of the register map, formatted for text output in hexadecimal.
         """
         return hex(self._element.offset)
 
     @property
     def moduleOffset(self):
         """
-        The offset of the register in the register map, relative to its parent module, formatted for text output in
-        hexadecimal.
+        The offset of the register in the register map, relative to its parent
+        module, formatted for text output in hexadecimal.
         """
         return hex(self._element.moduleOffset)
 
     @property
     def precedingGapBytes(self):
         """
-        The size of any gap between the end address of the preceding register and the start address of this register.
+        The size of any gap between the end address of the preceding register
+        and the start address of this register.
 
-        For sequential registers the start address would be one more than the end address of the preceding register,
-        resulting in a gap of zero.
+        For sequential registers the start address would be one more than the
+        end address of the preceding register, resulting in a gap of zero.
         """
         memoryUnitBytes = int(self._element.memory.memory_unit_bits / 8)
         return (
@@ -101,8 +104,8 @@ class RegisterBase(metaclass=abc.ABCMeta):
 
 class RegisterContiguousFieldIntervals(RegisterBase):
     """
-    Represent the register with a field for every bit interval, including unassigned or reserved ranges. For C and
-    C++ idiomatic export,.
+    Represent the register with a field for every bit interval, including
+    unassigned or reserved ranges. For C and C++ idiomatic export,.
     """
 
     def __init__(self, element, FieldType):
@@ -123,8 +126,9 @@ class RegisterContiguousFieldIntervals(RegisterBase):
 
                 contiguousFields.append(thisField)
             except RuntimeError:
-                # The interval must be an "unassigned" insertion so create a dummy field to capture the necessary size.
-                # Duck typing at work...
+                # The interval must be an "unassigned" insertion so create a
+                # dummy field to capture the necessary size. Duck typing at
+                # work...
                 contiguousFields.append(
                     {
                         "name": "",
@@ -137,7 +141,6 @@ class RegisterContiguousFieldIntervals(RegisterBase):
     def __findFieldFromInterval(self, interval):
         fieldOwnsInterval = list()
         for name, field in self.__fieldItems:
-
             fieldIntervalValues = list()
             for (
                 sourceInterval,

@@ -125,7 +125,7 @@ class TestModuleRegistersParameter:
 
     def test_optional_yaml_data(self, this_context):
         yaml_data = {"mode": "ro"}
-        gp = RegistersParameter.from_yamlData(
+        RegistersParameter.from_yamlData(
             yaml_data,
             self.module,
             self.memory_space,

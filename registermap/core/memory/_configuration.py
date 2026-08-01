@@ -8,7 +8,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-"""Define register map memory space parameters. 
+"""Define register map memory space parameters.
 
 These parameters typically relate to physical properties of underlying hardware.
 """
@@ -21,7 +21,6 @@ from ...exceptions import ConfigurationError
 from ...export.io import yaml
 from .._core import AddressObservedElement, SizeObservedElement
 from ..io_model import MemoryConfiguration as MemoryConfigurationBase
-from ..observable import Observable
 from ._annotations import (
     AddressIndex,
     MemorySize,
@@ -77,7 +76,8 @@ class MemoryConfiguration(
         """
         if (not isinstance(value, int)) or (value < 1):
             raise ConfigurationError(
-                "Memory address bits must be specified as positive non-zero integer"
+                "Memory address bits must be specified as positive non-zero "
+                "integer"
             )
 
         maximum_memory_address = pow(2, value)
@@ -145,7 +145,8 @@ class MemoryConfiguration(
     def memory_unit_bits(self: T, value):
         if (not isinstance(value, int)) or (value < 1):
             raise ConfigurationError(
-                "Memory unit bits must be specified as positive non-zero integer"
+                "Memory unit bits must be specified as positive non-zero "
+                "integer"
             )
 
         self.__base.memory_unit_bits = value

@@ -83,7 +83,8 @@ class TestBitMapAssignRanges:
     def test_destination_bits_exceeds_destination_size_raises(
         self, this_context
     ):
-        # Specifying field/destination range that exceeds the destination size raises.
+        # Specifying field/destination range that exceeds the destination size
+        # raises.
         destination_range = BitRange((0, (self.destination_size + 1)))
         source_range = BitRange((0, 5))
         with pytest.raises(
@@ -103,7 +104,8 @@ class TestBitMapAssignRanges:
             )
 
     def test_assign_mismatched_sizes(self, this_context):
-        # Specifying source and destination ranges that don't have the same size raises.
+        # Specifying source and destination ranges that don't have the same size
+        # raises.
         destination_range = BitRange((0, (self.destination_size - 1)))
         source_range = BitRange((4, 10))
 

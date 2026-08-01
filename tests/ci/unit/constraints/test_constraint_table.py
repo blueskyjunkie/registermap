@@ -32,7 +32,10 @@ log = logging.getLogger(__name__)
 
 
 class MockItem:
-    """Mock the interfaces of RegisterMap, Module, Register, BitField that are used by constraints."""
+    """
+    Mock the interfaces of RegisterMap, Module, Register, BitField that are used
+    by constraints.
+    """
 
     def __init__(
         self, initial_address, size_value, memory=MemoryConfiguration()
@@ -176,17 +179,17 @@ class TestConstraintTable:
         with pytest.raises(
             ConstraintError, match="^Address constraints conflict"
         ):
-            address_constraint_context.constraints[
-                "fixedAddress"
-            ] = expected_address
+            address_constraint_context.constraints["fixedAddress"] = (
+                expected_address
+            )
 
     def test_add_alignment_against_bad_fixed_address_raises(
         self, address_constraint_context: ElementsContext
     ):
         expected_address = 0x1
-        address_constraint_context.constraints[
-            "fixedAddress"
-        ] = expected_address
+        address_constraint_context.constraints["fixedAddress"] = (
+            expected_address
+        )
         with pytest.raises(
             ConstraintError, match="^Address constraints conflict"
         ):
@@ -286,9 +289,9 @@ class TestApplyFixedAddress:
     ):
         expected_address = 0x10
 
-        address_constraint_context.constraints[
-            "fixedAddress"
-        ] = expected_address
+        address_constraint_context.constraints["fixedAddress"] = (
+            expected_address
+        )
 
         assert (
             address_constraint_context.constraints["fixedAddress"]
@@ -321,9 +324,9 @@ class TestApplyFixedAddress:
     ):
         expected_address = 0x11
 
-        address_constraint_context.constraints[
-            "fixedAddress"
-        ] = expected_address
+        address_constraint_context.constraints["fixedAddress"] = (
+            expected_address
+        )
 
         actual_address = (
             address_constraint_context.constraints.applyAddressConstraints(
@@ -338,9 +341,9 @@ class TestApplyFixedAddress:
     ):
         expected_address = 0x11
 
-        address_constraint_context.constraints[
-            "fixedAddress"
-        ] = expected_address
+        address_constraint_context.constraints["fixedAddress"] = (
+            expected_address
+        )
 
         actual_address = (
             address_constraint_context.constraints.applyAddressConstraints(None)
@@ -359,9 +362,9 @@ class TestApplyAddressAlignment:
         assert initial_address < expected_address
         assert (initial_address % alignment_value) != 0
 
-        address_constraint_context.constraints[
-            "alignmentMemoryUnits"
-        ] = alignment_value
+        address_constraint_context.constraints["alignmentMemoryUnits"] = (
+            alignment_value
+        )
 
         assert address_constraint_context.observer.update_count, 1
 
@@ -381,9 +384,9 @@ class TestApplyAddressAlignment:
         expected_address = initial_address
         assert (initial_address % alignment_value) == 0
 
-        address_constraint_context.constraints[
-            "alignmentMemoryUnits"
-        ] = alignment_value
+        address_constraint_context.constraints["alignmentMemoryUnits"] = (
+            alignment_value
+        )
 
         actual_address = (
             address_constraint_context.constraints.applyAddressConstraints(
@@ -431,9 +434,9 @@ class TestApplySize:
 
         assert current_size > fixed_size
 
-        address_constraint_context.constraints[
-            "fixedSizeMemoryUnits"
-        ] = fixed_size
+        address_constraint_context.constraints["fixedSizeMemoryUnits"] = (
+            fixed_size
+        )
 
         with pytest.raises(ConstraintError, match="^Fixed size exceeded"):
             address_constraint_context.constraints.applySizeConstraints(
@@ -505,7 +508,10 @@ class TestLimitedConstraintSet:
     def test_limited_constraint_applies_constraint(
         self, this_memory: MemoryConfiguration
     ):
-        """Applying a constraint in the limited constraint set applies the constraint."""
+        """
+        Applying a constraint in the limited constraint set applies the
+        constraint.
+        """
 
         limited_constraints = {"fixedAddress"}
 

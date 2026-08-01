@@ -89,7 +89,7 @@ class TestBitFieldsParameter:
 
     def test_optional_yaml_data(self):
         yaml_data = {"mode": "ro"}
-        gp = BitFieldsParameter.from_yamlData(yaml_data, optional=True)
+        BitFieldsParameter.from_yamlData(yaml_data, optional=True)
 
 
 class TestModeParameter:

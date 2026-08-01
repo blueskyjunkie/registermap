@@ -61,8 +61,8 @@ class Module(
         self.__memory = memorySpace
         self.__previousModule = None
 
-        # __element initialisation must be done before __coreData initialisation because it is needed by
-        # RegistersParameter.
+        # __element initialisation must be done before __coreData initialisation
+        # because it is needed by RegistersParameter.
         self.__initialiseElements()
         self.__coreData = {
             "constraints": ConstraintsParameter(self.__memory),
@@ -121,8 +121,8 @@ class Module(
     @property
     def base_address(self):
         """
-        Address of the first register of the module (the "base" address of the module), or the fixed address if a
-        'fixedAddress' constraint is applied.
+        Address of the first register of the module (the "base" address of the
+        module), or the fixed address if a 'fixedAddress' constraint is applied.
         """
         return self.__element[0].start_address
 
@@ -143,14 +143,16 @@ class Module(
     @property
     def memory(self):
         """
-        :return: Module local alias of for the memory space definitions of the register map.
+        :return: Module local alias of for the memory space definitions of the
+        register map.
         """
         return self.__memory
 
     @property
     def offset(self):
         """
-        :return: The offset of the module relative to the base address of the register map.
+        :return: The offset of the module relative to the base address of the
+        register map.
         """
         return self.base_address - self.__memory.base_address
 
@@ -164,8 +166,8 @@ class Module(
     @previousElement.setter
     def previousElement(self, value):
         self.__previousModule = value
-        # If the previous module changes address or size, then these events could both impact the address of the
-        # current register.
+        # If the previous module changes address or size, then these events
+        # could both impact the address of the current register.
         self.__previousModule.size_change_notifier.add_observer(
             self.__addressObserver
         )
@@ -178,7 +180,8 @@ class Module(
     @property
     def spanMemoryUnits(self):
         """
-        :return: The current number of memory units spanned by the registers in the module.
+        :return: The current number of memory units spanned by the registers in
+        the module.
         """
         return self.__calculateTotalSpan()
 
@@ -215,9 +218,8 @@ class Module(
 
                 if constrainedSize < newSpan:
                     raise ConfigurationError(
-                        "Adding new register breaks fixed size constraint, {0}".format(
-                            register.canonicalId
-                        )
+                        "Adding new register breaks fixed size constraint, "
+                        "{0}".format(register.canonicalId)
                     )
 
         def checkUniqueName():
@@ -229,9 +231,8 @@ class Module(
 
             if len(foundRegisters) != 0:
                 raise ConfigurationError(
-                    "Created register names must be unique within a module, {0}".format(
-                        register["name"]
-                    )
+                    "Created register names must be unique within a module, "
+                    "{0}".format(register["name"])
                 )
 
         checkUniqueName()
@@ -279,9 +280,9 @@ class Module(
             self.address_change_notifier.notify_observers()
 
     def __recalculateInstanceStartAddresses(self, singleInstanceSize):
-        assert (
-            len(self.__element) == self.__coreData["instances"].value
-        ), "Number of instances defined and instances realized is not the same"
+        assert len(self.__element) == self.__coreData["instances"].value, (
+            "Number of instances defined and instances realized is not the same"
+        )
 
         for index in range(0, (len(self.__element) - 1)):
             nextInstanceStartAddress = self.__coreData[
@@ -296,8 +297,10 @@ class Module(
         if (self.__previousModule is not None) and (
             self.__previousModule.end_address is not None
         ):
-            # Page register impact is calculate before application of constraints. This means that constraints could
-            # still affect the address. eg. if address alignment modified the affect of page register on the address.
+            # Page register impact is calculate before application of
+            # constraints. This means that constraints could still affect the
+            # address. eg. if address alignment modified the affect of page
+            # register on the address.
             proposedAddress = self.__previousModule.end_address + 1
             initialAddress = self.__memory.calculate_page_register_impact(
                 proposedAddress
@@ -342,9 +345,11 @@ class Module(
 
     def __calculateRegisterOnlySingleModuleSpan(self):
         """
-        Calculate the span of a single module for registers only (no size constraints).
+        Calculate the span of a single module for registers only (no size
+        constraints).
 
-        Assume all module are identical and do the calculation on the first module only.
+        Assume all module are identical and do the calculation on the first
+        module only.
 
         :return: number of memory units spanned.
         """
@@ -352,8 +357,8 @@ class Module(
         def sizeCalculationWithAddresses():
             nonlocal self
 
-            # Module size is the difference between the address of the first memory unit and the last memory unit
-            # consumed by the last register
+            # Module size is the difference between the address of the first
+            # memory unit and the last memory unit consumed by the last register
             start_address = self.__element[0].start_address
             end_address = start_address
 
@@ -367,8 +372,8 @@ class Module(
                         end_address = register.end_address
                     elif register.end_address is None:
                         log.debug(
-                            "Register has None end address during span calculation, "
-                            + repr(register["name"])
+                            "Register has None end address during span "
+                            "calculation, " + repr(register["name"])
                         )
 
                 totalRegisterSpan = end_address - start_address + 1
@@ -408,8 +413,8 @@ class Module(
             )
             self.__userData[key] = Parameter(name=key, value=value)
 
-        # Assume that any change events in registers or constraints will be taken care of using registered observers of
-        # the relevant objects.
+        # Assume that any change events in registers or constraints will be
+        # taken care of using registered observers of the relevant objects.
 
     @classmethod
     def from_yamlData(
@@ -467,8 +472,9 @@ class Module(
             nonlocal self
 
             for name, value in thisData.items():
-                # Only add user defined parameters if the YAML item is not in core data and doesn't begin with '_'
-                # '_' are ready only data that should always be ignored on import.
+                # Only add user defined parameters if the YAML item is not in
+                # core data and doesn't begin with '_' '_' are ready only data
+                # that should always be ignored on import.
                 if (name not in self.__coreData) and (not name.startswith("_")):
                     self.__userData[name] = Parameter(name=name, value=value)
 

@@ -26,7 +26,8 @@ from registermap.structure.set import SetCollection
 
 class CommonUserDefinedParameterTests:
     class TestRegisterUserDefinedParameter:
-        # The tests will fail unless a test case loader correctly fulfills this value.
+        # The tests will fail unless a test case loader correctly fulfills this
+        # value.
         RegisterType = None
 
         @pytest.fixture()

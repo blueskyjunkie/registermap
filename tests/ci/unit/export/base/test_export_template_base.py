@@ -31,7 +31,6 @@ class TestExportTemplateBase:
         self.source_directory = "source/path"
 
     def test_defaults(self, elements_context):
-        here = os.path.abspath(os.path.dirname(__file__))
         expected_template_dir = "templates"
 
         paths = TemplateBase.Paths()

@@ -43,14 +43,14 @@ def is_overlap(
 def is_encapsulated(
     interval1: ClosedIntegerInterval, interval2: ClosedIntegerInterval
 ) -> bool:
-    """Examine the first interval for encapsulation by the second interval.
+    """
+    Examine the first interval for encapsulation by the second interval.
 
-    Args:
-        interval1: First interval to be compared.
-        interval2: Second interval to be compared.
+    Args: interval1: First interval to be compared. interval2: Second interval
+    to be compared.
 
-    Returns:
-        True if interval1 is encapsulated by interval2 (including that they are equal).
+    Returns: True if interval1 is encapsulated by interval2 (including that they
+    are equal).
     """
     if (max(interval1.value) <= max(interval2.value)) and (
         min(interval1.value) >= min(interval2.value)

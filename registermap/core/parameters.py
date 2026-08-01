@@ -11,8 +11,8 @@ from ..exceptions import ParseError
 from ..structure.elements.base import ElementList
 from ..structure.elements.base.parameter import Parameter
 from ..structure.elements.module import Module
-from .observer import SizeChangeObserver
 from ._core import AddressObservedElement, SizeObservedElement
+from .observer import SizeChangeObserver
 
 
 class ElementsParameter(Parameter):
@@ -49,7 +49,8 @@ class ElementsParameter(Parameter):
                 foundItem = registers[0]
 
         else:
-            # Canonical ID is supposed to be unique so there should be only one result.
+            # Canonical ID is supposed to be unique so there should be only one
+            # result.
             assert len(fields) == 1
 
             foundItem = fields[0]
@@ -57,7 +58,8 @@ class ElementsParameter(Parameter):
         return foundItem
 
     def to_yamlData(self):
-        # ElementParameter should not be stored in YAML. It should be built in situ when acquired from YAML.
+        # ElementParameter should not be stored in YAML. It should be built in
+        # situ when acquired from YAML.
         return None
 
 

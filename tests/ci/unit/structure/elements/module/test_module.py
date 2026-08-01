@@ -138,7 +138,8 @@ class TestModuleWithPreviousModule:
         assert (
             self.previous_module.end_address + 1
         ) == self.under_test.base_address
-        # size 0 implies the end address of the module must be "before" the base address.
+        # size 0 implies the end address of the module must be "before" the base
+        # address.
         assert (self.under_test.base_address - 1) == self.under_test.end_address
         assert 0 == self.under_test.spanMemoryUnits
         assert 0 == self.under_test.assignedMemoryUnits
@@ -151,7 +152,8 @@ class TestModuleWithPreviousModule:
         assert (
             self.previous_module.end_address + 1
         ) == self.under_test.base_address
-        # size 1 implies the end address of the module must be the same as the base address.
+        # size 1 implies the end address of the module must be the same as the
+        # base address.
         assert self.under_test.base_address == self.under_test.end_address
         assert 1 == self.under_test.spanMemoryUnits
         assert 1 == self.under_test.assignedMemoryUnits
@@ -183,8 +185,8 @@ class TestModuleConstraints(CommonModuleInterfaceTests.TestModuleConstraints):
         assert 3 == self.under_test.spanMemoryUnits
 
         with pytest.raises(ConstraintError, match="^Fixed size exceeded"):
-            # A register has a size of one memory unit even if it has no bit fields.
-            # So adding a third register must exceed the size limit
+            # A register has a size of one memory unit even if it has no bit
+            # fields. So adding a third register must exceed the size limit
             self.under_test.addRegister("r3")
 
 
@@ -288,11 +290,11 @@ class TestModulePreviousModule(
 
 
 class TestModuleSizePreviousConcreteAddresses:
-    # Module size is the number of memory units spanned by registers from the lowest memory unit to the highest
-    # memory unit.
-    # - If a module has a fixed address then the lowest memory unit is always the fixed address.
-    # - If a page size is specified, then register addresses must miss paging registers (a fixed address on a page
-    # register must raise).
+    # Module size is the number of memory units spanned by registers from the
+    # lowest memory unit to the highest memory unit. - If a module has a fixed
+    # address then the lowest memory unit is always the fixed address. - If a
+    # page size is specified, then register addresses must miss paging registers
+    # (a fixed address on a page register must raise).
     @pytest.fixture()
     def this_context(self):
         self.observer = MockObserver()
@@ -323,7 +325,7 @@ class TestModuleSizePreviousConcreteAddresses:
         assert 2 == self.under_test.spanMemoryUnits
         assert 2 == self.under_test.assignedMemoryUnits
 
-        r2 = self.under_test.addRegister("r2")
+        self.under_test.addRegister("r2")
 
         assert 3 == self.under_test.spanMemoryUnits
         assert 3 == self.under_test.assignedMemoryUnits
@@ -365,7 +367,7 @@ class TestModuleSizePreviousConcreteAddresses:
             self.previous_module.end_address + 1
         ) == self.under_test.base_address
 
-        r1 = self.under_test.addRegister("r1")
+        self.under_test.addRegister("r1")
         assert 1 == self.under_test.spanMemoryUnits
 
         r2 = self.under_test.addRegister("r2")
@@ -439,7 +441,8 @@ class TestModuleSpanPreviousAddressChange:
         r1["constraints"]["fixedAddress"] = 0x15
 
         self.previous_module.end_address = 0x10
-        # Because of the fixedAddress constraint on the register, the module span is implicitly a function of the
-        # base address and the fixed address constraint.
+        # Because of the fixedAddress constraint on the register, the module
+        # span is implicitly a function of the base address and the fixed
+        # address constraint.
         assert 0x11 == self.under_test.base_address
         assert 5 == self.under_test.spanMemoryUnits

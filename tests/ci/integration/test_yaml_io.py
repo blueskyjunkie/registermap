@@ -52,9 +52,9 @@ class TestYamlLoadSave:
         sample_module["registers"][register_name]["constraints"][
             "fixedAddress"
         ] = 0x1010
-        sample_module["registers"][register_name][
-            "description"
-        ] = "some description"
+        sample_module["registers"][register_name]["description"] = (
+            "some description"
+        )
         sample_module["registers"][register_name]["mode"] = "ro"
         sample_module["registers"][register_name]["public"] = False
         sample_module["registers"][register_name]["summary"] = "a summary"

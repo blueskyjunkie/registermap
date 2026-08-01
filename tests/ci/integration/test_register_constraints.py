@@ -85,7 +85,10 @@ class TestRegisterFixedSizeConstraint:
         return TestRegisterFixedSizeConstraint.ElementsUnderTest()
 
     def test_fixed_size_ok(self, elements_under_test):
-        """Show that when a fixed size constraint is applied, that the next register address is shifted appropriately."""
+        """
+        Show that when a fixed size constraint is applied, that the next
+        register address is shifted appropriately.
+        """
         assert (
             elements_under_test.module.base_address
             == elements_under_test.register1.start_address
@@ -96,9 +99,9 @@ class TestRegisterFixedSizeConstraint:
 
         expected_size = 5
 
-        elements_under_test.register1["constraints"][
-            "fixedSizeMemoryUnits"
-        ] = expected_size
+        elements_under_test.register1["constraints"]["fixedSizeMemoryUnits"] = (
+            expected_size
+        )
 
         expected_address = (
             elements_under_test.register1.start_address + expected_size
@@ -124,7 +127,9 @@ class TestRegisterMemoryAlignmentConstraint:
         return TestRegisterMemoryAlignmentConstraint.ElementsUnderTest()
 
     def test_memory_alignment_ok(self, elements_under_test):
-        """Show that address alignment shuffles a register address appropriately."""
+        """
+        Show that address alignment shuffles a register address appropriately.
+        """
         assert 0x1 == elements_under_test.register_map.memory.base_address
         assert (
             elements_under_test.register_map.memory.base_address
@@ -157,8 +162,10 @@ class TestRegisterConstraintCombinations:
         return TestRegisterConstraintCombinations.ElementsUnderTest()
 
     def test_fixed_address_and_alignment_ok(self, elements_under_test):
-        """Applying memory alignment to a fixed address that is memory aligned is fine (implicitly, if in future
-        the fixed address is changed to an unaligned address then an exception will be raised)
+        """
+        Applying memory alignment to a fixed address that is memory aligned is
+        fine (implicitly, if in future the fixed address is changed to an
+        unaligned address then an exception will be raised)
         """
         elements_under_test.register_under_test["constraints"][
             "fixedAddress"
@@ -168,7 +175,10 @@ class TestRegisterConstraintCombinations:
         ] = 4
 
     def test_fixed_address_and_alignment_raises(self, elements_under_test):
-        """Show that an exception is raised when alignment conflicts with a fixed address."""
+        """
+        Show that an exception is raised when alignment conflicts with a fixed
+        address.
+        """
         elements_under_test.register_under_test["constraints"][
             "fixedAddress"
         ] = 0x1
@@ -183,7 +193,10 @@ class TestRegisterConstraintCombinations:
     def test_fixed_address_and_alignment_with_address_change_raises(
         self, elements_under_test
     ):
-        """Show that an exception is raised when a fixed address is changed that conflicts with existing constraints."""
+        """
+        Show that an exception is raised when a fixed address is changed that
+        conflicts with existing constraints.
+        """
         elements_under_test.register_under_test["constraints"][
             "fixedAddress"
         ] = 0x4
@@ -199,7 +212,10 @@ class TestRegisterConstraintCombinations:
             ] = 0x5
 
     def test_fixed_address_and_size_ok(self, elements_under_test):
-        """Show that non conflicting fixed address and fixed size constraints are okay."""
+        """
+        Show that non conflicting fixed address and fixed size constraints are
+        okay.
+        """
         elements_under_test.register_under_test["constraints"][
             "fixedAddress"
         ] = 0x4
@@ -208,7 +224,9 @@ class TestRegisterConstraintCombinations:
         ] = 4
 
     def test_alignment_and_size_ok(self, elements_under_test):
-        """Show that non conflicting alignment and fixed size constraints are okay."""
+        """
+        Show that non conflicting alignment and fixed size constraints are okay.
+        """
         elements_under_test.register_under_test["constraints"][
             "alignmentMemoryUnits"
         ] = 4

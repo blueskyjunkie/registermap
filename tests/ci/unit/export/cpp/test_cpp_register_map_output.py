@@ -62,9 +62,7 @@ class TestCRegisterMapHeaderSource:
             )
         )
         mock_macro_template = mocker.patch(
-            "registermap.export.cpp.registerMap.MacroTemplates".format(
-                BASE_MODULE_PATH
-            )
+            "registermap.export.cpp.registerMap.MacroTemplates"
         )
         mock_memory_template = mocker.patch(
             "{0}.MemoryTemplates".format(BASE_MODULE_PATH)

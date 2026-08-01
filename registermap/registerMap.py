@@ -68,7 +68,8 @@ class RegisterMap:
     @property
     def assignedMemoryUnits(self):
         """
-        :return: Total number of memory units assigned a definition via a register.
+        :return: Total number of memory units assigned a definition via a
+        register.
         """
         totalSize = 0
         for thisModule in self.__data["modules"].value.values():
@@ -184,7 +185,8 @@ class RegisterMap:
         if (not optional) and (cls.__yamlName not in yamlData.keys()):
             raise ParseError("RegisterMap is not defined in yaml data")
         elif cls.__yamlName in yamlData.keys():
-            # Memory space acquisition must occur first because it is used by module acquisition
+            # Memory space acquisition must occur first because it is used by
+            # module acquisition
             acquireMemorySpace(yamlData[cls.__yamlName])
 
             acquireDescription(yamlData[cls.__yamlName])

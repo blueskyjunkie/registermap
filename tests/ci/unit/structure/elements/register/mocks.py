@@ -70,7 +70,8 @@ class MockPreviousRegister:
     @end_address.setter
     def end_address(self, value):
         self.__end_address = value
-        # For the purpose of testing, assume that a change in end address always signals a size change.
+        # For the purpose of testing, assume that a change in end address always
+        # signals a size change.
         self.__size_memory_units = self.__end_address - self.__address + 1
         self.size_change_notifier.notify_observers()
 

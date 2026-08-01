@@ -23,7 +23,8 @@ import unittest.mock
 
 class KeepString(io.StringIO):
     """
-    Retain the lines written to io.StringIO before it is closed (at which point they are discarded).
+    Retain the lines written to io.StringIO before it is closed (at which point
+    they are discarded).
     """
 
     def __init__(self, *args, **kwargs):
@@ -52,11 +53,12 @@ def do_template_test(
     :param suppress_module_path:
     """
     mock_file_object = KeepString()
-    with unittest.mock.patch(
-        create_directory_module_path, return_value=True
-    ), unittest.mock.patch(
-        open_module_path, unittest.mock.mock_open()
-    ) as mock_memory_open:
+    with (
+        unittest.mock.patch(create_directory_module_path, return_value=True),
+        unittest.mock.patch(
+            open_module_path, unittest.mock.mock_open()
+        ) as mock_memory_open,
+    ):
         mock_memory_open.return_value = mock_file_object
 
         if suppress_module_path is None:

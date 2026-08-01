@@ -141,14 +141,16 @@ class TestMemoryAddress:
     def test_non_int_raises(self, this_context):
         with pytest.raises(
             ConfigurationError,
-            match="^Memory address bits must be specified as positive non-zero integer",
+            match="^Memory address bits must be specified as positive "
+            "non-zero integer",
         ):
             self.this_space.address_bits = "20"
 
     def test_zero_negative_raises(self, this_context):
         with pytest.raises(
             ConfigurationError,
-            match="^Memory address bits must be specified as positive non-zero integer",
+            match="^Memory address bits must be specified as positive non-zero "
+            "integer",
         ):
             self.this_space.address_bits = 0
 
@@ -212,21 +214,24 @@ class TestMemoryUnit:
     def test_non_int_raises(self, this_context):
         with pytest.raises(
             ConfigurationError,
-            match="^Memory unit bits must be specified as positive non-zero integer",
+            match="^Memory unit bits must be specified as positive non-zero "
+            "integer",
         ):
             self.this_space.memory_unit_bits = "5"
 
     def test_zero_raises(self, this_context):
         with pytest.raises(
             ConfigurationError,
-            match="^Memory unit bits must be specified as positive non-zero integer",
+            match="^Memory unit bits must be specified as positive non-zero "
+            "integer",
         ):
             self.this_space.memory_unit_bits = 0
 
     def test_negative_raises(self, this_context):
         with pytest.raises(
             ConfigurationError,
-            match="^Memory unit bits must be specified as positive non-zero integer",
+            match="^Memory unit bits must be specified as positive non-zero "
+            "integer",
         ):
             self.this_space.memory_unit_bits = -1
 

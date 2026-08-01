@@ -82,9 +82,9 @@ class CommonModuleInterfaceTests:
 
             assert expected_value != self.under_test.base_address
 
-            self.under_test["constraints"][
-                "alignmentMemoryUnits"
-            ] = alignment_value
+            self.under_test["constraints"]["alignmentMemoryUnits"] = (
+                alignment_value
+            )
 
             assert expected_value == self.under_test.base_address
 
@@ -92,7 +92,8 @@ class CommonModuleInterfaceTests:
             self, this_context
         ):
             """
-            Fixed address constraint returns None if the previous element end address is None.
+            Fixed address constraint returns None if the previous element end
+            address is None.
             """
             self.mock_previousElement.end_address = None
 
@@ -118,9 +119,9 @@ class CommonModuleInterfaceTests:
             self.under_test.previousElement = self.mock_previousElement
 
         def test_default(self, this_context):
-            self.under_test["constraints"][
-                "fixedAddress"
-            ] = self.mock_memory.base_address
+            self.under_test["constraints"]["fixedAddress"] = (
+                self.mock_memory.base_address
+            )
 
             assert self.mock_memory.base_address == self.under_test.base_address
             assert 0 == self.under_test.offset

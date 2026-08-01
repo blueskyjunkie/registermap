@@ -72,7 +72,8 @@ class RegisterInstance(
             self.__addressObserver
         )
 
-        # RegisterInstance only cares about address constraints. Size constraints are managed by the Register object.
+        # RegisterInstance only cares about address constraints. Size
+        # constraints are managed by the Register object.
         self.__register["constraints"].address_change_notifier.add_observer(
             self.__addressObserver
         )
@@ -87,8 +88,10 @@ class RegisterInstance(
         if (self.__previousRegister is not None) and (
             self.__previousRegister.end_address is not None
         ):
-            # Page register impact is calculate before application of constraints. This means that constraints could
-            # still affect the address. eg. if address alignment modified the affect of page register on the address.
+            # Page register impact is calculate before application of
+            # constraints. This means that constraints could still affect the
+            # address. eg. if address alignment modified the affect of page
+            # register on the address.
             proposedAddress = self.__previousRegister.end_address + 1
             initialAddress = (
                 self.__register.memory.calculate_page_register_impact(
@@ -110,14 +113,16 @@ class RegisterInstance(
     @property
     def start_address(self):
         """
-        The first memory unit (the smallest numerical address value) used by the register.
+        The first memory unit (the smallest numerical address value) used by the
+        register.
         """
         return self.__element.start_address
 
     @property
     def end_address(self):
         """
-        The last memory unit (the largest numerical address value) used by the register.
+        The last memory unit (the largest numerical address value) used by the
+        register.
         """
         return self.__element.end_address
 
@@ -163,16 +168,19 @@ class RegisterInstance(
     @property
     def previousElement(self):
         """
-        The previous register from which to derive the address of the current register.
+        The previous register from which to derive the address of the current
+        register.
         """
         return self.__previousRegister
 
     @previousElement.setter
     def previousElement(self, previousRegister):
         """
-        When a Register is added to a Module it is added to the modules ElementList. ElementList uses this property
-        to link this Register with the previous Register in the list. This property is where the address and size
-        notification relationships between adjacent registers are assigned.
+        When a Register is added to a Module it is added to the modules
+        ElementList. ElementList uses this property to link this Register with
+        the previous Register in the list. This property is where the address
+        and size notification relationships between adjacent registers are
+        assigned.
 
         :param previousRegister:
         """
@@ -184,8 +192,9 @@ class RegisterInstance(
             self.__addressObserver
         )
 
-        # An address or size change in the previous register can affect the address of the current register, but the
-        # previous register should have no effect on the size of the current register which is determined by
+        # An address or size change in the previous register can affect the
+        # address of the current register, but the previous register should have
+        # no effect on the size of the current register which is determined by
         # constraints and bit fields.
         self.review_address_change()
 

@@ -38,8 +38,8 @@ class TestRegisterMapBase:
     def elements_context(self):
         self.register_map = RegisterMap()
 
-        m1 = self.register_map.addModule("m1")
-        m1 = self.register_map.addModule("m2")
+        self.register_map.addModule("m1")
+        self.register_map.addModule("m2")
 
     def test_memory_property(self, elements_context):
         exporter_under_test = RegisterMapBase(

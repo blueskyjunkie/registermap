@@ -29,7 +29,8 @@ from registermap.structure.elements.field.parameters import (
 class TestIntParameter:
     def type_under_test(self, value=0):
         """
-        Children must implement this method to define the parameter type to apply testing to.
+        Children must implement this method to define the parameter type to
+        apply testing to.
 
         :return: Type of parameter for testing.
         """

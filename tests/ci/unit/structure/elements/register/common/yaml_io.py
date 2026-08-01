@@ -43,7 +43,8 @@ class MockModule:
 
 class CommonYamlIoTests:
     class TestRegisterYamlLoadSave:
-        # The tests will fail unless a test case loader correctly fulfills this value.
+        # The tests will fail unless a test case loader correctly fulfills this
+        # value.
         RegisterType = None
 
         @pytest.fixture()
@@ -95,7 +96,8 @@ class CommonYamlIoTests:
 
             def check_parameters():
                 """
-                Test the register parameters, other than 'fields', have been recovered correctly.
+                Test the register parameters, other than 'fields', have been
+                recovered correctly.
                 """
                 nonlocal self, decoded_register
 
@@ -116,8 +118,9 @@ class CommonYamlIoTests:
                 nonlocal self, decoded_register
 
                 for this_field in self.acquired_collection.fieldSet:
-                    # Assume that this test indicates the bitmap has acquired itself from YAML correctly;
-                    # other bit map specific tests will exhaustively test bit map YAML acquisition.
+                    # Assume that this test indicates the bitmap has acquired
+                    # itself from YAML correctly; other bit map specific tests
+                    # will exhaustively test bit map YAML acquisition.
                     assert this_field in decoded_register.bitMap.destinations
 
                     # Check that the reciprocal map has been established.
@@ -160,7 +163,7 @@ class CommonYamlIoTests:
             assert decoded_register["description"] == ""
             assert decoded_register["mode"] == "rw"
             assert decoded_register["name"] is None
-            assert decoded_register["public"] == True
+            assert decoded_register["public"] is True
             assert decoded_register["summary"] == ""
 
         def test_bad_yaml_data_raises(self, this_context):
@@ -176,8 +179,9 @@ class CommonYamlIoTests:
                 )
 
         def test_optional_yaml_data(self, this_context):
-            # Specifying an optional YAML decoding when a register YAML encoding is not present must result in a Register
-            # populated with default values.
+            # Specifying an optional YAML decoding when a register YAML encoding
+            # is not present must result in a Register populated with default
+            # values.
             yaml_data = {"mode": "ro"}
             decoded_register = self.RegisterType.from_yamlData(
                 yaml_data,
@@ -190,7 +194,7 @@ class CommonYamlIoTests:
             assert decoded_register["description"] == ""
             assert decoded_register["mode"] == "rw"
             assert decoded_register["name"] is None
-            assert decoded_register["public"] == True
+            assert decoded_register["public"] is True
             assert decoded_register["summary"] == ""
 
         def test_register_with_field_larger_than_one_byte(self, this_context):
@@ -220,7 +224,8 @@ class CommonYamlIoTests:
 
             self.under_test["name"] = "registerName"
 
-            # This field allocation implies a two byte register required to encapsulate them.
+            # This field allocation implies a two byte register required to
+            # encapsulate them.
             self.under_test.addField("f1", (3, 5))
             self.under_test.addField("f2", (10, 11))
 
@@ -238,7 +243,8 @@ class CommonYamlIoTests:
             assert expected_register_size_bits == decoded_register.size_bits
 
     class TestRegisterYamlParameters:
-        # The tests will fail unless a test case loader correctly fulfills this value.
+        # The tests will fail unless a test case loader correctly fulfills this
+        # value.
         RegisterType = None
 
         @pytest.fixture()
@@ -258,7 +264,8 @@ class CommonYamlIoTests:
             self.under_test.size_change_notifier.add_observer(self.observer)
 
         def test_yaml_data_span(self, this_context):
-            # The address data is automatically generated so it is prefixed by '_'.
+            # The address data is automatically generated so it is prefixed by
+            # '_'.
             expected_name = "_size_memory_units"
             expected_value = 1
 
@@ -268,7 +275,8 @@ class CommonYamlIoTests:
             assert expected_value == yaml_data["register"][expected_name]
 
     class TestRegisterYamlLoadSaveCanonicalId:
-        # The tests will fail unless a test case loader correctly fulfills this value.
+        # The tests will fail unless a test case loader correctly fulfills this
+        # value.
         RegisterType = None
 
         @pytest.fixture()
@@ -281,8 +289,8 @@ class CommonYamlIoTests:
 
         def test_encode_decode(self, this_context):
             """
-            The canonical ID of the decoded register much match that of the encoded register and is expected to include the
-            module canonical ID.
+            The canonical ID of the decoded register much match that of the
+            encoded register and is expected to include the module canonical ID.
             :return:
             """
             test_register = self.RegisterType(
@@ -309,7 +317,8 @@ class CommonYamlIoTests:
             assert "module.register" == test_register.canonicalId
 
     class TestLoadSaveUserDefinedParameter:
-        # The tests will fail unless a test case loader correctly fulfills this value.
+        # The tests will fail unless a test case loader correctly fulfills this
+        # value.
         RegisterType = None
 
         @pytest.fixture()

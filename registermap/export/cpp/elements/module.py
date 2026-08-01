@@ -29,13 +29,15 @@ class Module(ModuleBase):
     @property
     def address(self):
         """
-        The absolute base address of the module formatted for C++, in hexadecimal.
+        The absolute base address of the module formatted for C++, in
+        hexadecimal.
         """
         return hex(self._element.base_address)
 
     @property
     def offset(self):
         """
-        The offset of the module formated for C++, relative to the base address of the register map.
+        The offset of the module formated for C++, relative to the base address
+        of the register map.
         """
         return hex(self._element.offset)

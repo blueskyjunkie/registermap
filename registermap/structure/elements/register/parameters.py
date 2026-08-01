@@ -54,7 +54,8 @@ class BitFieldsParameter(Parameter):
 
 
 class ModeParameter(Parameter):
-    # The default to_yamlData method implemented in Parameter is adequate for this child.
+    # The default to_yamlData method implemented in Parameter is adequate for
+    # this child.
     validModes = ["ro", "rw", "wo", "w1c", "w0c"]
 
     __parameterName = "mode"
@@ -106,7 +107,8 @@ class GlobalParameter(Parameter):
 
     @value.setter
     def value(self, v):
-        # This method cannot be used, but need to override the behaviour from parent class.
+        # This method cannot be used, but need to override the behaviour from
+        # parent class.
         assert False
 
     @classmethod
@@ -115,7 +117,8 @@ class GlobalParameter(Parameter):
 
 
 class PublicParameter(Parameter):
-    # The default to_yamlData method implemented in Parameter is adequate for this child.
+    # The default to_yamlData method implemented in Parameter is adequate for
+    # this child.
     __parameterName = "public"
 
     def __init__(self, value=True):

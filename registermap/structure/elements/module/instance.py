@@ -24,8 +24,9 @@ from .interface import ModuleInterface
 
 class ModuleInstance(IdentityElement, ModuleInterface):
     """
-    Maintainer of RegisterInstances within a module. In a series module - a Module with multiple instances - there is a
-    one to one correspondence between instances and ModuleInstance.
+    Maintainer of RegisterInstances within a module. In a series module - a
+    Module with multiple instances - there is a one to one correspondence
+    between instances and ModuleInstance.
     """
 
     __INSTANCE_PARAMETERS = {

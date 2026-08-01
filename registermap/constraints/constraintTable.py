@@ -37,15 +37,16 @@ log = logging.getLogger(__name__)
 
 
 class ConstraintTable(
-    yaml.Import, yaml.Export,AddressObservedElement, SizeObservedElement
+    yaml.Import, yaml.Export, AddressObservedElement, SizeObservedElement
 ):
-    """Express constraints to be applied to elements.
+    """
+    Express constraints to be applied to elements.
 
     Valid for RegisterMap, Module, Register or Field.
 
     The constraint table notifies registered observers about changes to address
-    or size. The notifications are triggered by user modification of a constraint
-    in the table.
+    or size. The notifications are triggered by user modification of a
+    constraint in the table.
     """
 
     VALID_CONSTRAINTS = collections.OrderedDict(
@@ -62,7 +63,9 @@ class ConstraintTable(
         self.__memory = memory
         self.__constraints = collections.OrderedDict()
         self.__notifiers = {
-            "alignmentMemoryUnits": self.address_change_notifier.notify_observers,
+            "alignmentMemoryUnits": (
+                self.address_change_notifier.notify_observers
+            ),
             "fixedAddress": self.address_change_notifier.notify_observers,
             "fixedSizeMemoryUnits": self.size_change_notifier.notify_observers,
         }
@@ -119,9 +122,8 @@ class ConstraintTable(
 
         if name not in self.currentlyValidConstraints:
             raise ConstraintError(
-                "Constraint has been excluded from this ConstraintTable, {0}".format(
-                    name
-                )
+                "Constraint has been excluded from this ConstraintTable, "
+                "{0}".format(name)
             )
 
     def __validateAddressConstraintConsistency(self):

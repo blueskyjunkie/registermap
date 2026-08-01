@@ -202,7 +202,8 @@ class TestMemoryTemplates:
             "#ifndef OFF_TARGET_MEMORY\n",
             "\n",
             "  uint_least8_t volatile* const\n",
-            "    MemorySpace::base = reinterpret_cast<uint_least8_t volatile* const>( 1234 );\n",
+            "    MemorySpace::base = reinterpret_cast<uint_least8_t volatile* "
+            "const>( 1234 );\n",
             "\n",
             "#else\n",
             "\n",

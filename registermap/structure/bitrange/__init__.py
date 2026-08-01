@@ -1,6 +1,3 @@
-"""
-Definition of BitRange
-"""
 #
 # Copyright 2016 Russell Smiley
 #
@@ -25,7 +22,6 @@ import re
 
 from ...core import SizeObservedElement
 from ...core import interval as rmbi
-from ...core.observable import Observable
 from ...exceptions import ParseError
 from ...export.io import yaml
 from ...export.io.yaml.parameters import encode as rye
@@ -38,7 +34,8 @@ class BitRange(
     SizeObservedElement, yaml.Export, yaml.Import, rmbi.ClosedIntegerInterval
 ):
     """
-    A representation of a closed interval of bit indices. The interval can be imported to, and exported from, a YAML file.
+    A representation of a closed interval of bit indices. The interval can be
+    imported to, and exported from, a YAML file.
     """
 
     __yamlName = "range"

@@ -13,6 +13,7 @@ variables:
 
 
 stages:
+  - static-analysis
   - build
   - test
   - deploy
@@ -67,6 +68,24 @@ stages:
     # Use the VERSION 0.0.0 for feature branches appended with the pipeline id.
     - echo "0.0.0.dev${CI_PIPELINE_ID}" > ${PACKAGE_NAME}/VERSION
     - sed -i "s/^version = .*/version = \"0.0.0.dev${CI_PIPELINE_ID}\"/" pyproject.toml
+
+
+ruff-format-check:
+  stage: static-analysis
+
+  before_script:
+    - 'uv sync --extra dev'
+  script:
+    - 'uv run ruff format --check registermap tests'
+
+
+ruff-lint-check:
+  stage: static-analysis
+
+  before_script:
+    - 'uv sync --extra dev'
+  script:
+    - 'uv run ruff check registermap tests'
 
 
 build-wheel-package:

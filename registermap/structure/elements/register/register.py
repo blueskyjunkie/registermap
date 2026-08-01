@@ -51,8 +51,8 @@ class Register(
     yaml.Import,
 ):
     """
-    Representation of the size of a register, it's fields and "core" and user defined parameters. Fields and constraints
-    define the registers size.
+    Representation of the size of a register, it's fields and "core" and user
+    defined parameters. Fields and constraints define the registers size.
     """
 
     __DEFAULT_SIZE_MEMORY_UNITS = 1
@@ -102,7 +102,8 @@ class Register(
 
     def review_size_change(self):
         """
-        Used by size change subscriptions to notify a Register object that it may need to reconsider it's size.
+        Used by size change subscriptions to notify a Register object that it
+        may need to reconsider it's size.
 
         The Register notifies its own subscribers if there is a change.
         """
@@ -118,10 +119,12 @@ class Register(
 
     def __calculateExtentMemoryUnits(self):
         """
-        The total number of memory units in the register after any constraints have been applied.
+        The total number of memory units in the register after any constraints
+        have been applied.
 
-        Since the number of memory units is quantized to the memory unit size, then the result of this function
-        implicitly includes both assigned and unassigned bits.
+        Since the number of memory units is quantized to the memory unit size,
+        then the result of this function implicitly includes both assigned and
+        unassigned bits.
         """
         allBits = self.sizeAllocatedFields
 
@@ -163,8 +166,8 @@ class Register(
         :return: A dictionary of the core parameters.
         """
         value = dict()
-        for key, parameter in self.__coreData.items():
-            value[key] = parameter.value
+        for key, parameter_value in self.__coreData.items():
+            value[key] = parameter_value.value
 
         return value
 
@@ -176,8 +179,8 @@ class Register(
         :return: A dictionary of the core parameters.
         """
         value = dict()
-        for key, parameter in self.__userData.items():
-            value[key] = parameter.value
+        for key, parameter_value in self.__userData.items():
+            value[key] = parameter_value.value
 
         return value
 
@@ -199,7 +202,8 @@ class Register(
     @property
     def sizeAllocatedFields(self):
         """
-        The total number of bits in the field intervals allocated to this register.
+        The total number of bits in the field intervals allocated to this
+        register.
         """
         allocatedBits = 0
         for thisInterval in self.__bitMap.sourceIntervals:
@@ -232,13 +236,14 @@ class Register(
         self, name, registerBitInterval, fieldBitInterval=None, isGlobal=False
     ):
         """
-        :param name: Name of new field. Must be unique to the register the field is a member of, except special
-        names 'reserved' and 'unassigned'. If isGlobal is True then the name must be unique in the set of global
-        fields, otherwise the specified ranges will be added to the existing global field definition.
-        :param registerBitInterval: Range of register bits allocated to the new field.
-        :param fieldBitInterval: Range of field bits allocated to the register.
-        :param isGlobal: Is the new field referencing a global field definition?
-        :return:
+        :param name: Name of new field. Must be unique to the register the field
+        is a member of, except special names 'reserved' and 'unassigned'. If
+        isGlobal is True then the name must be unique in the set of global
+        fields, otherwise the specified ranges will be added to the existing
+        global field definition. :param registerBitInterval: Range of register
+        bits allocated to the new field. :param fieldBitInterval: Range of field
+        bits allocated to the register. :param isGlobal: Is the new field
+        referencing a global field definition? :return:
         """
 
         def createNewField():
@@ -263,7 +268,8 @@ class Register(
             newField["name"] = name
             newField["size"] = max(fieldBitInterval) + 1
 
-            # Need to consider the impact of the new field on register size now, otherwise mapping bits can raise.
+            # Need to consider the impact of the new field on register size now,
+            # otherwise mapping bits can raise.
             self.__reviewRegisterSize(registerBitInterval)
 
             self.__bitMap.mapBits(
@@ -283,12 +289,18 @@ class Register(
 
             :return:
             """
-            nonlocal existingFields, fieldBitInterval, name, registerBitInterval, self
+            nonlocal \
+                existingFields, \
+                fieldBitInterval, \
+                name, \
+                registerBitInterval, \
+                self
 
             log.debug("Modifying the existing global field, {0}".format(name))
             globalField = [x for x in existingFields if x["global"]]
 
-            # If there's 0, or >1 then something has gone wrong in the function above.
+            # If there's 0, or >1 then something has gone wrong in the function
+            # above.
             assert len(globalField) == 1
 
             revisedField = self.__createFieldToRegisterMapping(
@@ -328,8 +340,8 @@ class Register(
         ):
             # User has requested a local field
 
-            # If there's 0, or >1 then something has gone wrong; there can be only one local field with a given name
-            # in a register.
+            # If there's 0, or >1 then something has gone wrong; there can be
+            # only one local field with a given name in a register.
             assert len(existingFieldsThisRegister) == 1
 
             field = linkToExistingLocalField(existingFieldsThisRegister[0])
@@ -369,7 +381,8 @@ class Register(
         """
         assert fieldBitInterval is not None
 
-        # Need to consider the impact of the new field on register and field size now, otherwise mapping bits can raise.
+        # Need to consider the impact of the new field on register and field
+        # size now, otherwise mapping bits can raise.
         self.__reviewRegisterSize(registerBitInterval)
         self.__reviewFieldSize(thisField, fieldBitInterval)
 
@@ -380,10 +393,11 @@ class Register(
         return thisField
 
     def __reviewRegisterSize(self, registerInterval):
-        # Register size only needs to be increased by the size of the interval being allocated to the register.
-        # The field size could be larger even though it is new, for various reasons.
-        #   eg. register[2:4] <=> field[5:7] => field size = 8, interval size = 3
-        #       therefore the register potentially only needs to increase by 3 bits (interval size)
+        # Register size only needs to be increased by the size of the interval
+        # being allocated to the register. The field size could be larger even
+        # though it is new, for various reasons. eg. register[2:4] <=>
+        # field[5:7] => field size = 8, interval size = 3 therefore the register
+        # potentially only needs to increase by 3 bits (interval size)
         proposedRegisterExtent = max(registerInterval) + 1
 
         if proposedRegisterExtent > self.size_bits:
@@ -420,10 +434,10 @@ class Register(
             self.__sizeChangeMade = True
 
     def __reviewFieldSize(self, existingField, fieldInterval):
-        # A field interval defines the bits in the field being assigned.
-        # The max of the interval indicates the extent of the field.
-        # If the extent from the interval is greater than the current field size (extent) then the field must be
-        # resized.
+        # A field interval defines the bits in the field being assigned. The max
+        # of the interval indicates the extent of the field. If the extent from
+        # the interval is greater than the current field size (extent) then the
+        # field must be resized.
         proposedFieldExtent = max(fieldInterval) + 1
         if proposedFieldExtent > existingField.size_bits:
             log.debug(
@@ -464,14 +478,13 @@ class Register(
 
             # Assume user data
             log.info(
-                "Creating register user defined parameter, {0}={1} ({2})".format(
-                    key, value, self.canonicalId
-                )
+                "Creating register user defined parameter, {0}={1} "
+                "({2})".format(key, value, self.canonicalId)
             )
 
             self.__userData[key] = Parameter(name=key, value=value)
-        # Assume that any change events in bit fields or constraints will be taken care of using registered observers
-        # of the relevant objects.
+        # Assume that any change events in bit fields or constraints will be
+        # taken care of using registered observers of the relevant objects.
 
     @classmethod
     def from_yamlData(
@@ -519,9 +532,8 @@ class Register(
 
                     if len(foundObjects) == 0:
                         raise ParseError(
-                            "Destination element not found in destination set, {0}".format(
-                                destinationId
-                            )
+                            "Destination element not found in destination set, "
+                            "{0}".format(destinationId)
                         )
 
                     assert len(foundObjects) == 1
@@ -583,8 +595,9 @@ class Register(
             nonlocal self
 
             for name, value in thisData.items():
-                # Only add user defined parameters if the YAML item is not in core data and doesn't begin with '_'
-                # '_' are ready only data that should always be ignored on import.
+                # Only add user defined parameters if the YAML item is not in
+                # core data and doesn't begin with '_' '_' are ready only data
+                # that should always be ignored on import.
                 if (name not in self.__coreData) and (not name.startswith("_")):
                     self.__userData[name] = Parameter(name=name, value=value)
 
@@ -596,11 +609,12 @@ class Register(
             acquirePublic(thisData)
             acquireSummary(thisData)
 
-            # Field acquisition must be done after the basic register data is acquired.
+            # Field acquisition must be done after the basic register data is
+            # acquired.
             acquireFields(thisData)
 
-            # BitMap acquisition must come after the other parameters because it uses those parameters as part of the
-            #  set up.
+            # BitMap acquisition must come after the other parameters because it
+            # uses those parameters as part of the set up.
             acquireBitMap(thisData)
 
             acquireUserDefinedParameters(thisData)

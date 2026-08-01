@@ -44,7 +44,8 @@ def elements_context() -> ElementsContext:
 class TestAddField:
     def test_add_single_field_okay(self, elements_context: ElementsContext):
         """
-        When: a first bit field with the default name is added Then: the size of the bit field set is 1
+        When: a first bit field with the default name is added Then: the size of
+        the bit field set is 1
         """
         b = Field(parent=elements_context.register)
 
@@ -58,7 +59,10 @@ class TestAddField:
         self, elements_context: ElementsContext
     ):
         """
-        When: a second bit field is added And: the new bit field has the same name as the first bit field And: the new bit field is defined as non-global And: the first bit field is defined as non-global Then: the size of the bit field set is 2
+        When: a second bit field is added And: the new bit field has the same
+        name as the first bit field And: the new bit field is defined as non-
+        global And: the first bit field is defined as non-global Then: the size
+        of the bit field set is 2
         """
         b1 = Field(parent=elements_context.register)
         b2 = Field(parent=elements_context.register)
@@ -96,7 +100,10 @@ class TestAddField:
         self, elements_context: ElementsContext
     ):
         """
-        When: a second bit field is added And: the new bit field has the same name as the first bit field And: the new bit field is defined as global And: the first bit field is defined as non-global Then: the size of the bit field set is 2
+        When: a second bit field is added And: the new bit field has the same
+        name as the first bit field And: the new bit field is defined as global
+        And: the first bit field is defined as non-global Then: the size of the
+        bit field set is 2
         """
         b1 = Field(parent=elements_context.register)
         assert not b1["global"]
@@ -115,7 +122,10 @@ class TestAddField:
         self, elements_context: ElementsContext
     ):
         """
-        When: a second bit field is added And: the new bit field has the same name as the first bit field And: the new bit field is defined as non-global And: the first bit field is defined as global Then: the size of the bit field set is 2
+        When: a second bit field is added And: the new bit field has the same
+        name as the first bit field And: the new bit field is defined as non-
+        global And: the first bit field is defined as global Then: the size of
+        the bit field set is 2
         """
         b1 = Field()
 

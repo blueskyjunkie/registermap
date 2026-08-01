@@ -17,4 +17,4 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from .common import *
+from .common import do_template_test  # noqa: F401

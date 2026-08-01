@@ -78,7 +78,7 @@ def do_zero_address_no_raise(method_under_test):
 
 class TestAlignmentMemoryUnitsConstructor:
     def test_default_constructor_no_raise(self, this_memory):
-        c = AlignmentMemoryUnits(this_memory)
+        AlignmentMemoryUnits(this_memory)
 
     def test_zero_constraint_value_raises(self, this_memory):
         with pytest.raises(
@@ -92,7 +92,7 @@ class TestAlignmentMemoryUnitsConstructor:
             AlignmentMemoryUnits(this_memory, constraintValue="1")
 
     def test_none_constraint_value_no_raise(self, this_memory):
-        c = AlignmentMemoryUnits(this_memory, constraintValue=None)
+        AlignmentMemoryUnits(this_memory, constraintValue=None)
 
 
 class TestAlignmentMemoryUnitsCalculation:

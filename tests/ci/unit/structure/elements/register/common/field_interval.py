@@ -25,7 +25,8 @@ from registermap.structure.set import SetCollection
 
 class CommonFieldIntervalTests:
     class TestRegisterDefaultFieldInterval:
-        # The tests will fail unless a test case loader correctly fulfills this value.
+        # The tests will fail unless a test case loader correctly fulfills this
+        # value.
         RegisterType = None
 
         @pytest.fixture()
@@ -38,7 +39,8 @@ class CommonFieldIntervalTests:
             )
 
         def test_default_field_interval(self, this_context):
-            # When creating a new field, only specifying the register interval assume the field is the size of the register.
+            # When creating a new field, only specifying the register interval
+            # assume the field is the size of the register.
             assert len(self.set_collection.fieldSet) == 0
 
             self.register_under_test.addField("new_field", [5, 8])
@@ -50,7 +52,8 @@ class CommonFieldIntervalTests:
             assert new_field.size_bits == 4
 
         def test_missing_field_interval_asserts(self, this_context):
-            # Not specifying the field interval when changing an existing field asserts
+            # Not specifying the field interval when changing an existing field
+            # asserts
 
             self.register_under_test.addField("newField", [5, 8])
             assert len(self.set_collection.fieldSet) == 1

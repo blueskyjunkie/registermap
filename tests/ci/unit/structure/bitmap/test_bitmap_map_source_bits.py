@@ -74,7 +74,8 @@ class TestAssignOverlappingSourceIntervals:
 
         with pytest.raises(
             ConfigurationError,
-            match="^Specifed source interval overlaps existing source intervals",
+            match="^Specifed source interval overlaps existing source "
+            "intervals",
         ):
             self.source_bit_map.mapBits(
                 register_ranges[1], field_ranges[1], self.mock_destination

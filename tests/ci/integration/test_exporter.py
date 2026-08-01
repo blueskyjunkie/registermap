@@ -8,7 +8,6 @@
 import io
 
 import pytest
-import yaml
 
 from registermap.export.arguments import parseArguments
 from registermap.export.cpp.registerMap import Output
@@ -132,7 +131,8 @@ class TestExporter:
             this_context.parser_side_effect.options.registerMapName,
         )
 
-        # Check for the default register map name since no license file specified.
+        # Check for the default register map name since no license file
+        # specified.
         assert (
             "registermap"
             == this_context.parser_side_effect.options.registerMapName

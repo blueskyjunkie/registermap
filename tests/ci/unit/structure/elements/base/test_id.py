@@ -47,7 +47,7 @@ class TestIdentityElement:
     def test_id_consistency(self, this_context):
         first_id_read = self.first_id.id
 
-        new_id = MockIdentityElement()
+        MockIdentityElement()
 
         second_id_read = self.first_id.id
 

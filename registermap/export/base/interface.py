@@ -24,7 +24,8 @@ import abc
 
 class LanguageParser(metaclass=abc.ABCMeta):
     """
-    Interface of output language command line argument parsing for the `export-map` tool.
+    Interface of output language command line argument parsing for the `export-
+    map` tool.
     """
 
     @abc.abstractmethod

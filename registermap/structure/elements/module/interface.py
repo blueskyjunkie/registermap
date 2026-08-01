@@ -33,7 +33,8 @@ class ModuleInterface(metaclass=abc.ABCMeta):
     @abc.abstractmethod
     def base_address(self):
         """
-        The base (smallest numerical value) address of the module, or module instance.
+        The base (smallest numerical value) address of the module, or module
+        instance.
         """
         pass
 
@@ -46,10 +47,12 @@ class ModuleInterface(metaclass=abc.ABCMeta):
     @abc.abstractmethod
     def end_address(self):
         """
-        The address of the last assigned memory unit in the module or module instance.
+        The address of the last assigned memory unit in the module or module
+        instance.
 
-        In the case of a multibyte register, this would be the address of the last memory unit in the register (the
-        address with the highest numerical value).
+        In the case of a multibyte register, this would be the address of the
+        last memory unit in the register (the address with the highest numerical
+        value).
         """
         pass
 
@@ -65,7 +68,8 @@ class ModuleInterface(metaclass=abc.ABCMeta):
     @abc.abstractmethod
     def offset(self):
         """
-        The offset of the module or module instance relative to the base address of the register map.
+        The offset of the module or module instance relative to the base address
+        of the register map.
         """
         pass
 
@@ -91,12 +95,13 @@ class ModuleInterface(metaclass=abc.ABCMeta):
     @abc.abstractmethod
     def spanMemoryUnits(self):
         """
-        The total number of memory units spanned by the module or module instance; including any gaps of unassigned
-        memory units. In essence the span is the difference between the base address and end address of the module or
-        module instance.
+        The total number of memory units spanned by the module or module
+        instance; including any gaps of unassigned memory units. In essence the
+        span is the difference between the base address and end address of the
+        module or module instance.
 
-        eg.
-          In a module with 4 registers totalling 4 bytes with gaps totalling 2 bytes, the span will be 6 bytes.
+        eg. In a module with 4 registers totalling 4 bytes with gaps totalling 2
+        bytes, the span will be 6 bytes.
         """
         pass
 

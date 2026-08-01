@@ -21,8 +21,10 @@ import logging
 import os
 
 from ..base import OutputBase
-from .elements import Memory  # noqa: F401
-from .elements import RegisterMap
+from .elements import (
+    Memory,  # noqa: F401
+    RegisterMap,
+)
 from .output import (
     MacroTemplates,
     MemoryTemplates,
@@ -64,8 +66,9 @@ class Output(OutputBase):
         """
         Export the register map representation.
 
-        :param registermap: A RegisterMap instance for export.
-        :param registermapName: A public name for the register map used in source code file structure and object names.
+        :param registermap: A RegisterMap instance for export. :param
+        registermapName: A public name for the register map used in source code
+        file structure and object names.
         """
         self.__createDirectories(registermapName)
 

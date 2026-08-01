@@ -32,13 +32,12 @@ class MainParser:
     def __init__(self):
         self.parser = argparse.ArgumentParser(
             description="Export a register map to a language implementation",
-            usage="""export-map <register map YAML file> [<export options>] <language> [<language options>]
+            usage="""export-map <register map YAML file> [<export options>]
+            <language> [<language options>]
 
 Supported languages include:
     {0}
-""".format(
-                "\n    ".join(languages)
-            ),
+""".format("\n    ".join(languages)),
         )
 
         self.__applyTopLevelArguments()
@@ -47,8 +46,9 @@ Supported languages include:
             dest="language", help="Output language selection.", title="language"
         )
 
-        # All the language parser instances need to be instantiated at this point because the command line parsing
-        # hasn't occured yet so we don't know what language is being selected.
+        # All the language parser instances need to be instantiated at this
+        # point because the command line parsing hasn't occured yet so we don't
+        # know what language is being selected.
         self.languageParserInstances = {
             x: y(languageParsers) for x, y in exporters.items()
         }
@@ -56,7 +56,8 @@ Supported languages include:
     def __applyTopLevelArguments(self):
         self.parser.add_argument(
             "registermapFile",
-            help="Append to an existing distribution package, if it exists. Created otherwise. (default disabled)",
+            help="Append to an existing distribution package, if it exists. "
+            "Created otherwise. (default disabled)",
         )
 
         self.parser.add_argument(
@@ -70,7 +71,8 @@ Supported languages include:
             "-l",
             "--license-file",
             default=None,
-            help="License text file. Text must be line formatted to be incorporated into exporter generated output boilerplate.",
+            help="License text file. Text must be line formatted to be "
+            "incorporated into exporter generated output boilerplate.",
         )
 
     def parse_args(self, commandLineArguments):

@@ -22,15 +22,17 @@ import collections
 
 class ElementList(collections.OrderedDict):
     """
-    Manage the instances of addressable memory elements such as module and register.
+    Manage the instances of addressable memory elements such as module and
+    register.
 
-    The list maintains the notification relationships between element regarding address and size changes.
+    The list maintains the notification relationships between element regarding
+    address and size changes.
     """
 
     def __init__(self, owner):
         """
-
-        :param owner: RegisterMap or Module object who "owns" the list of sub elements.
+        :param owner: RegisterMap or Module object who "owns" the list of sub
+        elements.
         """
         super().__init__()
         self.__owner = owner
@@ -39,7 +41,7 @@ class ElementList(collections.OrderedDict):
         try:
             previousElementKey = next(reversed(self))
             previousElement = self[previousElementKey]
-        except StopIteration as e:
+        except StopIteration:
             # This is the first register added.
             previousElement = self.__owner.firstElement
 
@@ -48,10 +50,12 @@ class ElementList(collections.OrderedDict):
         # Link the value being added to it's previous element in the list.
         value.previousElement = previousElement
 
-        # Size change of an element means the owner might also need to change size.
+        # Size change of an element means the owner might also need to change
+        # size.
         value.size_change_notifier.add_observer(self.__owner.sizeObserver)
 
-        # Address change of an element implies a potential size change to its owner.
+        # Address change of an element implies a potential size change to its
+        # owner.
         value["constraints"].address_change_notifier.add_observer(
             self.__owner.sizeObserver
         )

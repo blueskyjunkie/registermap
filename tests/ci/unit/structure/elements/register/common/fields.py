@@ -33,7 +33,8 @@ log = logging.getLogger(__name__)
 
 class CommonFieldTests:
     class TestRegisterFields:
-        # The tests will fail unless a test case loader correctly fulfills this value.
+        # The tests will fail unless a test case loader correctly fulfills this
+        # value.
         RegisterType = None
 
         @pytest.fixture()
@@ -69,7 +70,8 @@ class CommonFieldTests:
 
             with pytest.raises(
                 ConfigurationError,
-                match="^Specifed source interval overlaps existing source intervals",
+                match="^Specifed source interval overlaps existing source "
+                "intervals",
             ):
                 self.under_test.addField("field2", [5, 6], (0, 1))
 
@@ -79,12 +81,14 @@ class CommonFieldTests:
 
             with pytest.raises(
                 ConfigurationError,
-                match="^Specifed destination interval overlaps existing destination intervals",
+                match="^Specifed destination interval overlaps existing "
+                "destination intervals",
             ):
                 self.under_test.addField("field1", [6, 7], (5, 6))
 
     class TestFieldsMultipleRegisters:
-        # The tests will fail unless a child class correctly fulfills this value.:
+        # The tests will fail unless a child class correctly fulfills this
+        # value.:
         RegisterType = None
 
         @pytest.fixture()
@@ -144,5 +148,6 @@ class CommonFieldTests:
             )
             register2.addField("field1", [2, 4], (2, 4), isGlobal=True)
 
-            # The bit field set should not have changed since the initial bitfield was defined as global.
+            # The bit field set should not have changed since the initial
+            # bitfield was defined as global.
             assert len(self.set_collection.fieldSet) == 1

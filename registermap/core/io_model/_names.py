@@ -12,9 +12,9 @@ import pydantic
 import pydantic_core
 
 NAME_PATTERN = r"[A-Za-z][0-9a-zA-Z\-_]*[0-9]+"
-STRUCTURED_NAME_PATTERN = r"(?P<module_global_field>{0})(\.(?P<register>{0})(\.(?P<field>{0}))?)?".format(
-    NAME_PATTERN
-)
+STRUCTURED_NAME_PATTERN = (
+    r"(?P<module_global_field>{0})(\.(?P<register>{0})(\.(?P<field>{0}))?)?"
+).format(NAME_PATTERN)
 
 T = typing.TypeVar("T", bound="StructuredName")
 

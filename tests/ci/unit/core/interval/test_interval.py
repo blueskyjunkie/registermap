@@ -25,7 +25,8 @@ from registermap.core.interval import ClosedIntegerInterval, IntervalError
 class TestIntervalDefaultConstructor:
     def test_default_value(self):
         r = ClosedIntegerInterval()
-        assert r == None
+        # exercising __eq__, not identity
+        assert r == None  # noqa: E711
 
     def test_constructed_value(self):
         expected_value = {3, 6}
@@ -178,7 +179,8 @@ class TestEqualOperator:
         assert self.under_test == (3, 7)
 
     def test_none(self, this_context):
-        assert not self.under_test == None
+        # exercising __eq__, not identity
+        assert not self.under_test == None  # noqa: E711
 
     def test_bit_range(self, this_context):
         assert self.under_test == ClosedIntegerInterval(
@@ -197,7 +199,8 @@ class TestNotEqualOperator:
         assert self.under_test != [0, 4]
 
     def test_none(self, this_context):
-        assert self.under_test != None
+        # exercising __ne__, not identity
+        assert self.under_test != None  # noqa: E711
 
     def test_bit_range(self, this_context):
         assert not self.under_test != ClosedIntegerInterval(

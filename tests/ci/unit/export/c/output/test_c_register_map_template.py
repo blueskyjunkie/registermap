@@ -26,7 +26,10 @@ from registermap.export.c.elements.registerMap import RegisterMap
 from registermap.export.c.output.registerMap import RegisterMapTemplates
 from tests.ci.unit.export.common_cpp_c.output import do_template_test
 
-CREATE_DIRECTORY_MODULE_PATH = "registermap.export.c.output.registerMap.RegisterMapTemplates.createDirectory"
+CREATE_DIRECTORY_MODULE_PATH = (
+    "registermap.export.c.output.registerMap.RegisterMapTemplates"
+    ".createDirectory"
+)
 OPEN_MODULE_PATH = "registermap.export.commonCppC.output.registerMap.open"
 
 HEADER_MODULE_PATH = (

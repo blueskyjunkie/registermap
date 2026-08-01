@@ -87,7 +87,8 @@ class TestDestinationRangePersists:
 
     def test_source_added_to_destination_as_destination(self, this_context):
         """
-        Creating a mapping stores the source in the destination BitMap as a destination.
+        Creating a mapping stores the source in the destination BitMap as a
+        destination.
         """
         assert self.mock_source in self.destination_bit_map.destinations
 
@@ -104,7 +105,8 @@ class TestDestinationRangePersists:
 
     def test_destination_added_to_destination_as_source(self, this_context):
         """
-        Creating a mapping stores the destination in the destination BitMap as the source of that BitMap.
+        Creating a mapping stores the destination in the destination BitMap as
+        the source of that BitMap.
         """
 
         assert self.destination_bit_map.source == self.mock_destination
@@ -146,7 +148,8 @@ class TestAssignOverlappingDestinationIntervals:
 
         with pytest.raises(
             DestinationIntervalError,
-            match="^Specifed destination interval overlaps existing destination intervals",
+            match="^Specifed destination interval overlaps existing "
+            "destination intervals",
         ):
             self.source_bit_map.mapBits(
                 source_ranges[1], destination_ranges[1], self.mock_destination
