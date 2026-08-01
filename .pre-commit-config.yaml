@@ -9,18 +9,18 @@ repos:
 
   - repo: local
     hooks:
-      - entry: .venv/bin/build-harness formatting
+      - entry: .venv/bin/ruff format --check
         id: formatting
         language: system
-        name: Black, isort formatting passes
+        name: Ruff formatting passes
         pass_filenames: false
 
   - repo: local
     hooks:
-      - entry: .venv/bin/build-harness static-analysis --analysis  flake8
-        id: flake8
+      - entry: .venv/bin/ruff check
+        id: linting
         language: system
-        name: Build harness flake8 analysis passes
+        name: Ruff lint analysis passes
         pass_filenames: false
 
   - repo: local

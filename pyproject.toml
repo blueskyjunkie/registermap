@@ -30,6 +30,7 @@ dev = [
     "pytest",
     "pytest-cov",
     "pytest-mock",
+    "ruff",
 ]
 
 [project.scripts]
@@ -41,15 +42,14 @@ python_files = ["test*.py"]
 testpaths = ["tests/ci/unit"]
 
 
-[tool.black]
-# Don't forget to sync this with isort, .flake8
+[tool.ruff]
 line-length = 80
 
-
-[tool.isort]
-# Don't forget to sync this with black, .flake8
-line_length = 80
-profile = "black"
+[tool.ruff.lint]
+# E/W/F replicate flake8's default checks (pycodestyle + pyflakes, the only
+# plugins flake8 ran here); I replicates isort's import ordering. Formatting
+# equivalent to black is handled by `ruff format`, not lint rules.
+select = ["E", "F", "W", "I"]
 
 
 [tool.coverage.run]

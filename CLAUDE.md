@@ -39,24 +39,23 @@ Run with coverage (project enforces a 90% floor — see `[tool.coverage.report] 
 pytest --cov=registermap --cov-report=term-missing tests/ci/unit
 ```
 
-Formatting / static analysis (black + isort at `line-length = 80`, flake8, mypy with the pydantic
-plugin — configured in `pyproject.toml`):
+Formatting / static analysis (ruff at `line-length = 80`, replacing black + isort + flake8 with
+equivalent rules; mypy with the pydantic plugin — configured in `pyproject.toml`):
 ```bash
-black registermap tests
-isort registermap tests
-flake8 registermap
+ruff format registermap tests
+ruff check registermap tests
 mypy registermap
 ```
 
-Run the full local gate that CI/pre-commit run (formatting check, flake8, mypy, unit tests, coverage
+Run the full local gate that CI/pre-commit run (formatting check, lint, mypy, unit tests, coverage
 check):
 ```bash
 pre-commit run --all-files
 ```
-Note: the hooks in `.pre-commit-config.yaml` and the GitLab CI pipeline (`.gitlab-ci.yml`) actually
-invoke these steps through `build-harness` (`build-harness formatting`, `static-analysis --analysis
-flake8`, `static-analysis --analysis mypy`, `unit-test`), a separate internal tool — the plain
-commands above do the same checks directly and are the fastest path when iterating locally.
+Note: the `mypy` and unit-test hooks in `.pre-commit-config.yaml` still invoke `build-harness`
+(`static-analysis --analysis mypy`, `unit-test`), a separate internal tool; the `formatting` and
+`linting` hooks call `ruff` directly. The plain commands above do the same checks directly and are
+the fastest path when iterating locally.
 
 Exercise the generated C/C++ output against the reference test harnesses (requires a C/C++ toolchain;
 this is what CI's `cpp-exporter-tests`/`c-exporter-tests` stages do, run against a packaged wheel):
