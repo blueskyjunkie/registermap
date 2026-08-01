@@ -129,7 +129,7 @@ python-coverage-report:
           --cov-report term-missing
           --cov-report html
           --cov-report xml
-          --cov ${PACKAGE_NAME}
+          --cov ${PACKAGE_NAME}'
 
   artifacts:
     paths:
