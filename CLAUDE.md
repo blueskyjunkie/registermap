@@ -1,0 +1,147 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+`registermap` is a Python 3 framework for defining and maintaining register maps for IC design and
+embedded software development. A user builds a map out of `Module` → `Register` → `Field` objects in
+Python (or loads one from YAML); the library automatically derives addresses and sizes from the
+*relationships* between elements (order, size, constraints), and an `export-map` CLI can render the
+final map to C or C++ source via Jinja2 templates.
+
+## Commands
+
+Local dev install (editable, with dev extras):
+```bash
+pip install -e ".[dev]"
+```
+
+Run unit tests:
+```bash
+pytest tests/ci/unit
+```
+
+Run a single test:
+```bash
+pytest tests/ci/unit/structure/elements/register/test_register.py::SomeClass::test_something
+```
+
+Run integration tests (whole-map load/save, exporter, constraint round-trips):
+```bash
+pytest tests/ci/integration
+```
+
+Run with coverage (project enforces a 90% floor — see `[tool.coverage.report] fail_under` in
+`pyproject.toml`, kept in sync with `UNITTEST_COVERAGE_THRESHOLD` in `.gitlab-ci.yml` and the
+`unit-test-check` hook in `.pre-commit-config.yaml`):
+```bash
+pytest --cov=registermap --cov-report=term-missing tests/ci/unit
+```
+
+Formatting / static analysis (black + isort at `line-length = 80`, flake8, mypy with the pydantic
+plugin — configured in `pyproject.toml`):
+```bash
+black registermap tests
+isort registermap tests
+flake8 registermap
+mypy registermap
+```
+
+Run the full local gate that CI/pre-commit run (formatting check, flake8, mypy, unit tests, coverage
+check):
+```bash
+pre-commit run --all-files
+```
+Note: the hooks in `.pre-commit-config.yaml` and the GitLab CI pipeline (`.gitlab-ci.yml`) actually
+invoke these steps through `build-harness` (`build-harness formatting`, `static-analysis --analysis
+flake8`, `static-analysis --analysis mypy`, `unit-test`), a separate internal tool — the plain
+commands above do the same checks directly and are the fastest path when iterating locally.
+
+Exercise the generated C/C++ output against the reference test harnesses (requires a C/C++ toolchain;
+this is what CI's `cpp-exporter-tests`/`c-exporter-tests` stages do, run against a packaged wheel):
+```bash
+make -C testExport/c all
+make -C testExport/cpp all
+```
+
+CLI entry point for exporting a YAML register map to source code:
+```bash
+export-map ...   # registermap.exporter:entry, see registermap/export/arguments.py for options
+```
+
+## Architecture
+
+### Domain model and the address/size propagation mechanism
+
+The core hierarchy is `RegisterMap` (`registermap/registerMap.py`) → `Module`
+(`structure/elements/module/`) → `Register`/`RegisterInstance` (`structure/elements/register/`) →
+`Field` (`structure/elements/field/`). Every element stores its named attributes in an internal
+`Parameter`-object dict (`structure/elements/base/parameter.py`) accessed through `__getitem__`/
+`__setitem__`, and supports round-tripping to YAML via `from_yamlData`/`to_yamlData` classmethods
+(the legacy, hand-rolled serialization path — see the migration note below).
+
+The library's headline feature — that changing one element's size or a constraint automatically
+shifts the address of everything after it — is implemented with an Observer/Observable pattern
+(`core/observable.py`, `core/observer/`). Every addressable/sizeable element exposes an
+`address_change_notifier` and `size_change_notifier` (`Observable` instances). Elements register
+`AddressChangeObserver`/`SizeChangeObserver` adapters on their neighbours (e.g. a module observes its
+`previousElement` and the memory space) so that when a neighbour's address or size changes, the
+observer calls back into `review_address_change()`/`review_size_change()` on the owning element, which
+recomputes its own address/size and, in turn, notifies its own observers. This ripple propagates
+through modules → registers → fields (and back up) without any global recalculation pass. When
+tracing "why did this address change", follow the `add_observer` calls, not direct method calls.
+
+Constraints (`registermap/constraints/constraints.py`: `AlignmentMemoryUnits`, `FixedAddress`,
+`FixedSizeMemoryUnits`) plug into the same mechanism — each attaches a `ConstraintObserver` to the
+memory space's notifiers so it can re-validate itself whenever the value it constrains would change,
+and elements call `applyAddressConstraints`/`applySizeConstraints` (via `ConstraintTable`,
+`registermap/constraints/constraintTable.py`) as part of `review_address_change`/`review_size_change`.
+
+`registermap/core/memory/` holds the low-level primitives every structural element is built on:
+`MemoryConfiguration` (map-wide memory-unit-bits, address-bits, paging), `AddressableMemoryElement`,
+`BitsMemoryElement`. `registermap/structure/set/` (`ElementSet`, `FieldSet`, via `SetCollection`)
+tracks name-uniqueness of modules/registers/fields across the whole map.
+
+### Export pipeline
+
+`export-map` (`registermap/exporter.py`) loads a YAML register map, then picks a language generator
+from `export/exporters.py` (currently `c` and `c++`, via `CArgumentParser`/`CppArgumentParser`).
+The generator wraps the `RegisterMap`/`Module`/`Register`/`Field` objects in `export/base/*` view
+classes (`RegisterMapBase`, etc.) that adapt the internal `coreData` representation into what the
+Jinja2 templates need, and renders per-language templates via `TemplateBase`
+(`export/base/template.py`, a `jinja2.Environment` + `PackageLoader`). `export/c/` and `export/cpp/`
+hold the C- and C++-specific element/output classes and templates; `export/commonCppC/` holds output
+logic shared by both (macros, memory, module rendering) since C++ export is a superset of C export.
+
+### Ongoing migration to pydantic (`core/io_model/`)
+
+`registermap/core/io_model/` is a newer pydantic-based data model (`RegisterMap`,
+`MemoryConfiguration`, `ModuleEncapsulation`, `Field`, `Register`, `BitMap`, ...) that is
+incrementally replacing the legacy `Parameter`-dict + `from_yamlData`/`to_yamlData` approach in
+`structure/elements/`. Several `core/` classes already wrap a pydantic `*Base` model from `io_model`
+as their real source of truth while still exposing the old property-based API so `structure/elements/`
+keeps working unmodified — see `core/memory/_configuration.py`, where `MemoryConfiguration` wraps
+`io_model.MemoryConfiguration` (aliased `MemoryConfigurationBase`) and its own
+`from_yamlData`/`to_yamlData` are explicitly marked as obsolete once the transition is complete. When
+adding or changing memory/constraint-related fields, check whether `core/io_model/` already has (or
+should get) the corresponding pydantic model before extending the legacy path, and follow this
+wrapping pattern rather than adding new hand-rolled YAML parsing.
+
+### Mixed naming/style conventions
+
+Older code (`structure/`, `constraints/`, most of `export/`) predates a PEP-8 cleanup effort and uses
+camelCase methods/locals (`addModule`, `thisModule`, `__validateAddedModule`) with sparse type
+annotations. Newer/refactored code (`core/`, including `core/memory/`, `core/observer/`,
+`core/observable.py`) uses snake_case, full type annotations, and Google-style docstrings (see recent
+commits like "observer, observable docstrings, pep-8 formatting and type annotations"). Match the
+convention already used in the file/directory you're editing rather than "fixing" it wholesale.
+
+### Tests
+
+`tests/ci/unit/` mirrors the `registermap/` package layout. Note that
+`tests/ci/unit/structure/elements/register/common/*.py` (e.g. `fields.py`, `mode.py`, `name.py`) are
+shared mixin test classes reused by multiple register-related test suites (`test_register.py`,
+`test_register_instance.py`, ...), not directly-collected test modules on their own.
+`tests/ci/integration/` covers whole-register-map behaviour: YAML load/save round-trips, the exporter
+end-to-end, and cross-element constraint interactions. `tests/manual/` is currently a placeholder.
