@@ -22,7 +22,7 @@
 #include <cstdint>
 
 #include "catch.hpp"
-#include "some/path/myRegisterMap/registerMap.h"
+#include "some/path/myRegisterMap/registermap.h"
 
 
 SCENARIO( "field values", "[field]" )

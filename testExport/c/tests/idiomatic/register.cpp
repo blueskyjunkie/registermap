@@ -20,7 +20,7 @@
  */
 
 #include "catch.hpp"
-#include "some/path/myRegisterMap/registerMap.h"
+#include "some/path/myRegisterMap/registermap.h"
 
 
 SCENARIO( "register offsets", "[register]" )

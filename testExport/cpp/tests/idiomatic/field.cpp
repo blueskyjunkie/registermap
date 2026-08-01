@@ -20,7 +20,7 @@
  */
 
 #include "catch.hpp"
-#include "myRegisterMap/registerMap.hpp"
+#include "myRegisterMap/registermap.hpp"
 
 
 SCENARIO( "field values", "[field]" )

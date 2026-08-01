@@ -20,7 +20,7 @@
  */
 
 #include "catch.hpp"
-#include "myRegisterMap/registerMap.hpp"
+#include "myRegisterMap/registermap.hpp"
 
 
 SCENARIO( "memory values", "[memory]" )
