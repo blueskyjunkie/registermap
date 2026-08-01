@@ -19,14 +19,14 @@
 
 #ifdef OFF_TARGET_MEMORY
 
-struct {{ registermap.name }}_MemorySpace_t myRegisterMap_memory = {
+struct {{ registermap.name }}_MemorySpace_t {{ registermap.name }}_memory = {
   .allocated_memory_span = {{ memory.size }},
 };
 
 #else
 
 {% set memoryPointerType = memory.sizeType~' volatile* const' -%}
-struct {{ registermap.name }}_MemorySpace_t myRegisterMap_memory = {
+struct {{ registermap.name }}_MemorySpace_t {{ registermap.name }}_memory = {
   .allocated_memory_span = {{ memory.size }},
   .base = ( {{ memoryPointerType }} ) {{ memory.base_address }},
 };

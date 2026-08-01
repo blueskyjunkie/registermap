@@ -161,13 +161,13 @@ SOMENAME_OPEN_EXTERN_C
 
 #ifdef OFF_TARGET_MEMORY
 
-struct someName_MemorySpace_t myRegisterMap_memory = {
+struct someName_MemorySpace_t someName_memory = {
   .allocated_memory_span = 2,
 };
 
 #else
 
-struct someName_MemorySpace_t myRegisterMap_memory = {
+struct someName_MemorySpace_t someName_memory = {
   .allocated_memory_span = 2,
   .base = ( uint8_t volatile* const ) 0x20f0,
 };
