@@ -58,7 +58,7 @@ For the most part the C and C++ export options are the same. It will be noted in
    │       ├── macro
    │       ├── memory
    │       ├── modules
-   │       └── registerMap.hpp
+   │       └── registermap.hpp
    └── source
        ├── memory.cpp
        └── < register map name >.cpp
@@ -72,7 +72,7 @@ For the most part the C and C++ export options are the same. It will be noted in
    │           ├── macro
    │           ├── memory
    │           ├── modules
-   │           └── registerMap.hpp
+   │           └── registermap.hpp
    └── source
        └── < register map name >
            ├── memory.cpp
