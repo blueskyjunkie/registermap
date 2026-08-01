@@ -29,6 +29,7 @@ Home = "https://gitlab.com/registerMap/registerMap"
 dev = [
     "pytest",
     "pytest-cov",
+    "pytest-mock",
 ]
 
 [project.scripts]
@@ -37,7 +38,7 @@ export-map = "registermap.exporter:entry"
 [tool.pytest.ini_options]
 # Test modules use nose-style names (e.g. testFoo.py, no underscore).
 python_files = ["test*.py"]
-testpaths = ["registermap"]
+testpaths = ["tests/ci/unit"]
 
 
 [tool.black]
