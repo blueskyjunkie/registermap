@@ -23,6 +23,7 @@ from .._core import AddressObservedElement, SizeObservedElement
 from ..io_model import MemoryConfiguration as MemoryConfigurationBase
 from ._annotations import (
     AddressIndex,
+    BitSize,
     MemorySize,
     OptionalAddressIndex,
     OptionalBitSize,
@@ -130,11 +131,11 @@ class MemoryConfiguration(
         self.address_change_notifier.notify_observers(arguments="base_address")
 
     @property
-    def maximum_memory_address(self: T):
+    def maximum_memory_address(self: T) -> OptionalAddressIndex:
         return self.__maximum_memory_address
 
     @property
-    def memory_unit_bits(self: T):
+    def memory_unit_bits(self: T) -> BitSize:
         """
         :return: The maximum number of bits for a register map location.
         :default: 8
@@ -142,7 +143,7 @@ class MemoryConfiguration(
         return self.__base.memory_unit_bits
 
     @memory_unit_bits.setter
-    def memory_unit_bits(self: T, value):
+    def memory_unit_bits(self: T, value: BitSize) -> None:
         if (not isinstance(value, int)) or (value < 1):
             raise ConfigurationError(
                 "Memory unit bits must be specified as positive non-zero "
@@ -262,7 +263,7 @@ class MemoryConfiguration(
 
         return proposed_address
 
-    def is_page_register(self: T, address):
+    def is_page_register(self: T, address: AddressIndex) -> bool:
         """Determine if specified address is a page register.
 
         Always returns false if page size is not specified.
