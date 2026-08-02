@@ -116,3 +116,11 @@ class TestStructuredName:
         assert result.module_global_field == "m3"
         assert result.register == "r1"
         assert result.field == "f4"
+
+    def test_pydantic_serialize(self):
+        ta = pydantic.TypeAdapter(StructuredName)
+        value = ta.validate_python("m3.r1.f4")
+
+        result = ta.dump_python(value, mode="json")
+
+        assert result == "m3.r1.f4"

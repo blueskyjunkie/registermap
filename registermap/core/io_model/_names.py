@@ -59,7 +59,9 @@ class StructuredName:
         cls, source_type: typing.Any, handler: pydantic.GetCoreSchemaHandler
     ) -> pydantic_core.CoreSchema:
         return pydantic_core.core_schema.no_info_after_validator_function(
-            cls, handler(str)
+            cls,
+            handler(str),
+            serialization=pydantic_core.core_schema.to_string_ser_schema(),
         )
 
 
