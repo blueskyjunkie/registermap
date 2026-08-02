@@ -1,0 +1,108 @@
+# Design: `io_model` Pydantic Migration
+
+Status: Approved (retroactive, describes an ongoing migration — update "migration status"
+below as it progresses)
+Implements: `requirements.md` in this directory
+
+## Summary
+
+`core/io_model/` defines the target pydantic data model. Migration proceeds class-by-class: a
+`structure/elements/` (or `core/`) class that used to own its data directly in a `Parameter`
+dict instead constructs and holds a private `io_model` instance, and rewrites its public
+properties to delegate to it. Callers see no difference. The reference implementation of this
+pattern is `core/memory/_configuration.py`.
+
+## Affected components
+
+| Component | Role |
+|---|---|
+| `registermap/core/io_model/registermap.py` | pydantic `RegisterMap` — top-level document model |
+| `registermap/core/io_model/memory.py` | pydantic `MemoryConfiguration` |
+| `registermap/core/io_model/module.py` | pydantic `ModuleEncapsulation` |
+| `registermap/core/io_model/register.py` | pydantic `Register` |
+| `registermap/core/io_model/field.py` | pydantic `Field` |
+| `registermap/core/io_model/bitmap.py` | pydantic `BitMap` |
+| `registermap/core/io_model/constraints.py` | pydantic constraint model(s) |
+| `registermap/core/io_model/_default_values.py`, `_names.py` | shared defaults / naming helpers for the pydantic models |
+| `registermap/core/memory/_configuration.py` | reference example of a migrated wrapper class (`MemoryConfiguration` wrapping `io_model.MemoryConfiguration` as `MemoryConfigurationBase`) |
+
+## Domain model changes
+
+This spec *is* the description of how domain model changes should be made from now on
+(constitution.md §4): new fields go into `core/io_model/` first.
+
+## Wrapping pattern (reference: `core/memory/_configuration.py`)
+
+```python
+from ..io_model import MemoryConfiguration as MemoryConfigurationBase
+
+class MemoryConfiguration(AddressObservedElement, SizeObservedElement, yaml.Export, yaml.Import):
+    __base: MemoryConfigurationBase          # real source of truth
+
+    def __init__(self):
+        super().__init__()
+        self.__base = MemoryConfigurationBase()
+        ...
+
+    @property
+    def address_bits(self):
+        return self.__base.address_bits      # delegates to the pydantic model
+```
+
+The wrapper class:
+
+1. Keeps its existing base classes (`AddressObservedElement`, `SizeObservedElement`,
+   `yaml.Export`/`yaml.Import`) so it still participates in the Observer/Observable
+   propagation mechanism ([[001-domain-model-and-propagation]]) and legacy YAML mixins exactly
+   as before.
+2. Holds the pydantic model as a private attribute (`__base`), never exposed directly to
+   callers — callers only ever see the wrapper's own property API.
+3. Computes any derived/cached values (e.g. `__maximum_memory_address`) in the wrapper based
+   on the pydantic model's validated fields, rather than duplicating validation logic.
+4. Leaves the wrapper's own `from_yamlData`/`to_yamlData` in place but comments them as
+   obsolete once the pydantic model's own serialization fully covers the same shape
+   (`_configuration.py:311,321`) — they are not deleted immediately, since other code/tests
+   may still call them during the transition.
+
+## Migration status (update as classes move)
+
+As of this writing:
+
+- **Migrated (wraps `io_model`)**: `core/memory/_configuration.py`'s `MemoryConfiguration`.
+- **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
+  `Register`, `Field`, `BitMap` — but not every corresponding `structure/elements/` class has
+  been switched to wrap it yet. Check `structure/elements/{module,register,field}/*.py` for
+  whether a given class still owns its data directly in a `Parameter` dict (not yet migrated)
+  or holds a private `io_model`-derived `__base` (migrated) before assuming either state.
+
+## API surface
+
+Unchanged per-class public API before/after migration (Goal 2 / FR-5). No CLI or YAML format
+change.
+
+## Alternatives considered
+
+**Rewriting `structure/elements/` wholesale against `io_model` in one change** was not
+chosen: given the size of `structure/elements/` and its test surface, a single large rewrite
+would be high-risk and hard to review incrementally, and would block on migrating every
+constraint/export consumer simultaneously. The wrapper-per-class approach lets each migration
+be reviewed, tested, and shipped independently.
+
+## Export impact
+
+None directly — `export/` consumes `structure/elements/` objects' resolved public properties
+regardless of whether the underlying class has been migrated to wrap `io_model` yet.
+
+## Test plan
+
+Each migrated class keeps its existing `tests/ci/unit/...` suite passing unchanged (proving
+the property API is unaffected), plus new tests directly against the `io_model` pydantic model
+itself (validation errors, field defaults) as it's introduced. Round-trip YAML tests in
+`tests/ci/integration/` catch any serialization-shape drift introduced by a migration.
+
+## Open questions / risks
+
+- Tracking which classes are migrated vs. legacy currently relies on reading the code
+  (`__base`/wrapped-model presence) rather than a single checklist — consider adding a
+  "migration status" note to this design.md's table above as each class moves, so it doesn't
+  require re-deriving from scratch each time.
