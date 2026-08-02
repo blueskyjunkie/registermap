@@ -13,7 +13,7 @@ import typing
 import pydantic
 
 from ._default_values import DEFAULT_EMPTY_TEXT
-from .bit_map import BitMapCollection
+from .bitmap import BitMapCollection
 from .constraints import ConstraintCollection
 from .field import FieldCollection
 
