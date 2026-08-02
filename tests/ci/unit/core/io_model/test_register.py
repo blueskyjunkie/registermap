@@ -1,0 +1,117 @@
+#  Copyright (c) 2023 Russell Smiley
+#
+#  This file is part of registermap.
+#
+#  You should have received a copy of the GNU General Public License
+#  along with registermap.  If not, see <http://www.gnu.org/licenses/>.
+
+import pydantic
+import pytest
+
+from registermap.core.io_model.register import (
+    Modes,
+    RegisterData,
+    RegisterEncapsulation,
+)
+
+
+class TestModes:
+    def test_values(self):
+        assert Modes.r == "r"
+        assert Modes.w == "w"
+        assert Modes.rw == "rw"
+
+
+class TestRegisterData:
+    def test_default(self):
+        under_test = RegisterData(
+            name="r0",
+            constraints={},
+            bit_fields=[],
+            bit_map=[],
+        )
+
+        assert under_test.description == ""
+        assert under_test.summary == ""
+        assert under_test.is_global is False
+        assert under_test.is_public is True
+        assert under_test.mode == Modes.rw
+
+    def test_values(self):
+        field_data = {
+            "field": {
+                "name": "f0",
+                "parent": "m0.r0",
+                "reset_value": 0,
+                "size": 8,
+            }
+        }
+        bit_map_data = {
+            "destination_id": "m0.r0.f0",
+            "destination": [0, 3],
+            "source": [4, 7],
+        }
+
+        under_test = RegisterData(
+            description="a register",
+            summary="short summary",
+            name="r0",
+            constraints={"fixed_size": 8},
+            bit_fields=[field_data],
+            bit_map=[bit_map_data],
+            is_global=True,
+            is_public=False,
+            mode="r",
+        )
+
+        assert under_test.description == "a register"
+        assert under_test.summary == "short summary"
+        assert under_test.name == "r0"
+        assert under_test.constraints.fixed_size == 8
+        assert len(under_test.bit_fields) == 1
+        assert under_test.bit_fields[0].field.name == "f0"
+        assert len(under_test.bit_map) == 1
+        assert under_test.bit_map[0].destination == (0, 3)
+        assert under_test.is_global is True
+        assert under_test.is_public is False
+        assert under_test.mode == Modes.r
+
+    def test_from_dict(self):
+        this_input = {
+            "name": "r0",
+            "constraints": {},
+            "bit_fields": [],
+            "bit_map": [],
+            "mode": "w",
+        }
+
+        under_test = RegisterData.model_validate(this_input)
+
+        assert under_test.name == "r0"
+        assert under_test.mode == Modes.w
+
+    def test_invalid_mode_rejected(self):
+        with pytest.raises(pydantic.ValidationError):
+            RegisterData(
+                name="r0",
+                constraints={},
+                bit_fields=[],
+                bit_map=[],
+                mode="rwx",
+            )
+
+
+class TestRegisterEncapsulation:
+    def test_from_dict(self):
+        this_input = {
+            "register": {
+                "name": "r0",
+                "constraints": {},
+                "bit_fields": [],
+                "bit_map": [],
+            }
+        }
+
+        under_test = RegisterEncapsulation.model_validate(this_input)
+
+        assert under_test.register.name == "r0"
