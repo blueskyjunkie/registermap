@@ -11,15 +11,12 @@ import pydantic
 import pytest
 
 from registermap.core.io_model._names import (
-    NAME_PATTERN,
+    FIELD_PATTERN,
+    MODULE_GLOBAL_FIELD_PATTERN,
+    REGISTER_PATTERN,
     STRUCTURED_NAME_PATTERN,
     StructuredName,
 )
-
-
-@pytest.fixture()
-def name_pattern():
-    return re.compile(NAME_PATTERN)
 
 
 @pytest.fixture()
@@ -27,36 +24,38 @@ def structured_name_pattern():
     return re.compile(STRUCTURED_NAME_PATTERN)
 
 
-class TestNamePattern:
-    def test_clean(self, name_pattern):
-        good_names = [
-            "m0",
-            "a-bc0",
-            "a_bc0",
-            "m110",
-            "a-b110",
-            "a_b110",
-            "abc0",
-            "abc110",
-            "ABC110",
-            "AbC110",
-        ]
+class TestComponentPatterns:
+    @pytest.mark.parametrize(
+        ("pattern", "good_value"),
+        [
+            (MODULE_GLOBAL_FIELD_PATTERN, "m0"),
+            (MODULE_GLOBAL_FIELD_PATTERN, "m110"),
+            (REGISTER_PATTERN, "r0"),
+            (REGISTER_PATTERN, "r42"),
+            (FIELD_PATTERN, "f0"),
+            (FIELD_PATTERN, "f7"),
+        ],
+    )
+    def test_clean(self, pattern, good_value):
+        if re.fullmatch(pattern, good_value) is None:
+            pytest.fail(f"Expected good value failed, {good_value}")
 
-        for this_name in good_names:
-            if name_pattern.match(this_name) is None:
-                pytest.fail(f"Expected good name failed, {this_name}")
-
-    def test_bad(self, name_pattern):
-        bad_names = [
-            "a",
-            "a-b",
-            "0ab",
-            "a&b",
-        ]
-
-        for this_name in bad_names:
-            if name_pattern.match(this_name) is not None:
-                pytest.fail(f"Expected bad name passed, {this_name}")
+    @pytest.mark.parametrize(
+        ("pattern", "bad_value"),
+        [
+            (MODULE_GLOBAL_FIELD_PATTERN, "r0"),
+            (MODULE_GLOBAL_FIELD_PATTERN, "m"),
+            (MODULE_GLOBAL_FIELD_PATTERN, "M0"),
+            (MODULE_GLOBAL_FIELD_PATTERN, "m0a"),
+            (MODULE_GLOBAL_FIELD_PATTERN, "ma0"),
+            (REGISTER_PATTERN, "m0"),
+            (REGISTER_PATTERN, "r"),
+            (FIELD_PATTERN, "b0"),
+        ],
+    )
+    def test_bad(self, pattern, bad_value):
+        if re.fullmatch(pattern, bad_value) is not None:
+            pytest.fail(f"Expected bad value passed, {bad_value}")
 
 
 class TestStructuredNamePattern:
@@ -73,17 +72,17 @@ class TestStructuredNamePattern:
         assert result.group("field") is None
 
     def test_module_global_field(self, structured_name_pattern):
-        result = structured_name_pattern.match("mgf0")
-        assert result.group("module_global_field") == "mgf0"
+        result = structured_name_pattern.match("m0")
+        assert result.group("module_global_field") == "m0"
         assert result.group("register") is None
         assert result.group("field") is None
 
 
 class TestStructuredName:
     def test_module_global_field(self):
-        under_test = StructuredName("mgf0")
+        under_test = StructuredName("m0")
 
-        assert under_test.module_global_field == "mgf0"
+        assert under_test.module_global_field == "m0"
         assert under_test.register is None
         assert under_test.field is None
 
@@ -106,6 +105,13 @@ class TestStructuredName:
         under_test = StructuredName(expected_value)
 
         assert str(under_test) == expected_value
+
+    def test_trailing_garbage_is_rejected(self):
+        # Regression test: __init__ now uses re.fullmatch (not re.match), so
+        # a value with a valid prefix but invalid trailing content is
+        # rejected instead of silently accepted via a partial match.
+        with pytest.raises(RuntimeError):
+            StructuredName("m0.r0.f0garbage")
 
     def test_pydantic_parse(self):
         ta = pydantic.TypeAdapter(StructuredName)

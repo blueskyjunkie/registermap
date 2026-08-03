@@ -11,10 +11,20 @@ import typing
 import pydantic
 import pydantic_core
 
-NAME_PATTERN = r"[A-Za-z][0-9a-zA-Z\-_]*[0-9]+"
+MODULE_GLOBAL_FIELD_PATTERN = r"m\d+"
+REGISTER_PATTERN = r"r\d+"
+FIELD_PATTERN = r"f\d+"
+
 STRUCTURED_NAME_PATTERN = (
-    r"(?P<module_global_field>{0})(\.(?P<register>{0})(\.(?P<field>{0}))?)?"
-).format(NAME_PATTERN)
+    r"(?P<module_global_field>{module_global_field})"
+    r"(\.(?P<register>{register})"
+    r"(\.(?P<field>{field}))?"
+    r")?"
+).format(
+    module_global_field=MODULE_GLOBAL_FIELD_PATTERN,
+    register=REGISTER_PATTERN,
+    field=FIELD_PATTERN,
+)
 
 T = typing.TypeVar("T", bound="StructuredName")
 
@@ -30,7 +40,7 @@ class StructuredName:
     field: typing.Optional[str]
 
     def __init__(self: T, value: str) -> None:
-        r = re.match(STRUCTURED_NAME_PATTERN, value)
+        r = re.fullmatch(STRUCTURED_NAME_PATTERN, value)
         if r is None:
             raise RuntimeError(
                 f"Invalid structured register map element name, {value}"
