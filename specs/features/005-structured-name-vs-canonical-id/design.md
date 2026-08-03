@@ -1,0 +1,153 @@
+# Design: Structured Name vs. Canonical Id
+
+Status: Draft
+Implements: `requirements.md` in this directory
+
+## Summary
+
+Add a `structured_name: StructuredName` identity field to `core/io_model`'s `ModuleData`,
+`RegisterData`, and `FieldData`, assigned by per-scope monotonic counters at creation time.
+The counters themselves are **persisted explicitly** (not derived by scanning the file on
+load) — this is the one genuinely subtle correctness decision in this design, explained below.
+`FieldData.parent` and `BitMapData.destination_id` are wired to be populated from the
+referenced element's real `structured_name`. `canonical_id` (legacy `structure/elements/`
+layer) is untouched — the two identities coexist: `canonical_id` is derived and renameable,
+`structured_name` is assigned once and permanent.
+
+## Affected components
+
+| Component | Change |
+|---|---|
+| `registermap/core/io_model/_names.py` | **Done**: component patterns tightened from the old generic free-text `NAME_PATTERN` to strict `m\d+`/`r\d+`/`f\d+` (`MODULE_GLOBAL_FIELD_PATTERN`/`REGISTER_PATTERN`/`FIELD_PATTERN`), and parsing switched from `re.match` to `re.fullmatch` so trailing invalid content after a valid prefix is rejected instead of silently truncated. **Still needed**: a small factory (e.g. `StructuredName.from_indices(...)`) for constructing from integer indices rather than only parsing a pre-formed string — nothing generates these tokens yet. |
+| `registermap/core/io_model/registermap.py` | `RegisterMap` gains `next_module_global_field_index: int = 0` (the shared module/global-field counter) |
+| `registermap/core/io_model/module.py` | `ModuleData` gains `structured_name: StructuredName` and `next_register_index: int = 0` (this module's own register counter) |
+| `registermap/core/io_model/register.py` | `RegisterData` gains `structured_name: StructuredName` and `next_field_index: int = 0` (this register's own local-field counter) |
+| `registermap/core/io_model/field.py` | `FieldData` gains `structured_name: StructuredName` (local fields only draw from their register's counter; global fields draw from the shared `RegisterMap` counter instead — see below); `parent` wiring updated per FR-7 |
+| `registermap/core/io_model/bitmap.py` | `destination_id` wiring updated per FR-7 (type unchanged, now backed by a real generator instead of nothing) |
+| `tests/ci/unit/core/io_model/` | new tests for counter assignment, retirement-on-delete (including the highest-index case), resume-on-load, legacy-file migration |
+| `tests/ci/integration/` | round-trip test: save → rename → save → reload → confirm references intact |
+| `registermap/structure/elements/{module,register,field}/*.py` | not touched by this spec's implementation scope (see Non-goal 3) — a future spec wires the legacy layer through, following `specs/system/004-io-model-migration/`'s per-class wrapping pattern |
+
+## Domain model changes
+
+This spec *is* the domain model change described above.
+
+## Counter mechanism
+
+Three counter scopes, each a plain persisted integer, each only ever incremented:
+
+1. **Module/global-field counter** — one per `RegisterMap`, shared by `addModule` and
+   global-field creation (FR-1, FR-2).
+2. **Register counter** — one per `Module`, incremented by that module's `addRegister` (FR-3).
+   Two different modules can each have an `r0` — they're disambiguated by the module prefix
+   (`m0.r0` vs. `m1.r0`), matching `STRUCTURED_NAME_PATTERN`'s nested-dot structure.
+3. **Local-field counter** — one per `Register`, incremented by that register's local
+   `addField` (FR-4). Global fields never touch this counter — they go through the shared
+   module/global-field counter instead, since a global field's `structured_name` is a bare
+   `m<N>` token (no `.r<N>.f<N>` suffix), matching `STRUCTURED_NAME_PATTERN`'s
+   `module_global_field`-only form.
+
+## Why counter state must be persisted explicitly, not derived by scanning
+
+The obvious-looking alternative — don't persist a counter at all, just scan every
+`structured_name` present in a loaded file and resume each scope's counter at
+`(max index seen) + 1` — **does not satisfy FR-6/FR-8** and was seriously considered before
+being rejected. Concrete failure case:
+
+```
+create m0, m1, m2                  # module counter now at 3
+delete m2                          # file now contains only m0, m1
+save, then reload later
+"scan and resume" sees max=1 -> counter resumes at 2
+create a new module -> assigned m2  # BUG: reissues the exact index just retired
+```
+
+If `m2` had been referenced anywhere that reference was itself later removed too (the normal
+case when you delete an element and everything that pointed at it), this looks harmless in
+isolation. But it silently defeats the actual guarantee FR-6 promises — "permanently retired,
+monotonic, never reused" — the moment *any* external state (a person's memory, a cached
+export, a half-finished edit, another branch) still refers to the old `m2` and a *new,
+unrelated* `m2` now exists to be silently resolved instead. This is exactly the class of bug
+`structured_name` exists to prevent one level up (stale name-based references silently
+resolving wrong); a derived-counter implementation would just move the same bug into the
+counter itself. Scanning-based resume is only safe if deletions are guaranteed to never remove
+the current maximum — which is not a guarantee this feature can make.
+
+**Chosen approach**: persist the next-available index explicitly at each scope
+(`next_module_global_field_index` on `RegisterMap`, `next_register_index` on each `ModuleData`,
+`next_field_index` on each `RegisterData`). These fields are monotonic by construction — they
+only ever increment, deletion never touches them, and reload simply restores whatever value
+was last saved. This trades a small amount of extra persisted state for an actual correctness
+guarantee instead of one that merely holds in the common case.
+
+## Backward compatibility (legacy YAML without structured_name)
+
+A YAML document that predates this feature has no `structured_name` or counter fields at all.
+On load, treat their absence as "start every counter at 0" and assign each element a
+`structured_name` in the order encountered — equivalent to constructing each element via the
+normal creation-time API, in file order. This requires no special-cased migration logic beyond
+"counter fields default to 0 and identity fields are assigned during load the same way they
+are during `addModule`/`addRegister`/`addField`," which the pydantic model defaults already
+give us for free as long as load goes through the same assignment path as creation (an
+implementation detail worth calling out explicitly as a task, since it's easy to accidentally
+build a load path that parses `structured_name` directly instead of routing through it).
+
+## API surface
+
+No new public Python API (Non-goal 1). Internally, `core/io_model/_names.py` gains a
+construction path from integer indices (exact shape TBD — e.g.
+`StructuredName.from_indices(module=0, register=0, field=0)` — the current class only parses
+pre-formed strings via `__init__`).
+
+## Alternatives considered
+
+1. **Scan-and-resume counters instead of persisting them** — rejected; see the correctness
+   analysis above. This is the central decision of this design, not a minor implementation
+   detail.
+2. **UUID-based identity instead of index-based `m<N>.r<N>.f<N>`** — rejected: the user
+   explicitly specified the index-based scheme, and UUIDs would be far less readable in YAML
+   diffs/reviews for a project whose files are hand-edited and reviewed by IC/firmware
+   engineers.
+3. **Reusing freed indices (compaction)** — rejected per an explicit requirement (FR-6): index
+   reuse risks a stale reference silently resolving to a different, later element, which is
+   precisely the failure mode this feature exists to prevent.
+4. **Separate prefix/counter per element kind** (e.g. `g<N>` for global fields instead of
+   sharing `m<N>` with modules) — rejected per an explicit requirement (FR-2), to stay
+   consistent with canonical-id's existing shared module/global-field namespace
+   (constitution.md §5).
+
+## Export impact
+
+None directly — `structured_name` is purely a YAML/domain-model persistence concern.
+`canonical_id` and user-given `name`s remain what's used anywhere user-facing, including
+generated C/C++/Rust symbol names. Worth an explicit guardrail: exporter output
+(`export/base/*`, `export/c`, `export/cpp`, and the proposed Rust exporter) must never surface
+a raw `structured_name` token (`m0.r1.f2`) as part of a generated symbol — those need to stay
+human-meaningful. Tracked as a verification task, not expected to require any exporter code
+change since exporters currently have no reason to touch `structured_name` at all.
+
+## Test plan
+
+- Unit tests per counter scope: module counter, global field sharing the module counter
+  (interleaved sequence), register counter scoped per-module, local-field counter scoped
+  per-register.
+- **The specific regression case from "Why counter state must be persisted explicitly"
+  above** — delete the highest-indexed element in a scope, reload, create a new element,
+  assert its index is strictly greater than the deleted one. This is the one test that would
+  catch a regression to the rejected scan-and-resume approach; it must exist and must be
+  named clearly enough that its purpose is obvious without re-deriving this reasoning.
+- Backward-compatibility test: a hand-written legacy-shaped YAML fixture (no
+  `structured_name`/counter fields) loads successfully and every element receives a valid,
+  non-colliding `structured_name`.
+- Integration test: save → rename an element → save → reload → confirm `structured_name`-based
+  references (a bitmap's `destination_id`, a field's `parent`) are unchanged while
+  `canonical_id`-based lookups reflect the rename.
+
+## Open questions / risks
+
+- Whether legacy `structure/elements/` layer wiring should be pulled into this spec's
+  implementation or deferred to a follow-up spec — leaning toward "land in `core/io_model/`
+  first, wire the legacy layer per-class later" per `specs/system/004-io-model-migration/`'s
+  incremental philosophy, but this is a real scoping call for whoever picks up `tasks.md`.
+- Exact `StructuredName` from-indices construction API shape — an implementation detail, not
+  fixed here.
