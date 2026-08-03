@@ -15,10 +15,15 @@ from ._names import StructuredName
 
 
 class BitMapData(pydantic.BaseModel):
+    model_config = {"use_attribute_docstrings": True}
+
     destination_id: StructuredName
+    """Structured name of the destination element."""
 
     destination: typing.Tuple[int, int]
+    """Bit index map for the destination element."""
     source: typing.Tuple[int, int]
+    """Bit index map for the source element."""
 
 
 BitMapCollection = typing.List[BitMapData]
