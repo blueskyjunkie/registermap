@@ -22,7 +22,7 @@ strict superset.
 | `registermap/export/c/`, `registermap/export/cpp/` | Language-specific `elements/`, `output/`, and Jinja2 templates |
 | `registermap/export/commonCppC/` | Shared output logic between C and C++ (macros, memory, module rendering) |
 | `registermap/export/io/yaml/` | YAML load/save/parameter parsing used both for map loading and constraint YAML import/export |
-| `testExport/c/`, `testExport/cpp/` | Reference compilation/test harnesses exercising generated output |
+| `tests/ci/export/c/`, `tests/ci/export/cpp/` | Reference compilation/test harnesses exercising generated output |
 
 ## Domain model changes
 
@@ -78,8 +78,8 @@ N/A — this spec *is* the export pipeline.
 
 `tests/ci/unit/export/` (formerly noted as `export/base/tests`, `export/c/tests`,
 `export/cpp/tests`, `export/tests` alongside the package) covers view classes and rendering
-logic. End-to-end correctness against a real toolchain is covered by `make -C testExport/c
-all` and `make -C testExport/cpp all`, run in CI as `c-exporter-tests`/`cpp-exporter-tests`
+logic. End-to-end correctness against a real toolchain is covered by `make -C tests/ci/export/c
+all` and `make -C tests/ci/export/cpp all`, run in CI as `c-exporter-tests`/`cpp-exporter-tests`
 against a packaged wheel — this is the acceptance-level check that generated output actually
 compiles and behaves correctly on/off target.
 

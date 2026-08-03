@@ -60,8 +60,8 @@ the fastest path when iterating locally.
 Exercise the generated C/C++ output against the reference test harnesses (requires a C/C++ toolchain;
 this is what CI's `cpp-exporter-tests`/`c-exporter-tests` stages do, run against a packaged wheel):
 ```bash
-make -C testExport/c all
-make -C testExport/cpp all
+make -C tests/ci/export/c all
+make -C tests/ci/export/cpp all
 ```
 
 CLI entry point for exporting a YAML register map to source code:

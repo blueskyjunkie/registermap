@@ -68,8 +68,8 @@ mapping.
 
 ## Non-functional requirements
 
-- Exercised against real compilation via `testExport/c` and `testExport/cpp` (`make -C
-  testExport/c all`, `make -C testExport/cpp all`), run in CI's `c-exporter-tests`/
+- Exercised against real compilation via `tests/ci/export/c` and `tests/ci/export/cpp` (`make -C
+  tests/ci/export/c all`, `make -C tests/ci/export/cpp all`), run in CI's `c-exporter-tests`/
   `cpp-exporter-tests` stages against a packaged wheel — generated output must actually
   compile and pass the reference test harness, not just render without error.
 - Backward compatibility of generated symbol names/layout is a real concern for downstream
@@ -80,8 +80,8 @@ mapping.
 
 - Given a register map YAML file and `export-map <file> c <dir>`, the command produces the
   default `include/`/`source/` tree under `<dir>` containing headers/sources that compile
-  under `testExport/c`'s harness.
-- Given the same map exported with `c++`, the produced tree compiles under `testExport/cpp`'s
+  under `tests/ci/export/c`'s harness.
+- Given the same map exported with `c++`, the produced tree compiles under `tests/ci/export/cpp`'s
   harness and contains no logic duplicated from the `c` output beyond what's genuinely
   C++-specific.
 - Given `--include-prefix foo/bar`, generated `#include` directives and the on-disk tree both

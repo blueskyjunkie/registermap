@@ -203,7 +203,7 @@ cpp-exporter-tests:
     matrix: *exporter-python-versions
 
   script:
-    - 'make -C testExport/cpp all'
+    - 'make -C tests/ci/export/cpp all'
 
   <<: [ *feature-restricted, *prepare-exporter ]
 
@@ -218,7 +218,7 @@ c-exporter-tests:
     matrix: *exporter-python-versions
 
   script:
-    - 'make -C testExport/c all'
+    - 'make -C tests/ci/export/c all'
 
   <<: [ *feature-restricted, *prepare-exporter ]
 
