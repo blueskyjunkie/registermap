@@ -317,9 +317,36 @@ Implements: `design.md` in this directory
        permanent value and never hand-edit it to "fix" a rename. This keeps the note accurate
        today and still correct once task 16 eventually wires the legacy layer through, at
        which point the "doesn't yet appear" caveat is the one line that would need updating.
-- [ ] 16. Decide and record (as a follow-up spec reference, not inline work) whether/when the
-       legacy `structure/elements/` layer gets wired to `structured_name`, per `design.md`'s
-       open question.
+- [x] 16. Decided: defer legacy `structure/elements/` layer wiring to a follow-up spec rather
+       than pulling it into this one. Recorded as an actual spec reference, not just a
+       sentence — created `specs/features/006-legacy-layer-structured-name-wiring/` (next
+       unused number per `specs/features/README.md`'s single-sequence rule across
+       `system/`+`features/`) with a `requirements.md` stub: a filled-in Problem statement
+       (grounded in task 14's finding that the legacy layer and `core/io_model/` aren't
+       connected at all today — `registermap.load`/`save` never calls
+       `core.io_model.RegisterMap.load`) plus placeholder Goals/Non-goals/FRs/acceptance
+       criteria left for whoever actually picks up that spec to fill in, per the normal
+       requirements-before-design-before-tasks workflow in `specs/README.md`. Deliberately
+       did not write `006`'s `design.md`/`tasks.md` — deciding *that* migration's design is
+       exactly the "inline work" this task was scoped to avoid.
+
+       Rationale for the decision itself (not just where to park it): `specs/system/
+       004-io-model-migration/` already establishes migrating `structure/elements/` classes
+       to wrap `core/io_model/` one class at a time, reviewed and shipped independently,
+       specifically to avoid a large high-risk rewrite — the same reasoning applies here.
+       Task 14's finding hardens this from a stylistic preference into a concrete scoping
+       fact: since the two layers aren't wired together *at all* today, doing this "inline"
+       would mean building that connection from scratch as unplanned, unscoped work in the
+       middle of `005`, not a small addition.
+
+       `design.md`'s "Open questions / risks" section updated to mark this resolved, pointing
+       at `006`. `006`'s own `requirements.md` records the three concrete open questions worth
+       preserving for whoever starts it: migration order among
+       `Module`/`Register`/`Field`/`BitMap`, whether the legacy YAML format should start
+       emitting `structured_name` incrementally or only once every consumer is migrated, and
+       an explicit pointer back to task 14's exporter guardrail — noting that grep-based
+       "zero hits" guarantee stops holding automatically the moment this wiring lands, so the
+       regression test task 14 described but didn't add belongs in `006`'s scope.
 - [ ] 17. Full local gate: `ruff format`/`ruff check`/`mypy` on all new `core/io_model/` code,
        `pytest --cov=registermap --cov-report=term-missing tests/ci/unit` (90% floor
        maintained), `tests/ci/integration` — all green.

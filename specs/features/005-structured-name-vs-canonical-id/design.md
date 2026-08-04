@@ -160,7 +160,11 @@ change since exporters currently have no reason to touch `structured_name` at al
 
 ## Open questions / risks
 
-- Whether legacy `structure/elements/` layer wiring should be pulled into this spec's
-  implementation or deferred to a follow-up spec — leaning toward "land in `core/io_model/`
-  first, wire the legacy layer per-class later" per `specs/system/004-io-model-migration/`'s
-  incremental philosophy, but this is a real scoping call for whoever picks up `tasks.md`.
+- **Resolved** (`tasks.md` task 16): legacy `structure/elements/` layer wiring is deferred to
+  a follow-up spec, `specs/features/006-legacy-layer-structured-name-wiring/`, rather than
+  pulled into this spec's implementation. This confirms the leaning already stated above,
+  reinforced by a concrete finding from this spec's own task 14: the legacy layer and
+  `core/io_model/` are not connected for this purpose today at all (`registermap.load`/`save`
+  never calls `core.io_model.RegisterMap.load`), so wiring them together is a real migration
+  in its own right — matching `specs/system/004-io-model-migration/`'s incremental
+  per-class-wrapper philosophy, not a small addition to bolt onto this spec.
