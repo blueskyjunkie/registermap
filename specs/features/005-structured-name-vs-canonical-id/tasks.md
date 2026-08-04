@@ -233,10 +233,64 @@ Implements: `design.md` in this directory
        finding — that `design.md`/`tasks.md` hadn't yet been updated to match the scoping and
        placement decisions made while implementing this task — is what this write-up and the
        corresponding `design.md` edits resolve.
-- [ ] 14. Verify exporter output (`export/base/*`, `export/c`, `export/cpp`) never surfaces a
+- [x] 14. Verify exporter output (`export/base/*`, `export/c`, `export/cpp`) never surfaces a
        raw `structured_name` token as a generated symbol (design.md's Export impact note) —
        add an explicit test/assertion if a plausible leak path exists, otherwise document why
        none does.
+
+       **Investigated, no leak path found, no test added — documented here instead of inventing
+       a synthetic one.** Traced the actual export pipeline end to end rather than assuming from
+       the Export impact note's prediction:
+       - `registermap/exporter.py::acquireRegisterMap` calls `RegisterMap.from_yamlData` from
+         `registermap/registerMap.py` (the top-level import is `from .registerMap import
+         RegisterMap`) — the **legacy** `structure/elements/` layer, not `core/io_model`. This
+         is the object every exporter (`export/exporters.py`'s `CArgumentParser`/
+         `CppArgumentParser`) is handed and the only object `export/base/*`'s view classes
+         (`RegisterMapBase`, `ModuleBase`, `RegisterBase`, `FieldBase`) ever wrap.
+       - `grep -rn "structured_name" registermap/export/` and the same grep against
+         `registermap/structure/` both return zero hits. `structured_name` exists nowhere in
+         either the export pipeline or the legacy layer it consumes — confirming task 13's
+         finding (`canonical_id` only exists in `structure/elements/`) has a mirror-image
+         counterpart: `structured_name` only exists in `core/io_model/` (`field.py`,
+         `register.py`, `module.py`, `registermap.py`, `bitmap.py` — confirmed by `grep -rln
+         "structured_name" registermap/`).
+       - The one place `core/io_model` *is* reachable from the legacy layer is
+         `registermap/core/memory/_configuration.py`, which wraps `io_model.MemoryConfiguration`
+         (`from ..io_model import MemoryConfiguration as MemoryConfigurationBase`) per the
+         wrapping pattern `CLAUDE.md` describes. `MemoryConfiguration` is not one of this
+         spec's `structured_name`-bearing models (only `ModuleData`, `RegisterData`,
+         `FieldData`, `RegisterMap`, and `BitMapData` gained `structured_name`/
+         `destination_id`/`parent` in this spec) — so even this one reachable seam carries no
+         `structured_name` token.
+       - `RegisterMap.from_yamlData` (legacy) does its own hand-rolled parsing
+         (`ModulesParameter.from_yamlData`, etc.) and never calls `core.io_model.RegisterMap.load`
+         (task 12's new method) at all — the two YAML-loading paths are entirely separate today.
+         So even task 12's backfill logic, which does construct `StructuredName` values, is not
+         wired into anything the exporter runs.
+       - Confirmed the actual symbol source: `export/base/module.py::ModuleBase.name`,
+         `export/base/register.py`, and `export/base/field.py::FieldBase.name` all read
+         `self._element["name"]` off the wrapped legacy `Parameter`-dict element — the
+         user-given `name`, not anything structured-name-shaped. A regression-style test
+         asserting "no `m\d+(\.r\d+)?(\.f\d+)?`-shaped token in generated output" would
+         necessarily pass today, but it wouldn't be testing anything this spec's code changed
+         or could plausibly break — there is no code path connecting `structured_name` to
+         export output at all yet, so such a test has nothing live to guard and was not added
+         (matches this task's own instruction not to invent a synthetic test just to have one).
+       - **Forward-looking risk for task 16**: this guardrail's premise — "exporters currently
+         have no reason to touch `structured_name`" — holds only because the legacy layer isn't
+         wired to `core/io_model`'s identity fields yet. The moment task 16 (or whatever spec
+         actually wires `structure/elements/` to `structured_name`, per `specs/system/
+         004-io-model-migration/`'s pattern) gives `export/base/*`'s view classes any reachable
+         path to a `ModuleData`/`RegisterData`/`FieldData`/`BitMapData` instance, this
+         investigation's "zero hits" result stops holding automatically and an explicit test
+         (rendering a small map through `export/c` or `export/cpp` and asserting no
+         `m\d+(\.r\d+)?(\.f\d+)?`-shaped token appears in the generated source) becomes
+         both possible and worth adding at that point — not before, since today it would be
+         untestable-by-construction (nothing in the code could make it fail) rather than a
+         meaningful regression guard. Whoever scopes task 16 should re-run this task's grep
+         checks (`grep -rn "structured_name" registermap/export/`,
+         `grep -rn "structured_name" registermap/structure/`) as part of confirming the wiring
+         and add the guardrail test at that point, not defer it further.
 - [ ] 15. Add a short note to `docs/canonical-names.rst` (or a new doc page) explaining the
        `structured_name`/`canonical_id` distinction for anyone reading YAML files directly.
 - [ ] 16. Decide and record (as a follow-up spec reference, not inline work) whether/when the
