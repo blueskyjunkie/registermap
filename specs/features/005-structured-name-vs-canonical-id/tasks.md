@@ -126,11 +126,28 @@ Implements: `design.md` in this directory
       as designed rather than by accident; each is the test that would catch a regression
       toward the rejected scan-and-resume approach if the counter were ever changed to derive
       from list contents instead of being threaded explicitly.
-- [ ] 10. Wire `FieldData.parent` to be populated from the actual parent register's
-       `structured_name` at field-creation time (FR-7), replacing whatever populates it today.
-- [ ] 11. Wire `BitMapData.destination_id` similarly, from the actual target element's
-       `structured_name` (FR-7) — `destination_id` references an existing module/register/field
-       (Non-goal 6); `BitMapData` itself never gets a `structured_name` of its own.
+- [x] 10. Confirmed, not just assumed: `grep -rn "FieldData(" registermap` (production code,
+       not tests) finds exactly one hit — the class definition itself in `field.py`. The only
+       two places `parent=` is ever set for `core.io_model.FieldData` are `create_global`'s
+       `parent=None` and `create_local`'s `parent=str(register)` (both from task 8). No other
+       `.parent` read or reassignment exists anywhere in `core/io_model/`. Every other
+       `parent=` hit in the repo belongs to the unrelated legacy `structure/elements/` layer
+       (out of scope per Non-goal 3). So FR-7's field-creation-time wiring is fully satisfied
+       by task 8's `create_local` — there is no other creation path in this spec's current
+       scope that needed separate wiring here. (Loading an already-persisted `parent` value
+       from YAML via plain pydantic validation is a different concern — not "creation," just
+       accepting previously-assigned data — and is task 12's territory, not this one's.)
+- [x] 11. `BitMapData.destination_id` was already a required `StructuredName` field (unlike
+       `FieldData.parent`, no missing piece to add) — but constructing one directly with an
+       actual `StructuredName` object would hit the same pydantic string-input gotcha from
+       task 5 (`Input should be a valid string`). Added
+       `BitMapData.create(target, destination, source) -> BitMapData` wrapping
+       `destination_id=str(target)`; unlike `ModuleData`/`RegisterData`/`FieldData`'s
+       factories, there's no counter to thread through since `BitMapData` never has a
+       `structured_name` of its own (Non-goal 6) — `target` is purely a reference, so `create`
+       returns a plain `BitMapData`, not a `(BitMapData, int)` tuple. Unit test in
+       `test_bitmap.py::TestBitMapDataCreate` asserts `destination_id == target` (using
+       `StructuredName.__eq__` from task 5).
 - [ ] 12. Implement backward-compatible load: a YAML document with no `structured_name`/counter
        fields loads successfully, with every counter defaulting to 0 and every element
        assigned a `structured_name` in file-encounter order via the same assignment path as

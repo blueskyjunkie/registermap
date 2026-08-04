@@ -25,5 +25,30 @@ class BitMapData(pydantic.BaseModel):
     source: typing.Tuple[int, int]
     """Bit index map for the source element."""
 
+    @classmethod
+    def create(
+        cls: typing.Type["BitMapData"],
+        target: StructuredName,
+        destination: typing.Tuple[int, int],
+        source: typing.Tuple[int, int],
+    ) -> "BitMapData":
+        """Construct a BitMapData referencing an existing element.
+
+        `BitMapData` never has a `structured_name` of its own (it's an
+        unnamed mapping record, not a module/register/field) -- `target`
+        is the `structured_name` of the module/register/field it points
+        *at*, the same reference role `FieldData.parent` plays.
+
+        Args:
+            target: the referenced element's `StructuredName`.
+            destination: bit index range within the target element.
+            source: bit index range within the containing register.
+        """
+        return cls(
+            destination_id=str(target),
+            destination=destination,
+            source=source,
+        )
+
 
 BitMapCollection = typing.List[BitMapData]

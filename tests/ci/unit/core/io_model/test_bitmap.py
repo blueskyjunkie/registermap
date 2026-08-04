@@ -55,6 +55,23 @@ class TestBitMapData:
         assert under_test.source == (4, 7)
 
 
+class TestBitMapDataCreate:
+    def test_target_is_taken_from_the_referenced_elements_structured_name(
+        self,
+    ):
+        target = StructuredName("m0.r0.f0")
+
+        under_test = BitMapData.create(
+            target=target,
+            destination=(0, 3),
+            source=(4, 7),
+        )
+
+        assert under_test.destination_id == target
+        assert under_test.destination == (0, 3)
+        assert under_test.source == (4, 7)
+
+
 class TestBitMapCollection:
     def test_validates_list_of_bit_maps(self):
         this_input = [
