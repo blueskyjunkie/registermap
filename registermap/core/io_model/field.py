@@ -81,6 +81,45 @@ class FieldData(pydantic.BaseModel):
             next_index,
         )
 
+    @classmethod
+    def create_local(
+        cls: typing.Type["FieldData"],
+        register: "StructuredName",
+        next_field_index: int,
+        **kwargs: typing.Any,
+    ) -> typing.Tuple["FieldData", int]:
+        """Construct a local FieldData, assigning its structured_name.
+
+        Local fields draw from their parent register's own field counter
+        (FR-4), and their `parent` is fixed to that register's
+        `structured_name` -- not accepted from the caller, so a local
+        field can't be constructed pointing at the wrong register.
+
+        Args:
+            register: the parent register's `StructuredName`.
+            next_field_index: the current value of the parent register's
+                persisted next-available-field-index counter.
+            **kwargs: the remaining `FieldData` fields (`name`,
+                `reset_value`, `size`, and optionally `description`/
+                `summary`) -- not `parent`.
+
+        Returns:
+            The newly constructed `FieldData`, and the counter value the
+            caller should persist on the parent register for the next
+            assignment.
+        """
+        structured_name, next_index = StructuredName.next_field(
+            register, next_field_index
+        )
+        return (
+            cls(
+                structured_name=str(structured_name),
+                parent=str(register),
+                **kwargs,
+            ),
+            next_index,
+        )
+
 
 class FieldEncapsulation(pydantic.BaseModel):
     field: FieldData

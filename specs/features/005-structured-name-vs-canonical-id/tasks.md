@@ -91,10 +91,18 @@ Implements: `design.md` in this directory
       Making `structured_name` required on `RegisterData` meant updating every existing
       construction site: `test_register.py` (5 sites), `test_bitmap.py`
       (`TestRegisterDataBitMap`), and `test_module.py`'s nested register fixture.
-- [ ] 8. Add `next_field_index: int = 0` to `RegisterData`; add
-      `structured_name: StructuredName` to `FieldData` (`core/io_model/field.py`) for local
-      fields, assigned via `StructuredName.next_field` against the parent register's counter
-      (FR-4). Unit test per FR-4's acceptance criterion (`m0.r0.f0`).
+- [x] 8. (`next_field_index` on `RegisterData` was already added in task 7.) Added
+      `FieldData.create_local(register, next_field_index, **kwargs) -> (FieldData, int)`
+      (`core/io_model/field.py`), wrapping `StructuredName.next_field` against the parent
+      register's counter (FR-4). Like `create_global` hard-codes `parent=None`, `create_local`
+      hard-codes `parent=str(register)` internally (not accepted via kwargs) — since the
+      register argument is already needed for `next_field`, this substantially satisfies task
+      10's FR-7 wiring for this creation path as a direct consequence, not a separate step;
+      task 10 remains only in case some other creation path needs the same treatment. Unit
+      tests: first local field gets `m0.r0.f0` (FR-4's literal acceptance criterion), `parent`
+      is set to the register's `structured_name`, and fields in two different registers can
+      both be `f0` without collision
+      (`tests/ci/unit/core/io_model/test_field.py::TestFieldDataCreateLocal`).
 - [ ] 9. Implement retirement-on-delete: deleting a module/register/field must not decrement
       or reset its scope's counter. Add the specific regression test identified in
       `design.md` — delete the *highest*-indexed element in a scope, create a new one, assert

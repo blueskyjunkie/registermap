@@ -131,6 +131,57 @@ class TestFieldDataCreateGlobal:
         assert str(module2.structured_name) == "m2"
 
 
+class TestFieldDataCreateLocal:
+    def test_first_local_field_gets_m0_r0_f0(self):
+        register = StructuredName("m0.r0")
+
+        field, next_index = FieldData.create_local(
+            register=register,
+            next_field_index=0,
+            name="f0",
+            reset_value=0,
+            size=8,
+        )
+
+        assert str(field.structured_name) == "m0.r0.f0"
+        assert next_index == 1
+
+    def test_parent_is_set_to_the_register(self):
+        register = StructuredName("m0.r0")
+
+        field, _ = FieldData.create_local(
+            register=register,
+            next_field_index=0,
+            name="f0",
+            reset_value=0,
+            size=8,
+        )
+
+        assert field.parent == register
+
+    def test_fields_in_different_registers_can_both_be_f0(self):
+        register1 = StructuredName("m0.r0")
+        register2 = StructuredName("m0.r1")
+
+        field1, _ = FieldData.create_local(
+            register=register1,
+            next_field_index=0,
+            name="f0",
+            reset_value=0,
+            size=8,
+        )
+        field2, _ = FieldData.create_local(
+            register=register2,
+            next_field_index=0,
+            name="f0",
+            reset_value=0,
+            size=8,
+        )
+
+        assert str(field1.structured_name) == "m0.r0.f0"
+        assert str(field2.structured_name) == "m0.r1.f0"
+
+
 class TestFieldEncapsulation:
     def test_from_dict(self):
         this_input = {
