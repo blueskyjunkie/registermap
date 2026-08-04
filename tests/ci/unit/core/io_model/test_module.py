@@ -119,6 +119,51 @@ class TestModuleDataCreate:
         assert str(second_module.structured_name) == "m1"
         assert next_index == 2
 
+    def test_deleting_highest_module_does_not_reuse_its_index(self):
+        # Regression test for the correctness case in design.md's "Why
+        # counter state must be persisted explicitly, not derived by
+        # scanning": the counter is a plain int the caller threads through
+        # create() -- nothing derives it from `modules`, so discarding the
+        # highest-numbered module (simulated here by simply not keeping a
+        # reference to it, since core/io_model has no delete operation of
+        # its own yet) cannot roll the counter backward.
+        _, next_index = ModuleData.create(
+            next_module_global_field_index=0,
+            name="m0",
+            constraints={},
+            instances=1,
+            registers=[],
+        )
+        _, next_index = ModuleData.create(
+            next_module_global_field_index=next_index,
+            name="m1",
+            constraints={},
+            instances=1,
+            registers=[],
+        )
+        highest, next_index = ModuleData.create(
+            next_module_global_field_index=next_index,
+            name="m2",
+            constraints={},
+            instances=1,
+            registers=[],
+        )
+        assert str(highest.structured_name) == "m2"
+
+        # "Delete" m2: nothing to do -- it's simply not referenced further.
+        # The counter (next_index == 3) is unaffected by that.
+
+        replacement, next_index = ModuleData.create(
+            next_module_global_field_index=next_index,
+            name="m3",
+            constraints={},
+            instances=1,
+            registers=[],
+        )
+
+        assert str(replacement.structured_name) == "m3"
+        assert next_index == 4
+
 
 class TestModuleEncapsulation:
     def test_from_dict(self):

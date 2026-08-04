@@ -181,6 +181,77 @@ class TestFieldDataCreateLocal:
         assert str(field1.structured_name) == "m0.r0.f0"
         assert str(field2.structured_name) == "m0.r1.f0"
 
+    def test_deleting_highest_local_field_does_not_reuse_its_index(self):
+        # Same regression case as
+        # test_module.py::test_deleting_highest_module_does_not_reuse_its_index,
+        # scoped to a register's local-field counter.
+        register = StructuredName("m0.r0")
+
+        _, next_index = FieldData.create_local(
+            register=register,
+            next_field_index=0,
+            name="f0",
+            reset_value=0,
+            size=8,
+        )
+        highest, next_index = FieldData.create_local(
+            register=register,
+            next_field_index=next_index,
+            name="f1",
+            reset_value=0,
+            size=8,
+        )
+        assert str(highest.structured_name) == "m0.r0.f1"
+
+        # "Delete" f1: simply not referenced further.
+
+        replacement, next_index = FieldData.create_local(
+            register=register,
+            next_field_index=next_index,
+            name="f2",
+            reset_value=0,
+            size=8,
+        )
+
+        assert str(replacement.structured_name) == "m0.r0.f2"
+        assert next_index == 3
+
+
+class TestFieldDataCreateGlobalDeletion:
+    def test_deleting_highest_global_field_does_not_reuse_its_index(self):
+        # Cross-class variant: global fields and modules share one counter
+        # (FR-2, proven independently of deletion by
+        # test_shares_counter_with_modules above), so deleting the
+        # highest-indexed *global field* must not let a subsequently
+        # created *module* reuse its index either.
+        _, next_index = ModuleData.create(
+            next_module_global_field_index=0,
+            name="m0",
+            constraints={},
+            instances=1,
+            registers=[],
+        )
+        highest, next_index = FieldData.create_global(
+            next_module_global_field_index=next_index,
+            name="my-global-field",
+            reset_value=0,
+            size=8,
+        )
+        assert str(highest.structured_name) == "m1"
+
+        # "Delete" the global field: simply not referenced further.
+
+        replacement, next_index = ModuleData.create(
+            next_module_global_field_index=next_index,
+            name="m2",
+            constraints={},
+            instances=1,
+            registers=[],
+        )
+
+        assert str(replacement.structured_name) == "m2"
+        assert next_index == 3
+
 
 class TestFieldEncapsulation:
     def test_from_dict(self):

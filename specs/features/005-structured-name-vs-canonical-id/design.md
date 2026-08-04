@@ -132,11 +132,14 @@ change since exporters currently have no reason to touch `structured_name` at al
 - Unit tests per counter scope: module counter, global field sharing the module counter
   (interleaved sequence), register counter scoped per-module, local-field counter scoped
   per-register.
-- **The specific regression case from "Why counter state must be persisted explicitly"
-  above** — delete the highest-indexed element in a scope, reload, create a new element,
-  assert its index is strictly greater than the deleted one. This is the one test that would
-  catch a regression to the rejected scan-and-resume approach; it must exist and must be
-  named clearly enough that its purpose is obvious without re-deriving this reasoning.
+- **Done** — the specific regression case from "Why counter state must be persisted
+  explicitly" above: delete the highest-indexed element in a scope, create a new element,
+  assert its index is strictly greater than the deleted one. Present for all three scopes
+  plus the cross-class module/global-field case (`tasks.md` task 9); all four passed with no
+  production code change, confirming retirement-on-delete holds by construction. **Not yet
+  covered**: the reload variant of this same case (delete, save, reload, create) — that
+  needs task 12's YAML load/save wiring to exist first, and is a natural addition to task 13's
+  integration test once it does.
 - Backward-compatibility test: a hand-written legacy-shaped YAML fixture (no
   `structured_name`/counter fields) loads successfully and every element receives a valid,
   non-colliding `structured_name`.

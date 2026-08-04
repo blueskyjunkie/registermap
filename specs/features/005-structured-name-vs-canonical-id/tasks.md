@@ -103,11 +103,29 @@ Implements: `design.md` in this directory
       is set to the register's `structured_name`, and fields in two different registers can
       both be `f0` without collision
       (`tests/ci/unit/core/io_model/test_field.py::TestFieldDataCreateLocal`).
-- [ ] 9. Implement retirement-on-delete: deleting a module/register/field must not decrement
-      or reset its scope's counter. Add the specific regression test identified in
-      `design.md` — delete the *highest*-indexed element in a scope, create a new one, assert
-      its index is strictly greater than the deleted one. This is the test that would catch a
-      regression toward the rejected scan-and-resume approach.
+- [x] 9. No production code needed — retirement-on-delete already holds *by construction* of
+      tasks 3–8's design: the counters (`RegisterMap.next_module_global_field_index`,
+      `ModuleData.next_register_index`, `RegisterData.next_field_index`) are plain persisted
+      ints the caller threads explicitly through `create`/`create_local`/`create_global`;
+      nothing derives them from `modules`/`registers`/`bit_fields` list contents, so removing
+      an element from those lists cannot roll a counter backward — there's no code path
+      connecting deletion to the counter at all. `core/io_model` has no delete operation of its
+      own yet either, so "delete" here means "stop referencing," matching what task 9's test
+      actually needs to prove.
+
+      Added the specific regression test identified in `design.md`'s "Why counter state must
+      be persisted explicitly" — delete the highest-indexed element in a scope, create a new
+      one, assert its index is strictly greater than the deleted one — for all four cases:
+      module (`test_module.py::TestModuleDataCreate::test_deleting_highest_module_does_not_reuse_its_index`),
+      register (`test_register.py::TestRegisterDataCreate::test_deleting_highest_register_does_not_reuse_its_index`),
+      local field (`test_field.py::TestFieldDataCreateLocal::test_deleting_highest_local_field_does_not_reuse_its_index`),
+      and the cross-class shared-counter case — deleting the highest global *field* must not
+      let a subsequently created *module* reuse its index
+      (`test_field.py::TestFieldDataCreateGlobalDeletion::test_deleting_highest_global_field_does_not_reuse_its_index`).
+      All four passed immediately with no implementation change, confirming the guarantee holds
+      as designed rather than by accident; each is the test that would catch a regression
+      toward the rejected scan-and-resume approach if the counter were ever changed to derive
+      from list contents instead of being threaded explicitly.
 - [ ] 10. Wire `FieldData.parent` to be populated from the actual parent register's
        `structured_name` at field-creation time (FR-7), replacing whatever populates it today.
 - [ ] 11. Wire `BitMapData.destination_id` similarly, from the actual target element's

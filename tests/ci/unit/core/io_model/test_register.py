@@ -148,6 +148,44 @@ class TestRegisterDataCreate:
         assert str(register1.structured_name) == "m0.r0"
         assert str(register2.structured_name) == "m1.r0"
 
+    def test_deleting_highest_register_does_not_reuse_its_index(self):
+        # Same regression case as
+        # test_module.py::test_deleting_highest_module_does_not_reuse_its_index,
+        # scoped to a module's register counter.
+        module = StructuredName("m0")
+
+        _, next_index = RegisterData.create(
+            module_global_field=module,
+            next_register_index=0,
+            name="r0",
+            constraints={},
+            bit_fields=[],
+            bit_map=[],
+        )
+        highest, next_index = RegisterData.create(
+            module_global_field=module,
+            next_register_index=next_index,
+            name="r1",
+            constraints={},
+            bit_fields=[],
+            bit_map=[],
+        )
+        assert str(highest.structured_name) == "m0.r1"
+
+        # "Delete" r1: simply not referenced further.
+
+        replacement, next_index = RegisterData.create(
+            module_global_field=module,
+            next_register_index=next_index,
+            name="r2",
+            constraints={},
+            bit_fields=[],
+            bit_map=[],
+        )
+
+        assert str(replacement.structured_name) == "m0.r2"
+        assert next_index == 3
+
 
 class TestRegisterEncapsulation:
     def test_from_dict(self):
