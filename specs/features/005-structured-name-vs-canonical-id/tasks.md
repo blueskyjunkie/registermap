@@ -182,9 +182,57 @@ Implements: `design.md` in this directory
        `docs/getting-started-using-yaml.rst`'s two-module global-field example) exercising every
        case together end-to-end, including pre-existing valid `bit_map` entries loading through
        unchanged (`tests/ci/unit/core/io_model/test_registermap.py::TestRegisterMapLoad`).
-- [ ] 13. Integration test: save → rename an element → save → reload → confirm
-       `structured_name`-based references (`FieldData.parent`, `BitMapData.destination_id`)
-       are unchanged while `canonical_id`-based lookups reflect the rename.
+- [x] 13. Added `TestRegisterMapRenameRoundTrip::test_structured_name_references_survive_save_rename_save_reload`
+       (`tests/ci/unit/core/io_model/test_registermap.py`) — save → rename → save → reload,
+       confirming `structured_name`-based references survive the rename intact.
+
+       **Scoping decision (made by the user, not re-litigated here)**: `canonical_id` only
+       exists in the legacy `structure/elements/` layer — confirmed via
+       `grep -rliE "canonical" registermap/` returning zero hits under `core/io_model/`. Wiring
+       the legacy layer to `structured_name` is out of scope for this spec (Non-goal 3,
+       deferred to task 16), so this test is scoped to `core/io_model` only: no `canonical_id`
+       assertion is possible or attempted here. Since `canonical_id` is derived from an
+       element's `name` in the legacy layer, the test asserts the renamed elements'
+       `name` fields reflect the rename instead, as an explicit, commented-in-code stand-in for
+       "canonical_id-based lookups reflect the rename" — not a silent reinterpretation of the
+       requirement.
+
+       **Location decision**: lives in `tests/ci/unit/core/io_model/test_registermap.py`
+       (a new `TestRegisterMapRenameRoundTrip` class alongside the existing `TestRegisterMap`/
+       `TestRegisterMapLoad` classes), not `tests/ci/integration/`. `tests/ci/integration/`
+       currently contains only legacy-layer tests (`test_load_save.py`, `test_yaml_io.py`, and
+       friends import `registermap.registerMap.RegisterMap`/`from_yamlData`/`to_yamlData` with
+       real file I/O) — a different layer this spec doesn't touch. This new test exercises only
+       `core/io_model` pydantic models in memory (`model_dump(mode="json")` standing in for
+       "save," a plain dict mutation for "rename," `RegisterMap.load` for "reload" — no actual
+       file I/O anywhere), which is exactly the shape `TestRegisterMapLoad` already uses in this
+       same file for the load path. `design.md`'s Affected-components table and Test-plan
+       section originally named `tests/ci/integration/` and `canonical_id` for this test before
+       either scoping call was made during implementation; both have been corrected to match
+       what was actually built, following the precedent tasks 5, 6, and 12 set for recording
+       this kind of deviation inline rather than leaving the design doc stale.
+
+       Built the map using the `.create`/`.create_local` factories (`ModuleData.create` →
+       `RegisterData.create` → `FieldData.create_local`) plus `BitMapData.create` for a bitmap
+       targeting the local field's `structured_name` — never hand-built `structured_name`
+       strings — then assembled the final nested tree with `model_copy(update=...)` rather than
+       calling any `.create*` factory twice for the same element (which would have reassigned
+       its `structured_name` and consumed a second counter slot, corrupting the very invariant
+       under test). The "rename" renames *both* the register (the target `FieldData.parent`
+       references) and the field (the target `BitMapData.destination_id` references) in the
+       saved dict, so both invariants named in this task's acceptance criterion are exercised in
+       one test, not just one of them. Assertions compare the reloaded `parent`/`destination_id`
+       values against the pre-rename values captured from the original `model_dump` (not just
+       against hardcoded expected literals), making the "byte-for-byte unchanged" claim
+       non-tautological.
+
+       The test passed immediately with no production-code change, confirming task 13's
+       acceptance criterion already holds given tasks 1–12's prior work — this task was a
+       verification/regression-proof addition, not new feature work. All three independent
+       reviews (change, architecture, cleanliness) came back clean on the test itself; the one
+       finding — that `design.md`/`tasks.md` hadn't yet been updated to match the scoping and
+       placement decisions made while implementing this task — is what this write-up and the
+       corresponding `design.md` edits resolve.
 - [ ] 14. Verify exporter output (`export/base/*`, `export/c`, `export/cpp`) never surfaces a
        raw `structured_name` token as a generated symbol (design.md's Export impact note) —
        add an explicit test/assertion if a plausible leak path exists, otherwise document why

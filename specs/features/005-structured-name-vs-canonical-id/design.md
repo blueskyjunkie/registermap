@@ -25,7 +25,7 @@ layer) is untouched — the two identities coexist: `canonical_id` is derived an
 | `registermap/core/io_model/field.py` | **Done**: `FieldData` gains required `structured_name: StructuredName`. `FieldData.create_global(next_module_global_field_index, **kwargs)` draws from the shared `RegisterMap` counter (FR-2), hard-coding `parent=None`. `FieldData.create_local(register, next_field_index, **kwargs)` draws from the parent register's counter (FR-4), hard-coding `parent=str(register)` — since the register argument is already required for `StructuredName.next_field`, this satisfies FR-7's parent-wiring directly. Confirmed via `tasks.md` task 10 that `create_global`/`create_local` are the *only* places `parent=` is set for `core.io_model.FieldData` anywhere in production code — FR-7 is fully covered, not just covered for one path among several. `field_parent`'s validator was changed to allow `None` (previously always rejected it — see `tasks.md` task 6 for why that was a correctness fix, not a design choice made here). |
 | `registermap/core/io_model/bitmap.py` | **Done**: `BitMapData.create(target, destination, source) -> BitMapData` wraps `destination_id=str(target)`, avoiding the same string-input gotcha `ModuleData`/`RegisterData`/`FieldData`'s factories already work around. No counter involved — `target` only ever references an existing element's `structured_name` (Non-goal 6), so `create` returns a plain `BitMapData`, not a `(BitMapData, int)` pair. |
 | `tests/ci/unit/core/io_model/` | new tests for counter assignment, retirement-on-delete (including the highest-index case), resume-on-load, legacy-file migration |
-| `tests/ci/integration/` | round-trip test: save → rename → save → reload → confirm references intact |
+| `tests/ci/unit/core/io_model/test_registermap.py` | **Done**: rename round-trip test (`TestRegisterMapRenameRoundTrip`) — save → rename → save → reload → confirm references intact. Placed under `tests/ci/unit/core/io_model/` rather than `tests/ci/integration/` (the location this table originally named) because it exercises only the `core/io_model` pydantic layer, with no real file I/O and no legacy `structure/elements/` involvement — the same shape as the existing `TestRegisterMapLoad` class in that same file. See `tasks.md` task 13 for the full scoping note, including why `name` stands in for `canonical_id` here. |
 | `registermap/structure/elements/{module,register,field}/*.py` | not touched by this spec's implementation scope (see Non-goal 3) — a future spec wires the legacy layer through, following `specs/system/004-io-model-migration/`'s per-class wrapping pattern |
 
 ## Domain model changes
@@ -148,9 +148,15 @@ change since exporters currently have no reason to touch `structured_name` at al
 - Backward-compatibility test: a hand-written legacy-shaped YAML fixture (no
   `structured_name`/counter fields) loads successfully and every element receives a valid,
   non-colliding `structured_name`.
-- Integration test: save → rename an element → save → reload → confirm `structured_name`-based
-  references (a bitmap's `destination_id`, a field's `parent`) are unchanged while
-  `canonical_id`-based lookups reflect the rename.
+- **Done** (`tasks.md` task 13) — save → rename an element → save → reload → confirm
+  `structured_name`-based references (a bitmap's `destination_id`, a field's `parent`) are
+  unchanged. One wording correction versus how this bullet originally read: not quite
+  "`canonical_id`-based lookups reflect the rename," since `core/io_model` has no
+  `canonical_id` of its own (that's a legacy `structure/elements/` concept, Non-goal 3) — the
+  test instead checks that `name` (what `canonical_id` is derived from in the legacy layer)
+  reflects the rename, stating that substitution explicitly in a code comment. Lives in
+  `tests/ci/unit/core/io_model/test_registermap.py`, not `tests/ci/integration/` as originally
+  sketched above — see the Affected-components table and `tasks.md` task 13.
 
 ## Open questions / risks
 

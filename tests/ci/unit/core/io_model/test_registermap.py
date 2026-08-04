@@ -5,8 +5,19 @@
 #  You should have received a copy of the GNU General Public License
 #  along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 
+import copy
+import json
+
 import yaml
 
+from registermap.core.io_model.bitmap import BitMapData
+from registermap.core.io_model.constraints import ConstraintCollection
+from registermap.core.io_model.field import FieldData, FieldEncapsulation
+from registermap.core.io_model.module import ModuleData, ModuleEncapsulation
+from registermap.core.io_model.register import (
+    RegisterData,
+    RegisterEncapsulation,
+)
 from registermap.core.io_model.registermap import ModuleCollection, RegisterMap
 
 
@@ -341,3 +352,108 @@ class TestRegisterMapLoad:
         assert str(register1.bit_map[0].destination_id) == "m0.r0.f0"
         assert str(register1.bit_map[1].destination_id) == "m1"
         assert str(other_register.bit_map[0].destination_id) == "m1"
+
+
+class TestRegisterMapRenameRoundTrip:
+    def test_structured_name_references_survive_save_rename_save_reload(
+        self,
+    ):
+        # core/io_model has no canonical_id of its own -- canonical_id is
+        # a legacy structure/elements/ concept derived from `name`. So
+        # here, "name reflects the rename" stands in for "canonical_id-
+        # based lookups reflect the rename" from task 13's acceptance
+        # criterion; this test is scoped to core/io_model only.
+        next_module_global_field_index = 0
+        module_only, next_module_global_field_index = ModuleData.create(
+            next_module_global_field_index,
+            name="module1",
+            constraints=ConstraintCollection(),
+            instances=1,
+            registers=[],
+        )
+
+        register_only, next_register_index = RegisterData.create(
+            module_only.structured_name,
+            0,
+            name="register1",
+            constraints=ConstraintCollection(),
+            bit_fields=[],
+            bit_map=[],
+        )
+
+        field, next_field_index = FieldData.create_local(
+            register_only.structured_name,
+            0,
+            name="field1",
+            reset_value=0,
+            size=8,
+        )
+
+        bitmap = BitMapData.create(
+            field.structured_name, destination=(0, 2), source=(0, 2)
+        )
+
+        register = register_only.model_copy(
+            update={
+                "bit_fields": [FieldEncapsulation(field=field)],
+                "bit_map": [bitmap],
+                "next_field_index": next_field_index,
+            }
+        )
+        module = module_only.model_copy(
+            update={
+                "registers": [RegisterEncapsulation(register=register)],
+                "next_register_index": next_register_index,
+            }
+        )
+
+        register_map = RegisterMap(
+            memory_space={},
+            modules=[ModuleEncapsulation(module=module)],
+            next_module_global_field_index=next_module_global_field_index,
+        )
+
+        # Save.
+        saved = register_map.model_dump(mode="json")
+
+        # Rename via the saved data, without mutating the original save.
+        saved_copy = copy.deepcopy(saved)
+        renamed_register = saved_copy["modules"][0]["module"]["registers"][0][
+            "register"
+        ]
+        renamed_register["name"] = "renamed_register"
+        renamed_register["bit_fields"][0]["field"]["name"] = "renamed_field"
+
+        # Save again (already plain-JSON-shaped from model_dump).
+        resaved = json.loads(json.dumps(saved_copy))
+
+        # Reload.
+        reloaded = RegisterMap.load(resaved)
+
+        reloaded_module = reloaded.modules[0].module
+        reloaded_register = reloaded_module.registers[0].register
+        reloaded_field = reloaded_register.bit_fields[0].field
+
+        original_register = saved["modules"][0]["module"]["registers"][0][
+            "register"
+        ]
+        original_field = original_register["bit_fields"][0]["field"]
+
+        assert str(reloaded_module.structured_name) == "m0"
+        assert str(reloaded_register.structured_name) == "m0.r0"
+        assert reloaded_register.name == "renamed_register"
+        assert str(reloaded_field.structured_name) == "m0.r0.f0"
+        assert reloaded_field.name == "renamed_field"
+
+        # structured_name-based references are byte-for-byte unchanged
+        # despite the rename of the elements they reference.
+        assert str(reloaded_field.parent) == "m0.r0"
+        assert str(reloaded_register.bit_map[0].destination_id) == "m0.r0.f0"
+
+        # Confirm those references match what was captured before the
+        # rename, not just expected literals.
+        assert str(reloaded_field.parent) == original_field["parent"]
+        assert (
+            str(reloaded_register.bit_map[0].destination_id)
+            == original_register["bit_map"][0]["destination_id"]
+        )
