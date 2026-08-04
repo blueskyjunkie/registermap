@@ -291,8 +291,32 @@ Implements: `design.md` in this directory
          checks (`grep -rn "structured_name" registermap/export/`,
          `grep -rn "structured_name" registermap/structure/`) as part of confirming the wiring
          and add the guardrail test at that point, not defer it further.
-- [ ] 15. Add a short note to `docs/canonical-names.rst` (or a new doc page) explaining the
-       `structured_name`/`canonical_id` distinction for anyone reading YAML files directly.
+- [x] 15. Added a "Canonical names vs. structured names" section to
+       `docs/canonical-names.rst` (the location the task itself named, not a new page — the
+       existing page is already the natural home since it's where `canonicalId` is
+       documented, and the new section exists specifically to contrast the two). Docs-only
+       change, no code/tests, so the pre-commit gate wasn't re-run for this task.
+
+       What it covers: canonical name is derived/renameable (recapping the page's existing
+       content), `structured_name` is assigned once at creation and never changes, and
+       internal references (a field's parent, a bitmap's destination) use `structured_name`
+       precisely so they survive a rename without hand-updating every reference — the same
+       "why" already spelled out in `design.md`'s "Why counter state must be persisted
+       explicitly" section, restated here for a docs reader who won't be reading `design.md`.
+
+       One accuracy point worth recording since it shapes what the note actually says: per
+       task 14's finding, `structured_name` is **not** currently reachable from the YAML
+       format `registermap.load`/`save` produce today (`from_yamlData` never calls
+       `core.io_model.RegisterMap.load`) — that format still uses the name-derived
+       `parent`/`destinationId` values shown earlier in this same doc and in
+       `getting-started-using-yaml.rst`. Writing the note as though `structured_name` were
+       already something a user could open a current file and see would have been misleading,
+       so the note says explicitly that it doesn't appear in that format yet, frames
+       `structured_name` as internal `core.io_model` plumbing, and tells a reader who *does*
+       encounter one (e.g. via newer in-development tooling) to treat it as an opaque,
+       permanent value and never hand-edit it to "fix" a rename. This keeps the note accurate
+       today and still correct once task 16 eventually wires the legacy layer through, at
+       which point the "doesn't yet appear" caveat is the one line that would need updating.
 - [ ] 16. Decide and record (as a follow-up spec reference, not inline work) whether/when the
        legacy `structure/elements/` layer gets wired to `structured_name`, per `design.md`'s
        open question.
