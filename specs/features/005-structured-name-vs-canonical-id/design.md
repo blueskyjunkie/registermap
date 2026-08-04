@@ -19,7 +19,7 @@ layer) is untouched — the two identities coexist: `canonical_id` is derived an
 | Component | Change |
 |---|---|
 | `registermap/core/io_model/_names.py` | **Done**: component patterns tightened from the old generic free-text `NAME_PATTERN` to strict `m\d+`/`r\d+`/`f\d+` (`MODULE_GLOBAL_FIELD_PATTERN`/`REGISTER_PATTERN`/`FIELD_PATTERN`), parsing switched from `re.match` to `re.fullmatch`, `StructuredName.from_indices(module_global_field, register=None, field=None)` added, and three stateless staticmethods added — `next_module_global_field(next_index)`, `next_register(module_global_field, next_index)`, `next_field(register, next_index)` — each taking the caller's *current* persisted counter value and returning `(new_structured_name, incremented_counter)`. No hidden state: the persisted `int` field on the owning pydantic model (see the `registermap.py`/`module.py`/`register.py` rows below) remains the sole source of truth: the staticmethods are pure functions over it, not a stateful generator/iterator object, per the correctness reasoning in "Why counter state must be persisted explicitly" below — an in-object generator can't be what's actually persisted to YAML either way. Nothing left to do in this file for the counter-assignment work (tasks 4–7) to build on. |
-| `registermap/core/io_model/registermap.py` | **Done**: `RegisterMap` gains `next_module_global_field_index: int = 0` (the shared module/global-field counter) |
+| `registermap/core/io_model/registermap.py` | **Done**: `RegisterMap` gains `next_module_global_field_index: int = 0` (the shared module/global-field counter), and `RegisterMap.load(data: dict) -> RegisterMap` — backfills `structured_name` for legacy documents (FR-8), walking `modules` → `registers` → `bit_fields` on a deep copy, writing consumed counter values back onto the owning dict at each level so a freshly loaded map's counters correctly reflect indices already in use. See `tasks.md` task 12 for the scoping notes (what did and didn't need backfill logic, and why). |
 | `registermap/core/io_model/module.py` | **Done**: `ModuleData` gains required `structured_name: StructuredName`, `next_register_index: int = 0` (this module's own register counter), and a `ModuleData.create(next_module_global_field_index, **kwargs)` factory. |
 | `registermap/core/io_model/register.py` | **Done**: `RegisterData` gains required `structured_name: StructuredName`, `next_field_index: int = 0` (this register's own local-field counter, added alongside `structured_name` though its consumer — local-field creation — is task 8), and a `RegisterData.create(module_global_field, next_register_index, **kwargs)` factory wrapping `StructuredName.next_register` (FR-3). |
 | `registermap/core/io_model/field.py` | **Done**: `FieldData` gains required `structured_name: StructuredName`. `FieldData.create_global(next_module_global_field_index, **kwargs)` draws from the shared `RegisterMap` counter (FR-2), hard-coding `parent=None`. `FieldData.create_local(register, next_field_index, **kwargs)` draws from the parent register's counter (FR-4), hard-coding `parent=str(register)` — since the register argument is already required for `StructuredName.next_field`, this satisfies FR-7's parent-wiring directly. Confirmed via `tasks.md` task 10 that `create_global`/`create_local` are the *only* places `parent=` is set for `core.io_model.FieldData` anywhere in production code — FR-7 is fully covered, not just covered for one path among several. `field_parent`'s validator was changed to allow `None` (previously always rejected it — see `tasks.md` task 6 for why that was a correctness fix, not a design choice made here). |
@@ -82,15 +82,20 @@ guarantee instead of one that merely holds in the common case.
 
 ## Backward compatibility (legacy YAML without structured_name)
 
-A YAML document that predates this feature has no `structured_name` or counter fields at all.
-On load, treat their absence as "start every counter at 0" and assign each element a
-`structured_name` in the order encountered — equivalent to constructing each element via the
-normal creation-time API, in file order. This requires no special-cased migration logic beyond
-"counter fields default to 0 and identity fields are assigned during load the same way they
-are during `addModule`/`addRegister`/`addField`," which the pydantic model defaults already
-give us for free as long as load goes through the same assignment path as creation (an
-implementation detail worth calling out explicitly as a task, since it's easy to accidentally
-build a load path that parses `structured_name` directly instead of routing through it).
+**Done** (`tasks.md` task 12). A YAML document that predates this feature has no
+`structured_name` or counter fields at all. `RegisterMap.load(data)` treats their absence as
+"start every counter at 0" and assigns each missing `structured_name` in file-encounter order.
+
+One correction to how this was originally described here: the plan below said load should
+"go through the same assignment path as creation" (i.e. literally call
+`ModuleData.create`/`RegisterData.create`/`FieldData.create_local`/`create_global`). The actual
+implementation doesn't do that — it walks the raw dict directly, calling the same underlying
+`StructuredName.next_*` staticmethods those factories wrap, then does one `model_validate` over
+the whole tree at the end, rather than constructing and re-assembling model instances one
+factory call at a time. This still gives every index the identical assignment logic creation
+uses (same primitives, same ordering rules), it just doesn't route through the `create*`
+methods themselves — a cleaner fit for "backfill fields in an existing nested structure" than
+forcing it through APIs shaped for "construct one new element at a time."
 
 ## API surface
 

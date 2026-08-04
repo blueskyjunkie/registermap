@@ -148,12 +148,40 @@ Implements: `design.md` in this directory
        returns a plain `BitMapData`, not a `(BitMapData, int)` tuple. Unit test in
        `test_bitmap.py::TestBitMapDataCreate` asserts `destination_id == target` (using
        `StructuredName.__eq__` from task 5).
-- [ ] 12. Implement backward-compatible load: a YAML document with no `structured_name`/counter
-       fields loads successfully, with every counter defaulting to 0 and every element
-       assigned a `structured_name` in file-encounter order via the same assignment path as
-       normal creation (not a separate migration code path — see `design.md`'s backward
-       compatibility note on why routing load through the same path matters). Unit/integration
-       test with a hand-written legacy-shaped YAML fixture.
+- [x] 12. Added `RegisterMap.load(data: dict) -> RegisterMap` (`core/io_model/registermap.py`).
+       Scoping notes worth recording:
+       - `next_module_global_field_index`/`next_register_index`/`next_field_index` never needed
+         explicit backfill logic — they already default to `0` via pydantic. The only fields
+         genuinely missing from legacy data are the three required `structured_name` fields.
+       - `core/io_model`'s `parent`/`destination_id` have *always* been `StructuredName`-typed,
+         even before this feature existed — "backward-compatible load" here means "a
+         `core/io_model`-shaped document that predates `structured_name`," not translating the
+         old free-text canonical-id YAML format from `docs/getting-started-using-yaml.rst`
+         (that translation is legacy-layer territory, Non-goal 3).
+       - `BitMapData.destination_id` needed **no backfill logic at all** — unlike
+         `structured_name`, it isn't new to this feature (always required), so there's no
+         missing-value case to handle for it.
+
+       Implementation walks `modules` → `registers` → `bit_fields` on a `copy.deepcopy` of the
+       input (verified not to mutate the caller's dict), injecting `structured_name` wherever
+       absent via the same `StructuredName.next_*` staticmethods normal creation uses, then
+       writing the resulting counter value back onto the owning dict
+       (`next_module_global_field_index` on the top level, `next_register_index` on each
+       module, `next_field_index` on each register) — this is the part that actually matters:
+       without writing counters back, a freshly loaded map's counters would default to `0`
+       even though indices are already in use, silently reintroducing the exact collision bug
+       tasks 3–9 exist to prevent, right in the load path. A field's local-vs-global scope is
+       read from whether its (already-required, pre-existing) `parent` key is non-null, exactly
+       matching `field_parent`'s own local/global distinction from task 6.
+
+       Unit tests, one behavior at a time: single module, multiple modules (sequential
+       indices), input-not-mutated, register (with correct `next_register_index` written
+       back), local field (with correct `next_field_index` written back), global field sharing
+       the module counter (interleaved correctly), and a comprehensive hand-written legacy YAML
+       fixture (parsed via real `yaml.safe_load`, modeled on
+       `docs/getting-started-using-yaml.rst`'s two-module global-field example) exercising every
+       case together end-to-end, including pre-existing valid `bit_map` entries loading through
+       unchanged (`tests/ci/unit/core/io_model/test_registermap.py::TestRegisterMapLoad`).
 - [ ] 13. Integration test: save → rename an element → save → reload → confirm
        `structured_name`-based references (`FieldData.parent`, `BitMapData.destination_id`)
        are unchanged while `canonical_id`-based lookups reflect the rename.
