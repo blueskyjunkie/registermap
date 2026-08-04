@@ -18,7 +18,7 @@ layer) is untouched — the two identities coexist: `canonical_id` is derived an
 
 | Component | Change |
 |---|---|
-| `registermap/core/io_model/_names.py` | **Done**: component patterns tightened from the old generic free-text `NAME_PATTERN` to strict `m\d+`/`r\d+`/`f\d+` (`MODULE_GLOBAL_FIELD_PATTERN`/`REGISTER_PATTERN`/`FIELD_PATTERN`), and parsing switched from `re.match` to `re.fullmatch` so trailing invalid content after a valid prefix is rejected instead of silently truncated. **Still needed**: a small factory (e.g. `StructuredName.from_indices(...)`) for constructing from integer indices rather than only parsing a pre-formed string — nothing generates these tokens yet. |
+| `registermap/core/io_model/_names.py` | **Done**: component patterns tightened from the old generic free-text `NAME_PATTERN` to strict `m\d+`/`r\d+`/`f\d+` (`MODULE_GLOBAL_FIELD_PATTERN`/`REGISTER_PATTERN`/`FIELD_PATTERN`), parsing switched from `re.match` to `re.fullmatch`, `StructuredName.from_indices(module_global_field, register=None, field=None)` added, and three stateless staticmethods added — `next_module_global_field(next_index)`, `next_register(module_global_field, next_index)`, `next_field(register, next_index)` — each taking the caller's *current* persisted counter value and returning `(new_structured_name, incremented_counter)`. No hidden state: the persisted `int` field on the owning pydantic model (see the `registermap.py`/`module.py`/`register.py` rows below) remains the sole source of truth: the staticmethods are pure functions over it, not a stateful generator/iterator object, per the correctness reasoning in "Why counter state must be persisted explicitly" below — an in-object generator can't be what's actually persisted to YAML either way. Nothing left to do in this file for the counter-assignment work (tasks 4–7) to build on. |
 | `registermap/core/io_model/registermap.py` | `RegisterMap` gains `next_module_global_field_index: int = 0` (the shared module/global-field counter) |
 | `registermap/core/io_model/module.py` | `ModuleData` gains `structured_name: StructuredName` and `next_register_index: int = 0` (this module's own register counter) |
 | `registermap/core/io_model/register.py` | `RegisterData` gains `structured_name: StructuredName` and `next_field_index: int = 0` (this register's own local-field counter) |
@@ -94,10 +94,11 @@ build a load path that parses `structured_name` directly instead of routing thro
 
 ## API surface
 
-No new public Python API (Non-goal 1). Internally, `core/io_model/_names.py` gains a
-construction path from integer indices (exact shape TBD — e.g.
-`StructuredName.from_indices(module=0, register=0, field=0)` — the current class only parses
-pre-formed strings via `__init__`).
+No new public Python API (Non-goal 1). Internally, `core/io_model/_names.py`'s
+`StructuredName.from_indices(module_global_field: int, register: int | None = None, field: int
+| None = None) -> StructuredName` is the construction path from integer indices, used by the
+counter-assignment code in tasks 3–6 (module/register/field creation never hand-formats a
+`structured_name` string directly).
 
 ## Alternatives considered
 
@@ -149,5 +150,3 @@ change since exporters currently have no reason to touch `structured_name` at al
   implementation or deferred to a follow-up spec — leaning toward "land in `core/io_model/`
   first, wire the legacy layer per-class later" per `specs/system/004-io-model-migration/`'s
   incremental philosophy, but this is a real scoping call for whoever picks up `tasks.md`.
-- Exact `StructuredName` from-indices construction API shape — an implementation detail, not
-  fixed here.

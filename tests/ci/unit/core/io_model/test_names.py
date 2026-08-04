@@ -130,3 +130,62 @@ class TestStructuredName:
         result = ta.dump_python(value, mode="json")
 
         assert result == "m3.r1.f4"
+
+
+class TestFromIndices:
+    def test_module_global_field(self):
+        under_test = StructuredName.from_indices(module_global_field=0)
+
+        assert str(under_test) == "m0"
+
+    def test_register(self):
+        under_test = StructuredName.from_indices(
+            module_global_field=0, register=3
+        )
+
+        assert str(under_test) == "m0.r3"
+
+    def test_local_field(self):
+        under_test = StructuredName.from_indices(
+            module_global_field=0, register=3, field=1
+        )
+
+        assert str(under_test) == "m0.r3.f1"
+
+    def test_field_without_register_is_rejected(self):
+        with pytest.raises(RuntimeError):
+            StructuredName.from_indices(module_global_field=0, field=1)
+
+
+class TestNextModuleGlobalField:
+    def test_bumps_from_zero(self):
+        name, next_index = StructuredName.next_module_global_field(0)
+
+        assert str(name) == "m0"
+        assert next_index == 1
+
+    def test_bumps_from_nonzero(self):
+        name, next_index = StructuredName.next_module_global_field(5)
+
+        assert str(name) == "m5"
+        assert next_index == 6
+
+
+class TestNextRegister:
+    def test_bumps_from_zero(self):
+        module = StructuredName("m2")
+
+        name, next_index = StructuredName.next_register(module, 0)
+
+        assert str(name) == "m2.r0"
+        assert next_index == 1
+
+
+class TestNextField:
+    def test_bumps_from_zero(self):
+        register = StructuredName("m2.r0")
+
+        name, next_index = StructuredName.next_field(register, 0)
+
+        assert str(name) == "m2.r0.f0"
+        assert next_index == 1
