@@ -24,3 +24,5 @@ class RegisterMap(pydantic.BaseModel):
 
     memory_space: MemoryConfiguration
     modules: ModuleCollection
+
+    next_module_global_field_index: int = 0

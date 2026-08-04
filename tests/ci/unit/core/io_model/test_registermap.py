@@ -23,6 +23,7 @@ class TestRegisterMap:
         module_data = {
             "module": {
                 "name": "m0",
+                "structured_name": "m0",
                 "constraints": {},
                 "instances": 1,
                 "registers": [],
@@ -56,3 +57,11 @@ class TestRegisterMap:
         assert (
             RegisterMap.model_fields["modules"].annotation == ModuleCollection
         )
+
+    def test_next_module_global_field_index_defaults_to_zero(self):
+        under_test = RegisterMap(
+            memory_space={},
+            modules=[],
+        )
+
+        assert under_test.next_module_global_field_index == 0

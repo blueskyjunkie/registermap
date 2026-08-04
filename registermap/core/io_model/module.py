@@ -7,9 +7,12 @@
 
 """Core register map module data model for input and output."""
 
+import typing
+
 import pydantic
 
 from ._default_values import DEFAULT_EMPTY_TEXT
+from ._names import StructuredName
 from .constraints import ConstraintCollection
 from .register import RegisterCollection
 
@@ -19,11 +22,39 @@ class ModuleData(pydantic.BaseModel):
     summary: str = DEFAULT_EMPTY_TEXT
 
     name: str
+    structured_name: StructuredName
 
     constraints: ConstraintCollection
 
     instances: int
     registers: RegisterCollection
+
+    @classmethod
+    def create(
+        cls: typing.Type["ModuleData"],
+        next_module_global_field_index: int,
+        **kwargs: typing.Any,
+    ) -> typing.Tuple["ModuleData", int]:
+        """Construct a ModuleData, assigning its structured_name.
+
+        Args:
+            next_module_global_field_index: the current value of the
+                owning `RegisterMap`'s persisted next-available-index
+                counter for this shared module/global-field scope.
+            **kwargs: the remaining `ModuleData` fields.
+
+        Returns:
+            The newly constructed `ModuleData`, and the counter value the
+            caller should persist on the owning `RegisterMap` for the next
+            assignment.
+        """
+        structured_name, next_index = StructuredName.next_module_global_field(
+            next_module_global_field_index
+        )
+        return (
+            cls(structured_name=str(structured_name), **kwargs),
+            next_index,
+        )
 
 
 class ModuleEncapsulation(pydantic.BaseModel):

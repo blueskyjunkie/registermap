@@ -15,6 +15,7 @@ class TestModuleData:
     def test_default(self):
         under_test = ModuleData(
             name="m0",
+            structured_name="m0",
             constraints={},
             instances=1,
             registers=[],
@@ -37,6 +38,7 @@ class TestModuleData:
             description="a module",
             summary="short summary",
             name="m0",
+            structured_name="m0",
             constraints={"fixed_address": 0x10},
             instances=2,
             registers=[register_data],
@@ -53,6 +55,7 @@ class TestModuleData:
     def test_from_dict(self):
         this_input = {
             "name": "m0",
+            "structured_name": "m0",
             "constraints": {},
             "instances": 1,
             "registers": [],
@@ -71,11 +74,46 @@ class TestModuleData:
         )
 
 
+class TestModuleDataCreate:
+    def test_first_module_gets_m0(self):
+        module, next_index = ModuleData.create(
+            next_module_global_field_index=0,
+            name="m0",
+            constraints={},
+            instances=1,
+            registers=[],
+        )
+
+        assert str(module.structured_name) == "m0"
+        assert next_index == 1
+
+    def test_second_module_gets_m1(self):
+        _, next_index = ModuleData.create(
+            next_module_global_field_index=0,
+            name="m0",
+            constraints={},
+            instances=1,
+            registers=[],
+        )
+
+        second_module, next_index = ModuleData.create(
+            next_module_global_field_index=next_index,
+            name="m1",
+            constraints={},
+            instances=1,
+            registers=[],
+        )
+
+        assert str(second_module.structured_name) == "m1"
+        assert next_index == 2
+
+
 class TestModuleEncapsulation:
     def test_from_dict(self):
         this_input = {
             "module": {
                 "name": "m0",
+                "structured_name": "m0",
                 "constraints": {},
                 "instances": 1,
                 "registers": [],
@@ -91,13 +129,18 @@ class TestModuleEncapsulation:
 
         module_data = ModuleData(
             name="m0",
+            structured_name="m0",
             constraints={},
             instances=1,
             registers=[],
         )
         under_test = ModuleEncapsulation(module=module_data)
 
-        dumped = ta.dump_python(under_test)
+        # mode="json" is required here: StructuredName's python-mode dump
+        # returns the object itself rather than its string form (see
+        # test_names.py's own test_pydantic_serialize), so a python-mode
+        # dump can't be re-validated directly.
+        dumped = ta.dump_python(under_test, mode="json")
         restored = ta.validate_python(dumped)
 
         assert restored == under_test
