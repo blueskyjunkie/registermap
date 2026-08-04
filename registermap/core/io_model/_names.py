@@ -149,6 +149,15 @@ class StructuredName:
     def __str__(self: T) -> str:
         return self.__generate_structured_string()
 
+    def __eq__(self: T, other: typing.Any) -> bool:
+        if not isinstance(other, StructuredName):
+            return NotImplemented
+
+        return str(self) == str(other)
+
+    def __hash__(self: T) -> int:
+        return hash(str(self))
+
     def __generate_structured_string(self: T):
         """Generate string representation of the structured name."""
         if self.register is None:

@@ -106,6 +106,15 @@ class TestStructuredName:
 
         assert str(under_test) == expected_value
 
+    def test_equal_when_same_value(self):
+        assert StructuredName("m0.r3.f1") == StructuredName("m0.r3.f1")
+
+    def test_not_equal_when_different_value(self):
+        assert StructuredName("m0.r3.f1") != StructuredName("m0.r3.f2")
+
+    def test_not_equal_to_other_type(self):
+        assert StructuredName("m0") != "m0"
+
     def test_trailing_garbage_is_rejected(self):
         # Regression test: __init__ now uses re.fullmatch (not re.match), so
         # a value with a valid prefix but invalid trailing content is
