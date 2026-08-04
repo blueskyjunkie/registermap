@@ -347,6 +347,20 @@ Implements: `design.md` in this directory
        an explicit pointer back to task 14's exporter guardrail — noting that grep-based
        "zero hits" guarantee stops holding automatically the moment this wiring lands, so the
        regression test task 14 described but didn't add belongs in `006`'s scope.
-- [ ] 17. Full local gate: `ruff format`/`ruff check`/`mypy` on all new `core/io_model/` code,
-       `pytest --cov=registermap --cov-report=term-missing tests/ci/unit` (90% floor
-       maintained), `tests/ci/integration` — all green.
+- [x] 17. Full local gate run and green:
+       - `ruff format --check registermap tests` — 284 files already formatted, no
+         changes needed.
+       - `ruff check registermap tests` — all checks passed.
+       - `mypy registermap` — 37 errors in 9 files, identical count/location to the
+         baseline already confirmed pre-existing during task 13's cleanliness review
+         (via `git stash` comparison). None are in any file this feature touched
+         (`core/io_model/_names.py`, `registermap.py`, `module.py`, `register.py`,
+         `field.py`, `bitmap.py`) — spot-checked directly against the full error list
+         rather than just trusting the count matched.
+       - `pytest --cov=registermap --cov-report=term-missing tests/ci/unit
+         tests/ci/integration` — 835 passed, 95% total coverage (floor is 90%,
+         `pyproject.toml` `[tool.coverage.report] fail_under`).
+
+       No production code changes were needed to make this pass — tasks 1–16 already
+       left the tree in a fully green state; this task is the confirming checkpoint,
+       not a fix-up step.
