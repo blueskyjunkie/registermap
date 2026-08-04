@@ -50,10 +50,28 @@ Implements: `design.md` in this directory
       - `ta.dump_python(...)` without `mode="json"` returns the raw `StructuredName` object
         rather than its string form (matching `test_names.py`'s own `test_pydantic_serialize`,
         which already used `mode="json"` for this reason) — `test_round_trip` needed the same.
-- [ ] 6. Wire global-field creation to draw from the *same* shared counter via the same
-      `StructuredName.next_module_global_field` call (FR-2). Unit test: a global field created
-      between two modules gets the next value in the shared sequence, and a module created
-      afterward continues from there (not restarted).
+- [x] 6. Added required `structured_name: StructuredName` to `FieldData`
+      (`core/io_model/field.py`) — introduced now since both the global-field path here and
+      the local-field path (task 8) need it, not deferred to task 8 alone. Added
+      `FieldData.create_global(next_module_global_field_index, **kwargs) -> (FieldData, int)`,
+      which wraps `StructuredName.next_module_global_field` (FR-2) and hard-codes `parent=None`
+      internally (not accepted via kwargs, so a caller can't accidentally give a global field a
+      parent). Unit tests: first global field gets `m0`
+      (`tests/ci/unit/core/io_model/test_field.py::TestFieldDataCreateGlobal`), and
+      `test_shares_counter_with_modules` — module, global field, module in sequence get `m0`,
+      `m1`, `m2`, proving the counter is genuinely shared across both classes, not just
+      independently zero-based in each.
+
+      **Behavior change, flagged rather than silently made**: `field_parent`'s validator had
+      `assert v is not None`, with an existing test (`test_parent_rejects_none`) deliberately
+      locking in "parent is always required." That directly contradicted
+      `docs/getting-started-using-yaml.rst` ("*a global field must not define a parent
+      property*") and FR-2 — global fields structurally cannot satisfy a parent-required rule.
+      Changed the validator to allow `None` (still enforcing the local-field shape when a
+      parent *is* given), and replaced `test_parent_rejects_none` with
+      `test_parent_none_is_valid_for_global_field`, which asserts the now-correct behavior
+      instead of the old one. Flagged to the user before making this change since it inverted
+      a deliberately-tested assertion, not an incidental gap.
 - [ ] 7. Add `next_register_index: int = 0` to `ModuleData`; add
       `structured_name: StructuredName` to `RegisterData` (`core/io_model/register.py`),
       assigned via `StructuredName.next_register` against the parent module's counter (FR-3).

@@ -13,16 +13,19 @@ import pydantic
 
 from ..memory import BitSize
 from ._default_values import DEFAULT_EMPTY_TEXT
-from ._names import OptionalStructuredName
+from ._names import OptionalStructuredName, StructuredName
 
 
 def field_parent(v: OptionalStructuredName) -> OptionalStructuredName:
-    assert (
-        (v is not None)
-        and (v.field is None)
-        and (v.module_global_field is not None)
-        and (v.register is not None)
-    )
+    # A local field's parent identifies its containing register. A global
+    # field has no parent at all -- it is identified by its own
+    # structured_name instead (see FieldData.create_global).
+    if v is not None:
+        assert (
+            (v.field is None)
+            and (v.module_global_field is not None)
+            and (v.register is not None)
+        )
 
     return v
 
@@ -32,12 +35,51 @@ class FieldData(pydantic.BaseModel):
     summary: str = DEFAULT_EMPTY_TEXT
 
     name: str
+    structured_name: StructuredName
 
     parent: typing.Annotated[
         OptionalStructuredName, pydantic.AfterValidator(field_parent)
     ]
     reset_value: int
     size: BitSize
+
+    @classmethod
+    def create_global(
+        cls: typing.Type["FieldData"],
+        next_module_global_field_index: int,
+        **kwargs: typing.Any,
+    ) -> typing.Tuple["FieldData", int]:
+        """Construct a global FieldData, assigning its structured_name.
+
+        Global fields share the module/global-field counter with modules
+        (FR-2) and never have a `parent` -- that's fixed here, not
+        accepted from the caller, so a global field can't accidentally be
+        given one.
+
+        Args:
+            next_module_global_field_index: the current value of the
+                owning `RegisterMap`'s persisted next-available-index
+                counter for this shared scope.
+            **kwargs: the remaining `FieldData` fields (`name`,
+                `reset_value`, `size`, and optionally `description`/
+                `summary`) -- not `parent`.
+
+        Returns:
+            The newly constructed `FieldData`, and the counter value the
+            caller should persist on the owning `RegisterMap` for the next
+            assignment.
+        """
+        structured_name, next_index = StructuredName.next_module_global_field(
+            next_module_global_field_index
+        )
+        return (
+            cls(
+                structured_name=str(structured_name),
+                parent=None,
+                **kwargs,
+            ),
+            next_index,
+        )
 
 
 class FieldEncapsulation(pydantic.BaseModel):

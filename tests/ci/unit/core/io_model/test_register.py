@@ -41,6 +41,7 @@ class TestRegisterData:
         field_data = {
             "field": {
                 "name": "f0",
+                "structured_name": "m0.r0.f0",
                 "parent": "m0.r0",
                 "reset_value": 0,
                 "size": 8,
