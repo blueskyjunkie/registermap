@@ -22,12 +22,34 @@ Implements: `design.md` in this directory
       tests per staticmethod (including a non-zero-start case, not just bumping from 0) in
       `tests/ci/unit/core/io_model/test_names.py`. This is what tasks 4–7 use instead of
       hand-formatting `structured_name` strings or bumping counters inline.
-- [ ] 4. Add `next_module_global_field_index: int = 0` to `core/io_model/registermap.py`'s
-      `RegisterMap`. Unit test: a fresh `RegisterMap` starts at 0.
-- [ ] 5. Add `structured_name: StructuredName` to `ModuleData`
-      (`core/io_model/module.py`); wire module creation to call
-      `StructuredName.next_module_global_field` against the `RegisterMap`'s counter and store
-      the incremented value back (FR-1). Unit test: first module gets `m0`, second gets `m1`.
+- [x] 4. Add `next_module_global_field_index: int = 0` to `core/io_model/registermap.py`'s
+      `RegisterMap`. Unit test: a fresh `RegisterMap` starts at 0
+      (`tests/ci/unit/core/io_model/test_registermap.py`).
+- [x] 5. Add required `structured_name: StructuredName` to `ModuleData`
+      (`core/io_model/module.py`), plus a `ModuleData.create(next_module_global_field_index,
+      **kwargs) -> (ModuleData, int)` classmethod wrapping
+      `StructuredName.next_module_global_field` — the caller passes the `RegisterMap`'s
+      current counter and gets back the new module *and* the incremented value to store back
+      (FR-1). Unit tests: first module gets `m0`, second gets `m1`
+      (`tests/ci/unit/core/io_model/test_module.py::TestModuleDataCreate`). Making
+      `structured_name` required (not defaulted) meant updating every existing `ModuleData`
+      construction site in `test_module.py`/`test_registermap.py` to supply one.
+
+      Two things discovered and fixed along the way, not scoped to this task originally but
+      directly caused by it:
+      - Pydantic's `StructuredName` schema validates from a `str` first, so any field
+        construction must pass `structured_name=str(structured_name)`, not the `StructuredName`
+        object itself — passing the object raises a pydantic `string_type` validation error.
+      - `StructuredName` had no `__eq__`/`__hash__`, so two instances with identical content
+        weren't `==` (default identity comparison) — this broke `ModuleEncapsulation`'s
+        model-equality round-trip test the moment it gained a `StructuredName`-typed field.
+        Added `__eq__`/`__hash__` based on `str(self)` to `_names.py`, with its own unit tests.
+        (`FieldData.parent`/`BitMapData.destination_id` were typed `StructuredName` before this
+        change too but nothing previously compared them for equality, so this gap was latent
+        until now.)
+      - `ta.dump_python(...)` without `mode="json"` returns the raw `StructuredName` object
+        rather than its string form (matching `test_names.py`'s own `test_pydantic_serialize`,
+        which already used `mode="json"` for this reason) — `test_round_trip` needed the same.
 - [ ] 6. Wire global-field creation to draw from the *same* shared counter via the same
       `StructuredName.next_module_global_field` call (FR-2). Unit test: a global field created
       between two modules gets the next value in the shared sequence, and a module created
