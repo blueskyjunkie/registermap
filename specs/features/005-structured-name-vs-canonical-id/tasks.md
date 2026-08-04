@@ -72,11 +72,25 @@ Implements: `design.md` in this directory
       `test_parent_none_is_valid_for_global_field`, which asserts the now-correct behavior
       instead of the old one. Flagged to the user before making this change since it inverted
       a deliberately-tested assertion, not an incidental gap.
-- [ ] 7. Add `next_register_index: int = 0` to `ModuleData`; add
-      `structured_name: StructuredName` to `RegisterData` (`core/io_model/register.py`),
-      assigned via `StructuredName.next_register` against the parent module's counter (FR-3).
-      Unit test: registers in two different modules can both be `r0` without collision
-      (disambiguated by module prefix).
+- [x] 7. Added `next_register_index: int = 0` to `ModuleData`, with its own default-value
+      unit test (mirroring how `RegisterMap.next_module_global_field_index` was tested in
+      task 4). Added required `structured_name: StructuredName` to `RegisterData`
+      (`core/io_model/register.py`) and `RegisterData.create(module_global_field,
+      next_register_index, **kwargs) -> (RegisterData, int)`, wrapping
+      `StructuredName.next_register` against the parent module's counter (FR-3). Unit tests:
+      first register in a module gets `m2.r0`, and registers in two different modules can both
+      be `r0` without collision, disambiguated by module prefix
+      (`tests/ci/unit/core/io_model/test_register.py::TestRegisterDataCreate`) — the literal
+      task 7 acceptance criterion.
+
+      Also added `next_field_index: int = 0` to `RegisterData` (nominally task 8's field) with
+      its own default-value test, since it was cheap to add alongside `structured_name` while
+      already touching this file — consistent with how `ModuleData.next_register_index` landed
+      alongside its `structured_name` in task 5, not left untested/speculative.
+
+      Making `structured_name` required on `RegisterData` meant updating every existing
+      construction site: `test_register.py` (5 sites), `test_bitmap.py`
+      (`TestRegisterDataBitMap`), and `test_module.py`'s nested register fixture.
 - [ ] 8. Add `next_field_index: int = 0` to `RegisterData`; add
       `structured_name: StructuredName` to `FieldData` (`core/io_model/field.py`) for local
       fields, assigned via `StructuredName.next_field` against the parent register's counter

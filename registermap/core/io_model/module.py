@@ -29,6 +29,8 @@ class ModuleData(pydantic.BaseModel):
     instances: int
     registers: RegisterCollection
 
+    next_register_index: int = 0
+
     @classmethod
     def create(
         cls: typing.Type["ModuleData"],

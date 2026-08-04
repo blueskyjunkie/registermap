@@ -28,6 +28,7 @@ class TestModuleData:
         register_data = {
             "register": {
                 "name": "r0",
+                "structured_name": "m0.r0",
                 "constraints": {},
                 "bit_fields": [],
                 "bit_map": [],
@@ -72,6 +73,17 @@ class TestModuleData:
             ModuleData.model_fields["registers"].annotation
             == RegisterCollection
         )
+
+    def test_next_register_index_defaults_to_zero(self):
+        under_test = ModuleData(
+            name="m0",
+            structured_name="m0",
+            constraints={},
+            instances=1,
+            registers=[],
+        )
+
+        assert under_test.next_register_index == 0
 
 
 class TestModuleDataCreate:

@@ -8,6 +8,7 @@
 import pydantic
 import pytest
 
+from registermap.core.io_model._names import StructuredName
 from registermap.core.io_model.register import (
     Modes,
     RegisterData,
@@ -26,6 +27,7 @@ class TestRegisterData:
     def test_default(self):
         under_test = RegisterData(
             name="r0",
+            structured_name="m0.r0",
             constraints={},
             bit_fields=[],
             bit_map=[],
@@ -36,6 +38,7 @@ class TestRegisterData:
         assert under_test.is_global is False
         assert under_test.is_public is True
         assert under_test.mode == Modes.rw
+        assert under_test.next_field_index == 0
 
     def test_values(self):
         field_data = {
@@ -57,6 +60,7 @@ class TestRegisterData:
             description="a register",
             summary="short summary",
             name="r0",
+            structured_name="m0.r0",
             constraints={"fixed_size": 8},
             bit_fields=[field_data],
             bit_map=[bit_map_data],
@@ -80,6 +84,7 @@ class TestRegisterData:
     def test_from_dict(self):
         this_input = {
             "name": "r0",
+            "structured_name": "m0.r0",
             "constraints": {},
             "bit_fields": [],
             "bit_map": [],
@@ -95,6 +100,7 @@ class TestRegisterData:
         with pytest.raises(pydantic.ValidationError):
             RegisterData(
                 name="r0",
+                structured_name="m0.r0",
                 constraints={},
                 bit_fields=[],
                 bit_map=[],
@@ -102,11 +108,53 @@ class TestRegisterData:
             )
 
 
+class TestRegisterDataCreate:
+    def test_first_register_gets_r0(self):
+        module = StructuredName("m2")
+
+        register, next_index = RegisterData.create(
+            module_global_field=module,
+            next_register_index=0,
+            name="r0",
+            constraints={},
+            bit_fields=[],
+            bit_map=[],
+        )
+
+        assert str(register.structured_name) == "m2.r0"
+        assert next_index == 1
+
+    def test_registers_in_different_modules_can_both_be_r0(self):
+        module1 = StructuredName("m0")
+        module2 = StructuredName("m1")
+
+        register1, _ = RegisterData.create(
+            module_global_field=module1,
+            next_register_index=0,
+            name="r0",
+            constraints={},
+            bit_fields=[],
+            bit_map=[],
+        )
+        register2, _ = RegisterData.create(
+            module_global_field=module2,
+            next_register_index=0,
+            name="r0",
+            constraints={},
+            bit_fields=[],
+            bit_map=[],
+        )
+
+        assert str(register1.structured_name) == "m0.r0"
+        assert str(register2.structured_name) == "m1.r0"
+
+
 class TestRegisterEncapsulation:
     def test_from_dict(self):
         this_input = {
             "register": {
                 "name": "r0",
+                "structured_name": "m0.r0",
                 "constraints": {},
                 "bit_fields": [],
                 "bit_map": [],

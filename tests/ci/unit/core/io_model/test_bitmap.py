@@ -84,6 +84,7 @@ class TestRegisterDataBitMap:
     def test_register_accepts_bit_map_list(self):
         under_test = RegisterData(
             name="r0",
+            structured_name="m0.r0",
             constraints={},
             bit_fields=[],
             bit_map=[
