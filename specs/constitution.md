@@ -22,7 +22,7 @@ need "when X changes, Y must react" should add an observer, not a callback bolte
 
 ## 3. Constraints validate themselves against the memory space
 
-A constraint (`registermap/constraints/constraints.py`) is responsible for re-checking itself
+A constraint (`registermap/core/constraints/constraints.py`) is responsible for re-checking itself
 whenever the value it constrains might change — it does this by attaching a `ConstraintObserver`
 to the memory space's notifiers, not by being re-run from some central validation pass. New
 constraint types must follow this self-observing pattern via `ConstraintTable`.

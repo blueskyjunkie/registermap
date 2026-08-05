@@ -22,10 +22,10 @@
 import collections
 import logging
 
-from ..core import AddressObservedElement, SizeObservedElement
-from ..exceptions import ConstraintError, ParseError
-from ..export.io import yaml
-from ..export.io.yaml.parameters import parse as ryp
+from ...exceptions import ConstraintError, ParseError
+from ...export.io import yaml
+from ...export.io.yaml.parameters import parse as ryp
+from .. import AddressObservedElement, SizeObservedElement
 from .constraints import (
     AbstractConstraint,
     AlignmentMemoryUnits,

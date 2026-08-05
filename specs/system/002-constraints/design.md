@@ -15,8 +15,8 @@ re-validating themselves whenever a dependency changes.
 
 | Component | Role |
 |---|---|
-| `registermap/constraints/constraints.py` | `AbstractConstraint` (abstract base), `ConstraintObserver`, `AlignmentMemoryUnits`, `FixedAddress`, `FixedSizeMemoryUnits` |
-| `registermap/constraints/constraintTable.py` | `ConstraintTable` — collection of constraints attached to an element, applied during that element's `review_address_change`/`review_size_change` |
+| `registermap/core/constraints/constraints.py` | `AbstractConstraint` (abstract base), `ConstraintObserver`, `AlignmentMemoryUnits`, `FixedAddress`, `FixedSizeMemoryUnits` |
+| `registermap/core/constraints/constraint_table.py` | `ConstraintTable` — collection of constraints attached to an element, applied during that element's `review_address_change`/`review_size_change` |
 | `registermap/exceptions.py` | `ConstraintError`, `ParseError` raised on violation/malformed constraint data |
 | `structure/elements/module/`, `structure/elements/register/` | Call `applyAddressConstraints`/`applySizeConstraints` via their `ConstraintTable` as part of derivation |
 
@@ -43,7 +43,7 @@ separate "recheck me" entry point; it reuses its own setter as the recheck path,
 value (constraint not yet set by the user) is treated as "not yet active" and skipped
 (`constraints.py:58-64`).
 
-`ConstraintTable` (`constraintTable.py:39`) holds the constraints attached to one element,
+`ConstraintTable` (`constraint_table.py:39`) holds the constraints attached to one element,
 keyed by `AbstractConstraint.constraintTypes` (`size` / `address`). An element with a
 `ConstraintTable` calls into it from its own `review_address_change()`/`review_size_change()`
 (the same methods that drive ordinary derivation per [[001-domain-model-and-propagation]]), so
@@ -83,7 +83,7 @@ constitution.md §9).
 
 ## Test plan
 
-Covered by `tests/ci/unit/constraints/` (`constraints.py`, `constraintTable.py` behaviour) and
+Covered by `tests/ci/unit/core/constraints/` (`constraints.py`, `constraint_table.py` behaviour) and
 constraint round-trip / cross-element interaction cases in `tests/ci/integration/`.
 
 ## Open questions / risks

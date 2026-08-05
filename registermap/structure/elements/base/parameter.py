@@ -15,7 +15,7 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from ....constraints import ConstraintTable
+from ....core.constraints import ConstraintTable
 from ....core.observable import Observable
 from ....exceptions import ParseError
 from ....export.io.yaml.parameters.encode import (

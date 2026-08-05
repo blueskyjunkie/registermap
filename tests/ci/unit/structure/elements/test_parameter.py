@@ -17,7 +17,7 @@
 
 import pytest
 
-from registermap.constraints.constraintTable import ConstraintTable
+from registermap.core.constraints.constraint_table import ConstraintTable
 from registermap.core.memory import MemoryConfiguration
 from registermap.structure.elements.base.parameter import (
     ConstraintsParameter,

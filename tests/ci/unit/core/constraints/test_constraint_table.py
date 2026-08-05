@@ -21,7 +21,7 @@ import math
 
 import pytest
 
-from registermap.constraints.constraintTable import (
+from registermap.core.constraints.constraint_table import (
     ConstraintError,
     ConstraintTable,
 )

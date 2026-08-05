@@ -19,9 +19,9 @@
 
 """Define register map constraint actions."""
 
+from .constraint_table import ConstraintError, ConstraintTable  # noqa: F401
 from .constraints import (  # noqa: F401
     AlignmentMemoryUnits,
     FixedAddress,
     FixedSizeMemoryUnits,
 )
-from .constraintTable import ConstraintError, ConstraintTable  # noqa: F401
