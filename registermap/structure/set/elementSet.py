@@ -20,60 +20,48 @@
 import collections.abc
 
 
-# https://code.activestate.com/recipes/576694/
 class OrderedSet(collections.abc.MutableSet):
+    """A set that iterates in insertion order.
+
+    Backed by a plain ``dict`` (used as an ordered key store; values are
+    unused) rather than a hand-rolled doubly linked list, since dict
+    iteration order has been guaranteed by the language since Python 3.7.
+    """
+
     def __init__(self, iterable=None):
-        self.end = end = []
-        end += [None, end, end]  # sentinel node for doubly linked list
-        self.map = {}  # key --> [key, prev, next]
+        self._map: dict = {}
         if iterable is not None:
             self |= iterable
 
     def __len__(self):
-        return len(self.map)
+        return len(self._map)
 
     def __contains__(self, key):
-        return key in self.map
+        return key in self._map
 
     def add(self, key):
-        if key not in self.map:
-            end = self.end
-            curr = end[1]
-            curr[2] = end[1] = self.map[key] = [key, curr, end]
+        self._map[key] = None
 
     def discard(self, key):
-        if key in self.map:
-            key, prev, next = self.map.pop(key)
-            prev[2] = next
-            next[1] = prev
+        self._map.pop(key, None)
 
     def remove(self, key):
-        if key in self.map:
-            key, prev, next = self.map.pop(key)
-            prev[2] = next
-            next[1] = prev
-        else:
+        try:
+            del self._map[key]
+        except KeyError:
             raise KeyError("item not in set")
 
     def __iter__(self):
-        end = self.end
-        curr = end[2]
-        while curr is not end:
-            yield curr[0]
-            curr = curr[2]
+        return iter(self._map)
 
     def __reversed__(self):
-        end = self.end
-        curr = end[1]
-        while curr is not end:
-            yield curr[0]
-            curr = curr[1]
+        return reversed(self._map)
 
     def pop(self, last=True):
-        if not self:
+        if not self._map:
             raise KeyError("set is empty")
-        key = self.end[1][0] if last else self.end[2][0]
-        self.discard(key)
+        key = next(reversed(self._map)) if last else next(iter(self._map))
+        del self._map[key]
         return key
 
     def __repr__(self):
