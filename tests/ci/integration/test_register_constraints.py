@@ -10,7 +10,7 @@
 import pytest
 
 from registermap.exceptions import ConstraintError
-from registermap.registerMap import Module, RegisterMap
+from registermap.registermap import Module, RegisterMap
 
 
 class TestRegisterFixedAddressConstraint:

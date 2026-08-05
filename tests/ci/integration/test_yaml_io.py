@@ -9,7 +9,7 @@ import logging
 
 import pytest
 
-from registermap.registerMap import ParseError, RegisterMap
+from registermap.registermap import ParseError, RegisterMap
 
 log = logging.getLogger(__name__)
 

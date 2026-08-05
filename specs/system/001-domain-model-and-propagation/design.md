@@ -5,7 +5,7 @@ Implements: `requirements.md` in this directory
 
 ## Summary
 
-`RegisterMap` (`registermap/registerMap.py`) owns a `MemoryConfiguration` (memory space) and
+`RegisterMap` (`registermap/registermap.py`) owns a `MemoryConfiguration` (memory space) and
 an ordered collection of `Module` objects (`structure/elements/module/`). Each `Module` owns
 an ordered collection of `Register`/`RegisterInstance` objects
 (`structure/elements/register/`), and each `Register` owns a collection of `Field` objects
@@ -22,7 +22,7 @@ observers in turn. This keeps the cost of a change local to the elements actuall
 
 | Component | Role |
 |---|---|
-| `registermap/registerMap.py` | `RegisterMap` — top-level container, owns memory space + modules |
+| `registermap/registermap.py` | `RegisterMap` — top-level container, owns memory space + modules |
 | `registermap/structure/elements/module/module.py` | `Module` — ordered register container |
 | `registermap/structure/elements/register/register.py`, `instance.py` | `Register`/`RegisterInstance` — ordered field container |
 | `registermap/structure/elements/field/field.py` | `Field` — leaf element, bit range within register(s) |

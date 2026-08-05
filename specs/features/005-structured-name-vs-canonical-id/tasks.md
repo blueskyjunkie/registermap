@@ -201,7 +201,7 @@ Implements: `design.md` in this directory
        (a new `TestRegisterMapRenameRoundTrip` class alongside the existing `TestRegisterMap`/
        `TestRegisterMapLoad` classes), not `tests/ci/integration/`. `tests/ci/integration/`
        currently contains only legacy-layer tests (`test_load_save.py`, `test_yaml_io.py`, and
-       friends import `registermap.registerMap.RegisterMap`/`from_yamlData`/`to_yamlData` with
+       friends import `registermap.registermap.RegisterMap`/`from_yamlData`/`to_yamlData` with
        real file I/O) — a different layer this spec doesn't touch. This new test exercises only
        `core/io_model` pydantic models in memory (`model_dump(mode="json")` standing in for
        "save," a plain dict mutation for "rename," `RegisterMap.load` for "reload" — no actual
@@ -242,7 +242,7 @@ Implements: `design.md` in this directory
        a synthetic one.** Traced the actual export pipeline end to end rather than assuming from
        the Export impact note's prediction:
        - `registermap/exporter.py::acquireRegisterMap` calls `RegisterMap.from_yamlData` from
-         `registermap/registerMap.py` (the top-level import is `from .registerMap import
+         `registermap/registermap.py` (the top-level import is `from .registermap import
          RegisterMap`) — the **legacy** `structure/elements/` layer, not `core/io_model`. This
          is the object every exporter (`export/exporters.py`'s `CArgumentParser`/
          `CppArgumentParser`) is handed and the only object `export/base/*`'s view classes

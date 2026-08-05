@@ -73,7 +73,7 @@ export-map ...   # registermap.exporter:entry, see registermap/export/arguments.
 
 ### Domain model and the address/size propagation mechanism
 
-The core hierarchy is `RegisterMap` (`registermap/registerMap.py`) → `Module`
+The core hierarchy is `RegisterMap` (`registermap/registermap.py`) → `Module`
 (`structure/elements/module/`) → `Register`/`RegisterInstance` (`structure/elements/register/`) →
 `Field` (`structure/elements/field/`). Every element stores its named attributes in an internal
 `Parameter`-object dict (`structure/elements/base/parameter.py`) accessed through `__getitem__`/

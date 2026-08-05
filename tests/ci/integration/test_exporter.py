@@ -12,7 +12,7 @@ import pytest
 from registermap.export.arguments import parseArguments
 from registermap.export.cpp.registerMap import Output
 from registermap.exporter import acquireRegisterMap, main
-from registermap.registerMap import RegisterMap
+from registermap.registermap import RegisterMap
 
 
 class ParseArgumentsSideEffect:
