@@ -5,9 +5,13 @@
 #  You should have received a copy of the GNU General Public License
 #  along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 
+import importlib.util
+import warnings
+
 import pydantic
 import pytest
 
+import registermap.core.io_model.register as register_module
 from registermap.core.io_model._names import StructuredName
 from registermap.core.io_model.register import (
     Modes,
@@ -202,3 +206,40 @@ class TestRegisterEncapsulation:
         under_test = RegisterEncapsulation.model_validate(this_input)
 
         assert under_test.register.name == "r0"
+
+    def test_register_field_name_preserved(self):
+        # The `register` field name shadows `abc.ABCMeta.register`, reached
+        # via pydantic's metaclass. The shadowing is suppressed at the class
+        # definition, so guard that the field survives it intact.
+        assert "register" in RegisterEncapsulation.model_fields
+
+        register_data = RegisterData(
+            name="r0",
+            structured_name="m0.r0",
+            constraints={},
+            bit_fields=[],
+            bit_map=[],
+        )
+
+        under_test = RegisterEncapsulation(register=register_data)
+
+        assert under_test.register.name == "r0"
+        assert "register" in under_test.model_dump()
+
+    def test_definition_emits_no_shadowing_warning(self):
+        # Guards the warning filter in register.py against going stale if
+        # pydantic reworks the message it raises. The module is executed as
+        # a throwaway copy -- never entered into sys.modules -- so the
+        # canonical RegisterEncapsulation other tests hold is untouched.
+        spec = importlib.util.spec_from_file_location(
+            "registermap.core.io_model._register_warning_probe",
+            register_module.__file__,
+        )
+        probe = importlib.util.module_from_spec(spec)
+
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", UserWarning)
+
+            spec.loader.exec_module(probe)
+
+        assert "register" in probe.RegisterEncapsulation.model_fields

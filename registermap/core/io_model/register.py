@@ -9,6 +9,7 @@
 
 import enum
 import typing
+import warnings
 
 import pydantic
 
@@ -71,8 +72,24 @@ class RegisterData(pydantic.BaseModel):
         )
 
 
-class RegisterEncapsulation(pydantic.BaseModel):
-    register: RegisterData
+# `pydantic.BaseModel` picks up `abc.ABCMeta.register` through its
+# metaclass, so pydantic's shadowing check -- a plain `hasattr(base,
+# "register")` -- reports a field named `register` as shadowing a parent
+# attribute. The collision is class-level only (ABCMeta's virtual subclass
+# registration, which this model never uses); the field itself resolves
+# normally on instances and serializes under the `register` key that the
+# YAML schema requires. pydantic exposes no field or config option to mark
+# the shadowing as deliberate, so the warning is filtered where it is
+# raised rather than renaming the field or aliasing it.
+with warnings.catch_warnings():
+    warnings.filterwarnings(
+        "ignore",
+        message=r'Field name "register" in "RegisterEncapsulation" shadows',
+        category=UserWarning,
+    )
+
+    class RegisterEncapsulation(pydantic.BaseModel):
+        register: RegisterData
 
 
 RegisterCollection = typing.List[RegisterEncapsulation]
