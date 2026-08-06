@@ -50,8 +50,8 @@ class BitsMemoryElement(Observable):
         return self.__size_bits
 
     @size_bits.setter
-    def size_bits(self: T, v: OptionalBitSize) -> None:
-        self.__size_bits = v
+    def size_bits(self: T, value: OptionalBitSize) -> None:
+        self.__size_bits = value
         self.notify_observers()
 
     def __setattr__(self: T, key: str, value: typing.Any) -> None:
@@ -86,22 +86,22 @@ class MemoryUnitMemoryElement(BitsMemoryElement):
         self.__memory_unit_bits = memory_unit_bits
 
     @BitsMemoryElement.size_bits.setter
-    def size_bits(self: U, v: OptionalBitSize) -> None:
+    def size_bits(self: U, value: OptionalBitSize) -> None:
         """Overload the BitMemoryElement size_bits property setter.
 
         Checks that the assigned bits are an integer multiple of the memory
         unit bits.
 
         Args:
-            v: The number of bits spanned by the element.
+            value: The number of bits spanned by the element.
         """
-        if (v % self.__memory_unit_bits) != 0:
+        if (value % self.__memory_unit_bits) != 0:
             raise RuntimeError(
                 "Cannot assign bits a non integer multiple of memory units, "
-                "{0}".format(v)
+                "{0}".format(value)
             )
 
-        BitsMemoryElement.size_bits.fset(self, v)
+        BitsMemoryElement.size_bits.fset(self, value)
 
     @property
     def size_memory_units(self: U) -> MemorySize:
@@ -118,11 +118,11 @@ class MemoryUnitMemoryElement(BitsMemoryElement):
         return value
 
     @size_memory_units.setter
-    def size_memory_units(self: U, v: MemorySize) -> None:
-        self.size_bits = BitSize(v * self.__memory_unit_bits)
+    def size_memory_units(self: U, value: MemorySize) -> None:
+        self.size_bits = BitSize(value * self.__memory_unit_bits)
 
     def __setattr__(self: U, key: str, value: typing.Any) -> None:
-        if key == "size_memory_unitsNoNotify":
+        if key == "size_memory_units_no_notify":
             pass
 
         super().__setattr__(key, value)
@@ -200,7 +200,7 @@ class AddressableMemoryElement(AddressableElementInterface):
             assert start_address is not None
 
             # Assume the start address is numerical
-            # If a sizeObject is specified, assume that it's size is valid.
+            # If a size_object is specified, assume that it's size is valid.
             if end_address is not None:
                 self.__evaluate_size_from_end_address_change(end_address)
             elif size_memory_units is not None:
