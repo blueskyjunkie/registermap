@@ -53,7 +53,7 @@ class TestAlignmentMemoryUnits:
     def test_type(self, constraint_under_test: AlignmentMemoryUnits):
         assert (
             constraint_under_test.type
-            == AbstractConstraint.constraintTypes["address"]
+            == AbstractConstraint.constraint_types["address"]
         )
 
 
@@ -85,14 +85,14 @@ class TestAlignmentMemoryUnitsConstructor:
             ConstraintError,
             match="^Alignment must be a positive non-zero integer",
         ):
-            AlignmentMemoryUnits(this_memory, constraintValue=0)
+            AlignmentMemoryUnits(this_memory, constraint_value=0)
 
     def test_non_int_constraint_value_asserts(self, this_memory):
         with pytest.raises(AssertionError):
-            AlignmentMemoryUnits(this_memory, constraintValue="1")
+            AlignmentMemoryUnits(this_memory, constraint_value="1")
 
     def test_none_constraint_value_no_raise(self, this_memory):
-        AlignmentMemoryUnits(this_memory, constraintValue=None)
+        AlignmentMemoryUnits(this_memory, constraint_value=None)
 
 
 class TestAlignmentMemoryUnitsCalculation:

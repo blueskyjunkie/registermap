@@ -18,7 +18,7 @@ re-validating themselves whenever a dependency changes.
 | `registermap/core/constraints/constraints.py` | `AbstractConstraint` (abstract base), `ConstraintObserver`, `AlignmentMemoryUnits`, `FixedAddress`, `FixedSizeMemoryUnits` |
 | `registermap/core/constraints/constraint_table.py` | `ConstraintTable` — collection of constraints attached to an element, applied during that element's `review_address_change`/`review_size_change` |
 | `registermap/exceptions.py` | `ConstraintError`, `ParseError` raised on violation/malformed constraint data |
-| `structure/elements/module/`, `structure/elements/register/` | Call `applyAddressConstraints`/`applySizeConstraints` via their `ConstraintTable` as part of derivation |
+| `structure/elements/module/`, `structure/elements/register/` | Call `apply_address_constraints`/`apply_size_constraints` via their `ConstraintTable` as part of derivation |
 
 ## Domain model changes
 
@@ -44,7 +44,7 @@ value (constraint not yet set by the user) is treated as "not yet active" and sk
 (`constraints.py:58-64`).
 
 `ConstraintTable` (`constraint_table.py:39`) holds the constraints attached to one element,
-keyed by `AbstractConstraint.constraintTypes` (`size` / `address`). An element with a
+keyed by `AbstractConstraint.constraint_types` (`size` / `address`). An element with a
 `ConstraintTable` calls into it from its own `review_address_change()`/`review_size_change()`
 (the same methods that drive ordinary derivation per [[001-domain-model-and-propagation]]), so
 constrained and unconstrained elements go through one recompute path — the constraint table

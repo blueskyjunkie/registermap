@@ -51,7 +51,7 @@ class TestFixedSizeMemoryUnits:
     def test_type(self, elements_context):
         assert (
             elements_context.constraint.type
-            == AbstractConstraint.constraintTypes["size"]
+            == AbstractConstraint.constraint_types["size"]
         )
 
 

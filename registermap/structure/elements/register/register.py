@@ -132,7 +132,7 @@ class Register(
             float(allBits) / self.__memory.memory_unit_bits
         )
 
-        finalSize = self.__coreData["constraints"].value.applySizeConstraints(
+        finalSize = self.__coreData["constraints"].value.apply_size_constraints(
             size_memory_units
         )
         if finalSize != size_memory_units:
@@ -426,7 +426,7 @@ class Register(
             )
             finalSize = self.__coreData[
                 "constraints"
-            ].value.applySizeConstraints(newSizeMemoryUnits)
+            ].value.apply_size_constraints(newSizeMemoryUnits)
 
             self.__elementSize.size_bits = (
                 finalSize * self.__memory.memory_unit_bits

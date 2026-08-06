@@ -101,7 +101,7 @@ class RegisterInstance(
         else:
             initialAddress = None
 
-        newAddress = self.__register["constraints"].applyAddressConstraints(
+        newAddress = self.__register["constraints"].apply_address_constraints(
             initialAddress
         )
 

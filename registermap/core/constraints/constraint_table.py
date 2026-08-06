@@ -57,7 +57,7 @@ class ConstraintTable(
         ]
     )
 
-    def __init__(self, memory, validConstraints=None):
+    def __init__(self, memory, valid_constraints=None):
         super().__init__()
 
         self.__memory = memory
@@ -70,33 +70,33 @@ class ConstraintTable(
             "fixedSizeMemoryUnits": self.size_change_notifier.notify_observers,
         }
 
-        if validConstraints is None:
-            self.currentlyValidConstraints = self.VALID_CONSTRAINTS.keys()
+        if valid_constraints is None:
+            self.currently_valid_constraints = self.VALID_CONSTRAINTS.keys()
         else:
             assert all(
-                {x in self.VALID_CONSTRAINTS for x in validConstraints}
+                {x in self.VALID_CONSTRAINTS for x in valid_constraints}
             ), "Constraints must be in the master constraint list, {0}".format(
-                validConstraints
+                valid_constraints
             )
 
-            self.currentlyValidConstraints = validConstraints
+            self.currently_valid_constraints = valid_constraints
 
     @property
-    def isEmpty(self):
+    def is_empty(self):
         return len(self.__constraints) == 0
 
     def __delitem__(self, key):
         log.debug("Deleting constraint, " + repr(key))
-        self.__validateGetItem(key)
+        self.__validate_get_item(key)
         del self.__constraints[key]
         self.__notifiers[key](self)
 
     def __getitem__(self, item):
-        self.__validateGetItem(item)
+        self.__validate_get_item(item)
         return self.__constraints[item].value
 
-    def __validateGetItem(self, item):
-        self.__validateConstraintName(item)
+    def __validate_get_item(self, item):
+        self.__validate_constraint_name(item)
         try:
             self.__constraints[item]
         except KeyError as e:
@@ -109,94 +109,102 @@ class ConstraintTable(
 
     def __setitem__(self, key, value):
         log.debug("Setting constraint value, " + repr(key) + ", " + repr(value))
-        self.__validateConstraintName(key)
+        self.__validate_constraint_name(key)
         self.__constraints[key] = self.VALID_CONSTRAINTS[key](
             self.__memory, value
         )
-        self.__validateAddressConstraintConsistency()
+        self.__validate_address_constraint_consistency()
         self.__notifiers[key](key)
 
-    def __validateConstraintName(self, name):
+    def __validate_constraint_name(self, name):
         if name not in self.VALID_CONSTRAINTS.keys():
             raise ConstraintError("Not a valid constraint, {0}".format(name))
 
-        if name not in self.currentlyValidConstraints:
+        if name not in self.currently_valid_constraints:
             raise ConstraintError(
                 "Constraint has been excluded from this ConstraintTable, "
                 "{0}".format(name)
             )
 
-    def __validateAddressConstraintConsistency(self):
+    def __validate_address_constraint_consistency(self):
         if FixedAddress.name in self.__constraints.keys():
-            testAddress = self.__constraints[FixedAddress.name].value
+            test_address = self.__constraints[FixedAddress.name].value
         else:
-            testAddress = 0
+            test_address = 0
 
-        collectedAddresses = []
+        collected_addresses = []
         for constraint in self.__constraints.values():
-            if constraint.type == AbstractConstraint.constraintTypes["address"]:
-                collectedAddresses.append(constraint.calculate(testAddress))
+            if (
+                constraint.type
+                == AbstractConstraint.constraint_types["address"]
+            ):
+                collected_addresses.append(constraint.calculate(test_address))
 
-        if not all(collectedAddresses[0] == x for x in collectedAddresses):
+        if not all(collected_addresses[0] == x for x in collected_addresses):
             raise ConstraintError("Address constraints conflict")
 
-    def applyAddressConstraints(self, addressValue):
-        newAddress = addressValue
+    def apply_address_constraints(self, address_value):
+        new_address = address_value
         for constraint in self.__constraints.values():
-            if constraint.type == AbstractConstraint.constraintTypes["address"]:
-                newAddress = constraint.calculate(addressValue)
-                addressValue = newAddress
+            if (
+                constraint.type
+                == AbstractConstraint.constraint_types["address"]
+            ):
+                new_address = constraint.calculate(address_value)
+                address_value = new_address
 
-        return newAddress
+        return new_address
 
-    def applySizeConstraints(self, sizeValue):
-        newSize = sizeValue
+    def apply_size_constraints(self, size_value):
+        new_size = size_value
         for constraint in self.__constraints.values():
-            if constraint.type == AbstractConstraint.constraintTypes["size"]:
-                newSize = constraint.calculate(sizeValue)
-                sizeValue = newSize
+            if constraint.type == AbstractConstraint.constraint_types["size"]:
+                new_size = constraint.calculate(size_value)
+                size_value = new_size
 
-        return newSize
+        return new_size
 
     @classmethod
-    def from_yamlData(cls, yamlData, memorySpace, optional=False):
-        thisConstraints = cls(memorySpace)
-        goodResult = thisConstraints.__decodeConstraintTable(
-            yamlData, memorySpace, optional=optional
+    def from_yamlData(cls, yaml_data, memory_space, optional=False):
+        this_constraints = cls(memory_space)
+        good_result = this_constraints.__decode_constraint_table(
+            yaml_data, memory_space, optional=optional
         )
 
-        if (not goodResult) and (not optional):
+        if (not good_result) and (not optional):
             raise ParseError(
                 "Processing constraint data failed. Check log for details. "
-                + repr(yamlData)
+                + repr(yaml_data)
             )
 
-        return thisConstraints
+        return this_constraints
 
-    def __decodeConstraintTable(self, yamlData, memorySpace, optional=False):
-        def recordConstraint(name, value):
+    def __decode_constraint_table(
+        self, yaml_data, memory_space, optional=False
+    ):
+        def record_constraint(name, value):
             nonlocal self
 
             self[name] = value
 
-        def getParameters(thisData):
-            nonlocal self, memorySpace
+        def get_parameters(this_data):
+            nonlocal self, memory_space
 
             # All constraints are optional
             # Expecting a list of constraints
-            for constraintClass in self.VALID_CONSTRAINTS.values():
-                constraint = constraintClass.from_yamlData(
-                    thisData, memorySpace, optional=True
+            for constraint_class in self.VALID_CONSTRAINTS.values():
+                constraint = constraint_class.from_yamlData(
+                    this_data, memory_space, optional=True
                 )
                 if constraint is not None:
                     self.__constraints[constraint.name] = constraint
 
             return True
 
-        keyName = "constraints"
+        key_name = "constraints"
 
         return ryp.complexParameter(
-            yamlData, keyName, getParameters, optional=optional
+            yaml_data, key_name, get_parameters, optional=optional
         )
 
     def to_yamlData(self):
@@ -205,10 +213,10 @@ class ConstraintTable(
         for constraint in self.__constraints.values():
             parameters.append(constraint.to_yamlData())
 
-        keyName = "constraints"
-        yamlData = {keyName: {}}
+        key_name = "constraints"
+        yaml_data = {key_name: {}}
 
-        for thisParameter in parameters:
-            yamlData[keyName].update(thisParameter)
+        for this_parameter in parameters:
+            yaml_data[key_name].update(this_parameter)
 
-        return yamlData
+        return yaml_data

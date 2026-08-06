@@ -149,7 +149,7 @@ class TestConstraintTable:
 
         # The fixed address constraint takes precedence
         actual_address = (
-            address_constraint_context.constraints.applyAddressConstraints(
+            address_constraint_context.constraints.apply_address_constraints(
                 initial_address
             )
         )
@@ -165,7 +165,7 @@ class TestConstraintTable:
 
         # The fixed address constraint takes precedence
         actualAddress = (
-            address_constraint_context.constraints.applyAddressConstraints(
+            address_constraint_context.constraints.apply_address_constraints(
                 initial_address
             )
         )
@@ -235,11 +235,11 @@ class TestConstraintTable:
             del address_constraint_context.constraints[constraint_name]
 
     def test_is_empty(self, address_constraint_context: ElementsContext):
-        assert address_constraint_context.constraints.isEmpty
+        assert address_constraint_context.constraints.is_empty
 
         address_constraint_context.constraints["fixedAddress"] = 0x10
 
-        assert not address_constraint_context.constraints.isEmpty
+        assert not address_constraint_context.constraints.is_empty
 
 
 class TestApplyConstraints:
@@ -250,7 +250,7 @@ class TestApplyConstraints:
         expected_address = 0x10
 
         actual_address = (
-            address_constraint_context.constraints.applyAddressConstraints(
+            address_constraint_context.constraints.apply_address_constraints(
                 expected_address
             )
         )
@@ -264,7 +264,7 @@ class TestApplyConstraints:
         expected_size = 0x10
 
         actual_size = (
-            address_constraint_context.constraints.applySizeConstraints(
+            address_constraint_context.constraints.apply_size_constraints(
                 expected_size
             )
         )
@@ -315,7 +315,7 @@ class TestApplyFixedAddress:
         address_constraint_context.constraints["fixedAddress"] = fixed_address
 
         with pytest.raises(ConstraintError, match="^Fixed address exceeded"):
-            address_constraint_context.constraints.applyAddressConstraints(
+            address_constraint_context.constraints.apply_address_constraints(
                 current_address
             )
 
@@ -329,7 +329,7 @@ class TestApplyFixedAddress:
         )
 
         actual_address = (
-            address_constraint_context.constraints.applyAddressConstraints(
+            address_constraint_context.constraints.apply_address_constraints(
                 expected_address
             )
         )
@@ -346,7 +346,9 @@ class TestApplyFixedAddress:
         )
 
         actual_address = (
-            address_constraint_context.constraints.applyAddressConstraints(None)
+            address_constraint_context.constraints.apply_address_constraints(
+                None
+            )
         )
 
         assert actual_address == expected_address
@@ -369,7 +371,7 @@ class TestApplyAddressAlignment:
         assert address_constraint_context.observer.update_count, 1
 
         actual_address = (
-            address_constraint_context.constraints.applyAddressConstraints(
+            address_constraint_context.constraints.apply_address_constraints(
                 initial_address
             )
         )
@@ -389,7 +391,7 @@ class TestApplyAddressAlignment:
         )
 
         actual_address = (
-            address_constraint_context.constraints.applyAddressConstraints(
+            address_constraint_context.constraints.apply_address_constraints(
                 initial_address
             )
         )
@@ -439,7 +441,7 @@ class TestApplySize:
         )
 
         with pytest.raises(ConstraintError, match="^Fixed size exceeded"):
-            address_constraint_context.constraints.applySizeConstraints(
+            address_constraint_context.constraints.apply_size_constraints(
                 current_size
             )
 
@@ -490,7 +492,7 @@ class TestLoadSave:
             empty_constraints_yaml_data, address_constraint_context.memory
         )
 
-        assert table.isEmpty
+        assert table.is_empty
 
 
 class TestLimitedConstraintSet:
@@ -502,7 +504,7 @@ class TestLimitedConstraintSet:
 
         assert (
             set(this_constraints.VALID_CONSTRAINTS.keys())
-            == this_constraints.currentlyValidConstraints
+            == this_constraints.currently_valid_constraints
         )
 
     def test_limited_constraint_applies_constraint(
@@ -516,14 +518,14 @@ class TestLimitedConstraintSet:
         limited_constraints = {"fixedAddress"}
 
         this_constraints = ConstraintTable(
-            this_memory, validConstraints=limited_constraints
+            this_memory, valid_constraints=limited_constraints
         )
 
         expected_address = 0x11
 
         this_constraints["fixedAddress"] = expected_address
 
-        actual_address = this_constraints.applyAddressConstraints(
+        actual_address = this_constraints.apply_address_constraints(
             expected_address
         )
 
@@ -538,7 +540,7 @@ class TestLimitedConstraintSet:
         assert excluded_constraint not in limited_constraints
 
         this_constraints = ConstraintTable(
-            this_memory, validConstraints=limited_constraints
+            this_memory, valid_constraints=limited_constraints
         )
 
         with pytest.raises(

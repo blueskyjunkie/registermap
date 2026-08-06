@@ -214,7 +214,7 @@ class Module(
                 newSpan = currentSpan + register.size_memory_units
                 constrainedSize = self.__coreData[
                     "constraints"
-                ].value.applySizeConstraints(newSpan)
+                ].value.apply_size_constraints(newSpan)
 
                 if constrainedSize < newSpan:
                     raise ConfigurationError(
@@ -287,7 +287,7 @@ class Module(
         for index in range(0, (len(self.__element) - 1)):
             nextInstanceStartAddress = self.__coreData[
                 "constraints"
-            ].value.applyAddressConstraints(
+            ].value.apply_address_constraints(
                 self.__element[index].start_address + singleInstanceSize
             )
 
@@ -310,7 +310,7 @@ class Module(
 
         newAddress = self.__coreData[
             "constraints"
-        ].value.applyAddressConstraints(initialAddress)
+        ].value.apply_address_constraints(initialAddress)
         return newAddress
 
     def __calculateTotalSpan(self):
@@ -339,7 +339,7 @@ class Module(
         singleInstanceSize = self.__calculateRegisterOnlySingleModuleSpan()
         singleModuleSpan = self.__coreData[
             "constraints"
-        ].value.applySizeConstraints(singleInstanceSize)
+        ].value.apply_size_constraints(singleInstanceSize)
 
         return singleModuleSpan
 

@@ -51,7 +51,7 @@ class TestFixedAddress:
     def test_type(self, fixed_address_constraint):
         assert (
             fixed_address_constraint.constraint.type
-            == AbstractConstraint.constraintTypes["address"]
+            == AbstractConstraint.constraint_types["address"]
         )
 
 

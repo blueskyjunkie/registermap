@@ -78,7 +78,7 @@ class ConstraintsParameter(Parameter):
     def __init__(self, memorySpace, validConstraints=None):
         super().__init__(
             self.__parameterName,
-            ConstraintTable(memorySpace, validConstraints=validConstraints),
+            ConstraintTable(memorySpace, valid_constraints=validConstraints),
         )
 
     @classmethod

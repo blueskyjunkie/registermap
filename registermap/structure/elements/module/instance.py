@@ -62,7 +62,7 @@ class ModuleInstance(IdentityElement, ModuleInterface):
         else:
             proposedValue = None
 
-        value = self.__coreData["constraints"].value.applyAddressConstraints(
+        value = self.__coreData["constraints"].value.apply_address_constraints(
             proposedValue
         )
 

@@ -94,7 +94,7 @@ tracing "why did this address change", follow the `add_observer` calls, not dire
 Constraints (`registermap/core/constraints/constraints.py`: `AlignmentMemoryUnits`, `FixedAddress`,
 `FixedSizeMemoryUnits`) plug into the same mechanism — each attaches a `ConstraintObserver` to the
 memory space's notifiers so it can re-validate itself whenever the value it constrains would change,
-and elements call `applyAddressConstraints`/`applySizeConstraints` (via `ConstraintTable`,
+and elements call `apply_address_constraints`/`apply_size_constraints` (via `ConstraintTable`,
 `registermap/core/constraints/constraint_table.py`) as part of `review_address_change`/`review_size_change`.
 
 `registermap/core/memory/` holds the low-level primitives every structural element is built on:
