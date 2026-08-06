@@ -107,7 +107,7 @@ class TestIsEncapsulated:
 
 
 class TestAnyOverlap:
-    def testOverlapTrue(self):
+    def test_overlap_true(self):
         input_value = [
             ClosedIntegerInterval((4, 6)),
             ClosedIntegerInterval((6, 8)),
@@ -115,7 +115,7 @@ class TestAnyOverlap:
 
         assert any_overlap(input_value)
 
-    def test_overlap_true(self):
+    def test_no_overlap(self):
         input_value = [
             ClosedIntegerInterval((4, 6)),
             ClosedIntegerInterval((7, 8)),

@@ -21,7 +21,7 @@ from registermap.core.interval import ClosedIntegerInterval, make_contiguous
 
 
 class TestMakeContiguous:
-    def testcontiguousintervalsunchanged(self):
+    def test_contiguous_intervals_unchanged(self):
         input_value = {
             ClosedIntegerInterval((3, 4)),
             ClosedIntegerInterval((0, 2)),
@@ -40,7 +40,7 @@ class TestMakeContiguous:
 
         assert expected_values == actual_values
 
-    def testnoncontiguousintervalsadded(self):
+    def test_noncontiguous_intervals_added(self):
         input_value = {
             ClosedIntegerInterval((3, 4)),
             ClosedIntegerInterval((0, 1)),
@@ -61,7 +61,7 @@ class TestMakeContiguous:
 
         assert expected_values == actual_values
 
-    def testlastnoncontiguousintervaladded(self):
+    def test_last_noncontiguous_interval_added(self):
         input_value = {
             ClosedIntegerInterval((3, 4)),
             ClosedIntegerInterval((0, 1)),

@@ -54,7 +54,7 @@ def make_contiguous(intervals: IntervalList, max_index: int) -> IntervalList:
 
     max_last_interval = max(sorted_intervals[-1].value)
     if max_last_interval != max_index:
-        # Add an interval at the end to fill the gap to maxIndex.
+        # Add an interval at the end to fill the gap to max_index.
         contiguous_intervals.append(
             ClosedIntegerInterval(((max_last_interval + 1), max_index))
         )
