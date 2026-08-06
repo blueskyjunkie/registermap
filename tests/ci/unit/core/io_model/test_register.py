@@ -18,9 +18,9 @@ from registermap.core.io_model.register import (
 
 class TestModes:
     def test_values(self):
-        assert Modes.r == "r"
-        assert Modes.w == "w"
-        assert Modes.rw == "rw"
+        assert Modes.R == "r"
+        assert Modes.W == "w"
+        assert Modes.RW == "rw"
 
 
 class TestRegisterData:
@@ -37,7 +37,7 @@ class TestRegisterData:
         assert under_test.summary == ""
         assert under_test.is_global is False
         assert under_test.is_public is True
-        assert under_test.mode == Modes.rw
+        assert under_test.mode == Modes.RW
         assert under_test.next_field_index == 0
 
     def test_values(self):
@@ -79,7 +79,7 @@ class TestRegisterData:
         assert under_test.bit_map[0].destination == (0, 3)
         assert under_test.is_global is True
         assert under_test.is_public is False
-        assert under_test.mode == Modes.r
+        assert under_test.mode == Modes.R
 
     def test_from_dict(self):
         this_input = {
@@ -94,7 +94,7 @@ class TestRegisterData:
         under_test = RegisterData.model_validate(this_input)
 
         assert under_test.name == "r0"
-        assert under_test.mode == Modes.w
+        assert under_test.mode == Modes.W
 
     def test_invalid_mode_rejected(self):
         with pytest.raises(pydantic.ValidationError):

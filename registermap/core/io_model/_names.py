@@ -45,15 +45,15 @@ class StructuredName:
         Args:
             value: the value to assign to the structured name.
         """
-        r = re.fullmatch(STRUCTURED_NAME_PATTERN, value)
-        if r is None:
+        match = re.fullmatch(STRUCTURED_NAME_PATTERN, value)
+        if match is None:
             raise RuntimeError(
                 f"Invalid structured register map element name, {value}"
             )
         else:
-            self.module_global_field = r.group("module_global_field")
-            self.register = r.group("register")
-            self.field = r.group("field")
+            self.module_global_field = match.group("module_global_field")
+            self.register = match.group("register")
+            self.field = match.group("field")
 
     @classmethod
     def from_indices(
@@ -161,13 +161,13 @@ class StructuredName:
     def __generate_structured_string(self: T):
         """Generate string representation of the structured name."""
         if self.register is None:
-            v = self.module_global_field
+            value = self.module_global_field
         elif self.field is None:
-            v = f"{self.module_global_field}.{self.register}"
+            value = f"{self.module_global_field}.{self.register}"
         else:
-            v = f"{self.module_global_field}.{self.register}.{self.field}"
+            value = f"{self.module_global_field}.{self.register}.{self.field}"
 
-        return v
+        return value
 
     @classmethod
     def __get_pydantic_core_schema__(

@@ -20,9 +20,9 @@ from .field import FieldCollection
 
 
 class Modes(str, enum.Enum):
-    r = "r"
-    w = "w"
-    rw = "rw"
+    R = "r"
+    W = "w"
+    RW = "rw"
 
 
 class RegisterData(pydantic.BaseModel):
@@ -38,7 +38,7 @@ class RegisterData(pydantic.BaseModel):
     bit_map: BitMapCollection
     is_global: bool = False
     is_public: bool = True
-    mode: Modes = Modes.rw
+    mode: Modes = Modes.RW
 
     next_field_index: int = 0
 

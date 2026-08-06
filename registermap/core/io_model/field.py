@@ -16,18 +16,18 @@ from ._default_values import DEFAULT_EMPTY_TEXT
 from ._names import OptionalStructuredName, StructuredName
 
 
-def field_parent(v: OptionalStructuredName) -> OptionalStructuredName:
+def field_parent(value: OptionalStructuredName) -> OptionalStructuredName:
     # A local field's parent identifies its containing register. A global
     # field has no parent at all -- it is identified by its own
     # structured_name instead (see FieldData.create_global).
-    if v is not None:
+    if value is not None:
         assert (
-            (v.field is None)
-            and (v.module_global_field is not None)
-            and (v.register is not None)
+            (value.field is None)
+            and (value.module_global_field is not None)
+            and (value.register is not None)
         )
 
-    return v
+    return value
 
 
 class FieldData(pydantic.BaseModel):
