@@ -31,11 +31,11 @@ class SizeChangeObserver(Observer):
 
     def update(
         self: T,
-        observer: typing.Any,
+        observable: typing.Any,
         arguments: typing.Optional[typing.Any] = None,
     ) -> None:
         """Notify the owner of a size change event.
 
-        Observer and arguments are ignored.
+        The observable and arguments are ignored.
         """
         self.__owner.review_size_change()

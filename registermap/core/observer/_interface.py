@@ -19,7 +19,7 @@ class Observer(abc.ABC):
     @abc.abstractmethod
     def update(
         self: T,
-        observer: typing.Any,
+        observable: typing.Any,
         arguments: typing.Optional[typing.Any] = None,
     ) -> None:
         """Update this observer with the latest event.
@@ -28,7 +28,7 @@ class Observer(abc.ABC):
         observers when it wants to notify them of an event.
 
         Args:
-            observer:  The observable object that is calling this method.
-            arguments: Optional arguments that the observable object may pass.
+            observable: The observable object that is calling this method.
+            arguments:  Optional arguments that the observable object may pass.
         """
         pass

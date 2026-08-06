@@ -30,11 +30,11 @@ class AddressChangeObserver(Observer):
 
     def update(
         self: T,
-        observer: typing.Any,
+        observable: typing.Any,
         arguments: typing.Optional[typing.Any] = None,
     ) -> None:
         """Notify the owner of an address change event.
 
-        Observer and arguments are ignored.
+        The observable and arguments are ignored.
         """
         self.__owner.review_address_change()
