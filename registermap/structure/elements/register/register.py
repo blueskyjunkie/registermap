@@ -21,6 +21,7 @@ import collections
 import logging
 import math
 
+from ....core.bits import BitRange
 from ....core.memory import BitsMemoryElement
 from ....core.observable import Observable
 from ....core.observer import SizeChangeObserver
@@ -29,7 +30,6 @@ from ....export.io import yaml
 from ....export.io.yaml.parameters.encode import parameter
 from ....export.io.yaml.parameters.parse import complexParameter
 from ...bitmap import BitMap
-from ...bitrange import BitRange
 from ...elements.field import Field
 from ..base import BitStoreInterface, IdentityElement, SizeObservableInterface
 from ..base.parameter import ConstraintsParameter, Parameter
@@ -207,7 +207,7 @@ class Register(
         """
         allocatedBits = 0
         for thisInterval in self.__bitMap.sourceIntervals:
-            allocatedBits += thisInterval.numberBits
+            allocatedBits += thisInterval.number_bits
 
         return allocatedBits
 

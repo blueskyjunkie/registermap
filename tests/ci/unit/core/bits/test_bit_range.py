@@ -1,5 +1,11 @@
+#  Copyright (c) 2026 Russell Smiley
 #
-# Copyright 2016 Russell Smiley
+#  This file is part of registermap.
+#
+#  You should have received a copy of the GNU General Public License
+#  along with registermap.  If not, see <http://www.gnu.org/licenses/>.
+
+#
 #
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -19,8 +25,8 @@ import logging
 
 import pytest
 
+from registermap.core.bits import BitRange
 from registermap.exceptions import IntervalError
-from registermap.structure.bitrange import BitRange
 from tests.ci.unit.structure.elements.mock_observer import MockObserver
 
 log = logging.getLogger(__name__)
@@ -63,7 +69,7 @@ class TestBitRange:
     def test_max_value(self, this_context):
         expected_value = 7
         self.under_test.value = [2, 4]
-        assert self.under_test.maxValue == expected_value
+        assert self.under_test.max_value == expected_value
 
     def test_non_list_raises(self, this_context):
         with pytest.raises(
@@ -102,10 +108,10 @@ class TestNumberBits:
     def test_calculate_number_bits(self, this_context):
         expected_value = 5
         self.under_test.value = [2, 6]
-        assert self.under_test.numberBits == expected_value
+        assert self.under_test.number_bits == expected_value
 
     def test_number_bits_none_value_is_zero(self, this_context):
-        assert self.under_test.numberBits == 0
+        assert self.under_test.number_bits == 0
 
 
 class TestEqualOperator:

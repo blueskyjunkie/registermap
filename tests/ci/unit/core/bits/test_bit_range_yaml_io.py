@@ -1,5 +1,11 @@
+#  Copyright (c) 2026 Russell Smiley
 #
-# Copyright 2017 Russell Smiley
+#  This file is part of registermap.
+#
+#  You should have received a copy of the GNU General Public License
+#  along with registermap.  If not, see <http://www.gnu.org/licenses/>.
+
+#
 #
 # This file is part of registerMap.
 #
@@ -21,7 +27,7 @@ import logging
 
 import pytest
 
-from registermap.structure.bitrange import BitRange
+from registermap.core.bits import BitRange
 
 log = logging.getLogger(__name__)
 

@@ -19,11 +19,11 @@
 
 import collections
 
+from ...core.bits import BitRange
 from ...core.interval import is_overlap
 from ...exceptions import ConfigurationError
 from ...export.io import yaml
 from ...export.io.yaml.parameters import encode as rye
-from ...structure.bitrange import BitRange
 
 
 class SourceIntervalError(ConfigurationError):
@@ -135,11 +135,11 @@ class BitMap(yaml.Export):
 
         self.__validateSourceOverlaps(sourceBitRange)
 
-        if sourceBitRange.numberBits != destinationBitRange.numberBits:
+        if sourceBitRange.number_bits != destinationBitRange.number_bits:
             raise ConfigurationError(
                 "Mismatched bit range sizes, {0} (source), {1} "
                 "(destination)".format(
-                    sourceBitRange.numberBits, destinationBitRange.numberBits
+                    sourceBitRange.number_bits, destinationBitRange.number_bits
                 )
             )
         # The destination is assumed to do it's own validation of the
@@ -177,10 +177,10 @@ class BitMap(yaml.Export):
             )
 
         expected_size = element.size_bits
-        if bitRange.numberBits > expected_size:
+        if bitRange.number_bits > expected_size:
             raise RuntimeError(
                 "Range {2} cannot exceed size, {0} (range), {1} (size)".format(
-                    bitRange.numberBits, expected_size, rangeText
+                    bitRange.number_bits, expected_size, rangeText
                 )
             )
 
