@@ -43,7 +43,7 @@ Formatting / static analysis (ruff at `line-length = 80`, replacing black + isor
 equivalent rules; mypy with the pydantic plugin — configured in `pyproject.toml`):
 ```bash
 ruff format registermap tests
-ruff check registermap tests
+ruff check --fix registermap tests
 mypy registermap
 ```
 

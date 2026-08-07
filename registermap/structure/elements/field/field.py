@@ -20,6 +20,7 @@
 import collections
 import logging
 
+from ....core.bits import BitMap
 from ....core.observable import Observable
 from ....core.observer import SizeChangeObserver
 from ....exceptions import ConfigurationError, ParseError
@@ -30,7 +31,6 @@ from ....export.io.yaml.parameters.parse import (
     integerParameter,
     stringParameter,
 )
-from ...bitmap import BitMap
 from ..base import BitStoreInterface, IdentityElement
 from .parameters import (
     GlobalParameter,

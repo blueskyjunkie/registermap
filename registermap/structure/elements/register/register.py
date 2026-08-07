@@ -21,7 +21,7 @@ import collections
 import logging
 import math
 
-from ....core.bits import BitRange
+from ....core.bits import BitMap, BitRange
 from ....core.memory import BitsMemoryElement
 from ....core.observable import Observable
 from ....core.observer import SizeChangeObserver
@@ -29,7 +29,6 @@ from ....exceptions import ParseError
 from ....export.io import yaml
 from ....export.io.yaml.parameters.encode import parameter
 from ....export.io.yaml.parameters.parse import complexParameter
-from ...bitmap import BitMap
 from ...elements.field import Field
 from ..base import BitStoreInterface, IdentityElement, SizeObservableInterface
 from ..base.parameter import ConstraintsParameter, Parameter

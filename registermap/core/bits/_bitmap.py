@@ -1,5 +1,11 @@
+#  Copyright (c) 2026 Russell Smiley
 #
-# Copyright 2018 Russell Smiley
+#  This file is part of registermap.
+#
+#  You should have received a copy of the GNU General Public License
+#  along with registermap.  If not, see <http://www.gnu.org/licenses/>.
+
+#
 #
 # This file is part of registermap.
 #
@@ -19,11 +25,11 @@
 
 import collections
 
-from ...core.bits import BitRange
-from ...core.interval import is_overlap
 from ...exceptions import ConfigurationError
 from ...export.io import yaml
 from ...export.io.yaml.parameters import encode as rye
+from ..interval import is_overlap
+from ._bitrange import BitRange
 
 
 class SourceIntervalError(ConfigurationError):

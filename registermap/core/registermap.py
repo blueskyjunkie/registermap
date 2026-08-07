@@ -27,9 +27,6 @@ Definition of RegisterMap
 import logging
 import typing
 
-from .memory import AddressableMemoryElement, MemoryConfiguration
-from .observer import AddressChangeObserver
-from .parameters import ElementsParameter, ModulesParameter
 from ..exceptions import ConfigurationError, ParseError
 from ..export.io import yaml
 from ..export.io.yaml.stream import load as load_yaml_data
@@ -37,6 +34,9 @@ from ..export.io.yaml.stream import save as save_yaml_data
 from ..structure.elements.base.parameter import Parameter
 from ..structure.elements.module import Module
 from ..structure.set import SetCollection
+from .memory import AddressableMemoryElement, MemoryConfiguration
+from .observer import AddressChangeObserver
+from .parameters import ElementsParameter, ModulesParameter
 
 log = logging.getLogger(__name__)
 

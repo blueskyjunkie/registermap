@@ -19,8 +19,8 @@
 
 import pytest
 
-from registermap.core.bits import BitRange
-from registermap.structure.bitmap.bitmap import BitMap, ConfigurationError
+from registermap.core.bits import BitMap, BitRange
+from registermap.exceptions import ConfigurationError
 from registermap.structure.elements.field import Field
 from registermap.structure.elements.register import RegisterInstance
 

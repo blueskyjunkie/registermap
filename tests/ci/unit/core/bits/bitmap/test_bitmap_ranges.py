@@ -19,11 +19,8 @@
 
 import pytest
 
-from registermap.structure.bitmap.bitmap import (
-    BitMap,
-    BitRange,
-    ConfigurationError,
-)
+from registermap.core.bits import BitMap, BitRange
+from registermap.exceptions import ConfigurationError
 
 from .mocks import MockBitStore
 

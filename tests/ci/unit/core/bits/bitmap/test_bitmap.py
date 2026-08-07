@@ -19,7 +19,7 @@
 
 import pytest
 
-from registermap.structure.bitmap import BitMap
+from registermap.core.bits import BitMap
 
 from .mocks import MockBitStore
 

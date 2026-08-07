@@ -19,11 +19,8 @@
 
 import pytest
 
-from registermap.structure.bitmap.bitmap import (
-    BitMap,
-    BitRange,
-    DestinationIntervalError,
-)
+from registermap.core.bits import BitMap, BitRange
+from registermap.core.bits._bitmap import DestinationIntervalError
 
 from .mocks import MockBitStore
 
