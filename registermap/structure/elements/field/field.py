@@ -288,7 +288,7 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
             assert len(otherRegisters) == (len(self.__bitMap.destinations) - 1)
 
             for thisRegister in otherRegisters:
-                self.__bitMap.removeDestination(thisRegister)
+                self.__bitMap.remove_destination(thisRegister)
 
         if parentRegister.bitMap.source not in self.__bitMap.destinations:
             raise ConfigurationError(

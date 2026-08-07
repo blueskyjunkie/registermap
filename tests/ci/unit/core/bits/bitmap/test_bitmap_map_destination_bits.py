@@ -58,7 +58,7 @@ class TestDestinationRangePersists:
         assert self.destination_bit_map.source == self.mock_destination
         assert self.destination_bit_map.destinations == set()
 
-        self.source_bit_map.mapBits(
+        self.source_bit_map.map_bits(
             self.source_ranges[0],
             self.destination_ranges[0],
             self.mock_destination,
@@ -71,7 +71,7 @@ class TestDestinationRangePersists:
 
         assert self.mock_destination in self.source_bit_map.destinations
 
-        actual_interval_map = self.source_bit_map.intervalMap
+        actual_interval_map = self.source_bit_map.interval_map
         assert len(actual_interval_map) == 1
 
         (
@@ -89,7 +89,7 @@ class TestDestinationRangePersists:
         """
         assert self.mock_source in self.destination_bit_map.destinations
 
-        actual_interval_map = self.destination_bit_map.intervalMap
+        actual_interval_map = self.destination_bit_map.interval_map
         assert len(actual_interval_map) == 1
 
         (
@@ -137,17 +137,17 @@ class TestAssignOverlappingDestinationIntervals:
             BitRange(((source_bit_offset + 3), (source_bit_offset + 4))),
         ]
 
-        self.source_bit_map.mapBits(
+        self.source_bit_map.map_bits(
             source_ranges[0], destination_ranges[0], self.mock_destination
         )
 
-        assert len(self.source_bit_map.intervalMap) == 1
+        assert len(self.source_bit_map.interval_map) == 1
 
         with pytest.raises(
             DestinationIntervalError,
             match="^Specifed destination interval overlaps existing "
             "destination intervals",
         ):
-            self.source_bit_map.mapBits(
+            self.source_bit_map.map_bits(
                 source_ranges[1], destination_ranges[1], self.mock_destination
             )

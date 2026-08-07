@@ -49,7 +49,7 @@ class BitMap(yaml.Export):
         A bit field (source) maps its bits to multiple registers (destinations).
     """
 
-    __yamlName = "bitmap"
+    __yaml_name = "bitmap"
 
     def __init__(self, source):
         """
@@ -67,20 +67,20 @@ class BitMap(yaml.Export):
         return self.__destinations
 
     @property
-    def destinationIntervals(self):
+    def destination_intervals(self):
         """
         Map source intervals to destination intervals, one-to-one.
 
         :return: dict mapping
         """
         intervals = dict()
-        for sourceRange, destinationData in self.__map.items():
-            intervals[sourceRange] = destinationData["interval"]
+        for source_range, destination_data in self.__map.items():
+            intervals[source_range] = destination_data["interval"]
 
         return intervals
 
     @property
-    def intervalMap(self):
+    def interval_map(self):
         return self.__map
 
     @property
@@ -88,18 +88,18 @@ class BitMap(yaml.Export):
         return self.__source
 
     @property
-    def sourceIntervals(self):
+    def source_intervals(self):
         """
         :return: set of source intervals.
         """
         intervals = set()
-        for sourceRange, destinationData in self.__map.items():
-            intervals.add(sourceRange)
+        for source_range, destination_data in self.__map.items():
+            intervals.add(source_range)
 
         return intervals
 
-    def addReciprocalMap(
-        self, sourceBitRange, destinationBitRange, destination
+    def add_reciprocal_map(
+        self, source_bit_range, destination_bit_range, destination
     ):
         """
         When creating a reciprocal mapping between elements (eg register <->
@@ -110,118 +110,124 @@ class BitMap(yaml.Export):
         from, then the parameters of this method are as seen by the field (the
         destination object is the register).
 
-        :param sourceBitRange: :param destinationBitRange: :param destination:
+        :param source_bit_range: :param destination_bit_range: :param
+        destination:
         :return:
         """
 
         # Notation has reversed here, but keep in mind that we are talking about
         # the other (remote/destination) end of the reciprocal map.
-        self.__validateBitRange(sourceBitRange, self.__source, "destination")
-        self.__validateBitRange(destinationBitRange, destination, "source")
+        self.__validate_bit_range(
+            source_bit_range, self.__source, "destination"
+        )
+        self.__validate_bit_range(destination_bit_range, destination, "source")
 
         try:
-            self.__validateSourceOverlaps(sourceBitRange)
+            self.__validate_source_overlaps(source_bit_range)
         except SourceIntervalError as e:
             raise DestinationIntervalError(
                 "Specifed destination interval overlaps existing destination "
                 "intervals, {0}: {1}".format(
-                    self.__source.canonicalId, sourceBitRange.value
+                    self.__source.canonicalId, source_bit_range.value
                 )
             ) from e
 
         # Assume that length checking of source & destination ranges has been
-        # done by mapBits.
+        # done by map_bits.
 
         # Passed all the validation so preserve the mapping
-        self.__addElements(sourceBitRange, destinationBitRange, destination)
+        self.__add_elements(source_bit_range, destination_bit_range, destination)
 
-    def mapBits(self, sourceBitRange, destinationBitRange, destination):
-        self.__validateBitRange(sourceBitRange, self.__source, "source")
-        self.__validateBitRange(destinationBitRange, destination, "destination")
+    def map_bits(self, source_bit_range, destination_bit_range, destination):
+        self.__validate_bit_range(source_bit_range, self.__source, "source")
+        self.__validate_bit_range(
+            destination_bit_range, destination, "destination"
+        )
 
-        self.__validateSourceOverlaps(sourceBitRange)
+        self.__validate_source_overlaps(source_bit_range)
 
-        if sourceBitRange.number_bits != destinationBitRange.number_bits:
+        if source_bit_range.number_bits != destination_bit_range.number_bits:
             raise ConfigurationError(
                 "Mismatched bit range sizes, {0} (source), {1} "
                 "(destination)".format(
-                    sourceBitRange.number_bits, destinationBitRange.number_bits
+                    source_bit_range.number_bits,
+                    destination_bit_range.number_bits,
                 )
             )
         # The destination is assumed to do it's own validation of the
         # destination interval.
-        destination.bitMap.addReciprocalMap(
-            destinationBitRange, sourceBitRange, self.__source
+        destination.bitMap.add_reciprocal_map(
+            destination_bit_range, source_bit_range, self.__source
         )
 
         # Passed all the validation so preserve the mapping
-        self.__addElements(sourceBitRange, destinationBitRange, destination)
+        self.__add_elements(source_bit_range, destination_bit_range, destination)
 
-    def __addElements(self, sourceBitRange, destinationBitRange, destination):
-        self.__map[sourceBitRange] = {
-            "interval": destinationBitRange,
+    def __add_elements(self, source_bit_range, destination_bit_range, destination):
+        self.__map[source_bit_range] = {
+            "interval": destination_bit_range,
             "destination": destination,
         }
         self.__destinations.add(destination)
 
     @staticmethod
-    def __validateBitRange(bitRange, element, rangeText):
+    def __validate_bit_range(bit_range, element, range_text):
         """
         Check if the specified range has the appropriate properties against the
         specified element.
 
-        :param bitRange: :param element: :param rangeText: 'source' |
+        :param bit_range: :param element: :param range_text: 'source' |
         'destination' :return:
         """
-        assert rangeText in ["source", "destination"]
+        assert range_text in ["source", "destination"]
 
-        if not isinstance(bitRange, BitRange):
+        if not isinstance(bit_range, BitRange):
             raise RuntimeError(
                 "Incorrect bits type for {1}, {0}".format(
-                    type(bitRange), rangeText
+                    type(bit_range), range_text
                 )
             )
 
         expected_size = element.size_bits
-        if bitRange.number_bits > expected_size:
+        if bit_range.number_bits > expected_size:
             raise RuntimeError(
                 "Range {2} cannot exceed size, {0} (range), {1} (size)".format(
-                    bitRange.number_bits, expected_size, rangeText
+                    bit_range.number_bits, expected_size, range_text
                 )
             )
 
-    def __validateSourceOverlaps(self, sourceBitRange):
+    def __validate_source_overlaps(self, source_bit_range):
         """
         Check if a specified range overlaps any existing ranges in the mapping.
 
-        :param sourceBitRange:
+        :param source_bit_range:
         :return:
         """
-        anyOverlaps = False
-        overlapsIntervals = list()
-        for thisSourceRange, destinationData in self.__map.items():
+        any_overlaps = False
+        overlaps_intervals = list()
+        for this_source_range, destination_data in self.__map.items():
             # Do not fail on identical intevals because this implies an over-
             # write, not an error.
-            if sourceBitRange != thisSourceRange:
-                thisOverlap = is_overlap(sourceBitRange, thisSourceRange)
-                anyOverlaps |= thisOverlap
+            if source_bit_range != this_source_range:
+                this_overlap = is_overlap(source_bit_range, this_source_range)
+                any_overlaps |= this_overlap
 
-                if thisOverlap:
-                    overlapsIntervals.append(
-                        "{0}".format(thisSourceRange.value)
+                if this_overlap:
+                    overlaps_intervals.append(
+                        "{0}".format(this_source_range.value)
                     )
 
-        if anyOverlaps:
+        if any_overlaps:
             raise SourceIntervalError(
                 "Specifed source interval overlaps existing source intervals, "
                 "{0}: {1}, {2}".format(
                     self.__source.canonicalId,
-                    sourceBitRange.value,
-                    overlapsIntervals,
+                    source_bit_range.value,
+                    overlaps_intervals,
                 )
             )
 
-    def removeDestination(self, destination=None, interval=None):
+    def remove_destination(self, destination=None, interval=None):
         """
         Remove a mapping related to a destination.
 
@@ -234,25 +240,25 @@ class BitMap(yaml.Export):
         assert not ((destination is None) and (interval is None))
 
         if interval is None:
-            self.__removeDestinationObject(destination)
+            self.__remove_destination_object(destination)
 
             # The source is a destination on the other side of the mapping so
             # make sure the other end is cleaned up.
-            destination.bitMap._removeReciprocalMap(self.__source)
+            destination.bitMap._remove_reciprocal_map(self.__source)
         else:
             assert (destination is not None) and (interval is not None)
 
-            sourceInterval = self.__removeDestinationInterval(
+            source_interval = self.__remove_destination_interval(
                 destination, interval
             )
 
             # The source is a destination on the other side of the mapping so
             # make sure the other end is cleaned up.
-            destination.bitMap._removeReciprocalMap(
-                self.__source, sourceInterval
+            destination.bitMap._remove_reciprocal_map(
+                self.__source, source_interval
             )
 
-    def __removeDestinationObject(self, destination):
+    def __remove_destination_object(self, destination):
         # destination is not None
         assert destination is not None
 
@@ -261,46 +267,46 @@ class BitMap(yaml.Export):
 
             # find every source interval mapped to destination and remove it
             # from the mapping.
-            mappedSourceIntervals = [
+            mapped_source_intervals = [
                 k
                 for k, v in self.__map.items()
                 if v["destination"] == destination
             ]
-            for sourceBitRange in mappedSourceIntervals:
-                del self.__map[sourceBitRange]
+            for source_bit_range in mapped_source_intervals:
+                del self.__map[source_bit_range]
         except KeyError as e:
             raise ConfigurationError(
                 "Specified destination does not exist in bit map and cannot be "
                 "removed, {0}".format(destination.id)
             ) from e
 
-    def __removeDestinationInterval(self, destination, interval):
+    def __remove_destination_interval(self, destination, interval):
         if destination not in self.__destinations:
             raise ConfigurationError(
                 "Specified destination does not exist in bit map so cannot "
                 "remove interval, {0}".format(destination.id)
             )
 
-        mappedSourceIntervals = [
+        mapped_source_intervals = [
             k
             for k, v in self.__map.items()
             if (v["destination"] == destination) and (v["interval"] == interval)
         ]
 
-        if len(mappedSourceIntervals) != 0:
-            assert len(mappedSourceIntervals) == 1
+        if len(mapped_source_intervals) != 0:
+            assert len(mapped_source_intervals) == 1
 
-            for sourceBitRange in mappedSourceIntervals:
-                del self.__map[sourceBitRange]
+            for source_bit_range in mapped_source_intervals:
+                del self.__map[source_bit_range]
         else:
             raise ConfigurationError(
                 "Specified destination interval does not exist in bit map and "
                 "cannot be removed, {0}, {1}".format(destination.id, interval)
             )
 
-        return mappedSourceIntervals[0]
+        return mapped_source_intervals[0]
 
-    def _removeReciprocalMap(self, destination=None, interval=None):
+    def _remove_reciprocal_map(self, destination=None, interval=None):
         """
         Remove the specified object or range from the reciprocal mapping.
 
@@ -313,13 +319,13 @@ class BitMap(yaml.Export):
         assert not ((destination is None) and (interval is None))
 
         if interval is None:
-            self.__removeDestinationObject(destination)
+            self.__remove_destination_object(destination)
         else:
             assert (destination is not None) and (interval is not None)
 
-            self.__removeDestinationInterval(destination, interval)
+            self.__remove_destination_interval(destination, interval)
 
-    def removeSource(self, interval):
+    def remove_source(self, interval):
         assert interval is not None
 
         if interval == self.__source:
@@ -329,39 +335,41 @@ class BitMap(yaml.Export):
                 )
             )
 
-        destination = self.__removeSourceInterval(interval)
+        destination = self.__remove_source_interval(interval)
 
         # The source is a destination on the other side of the mapping so make
         # sure the other end is cleaned up.
-        destination.bitMap._removeReciprocalMap(self.__source, interval)
+        destination.bitMap._remove_reciprocal_map(self.__source, interval)
 
-    def __removeSourceInterval(self, interval):
-        range = BitRange(interval)
-        destinationObject = self.__map[range]["destination"]
+    def __remove_source_interval(self, interval):
+        range_key = BitRange(interval)
+        destination_object = self.__map[range_key]["destination"]
 
-        del self.__map[range]
+        del self.__map[range_key]
 
-        return destinationObject
+        return destination_object
 
     def to_yamlData(self):
-        def constructDestinationIntervalsMapping():
-            nonlocal self, yamlData
+        def construct_destination_intervals_mapping():
+            nonlocal self, yaml_data
 
-            mappingData = list()
-            for sourceRange, destinationData in self.__map.items():
-                sourceRangeData = sourceRange.to_yamlData()
-                destinationRangeData = destinationData["interval"].to_yamlData()
-                intervalData = {
-                    "source": sourceRangeData["range"],
-                    "destination": destinationRangeData["range"],
-                    "destinationId": destinationData["destination"].canonicalId,
+            mapping_data = list()
+            for source_range, destination_data in self.__map.items():
+                source_range_data = source_range.to_yamlData()
+                destination_range_data = destination_data[
+                    "interval"
+                ].to_yamlData()
+                interval_data = {
+                    "source": source_range_data["range"],
+                    "destination": destination_range_data["range"],
+                    "destinationId": destination_data["destination"].canonicalId,
                 }
-                mappingData.append(intervalData)
+                mapping_data.append(interval_data)
 
-            yamlData[self.__yamlName] = mappingData
+            yaml_data[self.__yaml_name] = mapping_data
 
-        yamlData = rye.parameter("bitmap", dict())
+        yaml_data = rye.parameter("bitmap", dict())
 
-        constructDestinationIntervalsMapping()
+        construct_destination_intervals_mapping()
 
-        return yamlData
+        return yaml_data

@@ -63,18 +63,18 @@ class TestAssignOverlappingSourceIntervals:
             ),
         ]
 
-        self.source_bit_map.mapBits(
+        self.source_bit_map.map_bits(
             register_ranges[0], field_ranges[0], self.mock_destination
         )
 
-        assert len(self.source_bit_map.intervalMap) == 1
+        assert len(self.source_bit_map.interval_map) == 1
 
         with pytest.raises(
             ConfigurationError,
             match="^Specifed source interval overlaps existing source "
             "intervals",
         ):
-            self.source_bit_map.mapBits(
+            self.source_bit_map.map_bits(
                 register_ranges[1], field_ranges[1], self.mock_destination
             )
 
@@ -92,18 +92,18 @@ class TestAssignOverlappingSourceIntervals:
             )
         )
 
-        self.source_bit_map.mapBits(
+        self.source_bit_map.map_bits(
             register_range, field_ranges[0], self.mock_destination
         )
 
-        assert len(self.source_bit_map.intervalMap) == 1
+        assert len(self.source_bit_map.interval_map) == 1
 
-        self.source_bit_map.mapBits(
+        self.source_bit_map.map_bits(
             register_range, field_ranges[1], self.mock_destination
         )
 
-        assert len(self.source_bit_map.intervalMap) == 1
-        actual_intervals = self.source_bit_map.intervalMap
+        assert len(self.source_bit_map.interval_map) == 1
+        actual_intervals = self.source_bit_map.interval_map
 
         assert len(actual_intervals) == 1
         actual_source_range, destination_data = actual_intervals.popitem()
@@ -141,16 +141,16 @@ class TestAssignOverlappingSourceIntervals:
             ),
         ]
 
-        self.source_bit_map.mapBits(
+        self.source_bit_map.map_bits(
             register_ranges[0], field_ranges[0], self.mock_destination
         )
-        assert len(self.source_bit_map.intervalMap) == 1
+        assert len(self.source_bit_map.interval_map) == 1
 
-        self.source_bit_map.mapBits(
+        self.source_bit_map.map_bits(
             register_ranges[1], field_ranges[1], self.mock_destination
         )
 
-        actual_intervals = self.source_bit_map.intervalMap
+        actual_intervals = self.source_bit_map.interval_map
         assert len(actual_intervals) == 2
 
         destination_data = actual_intervals[register_ranges[0]]

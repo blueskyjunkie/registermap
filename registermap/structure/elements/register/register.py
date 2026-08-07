@@ -205,7 +205,7 @@ class Register(
         register.
         """
         allocatedBits = 0
-        for thisInterval in self.__bitMap.sourceIntervals:
+        for thisInterval in self.__bitMap.source_intervals:
             allocatedBits += thisInterval.number_bits
 
         return allocatedBits
@@ -271,7 +271,7 @@ class Register(
             # otherwise mapping bits can raise.
             self.__reviewRegisterSize(registerBitInterval)
 
-            self.__bitMap.mapBits(
+            self.__bitMap.map_bits(
                 BitRange(registerBitInterval),
                 BitRange(fieldBitInterval),
                 newField,
@@ -385,7 +385,7 @@ class Register(
         self.__reviewRegisterSize(registerBitInterval)
         self.__reviewFieldSize(thisField, fieldBitInterval)
 
-        self.__bitMap.mapBits(
+        self.__bitMap.map_bits(
             BitRange(registerBitInterval), BitRange(fieldBitInterval), thisField
         )
 

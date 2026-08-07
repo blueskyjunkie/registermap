@@ -53,7 +53,7 @@ class TestBitMapAssignRanges:
             )
         )
 
-        self.source_bit_map.mapBits(
+        self.source_bit_map.map_bits(
             register_range, field_range, self.mock_destination
         )
 
@@ -62,7 +62,7 @@ class TestBitMapAssignRanges:
         with pytest.raises(
             RuntimeError, match="^Incorrect bits type for source"
         ):
-            self.source_bit_map.mapBits(
+            self.source_bit_map.map_bits(
                 5, BitRange((4, 6)), self.mock_destination
             )
 
@@ -73,7 +73,7 @@ class TestBitMapAssignRanges:
         with pytest.raises(
             RuntimeError, match="^Range source cannot exceed size"
         ):
-            self.source_bit_map.mapBits(
+            self.source_bit_map.map_bits(
                 register_range, field_range, self.mock_destination
             )
 
@@ -87,7 +87,7 @@ class TestBitMapAssignRanges:
         with pytest.raises(
             RuntimeError, match="^Range destination cannot exceed size"
         ):
-            self.source_bit_map.mapBits(
+            self.source_bit_map.map_bits(
                 source_range, destination_range, self.mock_destination
             )
 
@@ -96,7 +96,7 @@ class TestBitMapAssignRanges:
         with pytest.raises(
             RuntimeError, match="^Incorrect bits type for destination"
         ):
-            self.source_bit_map.mapBits(
+            self.source_bit_map.map_bits(
                 BitRange((4, 6)), 8, self.mock_destination
             )
 
@@ -109,6 +109,6 @@ class TestBitMapAssignRanges:
         with pytest.raises(
             ConfigurationError, match="^Mismatched bit range sizes"
         ):
-            self.source_bit_map.mapBits(
+            self.source_bit_map.map_bits(
                 source_range, destination_range, self.mock_destination
             )

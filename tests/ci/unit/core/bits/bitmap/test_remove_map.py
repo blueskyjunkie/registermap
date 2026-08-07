@@ -35,27 +35,27 @@ class TestBitMapRemoveMap:
 
     def test_neither_destination_nor_interval_asserts(self, this_context):
         with pytest.raises(AssertionError):
-            self.under_test.removeDestination()
+            self.under_test.remove_destination()
 
     def test_remove_destination(self, this_context, mocker):
         def check_removed_from_source_mapping():
             nonlocal self
 
-            destination_mappings = self.under_test.intervalMap.values()
+            destination_mappings = self.under_test.interval_map.values()
             for k in destination_mappings:
                 assert k["destination"] != self.mock_field
 
         # Removing an entire destination object also removes the corresponding
         # source intervals.
-        mocker.patch.object(self.under_test, "_BitMap__validateBitRange")
-        mocker.patch.object(self.under_test, "_BitMap__validateSourceOverlaps")
-        self.under_test.mapBits(
+        mocker.patch.object(self.under_test, "_BitMap__validate_bit_range")
+        mocker.patch.object(self.under_test, "_BitMap__validate_source_overlaps")
+        self.under_test.map_bits(
             BitRange([0, 4]), BitRange([0, 4]), self.mock_field
         )
 
         assert self.mock_field in self.under_test.destinations
 
-        self.under_test.removeDestination(self.mock_field)
+        self.under_test.remove_destination(self.mock_field)
 
         assert self.mock_field not in self.under_test.destinations
         check_removed_from_source_mapping()
@@ -63,7 +63,7 @@ class TestBitMapRemoveMap:
         # Check that the Field (destination) has been reciprocally called for
         # source removal.
         assert (
-            self.mock_field.method_calls[-1][0] == "bitMap._removeReciprocalMap"
+            self.mock_field.method_calls[-1][0] == "bitMap._remove_reciprocal_map"
         )
 
     def test_remove_nonexistent_destination_interval_raises(self, this_context):
@@ -73,23 +73,23 @@ class TestBitMapRemoveMap:
             match="^Specified destination does not exist in bit map and "
             "cannot be removed",
         ):
-            self.under_test.removeDestination(self.mock_field)
+            self.under_test.remove_destination(self.mock_field)
 
     def test_remove_destination_interval(self, this_context, mocker):
         # Removing a valid destination interval also removes the corresponding
         # source interval.
-        mocker.patch.object(self.under_test, "_BitMap__validateBitRange")
-        mocker.patch.object(self.under_test, "_BitMap__validateSourceOverlaps")
-        self.under_test.mapBits(
+        mocker.patch.object(self.under_test, "_BitMap__validate_bit_range")
+        mocker.patch.object(self.under_test, "_BitMap__validate_source_overlaps")
+        self.under_test.map_bits(
             BitRange([0, 4]), BitRange([0, 4]), self.mock_field
         )
-        self.under_test.mapBits(
+        self.under_test.map_bits(
             BitRange([5, 6]), BitRange([5, 6]), self.mock_field
         )
 
         assert self.mock_field in self.under_test.destinations
 
-        self.under_test.removeDestination(
+        self.under_test.remove_destination(
             destination=self.mock_field, interval=[0, 4]
         )
 
@@ -104,33 +104,33 @@ class TestBitMapRemoveMap:
         # Check that the Field (destination) has been reciprocally called for
         # interval removal.
         assert (
-            self.mock_field.method_calls[-1][0] == "bitMap._removeReciprocalMap"
+            self.mock_field.method_calls[-1][0] == "bitMap._remove_reciprocal_map"
         )
 
     def check_removed_source_interval(self, range):
-        source_mappings = self.under_test.intervalMap.keys()
+        source_mappings = self.under_test.interval_map.keys()
         assert range not in source_mappings
 
     def check_removed_destination_interval(self, range):
-        destination_mappings = self.under_test.intervalMap.values()
+        destination_mappings = self.under_test.interval_map.values()
         for k in destination_mappings:
             assert k["interval"] != range
 
     def test_remove_source_interval(self, this_context, mocker):
         # Removing a valid source interval also removes the corresponding
         # destination interval.
-        mocker.patch.object(self.under_test, "_BitMap__validateBitRange")
-        mocker.patch.object(self.under_test, "_BitMap__validateSourceOverlaps")
-        self.under_test.mapBits(
+        mocker.patch.object(self.under_test, "_BitMap__validate_bit_range")
+        mocker.patch.object(self.under_test, "_BitMap__validate_source_overlaps")
+        self.under_test.map_bits(
             BitRange([0, 4]), BitRange([0, 4]), self.mock_field
         )
-        self.under_test.mapBits(
+        self.under_test.map_bits(
             BitRange([5, 6]), BitRange([5, 6]), self.mock_field
         )
 
         assert self.mock_field in self.under_test.destinations
 
-        self.under_test.removeSource(interval=[0, 4])
+        self.under_test.remove_source(interval=[0, 4])
 
         # The actual objects must not have been removed.
         assert self.mock_field in self.under_test.destinations
@@ -143,7 +143,7 @@ class TestBitMapRemoveMap:
         # Check that the Field (destination) has been reciprocally called for
         # interval removal.
         assert (
-            self.mock_field.method_calls[-1][0] == "bitMap._removeReciprocalMap"
+            self.mock_field.method_calls[-1][0] == "bitMap._remove_reciprocal_map"
         )
 
     def test_remove_source_raises(self, this_context):
@@ -151,4 +151,4 @@ class TestBitMapRemoveMap:
         with pytest.raises(
             ConfigurationError, match="^Cannot remove source from bit map"
         ):
-            self.under_test.removeSource(self.mock_register)
+            self.under_test.remove_source(self.mock_register)

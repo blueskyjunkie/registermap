@@ -53,11 +53,11 @@ class TestQueryRanges:
             )
         )
 
-        self.source_bit_map.mapBits(
+        self.source_bit_map.map_bits(
             register_range, field_range, self.mock_destination
         )
 
-        actual_intervals = self.source_bit_map.sourceIntervals
+        actual_intervals = self.source_bit_map.source_intervals
 
         assert len(actual_intervals) == 1
         actual_value = actual_intervals.pop()
@@ -76,11 +76,11 @@ class TestQueryRanges:
             )
         )
 
-        self.source_bit_map.mapBits(
+        self.source_bit_map.map_bits(
             register_range, field_range, self.mock_destination
         )
 
-        actual_intervals = self.source_bit_map.destinationIntervals
+        actual_intervals = self.source_bit_map.destination_intervals
 
         assert len(actual_intervals) == 1
         (source_interval, actual_value) = actual_intervals.popitem()
@@ -100,11 +100,11 @@ class TestQueryRanges:
             )
         )
 
-        self.source_bit_map.mapBits(
+        self.source_bit_map.map_bits(
             register_range, field_range, self.mock_destination
         )
 
-        actual_intervals = self.source_bit_map.intervalMap
+        actual_intervals = self.source_bit_map.interval_map
 
         assert len(actual_intervals) == 1
         (source_range, destination_value) = actual_intervals.popitem()

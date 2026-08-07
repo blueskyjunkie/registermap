@@ -76,12 +76,12 @@ class TestEncodeYamlBitMapIntervals:
 
     def test_encode_mapping(self, this_context, mocker):
         mocker.patch.object(
-            self.bit_map_under_test, "_BitMap__validateBitRange"
+            self.bit_map_under_test, "_BitMap__validate_bit_range"
         )
         mocker.patch.object(
-            self.bit_map_under_test, "_BitMap__validateSourceOverlaps"
+            self.bit_map_under_test, "_BitMap__validate_source_overlaps"
         )
-        self.bit_map_under_test.mapBits(
+        self.bit_map_under_test.map_bits(
             BitRange([4, 7]), BitRange((0, 3)), self.mock_destination
         )
 
