@@ -29,9 +29,9 @@ log = logging.getLogger(__name__)
 class BitRange(
     SizeObservedElement, yaml.Export, yaml.Import, rmbi.ClosedIntegerInterval
 ):
-    """
-    A representation of a closed interval of bit indices. The interval can be
-    imported to, and exported from, a YAML file.
+    """Representation of a closed interval of bit indices.
+
+    The interval can be imported to, and exported from, a YAML file.
     """
 
     __yaml_name = "range"
