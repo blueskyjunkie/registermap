@@ -23,7 +23,7 @@ import sys
 import yaml
 
 from .export import parseArguments
-from .registermap import RegisterMap
+from .core.registermap import RegisterMap
 
 log = logging.getLogger(__name__)
 

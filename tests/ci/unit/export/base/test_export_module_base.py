@@ -27,7 +27,7 @@ from .mocks import MockField, MockModule, MockRegister
 class TestExportModuleBase(unittest.TestCase):
     def setUp(self):
         self.registerMap = RegisterMap()
-        self.module1 = self.registerMap.addModule("m1")
+        self.module1 = self.registerMap.add_module("m1")
 
         self.export_under_test = MockModule(
             self.module1, MockRegister, MockField

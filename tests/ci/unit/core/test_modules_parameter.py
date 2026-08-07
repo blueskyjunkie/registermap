@@ -7,7 +7,7 @@
 
 import pytest
 
-import registermap.registermap as rm
+from registermap.core import registermap as rm
 import registermap.structure.elements.base as rmbs
 from registermap.core.memory import MemoryConfiguration
 from registermap.structure.set import SetCollection

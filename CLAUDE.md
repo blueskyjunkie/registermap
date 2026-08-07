@@ -73,7 +73,7 @@ export-map ...   # registermap.exporter:entry, see registermap/export/arguments.
 
 ### Domain model and the address/size propagation mechanism
 
-The core hierarchy is `RegisterMap` (`registermap/registermap.py`) → `Module`
+The core hierarchy is `RegisterMap` (`registermap/core/registermap.py`) → `Module`
 (`structure/elements/module/`) → `Register`/`RegisterInstance` (`structure/elements/register/`) →
 `Field` (`structure/elements/field/`). Every element stores its named attributes in an internal
 `Parameter`-object dict (`structure/elements/base/parameter.py`) accessed through `__getitem__`/
@@ -130,7 +130,7 @@ wrapping pattern rather than adding new hand-rolled YAML parsing.
 ### Mixed naming/style conventions
 
 Older code (`structure/`, `constraints/`, most of `export/`) predates a PEP-8 cleanup effort and uses
-camelCase methods/locals (`addModule`, `thisModule`, `__validateAddedModule`) with sparse type
+camelCase methods/locals (`addRegister`, `canonicalId`, `__encodeCoreParameters`) with sparse type
 annotations. Newer/refactored code (`core/`, including `core/memory/`, `core/observer/`,
 `core/observable.py`) uses snake_case, full type annotations, and Google-style docstrings (see recent
 commits like "observer, observable docstrings, pep-8 formatting and type annotations"). Match the

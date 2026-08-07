@@ -9,7 +9,7 @@ import logging
 
 import pytest
 
-from registermap.registermap import ParseError, RegisterMap
+from registermap.core.registermap import ParseError, RegisterMap
 
 log = logging.getLogger(__name__)
 
@@ -44,7 +44,7 @@ class TestYamlLoadSave:
         assert decoded_map["modules"]["m1"]["name"] == "m1"
 
     def _create_sample_module(self, this_map, module_name):
-        sample_module = this_map.addModule(module_name)
+        sample_module = this_map.add_module(module_name)
 
         register_name = "r1"
         sample_module.addRegister(register_name)
@@ -89,9 +89,9 @@ class TestYamlLoadSave:
         this_map.memory.memory_unit_bits = 8
         this_map.memory.page_size_memory_units = None
 
-        m1 = this_map.addModule("m1")
+        m1 = this_map.add_module("m1")
         r1 = m1.addRegister("r1")
-        m2 = this_map.addModule("m2")
+        m2 = this_map.add_module("m2")
         r2 = m2.addRegister("r2")
         r2.addField("f2", [3, 10], (3, 10))
         r2["constraints"]["fixedAddress"] = 0x15

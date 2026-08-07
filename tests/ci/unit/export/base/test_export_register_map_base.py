@@ -38,8 +38,8 @@ class TestRegisterMapBase:
     def elements_context(self):
         self.register_map = RegisterMap()
 
-        self.register_map.addModule("m1")
-        self.register_map.addModule("m2")
+        self.register_map.add_module("m1")
+        self.register_map.add_module("m2")
 
     def test_memory_property(self, elements_context):
         exporter_under_test = RegisterMapBase(
@@ -48,7 +48,8 @@ class TestRegisterMapBase:
 
         assert isinstance(exporter_under_test.memory, MemoryBase)
         assert (
-            self.register_map.spanMemoryUnits == exporter_under_test.memory.size
+            self.register_map.span_memory_units
+            == exporter_under_test.memory.size
         )
 
     def test_module_indirection(self, elements_context):
@@ -67,6 +68,6 @@ class TestRegisterMapBase:
         )
 
         assert (
-            self.register_map.spanMemoryUnits
-            == exporter_under_test.spanMemoryUnits
+            self.register_map.span_memory_units
+            == exporter_under_test.span_memory_units
         )

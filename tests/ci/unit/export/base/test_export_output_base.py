@@ -43,8 +43,8 @@ class TestOutputBase:
         self.file_path = "some/path"
         self.register_map = RegisterMap()
 
-        self.register_map.addModule("m1")
-        self.register_map.addModule("m2")
+        self.register_map.add_module("m1")
+        self.register_map.add_module("m2")
 
     def test_output_directory_property(self, elements_context, mocker):
         mock_options = MockOptions()

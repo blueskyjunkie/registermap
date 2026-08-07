@@ -23,7 +23,7 @@ import abc
 class ModuleInterface(metaclass=abc.ABCMeta):
     @property
     @abc.abstractmethod
-    def assignedMemoryUnits(self):
+    def assigned_memory_units(self):
         """
         The number of memory units in the module or module instance.
         """
@@ -93,7 +93,7 @@ class ModuleInterface(metaclass=abc.ABCMeta):
 
     @property
     @abc.abstractmethod
-    def spanMemoryUnits(self):
+    def span_memory_units(self):
         """
         The total number of memory units spanned by the module or module
         instance; including any gaps of unassigned memory units. In essence the

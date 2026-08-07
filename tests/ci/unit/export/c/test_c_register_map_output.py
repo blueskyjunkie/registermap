@@ -41,15 +41,15 @@ class TestCRegisterMapHeaderSource:
 
         self.registermap.memory.base_address = 0x20F0
 
-        m1 = self.registermap.addModule("m1")
+        m1 = self.registermap.add_module("m1")
         r1 = m1.addRegister("r1")
         r1.addField("f1", (0, 11))
 
-        m2 = self.registermap.addModule("m2")
+        m2 = self.registermap.add_module("m2")
         r2 = m2.addRegister("r2")
         r2.addField("f2", (0, 4))
 
-        m3 = self.registermap.addModule("m3")
+        m3 = self.registermap.add_module("m3")
         r3 = m3.addRegister("r3")
         r3.addField("f3", (4, 6))
 

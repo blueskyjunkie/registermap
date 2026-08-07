@@ -29,7 +29,7 @@ class TestExportRegisterBase:
     @pytest.fixture()
     def elements_context(self):
         self.register_map = RegisterMap()
-        self.module1 = self.register_map.addModule("m1")
+        self.module1 = self.register_map.add_module("m1")
 
         self.register1 = self.module1.addRegister("r1")
 
@@ -69,7 +69,7 @@ class TestRegisterBasePrecedingGapProperty:
     @pytest.fixture()
     def elements_context(self):
         self.register_map = RegisterMap()
-        self.module1 = self.register_map.addModule("m1")
+        self.module1 = self.register_map.add_module("m1")
 
         self.register1 = self.module1.addRegister("r1")
 

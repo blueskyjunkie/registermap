@@ -56,7 +56,7 @@ class TestCRegisterMapTemplates:
 
         registermap.memory.base_address = 0x20F0
 
-        self.m1 = registermap.addModule("m1")
+        self.m1 = registermap.add_module("m1")
 
         r1 = self.m1.addRegister("r1")
 

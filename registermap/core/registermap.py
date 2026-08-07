@@ -1,0 +1,251 @@
+"""
+Definition of RegisterMap
+"""
+#  Copyright (c) 2026 Russell Smiley
+#
+#  This file is part of registermap.
+#
+#  You should have received a copy of the GNU General Public License
+#  along with registermap.  If not, see <http://www.gnu.org/licenses/>.
+
+#
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.
+#
+
+import logging
+import typing
+
+from .memory import AddressableMemoryElement, MemoryConfiguration
+from .observer import AddressChangeObserver
+from .parameters import ElementsParameter, ModulesParameter
+from ..exceptions import ConfigurationError, ParseError
+from ..export.io import yaml
+from ..export.io.yaml.stream import load as load_yaml_data
+from ..export.io.yaml.stream import save as save_yaml_data
+from ..structure.elements.base.parameter import Parameter
+from ..structure.elements.module import Module
+from ..structure.set import SetCollection
+
+log = logging.getLogger(__name__)
+
+T = typing.TypeVar("T", bound="RegisterMap")
+
+
+class RegisterMap(yaml.Export, yaml.Import):
+    __key_name = "registermap"
+
+    def __init__(self):
+        self.__address_observer = AddressChangeObserver(self)
+
+        self.setCollection = SetCollection()
+        self.__initialize_memory_space()
+        self.__initialize_element()
+
+        self.__data = {
+            "description": Parameter("description", ""),
+            "element": ElementsParameter(self),
+            "modules": ModulesParameter(self),
+            "summary": Parameter("summary", ""),
+        }
+        self.__size_observer = self.__data["modules"].sizeObserver
+        self.__memory_space.size_change_notifier.add_observer(
+            self.__size_observer
+        )
+
+    def __initialize_element(self):
+        self.__element = AddressableMemoryElement(self.__memory_space)
+        self.__element.start_address = self.__memory_space.base_address
+        self.__element.size_memory_units = None
+
+    def __initialize_memory_space(self):
+        self.__memory_space = MemoryConfiguration()
+        self.__memory_space.address_change_notifier.add_observer(
+            self.__address_observer
+        )
+
+    @property
+    def assigned_memory_units(self):
+        """
+        :return: Total number of memory units assigned a definition via a
+        register.
+        """
+        total_size = 0
+        for this_module in self.__data["modules"].value.values():
+            total_size += this_module.assigned_memory_units
+
+        return total_size
+
+    @property
+    def memory(self):
+        return self.__memory_space
+
+    @property
+    def span_memory_units(self):
+        return self.__element.size_memory_units
+
+    @property
+    def start_address(self):
+        return self.__element.start_address
+
+    def add_module(self, name):
+        """
+        Create a module with the specified name.
+
+        :param name: Name of the new module.
+
+        :return: The created module.
+        """
+        this_module = Module(self.__memory_space, self.setCollection)
+        self.setCollection.moduleSet.add(this_module)
+        this_module["name"] = name
+        self.__validate_added_module(this_module)
+
+        self.__data["modules"].value[this_module["name"]] = this_module
+
+        log.debug("Notifying on module change in register map")
+        self.review_size_change()
+
+        return this_module
+
+    def __validate_added_module(self, module):
+        found_modules = [
+            x["name"]
+            for x in self.__data["modules"].value.values()
+            if x["name"] == module["name"]
+        ]
+
+        if len(found_modules) != 0:
+            raise ConfigurationError(
+                "Created module names must be unique within a register map, "
+                + repr(module["name"])
+            )
+
+    def review_address_change(self):
+        """
+        Propagate a memory space base address change.
+        """
+        if self.__data["modules"].firstElement is not None:
+            self.__data["modules"].firstElement.end_address = (
+                self.__memory_space.base_address - 1
+            )
+
+    def review_size_change(self):
+        start_address = self.__memory_space.base_address
+        # Assume the map has size 0
+        end_address = start_address - 1
+        for this_module in self.__data["modules"].value.values():
+            if this_module.end_address > end_address:
+                end_address = this_module.end_address
+
+        self.__element.size_memory_units = end_address - start_address + 1
+
+    def __getitem__(self, item):
+        return self.__data[item].value
+
+    def __setitem__(self, key, value):
+        self.__data[key].value = value
+
+    @classmethod
+    def from_yamlData(
+        cls: typing.Type[T], yaml_data: dict, optional: bool = False
+    ) -> T:
+        def acquire_memory_space(this_data):
+            nonlocal this_map
+            this_map.__memory_space = MemoryConfiguration.from_yamlData(
+                this_data
+            )
+            this_map.__memory_space.size_change_notifier.add_observer(
+                this_map.__size_observer
+            )
+            this_map.__memory_space.address_change_notifier.add_observer(
+                this_map.__address_observer
+            )
+
+        def acquire_description(this_data):
+            nonlocal this_map
+            this_map.__data["description"] = Parameter.from_yamlData(
+                this_data, "description", optional=True
+            )
+
+        def acquire_modules(this_data):
+            nonlocal this_map
+            this_map.__data["modules"] = ModulesParameter.from_yamlData(
+                this_data,
+                this_map,
+                this_map.__memory_space,
+                this_map.setCollection,
+                optional=True,
+            )
+
+        def acquire_summary(this_data):
+            nonlocal this_map
+            this_map.__data["summary"] = Parameter.from_yamlData(
+                this_data, "summary", optional=True
+            )
+
+        this_map = cls()
+        if (not optional) and (cls.__key_name not in yaml_data.keys()):
+            raise ParseError("RegisterMap is not defined in yaml data")
+        elif cls.__key_name in yaml_data.keys():
+            # Memory space acquisition must occur first because it is used by
+            # module acquisition
+            acquire_memory_space(yaml_data[cls.__key_name])
+
+            acquire_description(yaml_data[cls.__key_name])
+            acquire_summary(yaml_data[cls.__key_name])
+
+            acquire_modules(yaml_data[cls.__key_name])
+
+            this_map.review_address_change()
+            this_map.review_size_change()
+
+        return this_map
+
+    def to_yamlData(self: T) -> dict:
+        yaml_data: dict = {self.__key_name: {}}
+
+        parameters = list()
+        for parameter_data in self.__data.values():
+            parameter_yaml_data = parameter_data.to_yamlData()
+
+            if parameter_yaml_data is not None:
+                parameters.append(parameter_yaml_data)
+
+        yaml_data[self.__key_name].update(self.__memory_space.to_yamlData())
+        for this_parameter in parameters:
+            yaml_data[self.__key_name].update(this_parameter)
+
+        return yaml_data
+
+    def __len__(self):
+        this_length = (
+            len(self.setCollection.moduleSet)
+            + len(self.setCollection.registerSet)
+            + len(self.setCollection.fieldSet)
+        )
+
+        return this_length
+
+
+def load(file_name: str) -> RegisterMap:
+    yaml_data = load_yaml_data(file_name)
+    this_map = RegisterMap.from_yamlData(yaml_data)
+
+    return this_map
+
+
+def save(file_name: str, register_map: RegisterMap):
+    yaml_data = register_map.to_yamlData()
+    save_yaml_data(file_name, yaml_data)

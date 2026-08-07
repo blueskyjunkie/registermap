@@ -52,8 +52,8 @@ class ModuleInstance(IdentityElement, ModuleInterface):
         }
 
     @property
-    def assignedMemoryUnits(self):
-        return self.__parent.assignedMemoryUnits
+    def assigned_memory_units(self):
+        return self.__parent.assigned_memory_units
 
     @property
     def base_address(self):
@@ -99,7 +99,7 @@ class ModuleInstance(IdentityElement, ModuleInterface):
         self.__previousElement = value
 
     @property
-    def spanMemoryUnits(self):
+    def span_memory_units(self):
         pass
 
     def __getitem__(self, item):

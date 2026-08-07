@@ -41,13 +41,13 @@ def main():
     outputDir = parseArguments(sys.argv[1:])
     rm = RegisterMap()
 
-    m1 = rm.addModule("m1")
+    m1 = rm.add_module("m1")
 
     # Define a 2 byte register
     r1 = m1.addRegister("r1")
     r1.addField("f1", (0, 10))
 
-    m2 = rm.addModule("m2")
+    m2 = rm.add_module("m2")
 
     # Define a multi field single byte register
     m2r2 = m2.addRegister("r2")
@@ -59,7 +59,7 @@ def main():
     r3.addField("f4", (2, 3))
     r3.addField("f5", (5, 7))
 
-    m3 = rm.addModule("m3")
+    m3 = rm.add_module("m3")
 
     # Define a register with the same name as a register in another module
     m3r2 = m3.addRegister("r2")

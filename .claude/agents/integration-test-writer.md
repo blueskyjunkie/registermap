@@ -32,7 +32,7 @@ element boundaries or a full round-trip:
 
 ## How to write it
 
-- Build the register map through its real public API (`RegisterMap()`, `.addModule()`,
+- Build the register map through its real public API (`RegisterMap()`, `.add_module()`,
   `.addRegister()`, `.addField()`, constraint dict assignment) or by loading a small YAML
   fixture — whichever the behavior calls for. Use `tmp_path`/`tmpdir` for any file I/O rather
   than writing into the repo.

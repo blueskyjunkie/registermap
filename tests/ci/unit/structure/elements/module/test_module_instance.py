@@ -38,11 +38,11 @@ class TestModuleInstance:
         self.under_test["name"] = "m1"
 
     def test_assigned_memory_units_property(self, this_context):
-        self.mock_module_parent.assignedMemoryUnits = 5
+        self.mock_module_parent.assigned_memory_units = 5
 
         assert (
-            self.mock_module_parent.assignedMemoryUnits
-            == self.under_test.assignedMemoryUnits
+            self.mock_module_parent.assigned_memory_units
+            == self.under_test.assigned_memory_units
         )
 
     def test_canonical_id_property(self, this_context, mocker):

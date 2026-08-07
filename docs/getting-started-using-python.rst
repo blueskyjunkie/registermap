@@ -26,7 +26,7 @@ Creating a module
 
 .. code-block:: python
 
-   myMap.addModule( 'mymodule' )
+   myMap.add_module( 'mymodule' )
 
 
 Creating a register

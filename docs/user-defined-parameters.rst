@@ -16,7 +16,7 @@ by register map YAML import.
    import register_map
    myMap = registerMap.RegisterMap()
 
-   m1 = myMap.addModule( 'module1' )
+   m1 = myMap.add_module( 'module1' )
 
    m1['bool-parameter'] = True
    m1['float-parameter'] = 3.14

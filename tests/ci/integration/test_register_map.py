@@ -9,7 +9,7 @@ import logging
 
 import pytest
 
-from registermap.registermap import ConfigurationError, Module, RegisterMap
+from registermap.core.registermap import ConfigurationError, Module, RegisterMap
 
 log = logging.getLogger(__name__)
 
@@ -21,8 +21,8 @@ def map_under_test() -> RegisterMap:
 
 class TestDefaultModuleInstantiation:
     def test_default_values(self, map_under_test):
-        assert map_under_test.spanMemoryUnits is None
-        assert map_under_test.assignedMemoryUnits == 0
+        assert map_under_test.span_memory_units is None
+        assert map_under_test.assigned_memory_units == 0
 
 
 class TestBaseAddress:
@@ -101,48 +101,48 @@ class TestRegisterMapModules:
 
 class TestAddModule:
     def test_add_single_module(self, map_under_test):
-        assert map_under_test.spanMemoryUnits is None
-        assert 0 == map_under_test.assignedMemoryUnits
+        assert map_under_test.span_memory_units is None
+        assert 0 == map_under_test.assigned_memory_units
         assert 0 == len(map_under_test["modules"])
 
-        new_module = map_under_test.addModule("m1")
+        new_module = map_under_test.add_module("m1")
 
-        assert 0 == map_under_test.spanMemoryUnits
-        assert 0 == map_under_test.assignedMemoryUnits
+        assert 0 == map_under_test.span_memory_units
+        assert 0 == map_under_test.assigned_memory_units
         assert 1 == len(map_under_test["modules"])
         assert isinstance(new_module, Module)
 
         assert new_module.base_address == map_under_test.memory.base_address
 
     def test_add_duplicate_module_name_raises(self, map_under_test):
-        assert map_under_test.spanMemoryUnits is None
-        assert 0 == map_under_test.assignedMemoryUnits
+        assert map_under_test.span_memory_units is None
+        assert 0 == map_under_test.assigned_memory_units
         assert 0 == len(map_under_test["modules"])
 
-        map_under_test.addModule("m1")
+        map_under_test.add_module("m1")
 
         with pytest.raises(
             ConfigurationError,
             match="^Created module names must be unique within a register map",
         ):
-            map_under_test.addModule("m1")
+            map_under_test.add_module("m1")
 
 
 class TestModuleAddresses:
     def test_base_address_update(self, map_under_test):
-        assert map_under_test.spanMemoryUnits is None
-        assert 0 == map_under_test.assignedMemoryUnits
+        assert map_under_test.span_memory_units is None
+        assert 0 == map_under_test.assigned_memory_units
         assert 0 == len(map_under_test["modules"])
 
-        m1 = map_under_test.addModule("m1")
-        assert 0 == map_under_test.spanMemoryUnits
-        assert 0 == map_under_test.assignedMemoryUnits
+        m1 = map_under_test.add_module("m1")
+        assert 0 == map_under_test.span_memory_units
+        assert 0 == map_under_test.assigned_memory_units
         assert 1 == len(map_under_test["modules"])
         assert map_under_test.memory.base_address == m1.base_address
 
         r1 = m1.addRegister("r1")
-        assert 1 == map_under_test.spanMemoryUnits
-        assert 1 == map_under_test.assignedMemoryUnits
+        assert 1 == map_under_test.span_memory_units
+        assert 1 == map_under_test.assigned_memory_units
         assert 1 == len(map_under_test["modules"])
         assert map_under_test.memory.base_address == r1.start_address
 
@@ -153,23 +153,23 @@ class TestModuleAddresses:
         assert map_under_test.memory.base_address == r1.start_address
 
     def test_module_sequential_addresses(self, map_under_test):
-        assert map_under_test.spanMemoryUnits is None
-        assert 0 == map_under_test.assignedMemoryUnits
+        assert map_under_test.span_memory_units is None
+        assert 0 == map_under_test.assigned_memory_units
         assert 0 == len(map_under_test["modules"])
 
-        m1 = map_under_test.addModule("m1")
-        assert 0 == map_under_test.spanMemoryUnits
-        assert 0 == map_under_test.assignedMemoryUnits
+        m1 = map_under_test.add_module("m1")
+        assert 0 == map_under_test.span_memory_units
+        assert 0 == map_under_test.assigned_memory_units
         assert 1 == len(map_under_test["modules"])
         assert map_under_test.memory.base_address == m1.base_address
 
         r1 = m1.addRegister("r1")
-        assert 1 == map_under_test.spanMemoryUnits
-        assert 1 == map_under_test.assignedMemoryUnits
+        assert 1 == map_under_test.span_memory_units
+        assert 1 == map_under_test.assigned_memory_units
         assert 1 == len(map_under_test["modules"])
         assert map_under_test.memory.base_address == r1.start_address
 
-        m2 = map_under_test.addModule("m2")
+        m2 = map_under_test.add_module("m2")
         r2 = m2.addRegister("r2")
 
         map_under_test.memory.base_address = 0x10
@@ -182,13 +182,13 @@ class TestModuleAddresses:
 
     def test_assigned_count(self, map_under_test):
         assert 8 == map_under_test.memory.memory_unit_bits
-        assert map_under_test.spanMemoryUnits is None
-        assert 0 == map_under_test.assignedMemoryUnits
+        assert map_under_test.span_memory_units is None
+        assert 0 == map_under_test.assigned_memory_units
         assert 0 == len(map_under_test["modules"])
 
-        m1 = map_under_test.addModule("m1")
+        m1 = map_under_test.add_module("m1")
         r1 = m1.addRegister("r1")
-        m2 = map_under_test.addModule("m2")
+        m2 = map_under_test.add_module("m2")
         r2 = m2.addRegister("r2")
         r2.addField("f2", [3, 10], (3, 10))
         r2["constraints"]["fixedAddress"] = 0x15
@@ -198,8 +198,8 @@ class TestModuleAddresses:
         log.debug("r1 address before base assigment: " + hex(r1.start_address))
         log.debug("r2 address before base assigment: " + hex(r2.start_address))
 
-        assert 3 == map_under_test.assignedMemoryUnits
-        assert 23 == map_under_test.spanMemoryUnits
+        assert 3 == map_under_test.assigned_memory_units
+        assert 23 == map_under_test.span_memory_units
 
         log.debug("register map base address assignment")
         map_under_test.memory.base_address = 0x10
@@ -209,10 +209,10 @@ class TestModuleAddresses:
         log.debug("r1 address after base assigment: " + hex(r1.start_address))
         log.debug("r2 address after base assigment: " + hex(r2.start_address))
 
-        assert 1 == m1.spanMemoryUnits
-        assert 6 == m2.spanMemoryUnits
+        assert 1 == m1.span_memory_units
+        assert 6 == m2.span_memory_units
 
-        expected_register_map_span = m1.spanMemoryUnits + m2.spanMemoryUnits
+        expected_register_map_span = m1.span_memory_units + m2.span_memory_units
 
-        assert 3 == map_under_test.assignedMemoryUnits
-        assert expected_register_map_span == map_under_test.spanMemoryUnits
+        assert 3 == map_under_test.assigned_memory_units
+        assert expected_register_map_span == map_under_test.span_memory_units

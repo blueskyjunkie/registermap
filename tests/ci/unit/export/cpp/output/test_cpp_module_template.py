@@ -43,7 +43,7 @@ class TestModuleTemplates:
         self.__setupRegisterMap()
 
         self.memory = Memory(
-            self.register_map.memory, self.register_map.spanMemoryUnits
+            self.register_map.memory, self.register_map.span_memory_units
         )
 
     def __setupRegisterMap(self):
@@ -51,7 +51,7 @@ class TestModuleTemplates:
 
         registermap.memory.base_address = 0x20F0
 
-        self.m1 = registermap.addModule("m1")
+        self.m1 = registermap.add_module("m1")
 
         r1 = self.m1.addRegister("r1")
 
@@ -166,11 +166,11 @@ class TestNoncontiguousRegisterOutput:
         registermap = ImportedRegisterMap()
         registermap.memory.base_address = 0x20F0
 
-        self.m1 = registermap.addModule("m1")
+        self.m1 = registermap.add_module("m1")
 
         self.register_map = RegisterMap(self.expectedName, registermap)
         self.memory = Memory(
-            self.register_map.memory, self.register_map.spanMemoryUnits
+            self.register_map.memory, self.register_map.span_memory_units
         )
 
     def test_noncontiguous_fields_single_byte_register_data(
@@ -398,7 +398,7 @@ class TestEmptyModuleOutput:
         registermap = ImportedRegisterMap()
         registermap.memory.base_address = 0x20F0
 
-        m1 = registermap.addModule("m1")
+        m1 = registermap.add_module("m1")
 
         self.module_under_test = m1
 

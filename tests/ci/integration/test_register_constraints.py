@@ -10,14 +10,14 @@
 import pytest
 
 from registermap.exceptions import ConstraintError
-from registermap.registermap import Module, RegisterMap
+from registermap.core.registermap import Module, RegisterMap
 
 
 class TestRegisterFixedAddressConstraint:
     class ElementsUnderTest:
         def __init__(self):
             self.register_map = RegisterMap()
-            self.module = self.register_map.addModule("m1")
+            self.module = self.register_map.add_module("m1")
             self.r1 = self.module.addRegister("r1")
 
     @pytest.fixture()
@@ -75,7 +75,7 @@ class TestRegisterFixedSizeConstraint:
 
         def __init__(self):
             self.register_map = RegisterMap()
-            self.module = self.register_map.addModule("m1")
+            self.module = self.register_map.add_module("m1")
             self.register1 = self.module.addRegister("r1")
 
             self.register_under_test = self.module.addRegister("r2")
@@ -118,7 +118,7 @@ class TestRegisterMemoryAlignmentConstraint:
         def __init__(self):
             self.register_map = RegisterMap()
             self.register_map.memory.base_address = 0x1
-            self.module = self.register_map.addModule("m1")
+            self.module = self.register_map.add_module("m1")
 
             self.under_test = self.module.addRegister("r1")
 
@@ -153,7 +153,7 @@ class TestRegisterConstraintCombinations:
     class ElementsUnderTest:
         def __init__(self):
             self.register_map = RegisterMap()
-            self.module = self.register_map.addModule("m1")
+            self.module = self.register_map.add_module("m1")
 
             self.register_under_test = self.module.addRegister("r1")
 

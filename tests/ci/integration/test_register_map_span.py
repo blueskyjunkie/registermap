@@ -7,7 +7,7 @@
 
 import pytest
 
-from registermap.registermap import RegisterMap
+from registermap.core.registermap import RegisterMap
 
 
 @pytest.fixture()
@@ -17,7 +17,7 @@ def map_under_test() -> RegisterMap:
 
 class TestRegisterMapSpan:
     def test_contiguous_register_span(self, map_under_test):
-        m1 = map_under_test.addModule("m1")
+        m1 = map_under_test.add_module("m1")
 
         # Two byte register
         r1 = m1.addRegister("r1")
@@ -25,7 +25,7 @@ class TestRegisterMapSpan:
 
         assert 2 == r1.size_memory_units
         expected_module_size = r1.size_memory_units
-        assert expected_module_size == m1.spanMemoryUnits
+        assert expected_module_size == m1.span_memory_units
 
         # Single byte register
         r2 = m1.addRegister("r2")
@@ -35,12 +35,12 @@ class TestRegisterMapSpan:
         assert 1 == r2.size_memory_units
 
         expected_module_size = r1.size_memory_units + r2.size_memory_units
-        assert expected_module_size == m1.spanMemoryUnits
+        assert expected_module_size == m1.span_memory_units
 
-        assert expected_module_size == map_under_test.spanMemoryUnits
+        assert expected_module_size == map_under_test.span_memory_units
 
     def test_contiguous_register_span_multiple_modules(self, map_under_test):
-        m1 = map_under_test.addModule("m1")
+        m1 = map_under_test.add_module("m1")
 
         # Two byte register
         r1 = m1.addRegister("r1")
@@ -48,9 +48,9 @@ class TestRegisterMapSpan:
 
         assert 2 == r1.size_memory_units
         expected_module_size = r1.size_memory_units
-        assert expected_module_size == m1.spanMemoryUnits
+        assert expected_module_size == m1.span_memory_units
 
-        m2 = map_under_test.addModule("m2")
+        m2 = map_under_test.add_module("m2")
 
         # Single byte register
         r2 = m2.addRegister("r2")
@@ -60,17 +60,17 @@ class TestRegisterMapSpan:
         assert 1 == r2.size_memory_units
 
         expected_m1_size = r1.size_memory_units
-        assert expected_m1_size == m1.spanMemoryUnits
+        assert expected_m1_size == m1.span_memory_units
 
         expected_m2_size = r2.size_memory_units
-        assert expected_m2_size == m2.spanMemoryUnits
+        assert expected_m2_size == m2.span_memory_units
 
         expected_map_size = expected_m1_size + expected_m2_size
 
-        assert expected_map_size == map_under_test.spanMemoryUnits
+        assert expected_map_size == map_under_test.span_memory_units
 
     def test_discontiguous_register_span(self, map_under_test):
-        m1 = map_under_test.addModule("m1")
+        m1 = map_under_test.add_module("m1")
 
         # Two byte register
         r1 = m1.addRegister("r1")
@@ -78,7 +78,7 @@ class TestRegisterMapSpan:
 
         assert 2 == r1.size_memory_units
         expected_module_size = r1.size_memory_units
-        assert expected_module_size == m1.spanMemoryUnits
+        assert expected_module_size == m1.span_memory_units
 
         # Three byte register
         r2 = m1.addRegister("r2")
@@ -90,16 +90,16 @@ class TestRegisterMapSpan:
         r2["constraints"]["fixedAddress"] = 0x15
 
         expected_module_size = r2.size_memory_units + r2.offset
-        assert expected_module_size == m1.spanMemoryUnits
+        assert expected_module_size == m1.span_memory_units
 
-        assert expected_module_size == map_under_test.spanMemoryUnits
+        assert expected_module_size == map_under_test.span_memory_units
 
     def test_discontiguous_register_span_multiple_modules(self, map_under_test):
         expected_m2_address_offset = 0x15
 
         assert 0 == map_under_test.memory.base_address
 
-        m1 = map_under_test.addModule("m1")
+        m1 = map_under_test.add_module("m1")
 
         # Two byte register
         r1 = m1.addRegister("r1")
@@ -107,9 +107,9 @@ class TestRegisterMapSpan:
 
         assert 2 == r1.size_memory_units
         expected_module_size = r1.size_memory_units
-        assert expected_module_size == m1.spanMemoryUnits
+        assert expected_module_size == m1.span_memory_units
 
-        m2 = map_under_test.addModule("m2")
+        m2 = map_under_test.add_module("m2")
         m2["constraints"]["fixedAddress"] = expected_m2_address_offset
 
         # Single byte register
@@ -120,11 +120,11 @@ class TestRegisterMapSpan:
         assert 1 == r2.size_memory_units
 
         expected_m1_size = r1.size_memory_units
-        assert expected_m1_size == m1.spanMemoryUnits
+        assert expected_m1_size == m1.span_memory_units
 
         expected_m2_size = r2.size_memory_units
-        assert expected_m2_size == m2.spanMemoryUnits
+        assert expected_m2_size == m2.span_memory_units
 
         expected_map_size = expected_m2_address_offset + expected_m2_size
 
-        assert expected_map_size == map_under_test.spanMemoryUnits
+        assert expected_map_size == map_under_test.span_memory_units

@@ -12,7 +12,7 @@ import pytest
 from registermap.export.arguments import parseArguments
 from registermap.export.cpp.registerMap import Output
 from registermap.exporter import acquireRegisterMap, main
-from registermap.registermap import RegisterMap
+from registermap.core.registermap import RegisterMap
 
 
 class ParseArgumentsSideEffect:
@@ -47,7 +47,7 @@ class TestExporter:
             self.parser_side_effect = ParseArgumentsSideEffect(this_mocker)
             self.register_map = RegisterMap()
 
-            m1 = self.register_map.addModule("m1")
+            m1 = self.register_map.add_module("m1")
             r1 = m1.addRegister("r1")
             r1.addField("f1", (0, 10))
 

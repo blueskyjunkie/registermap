@@ -10,14 +10,14 @@
 import pytest
 
 from registermap.exceptions import ConstraintError
-from registermap.registermap import RegisterMap
+from registermap.core.registermap import RegisterMap
 
 
 class TestModuleFixedAddressConstraint:
     class ElementsUnderTest:
         def __init__(self):
             self.register_map = RegisterMap()
-            self.module_under_test = self.register_map.addModule("m1")
+            self.module_under_test = self.register_map.add_module("m1")
 
     @pytest.fixture()
     def elements_under_test(self) -> ElementsUnderTest:
@@ -48,14 +48,14 @@ class TestModuleFixedSizeConstraint:
     class ElementsUnderTest:
         def __init__(self):
             self.register_map = RegisterMap()
-            self.module_under_test = self.register_map.addModule("m1")
+            self.module_under_test = self.register_map.add_module("m1")
 
     @pytest.fixture()
     def elements_under_test(self):
         return TestModuleFixedSizeConstraint.ElementsUnderTest()
 
     def test_fixed_size_ok(self, elements_under_test):
-        assert 0 == elements_under_test.module_under_test.spanMemoryUnits
+        assert 0 == elements_under_test.module_under_test.span_memory_units
 
         expected_value = 10
 
@@ -65,7 +65,7 @@ class TestModuleFixedSizeConstraint:
 
         assert (
             expected_value
-            == elements_under_test.module_under_test.spanMemoryUnits
+            == elements_under_test.module_under_test.span_memory_units
         )
 
     def test_exceeded_size_register_add_raises(self, elements_under_test):
@@ -91,7 +91,8 @@ class TestModuleFixedSizeConstraint:
             elements_under_test.module_under_test.addRegister("r{0}".format(i))
 
         assert (
-            module_size == elements_under_test.module_under_test.spanMemoryUnits
+            module_size
+            == elements_under_test.module_under_test.span_memory_units
         )
 
         # Attempting to constrain the size smaller than the allocated registers
@@ -108,7 +109,7 @@ class TestModuleMemoryAlignmentConstraint:
             self.register_map = RegisterMap()
             # Assign an unaligned base address to the map.
             self.register_map.memory.base_address = 0x1
-            self.module_under_test = self.register_map.addModule("m1")
+            self.module_under_test = self.register_map.add_module("m1")
 
     @pytest.fixture()
     def elements_under_test(self):
@@ -133,7 +134,7 @@ class TestModuleConstraintCombinations:
     class ElementsUnderTest:
         def __init__(self):
             self.register_map = RegisterMap()
-            self.module_under_test = self.register_map.addModule("m1")
+            self.module_under_test = self.register_map.add_module("m1")
 
     @pytest.fixture()
     def elements_under_test(self):

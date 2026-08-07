@@ -55,7 +55,7 @@ class RegisterMapBase(metaclass=abc.ABCMeta):
 
         self.__typeConfiguration = typeConfiguration
         self.__memory = self.__typeConfiguration["memory"](
-            self._element.memory, self._element.spanMemoryUnits
+            self._element.memory, self._element.span_memory_units
         )
 
     @property
@@ -72,5 +72,5 @@ class RegisterMapBase(metaclass=abc.ABCMeta):
         )
 
     @property
-    def spanMemoryUnits(self):
-        return self._element.spanMemoryUnits
+    def span_memory_units(self):
+        return self._element.span_memory_units

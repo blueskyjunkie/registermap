@@ -61,7 +61,7 @@ word boundaries (2, 4, 8 memory units respectively).
 
    myMap.memory.base_address = 0x1
 
-   module1 = myMap.addModule( 'module1' )
+   module1 = myMap.add_module( 'module1' )
    # with no constraint module1 base address is the register map base address
    assert module1.base_address == myMap.memory.base_address
 
@@ -85,7 +85,7 @@ The fixed address constraint enables the user to specify the base address of a r
    # default memory space base address
    assert myMap.memory.base_address == 0x0
 
-   module1 = myMap.addModule( 'module1' )
+   module1 = myMap.add_module( 'module1' )
    # with no constraint module1 base address is the register map base address
    assert module1.base_address == myMap.memory.base_address
 
@@ -108,10 +108,10 @@ a register, or register are allocated to a module, that exceed the fixed size, t
    import register_map
    myMap = registerMap.RegisterMap()
 
-   module1 = myMap.addModule( 'module1' )
+   module1 = myMap.add_module( 'module1' )
    module1[ 'constraints' ][ 'fixedSizeMemoryUnits' ] = 6
 
-   module2 = myMap.addModule( 'module2' )
+   module2 = myMap.add_module( 'module2' )
 
    # default memory space base address
    assert myMap.memory.base_address == 0x0

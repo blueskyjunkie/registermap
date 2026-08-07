@@ -7,7 +7,7 @@ no hiearchy and their canonical name is exactly the same as the element name.
 .. code-block:: python
 
    myMap = RegisterMap()
-   myModule = myMap.addModule( 'myModule' )
+   myModule = myMap.add_module( 'myModule' )
 
    assert myModule.canonicalId == 'myModule'
 
@@ -36,7 +36,7 @@ first, then modules, so care must be taken when selecting global names.
 
 .. code-block:: python
 
-   newModule = myMap.addModule( 'myGlobalName' )
+   newModule = myMap.add_module( 'myGlobalName' )
 
    newGlobalField = myRegister.addField( 'myGlobalName', [0, 5], isGlobal = True )
 

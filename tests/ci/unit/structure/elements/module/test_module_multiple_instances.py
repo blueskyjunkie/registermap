@@ -61,13 +61,13 @@ class TestModuleMultipleInstances:
 
         expected_size = 4
 
-        assert expected_size == self.under_test.spanMemoryUnits
+        assert expected_size == self.under_test.span_memory_units
 
     def test_multiple_instance_continuous_span(self, this_context):
         # Module in the series are immediately adjacent to each other.
         assert 1 == self.under_test["instances"]
 
-        single_instance_size = self.under_test.spanMemoryUnits
+        single_instance_size = self.under_test.span_memory_units
 
         self.under_test["instances"] = 4
         assert 4 == self.under_test["instances"]
@@ -77,7 +77,7 @@ class TestModuleMultipleInstances:
         )
 
         assert (
-            expected_multiple_instance_size == self.under_test.spanMemoryUnits
+            expected_multiple_instance_size == self.under_test.span_memory_units
         )
 
     def test_instance_change_notifies_observers(self, this_context):
@@ -148,14 +148,14 @@ class TestModuleInstancesConstraints:
 
         r2.addField("r2f1", (2, 10))
 
-        assert 3 == self.under_test.spanMemoryUnits
+        assert 3 == self.under_test.span_memory_units
 
     def test_alignment_constrained_instances_span(self, this_context):
         assert 0x10 == self.mock_previous_module.end_address
 
         # Prior to instances or alignment the span is the size of a single
         # module.
-        assert 3 == self.under_test.spanMemoryUnits
+        assert 3 == self.under_test.span_memory_units
 
         number_instances = 4
 
@@ -164,7 +164,7 @@ class TestModuleInstancesConstraints:
 
         self.under_test["instances"] = number_instances
 
-        assert 12 == self.under_test.spanMemoryUnits
+        assert 12 == self.under_test.span_memory_units
 
         alignment = 4
 
@@ -172,7 +172,7 @@ class TestModuleInstancesConstraints:
 
         # 15 = (3 * 4 [span caused by alignment]) + 3 [last instance span]
         expected_instances_span = 15
-        assert expected_instances_span == self.under_test.spanMemoryUnits
+        assert expected_instances_span == self.under_test.span_memory_units
 
     def test_fixed_size_constrained_instances_span(self, this_context):
         expected_module_size = 10
@@ -182,12 +182,12 @@ class TestModuleInstancesConstraints:
             expected_module_size
         )
 
-        assert expected_module_size == self.under_test.spanMemoryUnits
+        assert expected_module_size == self.under_test.span_memory_units
 
         self.under_test["instances"] = number_instances
 
         expected_instances_span = expected_module_size * number_instances
-        assert expected_instances_span == self.under_test.spanMemoryUnits
+        assert expected_instances_span == self.under_test.span_memory_units
 
     def test_fixed_size_and_alignment_instances_span(self, this_context):
         number_instances = 4
@@ -203,11 +203,11 @@ class TestModuleInstancesConstraints:
         # available memory unit, unless it also has an alignment constraint
         # (which would be sensible, but not necessary).
 
-        assert expected_module_size == self.under_test.spanMemoryUnits
+        assert expected_module_size == self.under_test.span_memory_units
 
         self.under_test["instances"] = number_instances
 
         expected_instances_span = (
             8 * (number_instances - 1) + expected_module_size
         )
-        assert expected_instances_span == self.under_test.spanMemoryUnits
+        assert expected_instances_span == self.under_test.span_memory_units

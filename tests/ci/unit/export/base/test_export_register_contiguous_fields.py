@@ -41,7 +41,7 @@ class TestCppRegisterFieldOrdering:
     def elements_context(self):
         self.register_map = RegisterMap()
 
-        m1 = self.register_map.addModule("m1")
+        m1 = self.register_map.add_module("m1")
 
         self.r1 = m1.addRegister("r1")
 

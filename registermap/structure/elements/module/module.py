@@ -108,7 +108,7 @@ class Module(
         )
 
     @property
-    def assignedMemoryUnits(self):
+    def assigned_memory_units(self):
         """
         :return: The number of memory units currently consumed by registers.
         """
@@ -178,7 +178,7 @@ class Module(
         self.review_address_change()
 
     @property
-    def spanMemoryUnits(self):
+    def span_memory_units(self):
         """
         :return: The current number of memory units spanned by the registers in
         the module.
@@ -503,7 +503,7 @@ class Module(
         encodedParameters = list()
         encodedParameters.append(parameter("_address", self.base_address))
         encodedParameters.append(
-            parameter("_spanMemoryUnits", self.spanMemoryUnits)
+            parameter("_spanMemoryUnits", self.span_memory_units)
         )
 
         for parameterData in self.__coreData.values():

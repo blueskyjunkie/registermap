@@ -7,7 +7,7 @@
 
 import pytest
 
-from registermap.registermap import RegisterMap
+from registermap.core.registermap import RegisterMap
 
 
 @pytest.fixture()
@@ -21,19 +21,19 @@ def map_under_test() -> RegisterMap:
 
 class TestRegisterMapLen:
     def test_module_len1(self, map_under_test):
-        map_under_test.addModule("myModule")
+        map_under_test.add_module("myModule")
 
         assert len(map_under_test) == 1
 
     def test_register_len2(self, map_under_test):
-        my_module = map_under_test.addModule("myModule")
+        my_module = map_under_test.add_module("myModule")
 
         my_module.addRegister("myRegister")
 
         assert len(map_under_test) == 2
 
     def test_field_len3(self, map_under_test):
-        my_module = map_under_test.addModule("myModule")
+        my_module = map_under_test.add_module("myModule")
 
         my_register = my_module.addRegister("myRegister")
 
@@ -42,7 +42,7 @@ class TestRegisterMapLen:
         assert len(map_under_test) == 3
 
     def test_second_local_field_len4(self, map_under_test):
-        my_module = map_under_test.addModule("myModule")
+        my_module = map_under_test.add_module("myModule")
 
         my_register = my_module.addRegister("myRegister")
 
@@ -52,7 +52,7 @@ class TestRegisterMapLen:
         assert len(map_under_test) == 4
 
     def test_global_field_len3(self, map_under_test):
-        my_module = map_under_test.addModule("myModule")
+        my_module = map_under_test.add_module("myModule")
 
         my_register = my_module.addRegister("myRegister")
 

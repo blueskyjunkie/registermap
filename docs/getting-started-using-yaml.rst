@@ -54,7 +54,7 @@ YAML and then copy-paste the YAML structures you find to create your data.
    import register_map
 
    myMap = registerMap.RegisterMap()
-   myMap.addModule( 'mymodule' )
+   myMap.add_module( 'mymodule' )
    myRegister = myMap['modules'][ 'mymodule' ].addRegister( 'myregister' )
    myField = myRegister.addField( 'my-field', [2, 4] )
 
