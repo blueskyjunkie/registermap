@@ -14,33 +14,83 @@
 """Define register map bit range element."""
 
 import logging
-import re
+import typing
 
-from ...exceptions import ParseError
+import pydantic
+
+from ...exceptions import IntervalError
 from ...export.io import yaml
-from ...export.io.yaml.parameters import encode as rye
-from ...export.io.yaml.parameters import parse as ryp
-from .. import interval as rmbi
 from .._core import SizeObservedElement
+from ..io_model.bitrange import BitRangeData, OptionalBitRangeData
 
 log = logging.getLogger(__name__)
 
+T = typing.TypeVar("T", bound="BitRange")
 
-class BitRange(
-    SizeObservedElement, yaml.Export, yaml.Import, rmbi.ClosedIntegerInterval
-):
+ContainerValue = typing.Union[set, tuple, list]
+OptionalValue = typing.Optional[ContainerValue]
+
+
+class BitRange(SizeObservedElement, yaml.Export, yaml.Import):
     """Representation of a closed interval of bit indices.
 
     The interval can be imported to, and exported from, a YAML file.
+
+    Wraps a `BitRangeData`, which owns the actual "[start:end]" YAML
+    representation and its parsing/serialization; this class layers the
+    set-like value semantics (equality, hashing, membership in a
+    `BitMap`) that consumers of the public `RegisterMap` API rely on.
     """
 
-    __yaml_name = "range"
+    __key_name = "range"
+    __valid_containers = (set, tuple, list)
 
-    def __init__(self, value=None):
-        super().__init__(value=value)
+    __base: typing.Optional[BitRangeData]
+
+    def __init__(self: T, value: OptionalValue = None) -> None:
+        super().__init__()
+
+        self.__base = self.__build_base(value) if value is not None else None
+
+    @classmethod
+    def __build_base(cls, value: ContainerValue) -> BitRangeData:
+        cls.__validate_value(value)
+
+        return BitRangeData.from_indices(min(value), max(value))
+
+    @classmethod
+    def __validate_value(cls, value: typing.Any) -> None:
+        error_message = (
+            f"Interval must be a set of one or two positive integers, {value}"
+        )
+
+        if not isinstance(value, cls.__valid_containers):
+            raise IntervalError(error_message)
+
+        if any(not isinstance(x, int) for x in value):
+            raise IntervalError(error_message)
+
+        if any(x < 0 for x in value):
+            raise IntervalError(error_message)
+
+        if len(value) not in [1, 2]:
+            raise IntervalError(error_message)
 
     @property
-    def max_value(self):
+    def value(self: T) -> typing.Optional[frozenset]:
+        if self.__base is None:
+            return None
+
+        return frozenset((self.__base.start, self.__base.end))
+
+    @value.setter
+    def value(self: T, value: ContainerValue) -> None:
+        self.__base = self.__build_base(value)
+        log.debug("Notifying of a bit range value change")
+        self.size_change_notifier.notify_observers()
+
+    @property
+    def max_value(self: T) -> int:
         max_value = pow(2, self.number_bits) - 1
 
         return max_value
@@ -50,58 +100,54 @@ class BitRange(
         return max(value) - min(value) + 1
 
     @property
-    def number_bits(self):
-        interval = super().value
-        if interval is None:
+    def number_bits(self: T) -> int:
+        if self.__base is None:
             return_value = 0
         else:
-            return_value = max(interval) - min(interval) + 1
+            return_value = self.__base.end - self.__base.start + 1
         return return_value
 
-    @rmbi.ClosedIntegerInterval.value.setter
-    def value(self, value):
-        rmbi.ClosedIntegerInterval.value.fset(self, value)
-        log.debug("Notifying of a bit range value change")
-        self.size_change_notifier.notify_observers()
+    def __eq__(self: T, other: typing.Any) -> bool:
+        if other is None:
+            is_equal = self.value is None
+        elif isinstance(other, self.__valid_containers):
+            is_equal = self.value == frozenset(other)
+        elif isinstance(other, BitRange):
+            is_equal = self.value == other.value
+        else:
+            is_equal = NotImplemented
+
+        return is_equal
+
+    def __ne__(self: T, other: typing.Any) -> bool:
+        is_equal = self.__eq__(other)
+
+        if is_equal is NotImplemented:
+            return is_equal
+
+        return not is_equal
+
+    def __hash__(self: T) -> int:
+        return hash(self.value)
 
     @classmethod
-    def from_yamlData(cls, yaml_data):
+    def from_yamlData(cls: typing.Type[T], yaml_data: dict) -> T:
+        # TODO: Eventually transition fully to pydantic parsing and the
+        #       from_yamlData and to_yamlData methods will be obsolete.
         bit_range = cls()
-        good_result = bit_range.__decode_bit_range(yaml_data)
-
-        if not good_result:
-            raise ParseError(
-                "Processing bit range data failed. Check log for details. "
-                + repr(yaml_data)
-            )
+        bit_range.__base = pydantic.TypeAdapter(
+            OptionalBitRangeData
+        ).validate_python(yaml_data[bit_range.__key_name])
 
         return bit_range
 
-    def __decode_bit_range(self, yaml_data):
-        def record_value(value_data):
-            nonlocal self
+    def to_yamlData(self: T) -> dict:
+        # TODO: Eventually transition fully to pydantic parsing and the
+        #       from_yamlData and to_yamlData methods will be obsolete.
+        yaml_data = {
+            self.__key_name: (
+                str(self.__base) if self.__base is not None else None
+            )
+        }
 
-            if value_data == "None":
-                self.__value = None
-            else:
-                range_data = value_data.strip("[").strip("]")
-                tokens = re.split(r":", range_data)
-                if len(tokens) != 2:
-                    log.error("Range must have only two values: " + range_data)
-
-                try:
-                    value = [int(tokens[0]), int(tokens[1])]
-                    self.value = value
-                except ValueError:
-                    log.error("Range must be integers: " + range_data)
-
-        return ryp.stringParameter(
-            yaml_data, self.__yaml_name, record_value, optional=False
-        )
-
-    def to_yamlData(self):
-        value = (
-            "[" + str(min(super().value)) + ":" + str(max(super().value)) + "]"
-        )
-
-        return rye.parameter(self.__yaml_name, value)
+        return yaml_data
