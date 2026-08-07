@@ -53,13 +53,17 @@ class BitRange(SizeObservedElement, yaml.Export, yaml.Import):
         self.__base = self.__build_base(value) if value is not None else None
 
     @classmethod
-    def __build_base(cls, value: ContainerValue) -> BitRangeData:
+    def __build_base(
+        cls: typing.Type["BitRange"], value: ContainerValue
+    ) -> BitRangeData:
         cls.__validate_value(value)
 
         return BitRangeData.from_indices(min(value), max(value))
 
     @classmethod
-    def __validate_value(cls, value: typing.Any) -> None:
+    def __validate_value(
+        cls: typing.Type["BitRange"], value: typing.Any
+    ) -> None:
         error_message = (
             f"Interval must be a set of one or two positive integers, {value}"
         )
@@ -96,7 +100,7 @@ class BitRange(SizeObservedElement, yaml.Export, yaml.Import):
         return max_value
 
     @staticmethod
-    def __calculate_number_bits(value):
+    def __calculate_number_bits(value: ContainerValue) -> int:
         return max(value) - min(value) + 1
 
     @property
