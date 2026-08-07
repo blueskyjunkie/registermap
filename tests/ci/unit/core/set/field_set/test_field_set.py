@@ -17,8 +17,8 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from registermap.structure.set.fieldSet import FieldSet
-from tests.ci.unit.structure.set.common import IndirectionTestBase
+from registermap.core.set.field_set import FieldSet
+from tests.ci.unit.core.set.common import IndirectionTestBase
 
 
 class TestConstructFieldSet:

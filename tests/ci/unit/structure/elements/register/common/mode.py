@@ -20,8 +20,8 @@
 import pytest
 
 from registermap.core.memory import MemoryConfiguration
+from registermap.core.set import SetCollection
 from registermap.exceptions import ConfigurationError
-from registermap.structure.set import SetCollection
 
 from ...mock_observer import MockObserver
 
@@ -38,7 +38,7 @@ class CommonModeParameterTests:
             self.set_collection = SetCollection()
             self.test_space = MemoryConfiguration()
             self.under_test = self.RegisterType(
-                self.test_space, setCollection=self.set_collection
+                self.test_space, set_collection=self.set_collection
             )
 
             self.under_test.size_change_notifier.add_observer(self.observer)

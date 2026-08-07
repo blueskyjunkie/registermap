@@ -19,29 +19,19 @@
 
 import typing
 
-from registermap.structure.set.elementSet import ElementSet
-from tests.ci.unit.structure.set.utility import SetTestBase
+from registermap.core.set.field_set import FieldSet
+from registermap.structure.elements.field import Field
+from tests.ci.unit.core.set.utility import SetTestBase
 
 
-class MockElement(object):
-    def __init__(self):
-        self.__data = dict()
-
-    def __getitem__(self, item):
-        return self.__data[item]
-
-    def __setitem__(self, item, value):
-        self.__data[item] = value
-
-
-class ElementSetTestBase(SetTestBase[ElementSet, MockElement]):
+class FieldSetTestBase(SetTestBase[FieldSet, Field]):
     def __init__(self):
         super().__init__()
 
     @staticmethod
-    def get_set_type() -> typing.Type[ElementSet]:
-        return ElementSet
+    def get_set_type() -> typing.Type[FieldSet]:
+        return FieldSet
 
     @staticmethod
-    def get_element_type() -> typing.Type[MockElement]:
-        return MockElement
+    def get_element_type() -> typing.Type[Field]:
+        return Field

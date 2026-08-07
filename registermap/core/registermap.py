@@ -33,10 +33,10 @@ from ..export.io.yaml.stream import load as load_yaml_data
 from ..export.io.yaml.stream import save as save_yaml_data
 from ..structure.elements.base.parameter import Parameter
 from ..structure.elements.module import Module
-from ..structure.set import SetCollection
 from .memory import AddressableMemoryElement, MemoryConfiguration
 from .observer import AddressChangeObserver
 from .parameters import ElementsParameter, ModulesParameter
+from .set import SetCollection
 
 log = logging.getLogger(__name__)
 
@@ -49,7 +49,7 @@ class RegisterMap(yaml.Export, yaml.Import):
     def __init__(self):
         self.__address_observer = AddressChangeObserver(self)
 
-        self.setCollection = SetCollection()
+        self.set_collection = SetCollection()
         self.__initialize_memory_space()
         self.__initialize_element()
 
@@ -107,8 +107,8 @@ class RegisterMap(yaml.Export, yaml.Import):
 
         :return: The created module.
         """
-        this_module = Module(self.__memory_space, self.setCollection)
-        self.setCollection.moduleSet.add(this_module)
+        this_module = Module(self.__memory_space, self.set_collection)
+        self.set_collection.module_set.add(this_module)
         this_module["name"] = name
         self.__validate_added_module(this_module)
 
@@ -185,7 +185,7 @@ class RegisterMap(yaml.Export, yaml.Import):
                 this_data,
                 this_map,
                 this_map.__memory_space,
-                this_map.setCollection,
+                this_map.set_collection,
                 optional=True,
             )
 
@@ -231,9 +231,9 @@ class RegisterMap(yaml.Export, yaml.Import):
 
     def __len__(self):
         this_length = (
-            len(self.setCollection.moduleSet)
-            + len(self.setCollection.registerSet)
-            + len(self.setCollection.fieldSet)
+            len(self.set_collection.module_set)
+            + len(self.set_collection.register_set)
+            + len(self.set_collection.field_set)
         )
 
         return this_length

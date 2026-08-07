@@ -22,10 +22,10 @@ import logging
 import pytest
 
 from registermap.core.memory import MemoryConfiguration
+from registermap.core.set import SetCollection
 from registermap.exceptions import ConstraintError
 from registermap.structure.elements.module import Module
 from registermap.structure.elements.register.instance import RegisterInstance
-from registermap.structure.set import SetCollection
 
 from ..mock_observer import MockObserver
 from .mocks import MockPreviousRegister
@@ -46,7 +46,7 @@ class TestRegisterAddressPreviousNoneAddress:
         self.test_bit_field_set = SetCollection()
         self.test_space = MemoryConfiguration()
         self.register_under_test = RegisterInstance(
-            self.test_space, setCollection=self.test_bit_field_set
+            self.test_space, set_collection=self.test_bit_field_set
         )
 
         self.register_under_test.previousElement = self.previous_register
@@ -101,7 +101,7 @@ class TestRegisterAddressPreviousConcreteAddress:
         self.test_bit_field_set = SetCollection()
         self.test_space = MemoryConfiguration()
         self.under_test = RegisterInstance(
-            self.test_space, setCollection=self.test_bit_field_set
+            self.test_space, set_collection=self.test_bit_field_set
         )
 
         self.under_test.previousElement = self.previous_register
@@ -211,7 +211,7 @@ class TestRegisterPageRegisterInteraction:
         self.test_bit_field_set = SetCollection()
         self.test_space = MemoryConfiguration()
         self.under_test = RegisterInstance(
-            self.test_space, setCollection=self.test_bit_field_set
+            self.test_space, set_collection=self.test_bit_field_set
         )
 
         self.previous_register = MockPreviousRegister(
@@ -267,7 +267,7 @@ class TestRegisterPreviousRegister:
         self.test_bit_field_set = SetCollection()
         self.test_space = MemoryConfiguration()
         self.under_test = RegisterInstance(
-            self.test_space, setCollection=self.test_bit_field_set
+            self.test_space, set_collection=self.test_bit_field_set
         )
 
         self.under_test.size_change_notifier.add_observer(self.observer)
@@ -319,7 +319,7 @@ class TestRegisterOffset:
         self.test_space.base_address = 0x20F0
 
         self.under_test = RegisterInstance(
-            self.test_space, setCollection=self.test_bit_field_set
+            self.test_space, set_collection=self.test_bit_field_set
         )
 
         self.under_test.previousElement = self.previous_register
@@ -357,7 +357,7 @@ class TestRegisterModuleOffset:
         self.under_test = RegisterInstance(
             self.test_space,
             parent=self.mock_module,
-            setCollection=self.test_bit_field_set,
+            set_collection=self.test_bit_field_set,
         )
 
         self.under_test.previousElement = self.previous_register

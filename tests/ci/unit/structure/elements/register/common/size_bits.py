@@ -20,8 +20,8 @@
 import pytest
 
 from registermap.core.memory import MemoryConfiguration
+from registermap.core.set import SetCollection
 from registermap.exceptions import ConstraintError
-from registermap.structure.set import SetCollection
 
 from ...mock_observer import MockObserver
 
@@ -38,7 +38,7 @@ class CommonSizeBitsTests:
             self.set_collection = SetCollection()
             self.test_space = MemoryConfiguration()
             self.under_test = self.RegisterType(
-                self.test_space, setCollection=self.set_collection
+                self.test_space, set_collection=self.set_collection
             )
 
             self.under_test.size_change_notifier.add_observer(self.observer)
@@ -65,7 +65,7 @@ class CommonSizeBitsTests:
             self.set_collection = SetCollection()
             self.test_space = MemoryConfiguration()
             self.under_test = self.RegisterType(
-                self.test_space, setCollection=self.set_collection
+                self.test_space, set_collection=self.set_collection
             )
 
             self.under_test.size_change_notifier.add_observer(self.observer)
@@ -131,7 +131,7 @@ class CommonSizeBitsTests:
             assert 1 == self.under_test.size_memory_units
             assert 0 == self.observer.update_count
             assert 7 == self.under_test["fields"]["f1"]["size"]
-            assert 1 == len(self.set_collection.fieldSet)
+            assert 1 == len(self.set_collection.field_set)
             assert 2 == len(self.under_test.bitMap.sourceIntervals)
 
         def test_fixed_size_exceeded_add_bitfield_raises(self, this_context):

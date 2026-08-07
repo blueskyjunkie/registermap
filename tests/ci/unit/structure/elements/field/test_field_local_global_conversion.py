@@ -20,9 +20,9 @@
 import pytest
 
 from registermap.core.memory import MemoryConfiguration
+from registermap.core.set import SetCollection
 from registermap.structure.elements.field.field import ConfigurationError
 from registermap.structure.elements.register import RegisterInstance
-from registermap.structure.set import SetCollection
 
 
 class TestConvertToGlobal:
@@ -31,7 +31,7 @@ class TestConvertToGlobal:
         self.set_collection = SetCollection()
         self.memory = MemoryConfiguration()
         self.register = RegisterInstance(
-            self.memory, setCollection=self.set_collection
+            self.memory, set_collection=self.set_collection
         )
 
         self.test_field = self.register.addField("fieldName", [0, 4], (0, 4))
@@ -50,7 +50,7 @@ class TestConvertToLocal:
         self.set_collection = SetCollection()
         self.memory = MemoryConfiguration()
         self.register = RegisterInstance(
-            self.memory, setCollection=self.set_collection
+            self.memory, set_collection=self.set_collection
         )
 
         self.test_field = self.register.addField(
@@ -66,7 +66,7 @@ class TestConvertToLocal:
 
     def test_multiple_registers_raises(self, this_context):
         register2 = RegisterInstance(
-            self.memory, setCollection=self.set_collection
+            self.memory, set_collection=self.set_collection
         )
 
         register2.addField("fieldName", [0, 2], (5, 7), isGlobal=True)
@@ -78,7 +78,7 @@ class TestConvertToLocal:
 
     def test_absent_register(self, this_context):
         register2 = RegisterInstance(
-            self.memory, setCollection=self.set_collection
+            self.memory, set_collection=self.set_collection
         )
 
         new_field = register2.addField(
@@ -93,7 +93,7 @@ class TestConvertToLocal:
 
     def test_force_single_parent(self, this_context):
         register2 = RegisterInstance(
-            self.memory, setCollection=self.set_collection
+            self.memory, set_collection=self.set_collection
         )
 
         register2.addField("fieldName", [0, 2], (5, 7), isGlobal=True)

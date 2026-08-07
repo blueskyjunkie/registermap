@@ -88,6 +88,6 @@ class ElementSet(OrderedSet):
 
         :return: Set of Element.
         """
-        foundFromName = {x for x in self if x["name"] == name}
+        found_from_name = {x for x in self if x["name"] == name}
 
-        return foundFromName
+        return found_from_name

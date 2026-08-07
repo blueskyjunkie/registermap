@@ -20,7 +20,7 @@
 import pytest
 
 from registermap.core.memory import MemoryConfiguration
-from registermap.structure.set import SetCollection
+from registermap.core.set import SetCollection
 
 
 class CommonFieldIntervalTests:
@@ -35,17 +35,17 @@ class CommonFieldIntervalTests:
             self.memory_space = MemoryConfiguration()
 
             self.register_under_test = self.RegisterType(
-                self.memory_space, setCollection=self.set_collection
+                self.memory_space, set_collection=self.set_collection
             )
 
         def test_default_field_interval(self, this_context):
             # When creating a new field, only specifying the register interval
             # assume the field is the size of the register.
-            assert len(self.set_collection.fieldSet) == 0
+            assert len(self.set_collection.field_set) == 0
 
             self.register_under_test.addField("new_field", [5, 8])
 
-            new_fields = self.set_collection.fieldSet.find("new_field")
+            new_fields = self.set_collection.field_set.find("new_field")
             assert len(new_fields) == 1
 
             new_field = new_fields.pop()
@@ -56,7 +56,7 @@ class CommonFieldIntervalTests:
             # asserts
 
             self.register_under_test.addField("newField", [5, 8])
-            assert len(self.set_collection.fieldSet) == 1
+            assert len(self.set_collection.field_set) == 1
 
             with pytest.raises(AssertionError):
                 self.register_under_test.addField("newField", [9, 10])

@@ -32,10 +32,10 @@ class CommonMemoryPropertyTests:
 
         @pytest.fixture()
         def this_context(self):
-            self.setCollection = SetCollection()
+            self.set_collection = SetCollection()
             self.testSpace = MemoryConfiguration()
             self.registerUnderTest = self.RegisterType(
-                self.testSpace, setCollection=self.setCollection
+                self.testSpace, set_collection=self.set_collection
             )
 
         def testMemoryProperty(self, this_context):

@@ -41,7 +41,7 @@ class RegisterInstance(
     """
 
     def __init__(
-        self, memorySpace, parent=None, register=None, setCollection=None
+        self, memorySpace, parent=None, register=None, set_collection=None
     ):
         super().__init__()
 
@@ -52,10 +52,10 @@ class RegisterInstance(
         self.__sizeObserver = SizeChangeObserver(self)
         if register is None:
             # parent is still optional.
-            assert setCollection is not None
+            assert set_collection is not None
 
             self.__register = Register(
-                memorySpace, setCollection, parent=parent
+                memorySpace, set_collection, parent=parent
             )
         else:
             self.__register = register
@@ -229,12 +229,12 @@ class RegisterInstance(
 
     @classmethod
     def from_yamlData(
-        cls, yamlData, memorySpace, setCollection, optional=False, parent=None
+        cls, yamlData, memorySpace, set_collection, optional=False, parent=None
     ):
         thisRegister = Register.from_yamlData(
             yamlData,
             memorySpace,
-            setCollection,
+            set_collection,
             optional=optional,
             parent=parent,
         )
@@ -242,9 +242,9 @@ class RegisterInstance(
             memorySpace,
             parent=parent,
             register=thisRegister,
-            setCollection=setCollection,
+            set_collection=set_collection,
         )
-        setCollection.registerSet.add(thisObject)
+        set_collection.register_set.add(thisObject)
 
         return thisObject
 

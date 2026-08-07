@@ -21,7 +21,7 @@
 import pytest
 
 from registermap.core.memory import MemoryConfiguration
-from registermap.structure.set import SetCollection
+from registermap.core.set import SetCollection
 
 
 class CommonUserDefinedParameterTests:
@@ -36,7 +36,7 @@ class CommonUserDefinedParameterTests:
             self.test_space = MemoryConfiguration()
 
             self.under_test = self.RegisterType(
-                self.test_space, setCollection=self.set_collection
+                self.test_space, set_collection=self.set_collection
             )
 
         def test_assign_new_parameter_ok(self, this_context):

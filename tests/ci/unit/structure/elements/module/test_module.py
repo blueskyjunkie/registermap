@@ -23,12 +23,12 @@ import logging
 import pytest
 
 from registermap.core.memory import MemoryConfiguration
+from registermap.core.set import SetCollection
 from registermap.exceptions import ConstraintError
 from registermap.structure.elements.module.module import (
     Module,
     RegistersParameter,
 )
-from registermap.structure.set import SetCollection
 
 from ..mock_observer import MockObserver
 from .common import CommonModuleInterfaceTests
@@ -161,7 +161,7 @@ class TestModuleWithPreviousModule:
 
 class TestModuleConstraints(CommonModuleInterfaceTests.TestModuleConstraints):
     def construct_instance_under_test(self):
-        under_test = Module(self.mock_memory, self.mock_setCollection)
+        under_test = Module(self.mock_memory, self.mock_set_collection)
         self.mock_observer = MockObserver()
 
         under_test.size_change_notifier.add_observer(self.mock_observer)

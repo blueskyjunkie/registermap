@@ -20,8 +20,8 @@
 import pytest
 
 from registermap.core.memory import MemoryConfiguration
+from registermap.core.set import SetCollection
 from registermap.structure.elements.register.instance import RegisterInstance
-from registermap.structure.set import SetCollection
 
 from ..mock_observer import MockObserver
 from .mocks import MockPreviousRegister
@@ -33,7 +33,7 @@ class TestRegisterInstanceYamlAddress:
         self.set_collection = SetCollection()
         self.test_space = MemoryConfiguration()
         self.under_test = RegisterInstance(
-            self.test_space, setCollection=self.set_collection
+            self.test_space, set_collection=self.set_collection
         )
 
         self.previous_register = MockPreviousRegister(

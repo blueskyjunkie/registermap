@@ -48,7 +48,7 @@ class Module(
     __DEFAULT_MODULE_SIZE_MEMORY_UNITS = 0
     __YAML_NAME = "module"
 
-    def __init__(self, memorySpace, setCollection):
+    def __init__(self, memorySpace, set_collection):
         super().__init__()
 
         self.address_change_notifier = Observable()
@@ -56,7 +56,7 @@ class Module(
 
         self.__addressObserver = AddressChangeObserver(self)
         self.__sizeObserver = SizeChangeObserver(self)
-        self.__setCollection = setCollection
+        self.__set_collection = set_collection
 
         self.__memory = memorySpace
         self.__previousModule = None
@@ -193,13 +193,13 @@ class Module(
         :return: The added register.
         """
         register = RegisterInstance(
-            self.__memory, parent=self, setCollection=self.__setCollection
+            self.__memory, parent=self, set_collection=self.__set_collection
         )
         register["name"] = name
         self.__validateAddedRegister(register)
 
         # Don't add the register until all the checks have passed
-        self.__setCollection.registerSet.add(register)
+        self.__set_collection.register_set.add(register)
         self.__coreData["registers"].value[register["name"]] = register
 
         log.debug("Notifying on register change in module")
@@ -418,11 +418,11 @@ class Module(
 
     @classmethod
     def from_yamlData(
-        cls, yamlData, memorySpace, setCollection, optional=False
+        cls, yamlData, memorySpace, set_collection, optional=False
     ):
 
-        module = cls(memorySpace, setCollection)
-        setCollection.moduleSet.add(module)
+        module = cls(memorySpace, set_collection)
+        set_collection.module_set.add(module)
 
         goodResult = module.__decodeModule(yamlData, optional)
 
@@ -457,7 +457,7 @@ class Module(
                 thisData,
                 self,
                 self.__memory,
-                self.__setCollection,
+                self.__set_collection,
                 optional=True,
                 parent=self,
             )

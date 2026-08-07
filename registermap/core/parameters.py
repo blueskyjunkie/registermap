@@ -16,24 +16,24 @@ from .observer import SizeChangeObserver
 
 
 class ElementsParameter(Parameter):
-    def __init__(self, setCollection):
-        self.__setCollection = setCollection
+    def __init__(self, set_collection):
+        self.__set_collection = set_collection
 
     def __getitem__(self, item):
         fields = [
-            x for x in self.__setCollection.fieldSet if x.canonicalId == item
+            x for x in self.__set_collection.field_set if x.canonicalId == item
         ]
         if len(fields) == 0:
             registers = [
                 x
-                for x in self.__setCollection.registerSet
+                for x in self.__set_collection.register_set
                 if x.canonicalId == item
             ]
 
             if len(registers) == 0:
                 modules = [
                     x
-                    for x in self.__setCollection.moduleSet
+                    for x in self.__set_collection.module_set
                     if x.canonicalId == item
                 ]
 

@@ -19,11 +19,11 @@
 
 """Define register map sets."""
 
-from .elementSet import ElementSet  # noqa: F401
+from .element_set import ElementSet  # noqa: F401
 
 
 class SetCollection:
     def __init__(self):
-        self.fieldSet = ElementSet()
-        self.moduleSet = ElementSet()
-        self.registerSet = ElementSet()
+        self.field_set = ElementSet()
+        self.module_set = ElementSet()
+        self.register_set = ElementSet()

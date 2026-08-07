@@ -22,8 +22,8 @@ import logging
 import pytest
 
 from registermap.core.memory import MemoryConfiguration
+from registermap.core.set import SetCollection
 from registermap.exceptions import ParseError
-from registermap.structure.set import SetCollection
 
 from ...mock_observer import MockObserver
 from ..mocks import MockPreviousRegister
@@ -52,7 +52,7 @@ class CommonYamlIoTests:
             self.source_collection = SetCollection()
             self.test_space = MemoryConfiguration()
             self.under_test = self.RegisterType(
-                self.test_space, setCollection=self.source_collection
+                self.test_space, set_collection=self.source_collection
             )
 
             self.observer = MockObserver()
@@ -85,11 +85,11 @@ class CommonYamlIoTests:
                 )
 
                 # Ensure that acquired fields have been added to the field set.
-                assert len(self.source_collection.fieldSet) == len(
+                assert len(self.source_collection.field_set) == len(
                     self.under_test["fields"]
                 )
                 field_set_ids = [
-                    x.canonicalId for x in self.source_collection.fieldSet
+                    x.canonicalId for x in self.source_collection.field_set
                 ]
                 for this_field in decoded_register["fields"].values():
                     assert this_field.canonicalId in field_set_ids
@@ -117,7 +117,7 @@ class CommonYamlIoTests:
             def check_bitmap():
                 nonlocal self, decoded_register
 
-                for this_field in self.acquired_collection.fieldSet:
+                for this_field in self.acquired_collection.field_set:
                     # Assume that this test indicates the bitmap has acquired
                     # itself from YAML correctly; other bit map specific tests
                     # will exhaustively test bit map YAML acquisition.
@@ -252,7 +252,7 @@ class CommonYamlIoTests:
             self.set_collection = SetCollection()
             self.test_space = MemoryConfiguration()
             self.under_test = self.RegisterType(
-                self.test_space, setCollection=self.set_collection
+                self.test_space, set_collection=self.set_collection
             )
 
             self.previous_register = MockPreviousRegister(
@@ -296,11 +296,11 @@ class CommonYamlIoTests:
             test_register = self.RegisterType(
                 self.space,
                 parent=self.module,
-                setCollection=self.source_collection,
+                set_collection=self.source_collection,
             )
             test_register["name"] = "register"
 
-            self.source_collection.registerSet.add(test_register)
+            self.source_collection.register_set.add(test_register)
 
             assert "module.register" == test_register.canonicalId
 
@@ -326,7 +326,7 @@ class CommonYamlIoTests:
             self.source_collection = SetCollection()
             self.testSpace = MemoryConfiguration()
             self.under_test = self.RegisterType(
-                self.testSpace, setCollection=self.source_collection
+                self.testSpace, set_collection=self.source_collection
             )
 
             self.observer = MockObserver()

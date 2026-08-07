@@ -33,7 +33,7 @@ canonical set of architectural rules. Specifically:
    wrap the `io_model` model per the pattern in `core/memory/_configuration.py`. See
    `specs/system/004-io-model-migration/design.md`.
 5. **Name scoping** (§5) — module/register/field uniqueness rules enforced via
-   `structure/set/`, not ad hoc checks elsewhere.
+   `core/set/`, not ad hoc checks elsewhere.
 6. **YAML backward compatibility** (§6) — does this change silently drop, rename, or change
    the meaning of a serialized field? Flag it even if tests pass, since old saved register
    maps aren't covered by this repo's test suite.

@@ -72,7 +72,7 @@ class RegistersParameter(Parameter):
         yamlData,
         owner,
         memorySpace,
-        setCollection,
+        set_collection,
         optional=False,
         parent=None,
     ):
@@ -82,7 +82,7 @@ class RegistersParameter(Parameter):
         elif cls.__parameterName in yamlData.keys():
             for registerYamlData in yamlData[cls.__parameterName]:
                 register = RegisterInstance.from_yamlData(
-                    registerYamlData, memorySpace, setCollection, parent=parent
+                    registerYamlData, memorySpace, set_collection, parent=parent
                 )
                 parameter.value[register["name"]] = register
 

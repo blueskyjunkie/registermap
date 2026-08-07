@@ -22,7 +22,7 @@ import abc
 import pytest
 
 from registermap.core.memory import MemoryConfiguration
-from registermap.structure.set import SetCollection
+from registermap.core.set import SetCollection
 
 from .mocks import MockPreviousModule
 
@@ -51,7 +51,7 @@ class CommonModuleInterfaceTests:
         @pytest.fixture()
         def this_context(self):
             self.mock_memory = MemoryConfiguration()
-            self.mock_setCollection = SetCollection()
+            self.mock_set_collection = SetCollection()
 
             self.mock_previousElement = MockPreviousModule(end_address=None)
 

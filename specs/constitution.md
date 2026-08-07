@@ -47,7 +47,7 @@ existing property API, so callers don't need to change.
   `docs/canonical-names.rst`).
 
 A spec introducing a new named element type must state which of these scopes it uses and
-ensure `structure/set/` (`SetCollection`/`ElementSet`/`FieldSet`) enforces it.
+ensure `core/set/` (`SetCollection`/`ElementSet`/`FieldSet`) enforces it.
 
 ## 6. Backward compatibility of the YAML format is a compatibility surface
 

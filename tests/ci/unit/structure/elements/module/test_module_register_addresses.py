@@ -20,11 +20,11 @@
 import pytest
 
 from registermap.core.memory import MemoryConfiguration
+from registermap.core.set import SetCollection
 from registermap.structure.elements.module.module import (
     ConfigurationError,
     Module,
 )
-from registermap.structure.set import SetCollection
 
 from ..mock_observer import MockObserver
 from .mocks import MockPreviousModule

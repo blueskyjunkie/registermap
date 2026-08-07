@@ -23,8 +23,8 @@ import logging
 import pytest
 
 from registermap.core.memory import MemoryConfiguration
+from registermap.core.set import SetCollection
 from registermap.exceptions import ConfigurationError
-from registermap.structure.set import SetCollection
 
 from ...mock_observer import MockObserver
 
@@ -44,7 +44,7 @@ class CommonFieldTests:
             self.test_space = MemoryConfiguration()
 
             self.under_test = self.RegisterType(
-                self.test_space, setCollection=self.set_collection
+                self.test_space, set_collection=self.set_collection
             )
 
             self.under_test.size_change_notifier.add_observer(self.observer)
@@ -97,57 +97,57 @@ class CommonFieldTests:
             self.test_space = MemoryConfiguration()
 
         def test_add_local_fields_to_different_registers(self, this_context):
-            assert len(self.set_collection.fieldSet) == 0
+            assert len(self.set_collection.field_set) == 0
 
             register1 = self.RegisterType(
-                self.test_space, setCollection=self.set_collection
+                self.test_space, set_collection=self.set_collection
             )
             register1.addField("field1", [5, 6], (0, 1))
 
-            assert len(self.set_collection.fieldSet) == 1
-            assert list(self.set_collection.fieldSet)[0]["name"] == "field1"
+            assert len(self.set_collection.field_set) == 1
+            assert list(self.set_collection.field_set)[0]["name"] == "field1"
 
             register2 = self.RegisterType(
-                self.test_space, setCollection=self.set_collection
+                self.test_space, set_collection=self.set_collection
             )
             register2.addField("field1", [3, 5], (4, 6))
 
-            assert len(self.set_collection.fieldSet) == 2
-            assert list(self.set_collection.fieldSet)[0]["name"] == "field1"
-            assert list(self.set_collection.fieldSet)[1]["name"] == "field1"
+            assert len(self.set_collection.field_set) == 2
+            assert list(self.set_collection.field_set)[0]["name"] == "field1"
+            assert list(self.set_collection.field_set)[1]["name"] == "field1"
 
         def test_add_local_fields_to_same_registers(self, this_context):
-            assert len(self.set_collection.fieldSet) == 0
+            assert len(self.set_collection.field_set) == 0
 
             register1 = self.RegisterType(
-                self.test_space, setCollection=self.set_collection
+                self.test_space, set_collection=self.set_collection
             )
             register1.addField("field1", [5, 6], (0, 1))
 
-            assert len(self.set_collection.fieldSet) == 1
-            assert list(self.set_collection.fieldSet)[0]["name"] == "field1"
+            assert len(self.set_collection.field_set) == 1
+            assert list(self.set_collection.field_set)[0]["name"] == "field1"
 
             register1.addField("field1", [2, 4], (4, 6))
 
-            assert len(self.set_collection.fieldSet) == 1
-            assert list(self.set_collection.fieldSet)[0]["name"] == "field1"
+            assert len(self.set_collection.field_set) == 1
+            assert list(self.set_collection.field_set)[0]["name"] == "field1"
 
         def test_add_global_field_to_registers(self, this_context):
-            assert len(self.set_collection.fieldSet) == 0
+            assert len(self.set_collection.field_set) == 0
 
             register1 = self.RegisterType(
-                self.test_space, setCollection=self.set_collection
+                self.test_space, set_collection=self.set_collection
             )
             register1.addField("field1", [5, 6], (0, 1), isGlobal=True)
 
-            assert len(self.set_collection.fieldSet) == 1
-            assert list(self.set_collection.fieldSet)[0]["name"] == "field1"
+            assert len(self.set_collection.field_set) == 1
+            assert list(self.set_collection.field_set)[0]["name"] == "field1"
 
             register2 = self.RegisterType(
-                self.test_space, setCollection=self.set_collection
+                self.test_space, set_collection=self.set_collection
             )
             register2.addField("field1", [2, 4], (2, 4), isGlobal=True)
 
             # The bit field set should not have changed since the initial
             # bitfield was defined as global.
-            assert len(self.set_collection.fieldSet) == 1
+            assert len(self.set_collection.field_set) == 1

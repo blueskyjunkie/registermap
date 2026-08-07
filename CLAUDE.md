@@ -99,7 +99,7 @@ and elements call `apply_address_constraints`/`apply_size_constraints` (via `Con
 
 `registermap/core/memory/` holds the low-level primitives every structural element is built on:
 `MemoryConfiguration` (map-wide memory-unit-bits, address-bits, paging), `AddressableMemoryElement`,
-`BitsMemoryElement`. `registermap/structure/set/` (`ElementSet`, `FieldSet`, via `SetCollection`)
+`BitsMemoryElement`. `registermap/core/set/` (`ElementSet`, `FieldSet`, via `SetCollection`)
 tracks name-uniqueness of modules/registers/fields across the whole map.
 
 ### Export pipeline

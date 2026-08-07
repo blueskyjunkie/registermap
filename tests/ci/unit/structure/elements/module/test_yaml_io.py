@@ -22,8 +22,8 @@ import logging
 import pytest
 
 from registermap.core.memory import MemoryConfiguration
+from registermap.core.set import SetCollection
 from registermap.structure.elements.module.module import Module, ParseError
-from registermap.structure.set import SetCollection
 
 from ..mock_observer import MockObserver
 from .mocks import MockPreviousModule
@@ -44,7 +44,7 @@ class TestModuleYamlLoadSave:
         self.under_test["name"] = "module"
         self.under_test.size_change_notifier.add_observer(self.observer)
 
-        self.set_collection.moduleSet.add(self.under_test)
+        self.set_collection.module_set.add(self.under_test)
 
         self.acquired_set_collection = SetCollection()
 
@@ -65,7 +65,7 @@ class TestModuleYamlLoadSave:
         assert decoded_module["description"] == self.under_test["description"]
         assert decoded_module["summary"] == self.under_test["summary"]
 
-        assert len(self.acquired_set_collection.moduleSet) == 1
+        assert len(self.acquired_set_collection.module_set) == 1
 
         decoded_module.previousElement = self.previous_module
         # No exceptions should be thrown
@@ -160,7 +160,7 @@ class TestLoadSaveUserDefinedParameters:
         self.under_test.previousElement = self.previous_module
         self.under_test["name"] = "module"
 
-        self.set_collection.moduleSet.add(self.under_test)
+        self.set_collection.module_set.add(self.under_test)
 
         self.acquired_set_collection = SetCollection()
 
@@ -191,7 +191,7 @@ class TestModuleYamlAddressRestoration:
         self.under_test["name"] = "module"
         self.under_test.size_change_notifier.add_observer(self.observer)
 
-        self.set_collection.moduleSet.add(self.under_test)
+        self.set_collection.module_set.add(self.under_test)
 
         self.acquired_set_collection = SetCollection()
 
@@ -224,7 +224,7 @@ class TestModuleYamlAddressRestoration:
         assert self.under_test["description"] == decoded_module["description"]
         assert self.under_test["summary"] == decoded_module["summary"]
 
-        assert 1 == len(self.acquired_set_collection.moduleSet)
+        assert 1 == len(self.acquired_set_collection.module_set)
 
         decoded_r1 = decoded_module["registers"]["r1"]
         assert r1.start_address == decoded_r1.start_address

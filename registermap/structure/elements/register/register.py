@@ -57,12 +57,12 @@ class Register(
     __DEFAULT_SIZE_MEMORY_UNITS = 1
     __YAML_NAME = "register"
 
-    def __init__(self, memorySpace, setCollection, parent=None):
+    def __init__(self, memorySpace, set_collection, parent=None):
         super().__init__()
 
         self.size_change_notifier = Observable()
 
-        self.__setCollection = setCollection
+        self.__set_collection = set_collection
         self.__bitMap = BitMap(self)
 
         # self.__element is only used here for tracking the size.
@@ -277,7 +277,7 @@ class Register(
                 newField,
             )
 
-            self.__setCollection.fieldSet.add(newField)
+            self.__set_collection.field_set.add(newField)
             self.__coreData["fields"].value[newField["name"]] = newField
 
             return newField
@@ -325,7 +325,7 @@ class Register(
 
             return revisedField
 
-        existingFields = self.__setCollection.fieldSet.find(name)
+        existingFields = self.__set_collection.field_set.find(name)
         existingFieldsThisRegister = [
             x
             for x in existingFields
@@ -487,10 +487,10 @@ class Register(
 
     @classmethod
     def from_yamlData(
-        cls, yamlData, memorySpace, setCollection, optional=False, parent=None
+        cls, yamlData, memorySpace, set_collection, optional=False, parent=None
     ):
 
-        register = cls(memorySpace, setCollection, parent=parent)
+        register = cls(memorySpace, set_collection, parent=parent)
 
         goodResult = register.__decodeRegister(yamlData, optional=optional)
 
@@ -507,7 +507,7 @@ class Register(
             )
 
             for field in self.__coreData["fields"].value.values():
-                self.__setCollection.fieldSet.add(field)
+                self.__set_collection.field_set.add(field)
 
         def acquireBitMap(thisData):
             """
@@ -525,7 +525,7 @@ class Register(
 
                     foundObjects = [
                         x
-                        for x in self.__setCollection.fieldSet
+                        for x in self.__set_collection.field_set
                         if x.canonicalId == destinationId
                     ]
 

@@ -18,58 +18,60 @@
 #
 
 from ...exceptions import ConfigurationError
-from . import elementSet as rmese
+from .element_set import ElementSet
 
 
-class FieldSet(rmese.ElementSet):
+class FieldSet(ElementSet):
     def __init__(self):
         super().__init__()
 
-    def add(self, bitField):
+    def add(self, bit_field):
         """
         Add a specified bit field.
 
-        :param bitField:
+        :param bit_field:
         :return:
         """
-        globalStateOfSameName = self.findGlobalStateSameName(bitField["name"])
+        global_state_of_same_name = self.find_global_state_same_name(
+            bit_field["name"]
+        )
 
-        if (not any(globalStateOfSameName)) or (not bitField["global"]):
+        if (not any(global_state_of_same_name)) or (not bit_field["global"]):
             # A non-global bit field must always be added. A global bit field
             # can only be added if there is no existing global bit field with
             # that name.
-            super().add(bitField)
+            super().add(bit_field)
         else:
             raise ConfigurationError(
                 "Only one global field of a name can exist, {0}".format(
-                    bitField["name"]
+                    bit_field["name"]
                 )
             )
 
-    def remove(self, bitField):
+    def remove(self, bit_field):
         """
         Remove a specified bit field.
 
-        :param bitField:
+        :param bit_field:
         :return:
         """
         try:
-            super().remove(bitField)
+            super().remove(bit_field)
         except KeyError:
             raise ConfigurationError(
-                "Field does not exist in set, {0}".format(bitField["name"])
+                "Field does not exist in set, {0}".format(bit_field["name"])
             )
 
-    def findGlobalStateSameName(self, name):
+    def find_global_state_same_name(self, name):
         """
         Find the global state of Bit Fields with the same name.
 
         :param name: Bit Field name to search for.
         :return: List of the global state of each found Bit Field.
         """
-        sameName = self.find(name)
-        globalSame = list()
-        for x in sameName:
-            globalSame.append(x["global"])
+        same_name = self.find(name)
+        global_same = list()
+        for x in same_name:
+            global_same.append(x["global"])
 
-        return globalSame
+        return global_same

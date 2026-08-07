@@ -18,6 +18,7 @@
 import pytest
 
 from registermap.core.memory import MemoryConfiguration
+from registermap.core.set import SetCollection
 from registermap.structure.elements.base import ElementList
 from registermap.structure.elements.module.module import (
     Module,
@@ -25,7 +26,6 @@ from registermap.structure.elements.module.module import (
     RegisterInstance,
 )
 from registermap.structure.elements.module.parameters import RegistersParameter
-from registermap.structure.set import SetCollection
 
 
 class TestModuleRegistersParameter:
@@ -77,7 +77,7 @@ class TestModuleRegistersParameter:
 
     def create_register(self, name, fixedAddress=0x10) -> RegisterInstance:
         register = RegisterInstance(
-            self.memory_space, setCollection=self.source_collection
+            self.memory_space, set_collection=self.source_collection
         )
         register["constraints"]["fixedAddress"] = fixedAddress
         register["description"] = "some description"

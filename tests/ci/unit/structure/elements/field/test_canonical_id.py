@@ -20,10 +20,10 @@
 import pytest
 
 from registermap.core.memory import MemoryConfiguration
+from registermap.core.set.field_set import FieldSet
 from registermap.structure.elements.field import Field
 from registermap.structure.elements.module import Module
 from registermap.structure.elements.register import RegisterInstance
-from registermap.structure.set.fieldSet import FieldSet
 
 
 class TestFieldCanonicalId:
@@ -54,7 +54,7 @@ class TestFieldCanonicalId:
         parent_register = RegisterInstance(
             self.memory_space,
             parent=parent_module,
-            setCollection=self.field_set,
+            set_collection=self.field_set,
         )
         parent_register["name"] = register_name
 

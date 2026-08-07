@@ -11,8 +11,8 @@ import pytest
 
 from registermap.core.memory import MemoryConfiguration
 from registermap.core.parameters import ElementsParameter
+from registermap.core.set import SetCollection
 from registermap.structure.elements.module import Module
-from registermap.structure.set import SetCollection
 
 
 class ElementsContext:
@@ -28,7 +28,7 @@ class ElementsContext:
         this_module = Module(self.memory_space, self.set_collection)
         this_module["name"] = name
 
-        self.set_collection.moduleSet.add(this_module)
+        self.set_collection.module_set.add(this_module)
 
         return this_module
 

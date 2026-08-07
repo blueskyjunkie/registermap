@@ -20,9 +20,9 @@
 import pytest
 
 from registermap.core.memory import MemoryConfiguration
+from registermap.core.set.field_set import ConfigurationError, FieldSet
 from registermap.structure.elements.field import Field
 from registermap.structure.elements.register import RegisterInstance
-from registermap.structure.set.fieldSet import ConfigurationError, FieldSet
 
 
 class ElementsContext:
@@ -32,7 +32,7 @@ class ElementsContext:
         self.set_under_test = FieldSet()
 
         self.register = RegisterInstance(
-            self.memory, setCollection=self.set_under_test
+            self.memory, set_collection=self.set_under_test
         )
 
 
@@ -155,7 +155,7 @@ class TestFieldSetMultipleElements:
             elements_context.registers.append(
                 RegisterInstance(
                     elements_context.memory,
-                    setCollection=elements_context.set_under_test,
+                    set_collection=elements_context.set_under_test,
                 )
             )
             f = Field(parent=elements_context.registers[i])
