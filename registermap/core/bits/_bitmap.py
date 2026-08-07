@@ -136,7 +136,9 @@ class BitMap(yaml.Export):
         # done by map_bits.
 
         # Passed all the validation so preserve the mapping
-        self.__add_elements(source_bit_range, destination_bit_range, destination)
+        self.__add_elements(
+            source_bit_range, destination_bit_range, destination
+        )
 
     def map_bits(self, source_bit_range, destination_bit_range, destination):
         self.__validate_bit_range(source_bit_range, self.__source, "source")
@@ -161,9 +163,13 @@ class BitMap(yaml.Export):
         )
 
         # Passed all the validation so preserve the mapping
-        self.__add_elements(source_bit_range, destination_bit_range, destination)
+        self.__add_elements(
+            source_bit_range, destination_bit_range, destination
+        )
 
-    def __add_elements(self, source_bit_range, destination_bit_range, destination):
+    def __add_elements(
+        self, source_bit_range, destination_bit_range, destination
+    ):
         self.__map[source_bit_range] = {
             "interval": destination_bit_range,
             "destination": destination,
@@ -362,7 +368,9 @@ class BitMap(yaml.Export):
                 interval_data = {
                     "source": source_range_data["range"],
                     "destination": destination_range_data["range"],
-                    "destinationId": destination_data["destination"].canonicalId,
+                    "destinationId": destination_data[
+                        "destination"
+                    ].canonicalId,
                 }
                 mapping_data.append(interval_data)
 
