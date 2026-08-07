@@ -33,9 +33,13 @@ manual address assignment, defeating the purpose of automatic derivation.
 See `docs/constraints.rst` for the authoritative examples; summarized:
 
 ```python
-module1["constraints"]["alignmentMemoryUnits"] = 4    # base address aligned to a 4-unit boundary
-module1["constraints"]["fixedAddress"] = 0x2000        # base address pinned to 0x2000
-module1["constraints"]["fixedSizeMemoryUnits"] = 6      # module always spans exactly 6 units
+module1["constraints"]["alignmentMemoryUnits"] = (
+    4  # base address aligned to a 4-unit boundary
+)
+module1["constraints"]["fixedAddress"] = 0x2000  # base address pinned to 0x2000
+module1["constraints"]["fixedSizeMemoryUnits"] = (
+    6  # module always spans exactly 6 units
+)
 ```
 
 ## Functional requirements

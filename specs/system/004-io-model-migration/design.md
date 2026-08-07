@@ -36,8 +36,11 @@ This spec *is* the description of how domain model changes should be made from n
 ```python
 from ..io_model import MemoryConfiguration as MemoryConfigurationBase
 
-class MemoryConfiguration(AddressObservedElement, SizeObservedElement, yaml.Export, yaml.Import):
-    __base: MemoryConfigurationBase          # real source of truth
+
+class MemoryConfiguration(
+    AddressObservedElement, SizeObservedElement, yaml.Export, yaml.Import
+):
+    __base: MemoryConfigurationBase  # real source of truth
 
     def __init__(self):
         super().__init__()
@@ -46,7 +49,7 @@ class MemoryConfiguration(AddressObservedElement, SizeObservedElement, yaml.Expo
 
     @property
     def address_bits(self):
-        return self.__base.address_bits      # delegates to the pydantic model
+        return self.__base.address_bits  # delegates to the pydantic model
 ```
 
 The wrapper class:
