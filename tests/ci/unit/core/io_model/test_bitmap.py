@@ -9,6 +9,7 @@ import pydantic
 
 from registermap.core.io_model._names import StructuredName
 from registermap.core.io_model.bitmap import BitMapCollection, BitMapData
+from registermap.core.io_model.bitrange import BitRangeData
 from registermap.core.io_model.register import RegisterData
 
 
@@ -16,27 +17,27 @@ class TestBitMapData:
     def test_source(self):
         under_test = BitMapData(
             destination_id="m0.r0.f0",
-            destination=(0, 3),
-            source=(4, 7),
+            destination="[0:3]",
+            source="[4:7]",
         )
 
         assert isinstance(under_test.destination_id, StructuredName)
-        assert under_test.source == (4, 7)
+        assert under_test.source == BitRangeData.from_indices(4, 7)
 
     def test_destination(self):
         under_test = BitMapData(
             destination_id="m0.r0.f0",
-            destination=(0, 3),
-            source=(4, 7),
+            destination="[0:3]",
+            source="[4:7]",
         )
 
-        assert under_test.destination == (0, 3)
+        assert under_test.destination == BitRangeData.from_indices(0, 3)
 
     def test_destination_id(self):
         under_test = BitMapData(
             destination_id="m0.r0.f0",
-            destination=(0, 3),
-            source=(4, 7),
+            destination="[0:3]",
+            source="[4:7]",
         )
 
         assert str(under_test.destination_id) == "m0.r0.f0"
@@ -44,15 +45,15 @@ class TestBitMapData:
     def test_from_dict(self):
         this_input = {
             "destination_id": "m0.r0.f0",
-            "destination": [0, 3],
-            "source": [4, 7],
+            "destination": "[0:3]",
+            "source": "[4:7]",
         }
 
         under_test = BitMapData.model_validate(this_input)
 
         assert str(under_test.destination_id) == "m0.r0.f0"
-        assert under_test.destination == (0, 3)
-        assert under_test.source == (4, 7)
+        assert under_test.destination == BitRangeData.from_indices(0, 3)
+        assert under_test.source == BitRangeData.from_indices(4, 7)
 
 
 class TestBitMapDataCreate:
@@ -63,13 +64,13 @@ class TestBitMapDataCreate:
 
         under_test = BitMapData.create(
             target=target,
-            destination=(0, 3),
-            source=(4, 7),
+            destination="[0:3]",
+            source="[4:7]",
         )
 
         assert under_test.destination_id == target
-        assert under_test.destination == (0, 3)
-        assert under_test.source == (4, 7)
+        assert under_test.destination == BitRangeData.from_indices(0, 3)
+        assert under_test.source == BitRangeData.from_indices(4, 7)
 
 
 class TestBitMapCollection:
@@ -77,13 +78,13 @@ class TestBitMapCollection:
         this_input = [
             {
                 "destination_id": "m0.r0.f0",
-                "destination": [0, 3],
-                "source": [4, 7],
+                "destination": "[0:3]",
+                "source": "[4:7]",
             },
             {
                 "destination_id": "m0.r0.f1",
-                "destination": [4, 7],
-                "source": [0, 3],
+                "destination": "[4:7]",
+                "source": "[0:3]",
             },
         ]
 
@@ -107,11 +108,13 @@ class TestRegisterDataBitMap:
             bit_map=[
                 {
                     "destination_id": "m0.r0.f0",
-                    "destination": [0, 3],
-                    "source": [4, 7],
+                    "destination": "[0:3]",
+                    "source": "[4:7]",
                 },
             ],
         )
 
         assert len(under_test.bit_map) == 1
-        assert under_test.bit_map[0].destination == (0, 3)
+        assert under_test.bit_map[0].destination == BitRangeData.from_indices(
+            0, 3
+        )

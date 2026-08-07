@@ -12,6 +12,7 @@ import typing
 import pydantic
 
 from ._names import StructuredName
+from .bitrange import BitRangeData
 
 
 class BitMapData(pydantic.BaseModel):
@@ -20,17 +21,17 @@ class BitMapData(pydantic.BaseModel):
     destination_id: StructuredName
     """Structured name of the destination element."""
 
-    destination: typing.Tuple[int, int]
+    destination: BitRangeData
     """Bit index map for the destination element."""
-    source: typing.Tuple[int, int]
+    source: BitRangeData
     """Bit index map for the source element."""
 
     @classmethod
     def create(
         cls: typing.Type["BitMapData"],
         target: StructuredName,
-        destination: typing.Tuple[int, int],
-        source: typing.Tuple[int, int],
+        destination: BitRangeData,
+        source: BitRangeData,
     ) -> "BitMapData":
         """Construct a BitMapData referencing an existing element.
 

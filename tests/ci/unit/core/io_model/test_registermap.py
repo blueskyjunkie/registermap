@@ -307,11 +307,11 @@ class TestRegisterMapLoad:
                           size: 6
                     bit_map:
                       - destination_id: m0.r0.f0
-                        destination: [0, 2]
-                        source: [2, 4]
+                        destination: '[0:2]'
+                        source: '[2:4]'
                       - destination_id: m1
-                        destination: [3, 5]
-                        source: [5, 7]
+                        destination: '[3:5]'
+                        source: '[5:7]'
           - module:
               name: module2
               constraints: {}
@@ -323,8 +323,8 @@ class TestRegisterMapLoad:
                     bit_fields: []
                     bit_map:
                       - destination_id: m1
-                        destination: [0, 2]
-                        source: [1, 3]
+                        destination: '[0:2]'
+                        source: '[1:3]'
         """
 
         under_test = RegisterMap.load(yaml.safe_load(legacy_yaml))
@@ -390,7 +390,7 @@ class TestRegisterMapRenameRoundTrip:
         )
 
         bitmap = BitMapData.create(
-            field.structured_name, destination=(0, 2), source=(0, 2)
+            field.structured_name, destination="[0:2]", source="[0:2]"
         )
 
         register = register_only.model_copy(

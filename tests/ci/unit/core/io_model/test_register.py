@@ -13,6 +13,7 @@ import pytest
 
 import registermap.core.io_model.register as register_module
 from registermap.core.io_model._names import StructuredName
+from registermap.core.io_model.bitrange import BitRangeData
 from registermap.core.io_model.register import (
     Modes,
     RegisterData,
@@ -56,8 +57,8 @@ class TestRegisterData:
         }
         bit_map_data = {
             "destination_id": "m0.r0.f0",
-            "destination": [0, 3],
-            "source": [4, 7],
+            "destination": "[0:3]",
+            "source": "[4:7]",
         }
 
         under_test = RegisterData(
@@ -80,7 +81,9 @@ class TestRegisterData:
         assert len(under_test.bit_fields) == 1
         assert under_test.bit_fields[0].field.name == "f0"
         assert len(under_test.bit_map) == 1
-        assert under_test.bit_map[0].destination == (0, 3)
+        assert under_test.bit_map[0].destination == BitRangeData.from_indices(
+            0, 3
+        )
         assert under_test.is_global is True
         assert under_test.is_public is False
         assert under_test.mode == Modes.R
