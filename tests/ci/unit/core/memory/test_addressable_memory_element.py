@@ -292,6 +292,30 @@ class TestMemoryElementEndAddress:
             expected_end_address - self.under_test.start_address + 1
         ) == self.under_test.size_memory_units
 
+    def test_assign_none(self, this_context):
+        self.under_test.start_address = 0x10
+        self.under_test.end_address = 0x20
+
+        self.under_test.end_address = None
+
+        assert self.under_test.end_address is None
+        assert self.under_test.start_address is None
+
+
+class TestMemoryElementReviewSizeChange:
+    @pytest.fixture()
+    def this_context(self):
+        self.memory = MemoryConfiguration()
+        self.under_test = AddressableMemoryElement(self.memory)
+
+    def test_review_size_change_with_no_size(self, this_context):
+        self.under_test.start_address = 0x10
+        self.under_test.size_memory_units = None
+
+        self.under_test.review_size_change()
+
+        assert self.under_test.end_address is None
+
 
 class TestMemoryElementSize:
     """Test ``AddressableMemoryElement`` size property."""

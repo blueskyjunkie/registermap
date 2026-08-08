@@ -43,6 +43,14 @@ class TestMemoryUnitsMemoryElementDefaultConstructor:
         assert under_test.size_bits is None
         assert under_test.size_memory_units is None
 
+    def test_constructed_with_size_memory_units(self, this_context):
+        under_test = MemoryUnitMemoryElement(
+            self.memory_unit_bits, size_memory_units=MemorySize(2)
+        )
+
+        assert 16 == under_test.size_bits
+        assert 2 == under_test.size_memory_units
+
     def test_assign_size_bits(self, this_context):
         under_test = MemoryUnitMemoryElement(self.memory_unit_bits)
 
