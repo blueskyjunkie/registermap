@@ -32,7 +32,7 @@ from ._annotations import (
 
 log = logging.getLogger(__name__)
 
-T = typing.TypeVar("T", bound="MemoryConfiguration")
+_T = typing.TypeVar("_T", bound="MemoryConfiguration")
 
 
 class MemoryConfiguration(
@@ -45,7 +45,7 @@ class MemoryConfiguration(
     __base: MemoryConfigurationBase
     __maximum_memory_address: OptionalAddressIndex
 
-    def __init__(self: T) -> None:
+    def __init__(self: _T) -> None:
         """Construct ``MemoryConfiguration`` object."""
         super().__init__()
 
@@ -57,7 +57,7 @@ class MemoryConfiguration(
         )
 
     @property
-    def address_bits(self: T) -> OptionalBitSize:
+    def address_bits(self: _T) -> OptionalBitSize:
         """The maximum number of bits for register map addresses.
 
         Unlimited if set to None.
@@ -68,7 +68,7 @@ class MemoryConfiguration(
         return self.__base.address_bits
 
     @address_bits.setter
-    def address_bits(self: T, value: OptionalBitSize) -> None:
+    def address_bits(self: _T, value: OptionalBitSize) -> None:
         """Set the maximum number of bits for register map addresses.
 
         Args:
@@ -99,7 +99,7 @@ class MemoryConfiguration(
             )
 
     @property
-    def base_address(self: T) -> AddressIndex:
+    def base_address(self: _T) -> AddressIndex:
         """The address of offset zero in the register map.
 
          The first address location.
@@ -110,7 +110,7 @@ class MemoryConfiguration(
         return self.__base.base_address
 
     @base_address.setter
-    def base_address(self: T, value: AddressIndex) -> None:
+    def base_address(self: _T, value: AddressIndex) -> None:
         if (not isinstance(value, int)) or (value < 0):
             raise ConfigurationError(
                 "Base address must be specified as non-negative integer"
@@ -131,11 +131,11 @@ class MemoryConfiguration(
         self.address_change_notifier.notify_observers(arguments="base_address")
 
     @property
-    def maximum_memory_address(self: T) -> OptionalAddressIndex:
+    def maximum_memory_address(self: _T) -> OptionalAddressIndex:
         return self.__maximum_memory_address
 
     @property
-    def memory_unit_bits(self: T) -> BitSize:
+    def memory_unit_bits(self: _T) -> BitSize:
         """
         :return: The maximum number of bits for a register map location.
         :default: 8
@@ -143,7 +143,7 @@ class MemoryConfiguration(
         return self.__base.memory_unit_bits
 
     @memory_unit_bits.setter
-    def memory_unit_bits(self: T, value: BitSize) -> None:
+    def memory_unit_bits(self: _T, value: BitSize) -> None:
         if (not isinstance(value, int)) or (value < 1):
             raise ConfigurationError(
                 "Memory unit bits must be specified as positive non-zero "
@@ -158,7 +158,7 @@ class MemoryConfiguration(
             )
 
     @property
-    def page_size_memory_units(self: T) -> OptionalMemorySize:
+    def page_size_memory_units(self: _T) -> OptionalMemorySize:
         """Report the page size in number of memory units.
 
         If page size is None then paging is disabled.
@@ -175,7 +175,7 @@ class MemoryConfiguration(
 
     @page_size_memory_units.setter
     def page_size_memory_units(
-        self: T, new_page_size: OptionalMemorySize
+        self: _T, new_page_size: OptionalMemorySize
     ) -> None:
         """Set the page size in number of memory units.
 
@@ -211,20 +211,26 @@ class MemoryConfiguration(
             arguments="page_size_memory_units"
         )
 
-    def __calculate_number_page_registers(self: T) -> OptionalMemorySize:
+    def __calculate_number_page_registers(self: _T) -> OptionalMemorySize:
         page_register_reserved_units = (
-            math.ceil(
-                float(self.__base.address_bits) / self.__base.memory_unit_bits
+            MemorySize(
+                math.ceil(
+                    float(self.__base.address_bits)
+                    / self.__base.memory_unit_bits
+                )
             )
             if self.__base.address_bits
             else None
         )
         return page_register_reserved_units
 
-    def __calculate_page_register_offsets(self: T) -> typing.List[MemorySize]:
+    def __calculate_page_register_offsets(self: _T) -> typing.List[MemorySize]:
         page_register_offsets: typing.List[MemorySize] = []
         if self.__base.page_size_memory_units is not None:
             number_page_registers = self.__calculate_number_page_registers()
+            # `page_size_memory_units` can only be set (above, in its
+            # setter) once this is confirmed non-None.
+            assert number_page_registers is not None
             for offset in range(number_page_registers, 0, -1):
                 page_register_offsets.append(
                     typing.cast(
@@ -240,7 +246,7 @@ class MemoryConfiguration(
         return page_register_offsets
 
     def calculate_page_register_impact(
-        self: T, proposed_address: AddressIndex
+        self: _T, proposed_address: AddressIndex
     ) -> AddressIndex:
         """Calculate how page registers will impact the specified address.
 
@@ -256,14 +262,16 @@ class MemoryConfiguration(
         if self.__base.page_size_memory_units is not None:
             if self.is_page_register(proposed_address):
                 # Propose the first address of the next page.
-                proposed_address = (
-                    self.page_base_address(proposed_address)
-                    + self.__base.page_size_memory_units
+                page_base = self.page_base_address(proposed_address)
+                # Guaranteed non-None since page_size_memory_units is set.
+                assert page_base is not None
+                proposed_address = AddressIndex(
+                    page_base + self.__base.page_size_memory_units
                 )
 
         return proposed_address
 
-    def is_page_register(self: T, address: AddressIndex) -> bool:
+    def is_page_register(self: _T, address: AddressIndex) -> bool:
         """Determine if specified address is a page register.
 
         Always returns false if page size is not specified.
@@ -286,7 +294,7 @@ class MemoryConfiguration(
         return result
 
     def page_base_address(
-        self: T, address: AddressIndex
+        self: _T, address: AddressIndex
     ) -> OptionalAddressIndex:
         """Determine base address of page for specified address.
 
@@ -306,7 +314,7 @@ class MemoryConfiguration(
         return this_page_base_address
 
     @classmethod
-    def from_yamlData(cls: typing.Type[T], yaml_data: dict) -> T:
+    def from_yamlData(cls: typing.Type[_T], yaml_data: dict) -> _T:
         # TODO: Eventually transition fully to pydantic parsing and the
         #       from_yamlData and to_yamlData methods will be obsolete.
         memory_space = cls()
@@ -316,7 +324,7 @@ class MemoryConfiguration(
 
         return memory_space
 
-    def to_yamlData(self: T) -> dict:
+    def to_yamlData(self: _T) -> dict:
         # TODO: Eventually transition fully to pydantic parsing and the
         #       from_yamlData and to_yamlData methods will be obsolete.
         yaml_data = {self.__key_name: self.__base.model_dump()}

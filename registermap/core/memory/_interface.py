@@ -10,9 +10,9 @@
 import abc
 import typing
 
-from ._annotations import AddressIndex, MemorySize
+from ._annotations import OptionalAddressIndex, OptionalMemorySize
 
-T = typing.TypeVar("T", bound="AddressableElementInterface")
+_T = typing.TypeVar("_T", bound="AddressableElementInterface")
 
 
 class AddressableElementInterface(abc.ABC):
@@ -20,18 +20,18 @@ class AddressableElementInterface(abc.ABC):
 
     @property
     @abc.abstractmethod
-    def start_address(self: T) -> AddressIndex:
-        """Start address of the memory element."""
+    def start_address(self: _T) -> OptionalAddressIndex:
+        """Start address of the memory element, if set."""
         pass
 
     @property
     @abc.abstractmethod
-    def end_address(self: T) -> AddressIndex:
-        """End address of the memory element."""
+    def end_address(self: _T) -> OptionalAddressIndex:
+        """End address of the memory element, if set."""
         pass
 
     @property
     @abc.abstractmethod
-    def size_memory_units(self: T) -> MemorySize:
-        """Size of the memory element in memory units."""
+    def size_memory_units(self: _T) -> OptionalMemorySize:
+        """Size of the memory element in memory units, if set."""
         pass
