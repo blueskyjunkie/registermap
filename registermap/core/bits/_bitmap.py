@@ -29,7 +29,7 @@ import typing
 from ...exceptions import ConfigurationError
 from ...export.io import yaml
 from ...export.io.yaml.parameters import encode as rye
-from ..interval import ClosedIntegerInterval, is_overlap
+from ..interval import is_overlap
 from ._bitrange import BitRange, ContainerValue
 
 if typing.TYPE_CHECKING:
@@ -259,13 +259,7 @@ class BitMap(yaml.Export):
             # Do not fail on identical intevals because this implies an over-
             # write, not an error.
             if source_bit_range != this_source_range:
-                # BitRange is structurally compatible with
-                # ClosedIntegerInterval (both expose a `.value` of the same
-                # shape) but is not a subclass of it.
-                this_overlap = is_overlap(
-                    typing.cast(ClosedIntegerInterval, source_bit_range),
-                    typing.cast(ClosedIntegerInterval, this_source_range),
-                )
+                this_overlap = is_overlap(source_bit_range, this_source_range)
                 any_overlaps |= this_overlap
 
                 if this_overlap:

@@ -131,3 +131,16 @@ class ClosedIntegerInterval:
 
 
 IntervalList = typing.List[ClosedIntegerInterval]
+
+
+class IntervalLike(typing.Protocol):
+    """Structural type for anything exposing a closed-interval `.value`.
+
+    `ClosedIntegerInterval` satisfies this by inheritance-free duck typing,
+    as does any other class (e.g. `BitRange`) that stores its range as an
+    `Optional[frozenset]` under `.value` without being a subclass of
+    `ClosedIntegerInterval`.
+    """
+
+    @property
+    def value(self) -> typing.Optional[frozenset]: ...

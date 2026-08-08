@@ -9,12 +9,10 @@
 
 """Interval comparisons."""
 
-from ._element import ClosedIntegerInterval, IntervalList
+from ._element import IntervalLike, IntervalList
 
 
-def is_overlap(
-    interval1: ClosedIntegerInterval, interval2: ClosedIntegerInterval
-) -> bool:
+def is_overlap(interval1: IntervalLike, interval2: IntervalLike) -> bool:
     """Examine two intervals for any overlap.
 
     Args:
@@ -39,9 +37,7 @@ def is_overlap(
     return False
 
 
-def is_encapsulated(
-    interval1: ClosedIntegerInterval, interval2: ClosedIntegerInterval
-) -> bool:
+def is_encapsulated(interval1: IntervalLike, interval2: IntervalLike) -> bool:
     """
     Examine the first interval for encapsulation by the second interval.
 
