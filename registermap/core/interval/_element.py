@@ -26,7 +26,7 @@ log = logging.getLogger(__name__)
 
 T = typing.TypeVar("T", bound="ClosedIntegerInterval")
 
-UIT = typing.Optional[typing.Union[T, int, set, tuple, list]]
+ContainerValue = typing.Union[set, tuple, list]
 
 
 class ClosedIntegerInterval:
@@ -38,32 +38,36 @@ class ClosedIntegerInterval:
 
     __valid_containers = (set, tuple, list)
 
-    def __init__(self: T, value: UIT = None) -> None:
+    __value: typing.Optional[frozenset]
+
+    def __init__(
+        self: T, value: typing.Optional[ContainerValue] = None
+    ) -> None:
         if value is not None:
             self.__validate_value(value)
             self.__value = frozenset(value)
         else:
-            self.__value = value
+            self.__value = None
 
     @property
     def size(self: T) -> int:
         if self.__value is None:
             this_size = 0
         else:
-            this_size = max(self.__value) - min(self.value) + 1
+            this_size = max(self.__value) - min(self.__value) + 1
 
         return this_size
 
     @property
-    def value(self: T):
+    def value(self: T) -> typing.Optional[frozenset]:
         return self.__value
 
     @value.setter
-    def value(self: T, value):
+    def value(self: T, value: ContainerValue) -> None:
         self.__validate_value(set(value))
         self.__value = frozenset(value)
 
-    def __validate_value(self: T, value: UIT) -> None:
+    def __validate_value(self: T, value: ContainerValue) -> None:
         error_message = (
             f"Interval must be a set of one or two positive integers, {value}"
         )
@@ -79,29 +83,33 @@ class ClosedIntegerInterval:
         if len(value) not in [1, 2]:
             raise IntervalError(error_message)
 
-    def __eq__(self: T, other: UIT) -> bool:
+    def __eq__(self: T, other: object) -> bool:
         if other is None:
-            is_equal = self.__value is other
+            is_equal = self.__value is None
         elif isinstance(other, self.__valid_containers):
             is_equal = self.__value == frozenset(other)
-        elif other.__value is None:
-            is_equal = self.__value is other.__value
+        elif isinstance(other, ClosedIntegerInterval):
+            if other.value is None:
+                is_equal = self.__value is None
+            else:
+                is_equal = self.__value == other.value
         else:
-            is_equal = self.__value == other.__value
+            is_equal = NotImplemented
 
         return is_equal
 
-    def __ne__(self: T, other: T):
+    def __ne__(self: T, other: object) -> bool:
         return not (self == other)
 
-    def __hash__(self: T):
+    def __hash__(self: T) -> int:
         # Python seems to think the ClosedIntegerInterval class is not hashable
         # (when used as an index in a dict), so explicitly defining __hash__
         # method and returning the object id fixes that.
         return hash(self.__value)
 
-    def __add__(self: T, other: int) -> T:
+    def __add__(self: T, other: int) -> "ClosedIntegerInterval":
         if isinstance(other, int):
+            assert self.__value is not None
             result = ClosedIntegerInterval(
                 value=[x + other for x in self.__value]
             )
@@ -110,8 +118,9 @@ class ClosedIntegerInterval:
 
         return result
 
-    def __sub__(self: T, other: int) -> T:
+    def __sub__(self: T, other: int) -> "ClosedIntegerInterval":
         if isinstance(other, int):
+            assert self.__value is not None
             result = ClosedIntegerInterval(
                 value=[x - other for x in self.__value]
             )

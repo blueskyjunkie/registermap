@@ -24,17 +24,16 @@ def is_overlap(
     Returns:
         True if the intervals overlap in any way.
     """
-    if (max(interval1.value) >= min(interval2.value)) and (
-        max(interval1.value) <= max(interval2.value)
-    ):
+    value1 = interval1.value
+    value2 = interval2.value
+    assert value1 is not None
+    assert value2 is not None
+
+    if (max(value1) >= min(value2)) and (max(value1) <= max(value2)):
         return True
-    elif (min(interval1.value) <= max(interval2.value)) and (
-        min(interval1.value) >= min(interval2.value)
-    ):
+    elif (min(value1) <= max(value2)) and (min(value1) >= min(value2)):
         return True
-    elif (min(interval2.value) <= max(interval1.value)) and (
-        min(interval2.value) >= min(interval1.value)
-    ):
+    elif (min(value2) <= max(value1)) and (min(value2) >= min(value1)):
         return True
 
     return False
@@ -52,15 +51,18 @@ def is_encapsulated(
     Returns: True if interval1 is encapsulated by interval2 (including that they
     are equal).
     """
-    if (max(interval1.value) <= max(interval2.value)) and (
-        min(interval1.value) >= min(interval2.value)
-    ):
+    value1 = interval1.value
+    value2 = interval2.value
+    assert value1 is not None
+    assert value2 is not None
+
+    if (max(value1) <= max(value2)) and (min(value1) >= min(value2)):
         return True
 
     return False
 
 
-def any_overlap(intervals: IntervalList):
+def any_overlap(intervals: IntervalList) -> bool:
     """Detect any overlapping intervals in an iterable of intervals.
 
     Args:

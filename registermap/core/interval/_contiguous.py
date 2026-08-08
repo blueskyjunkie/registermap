@@ -31,8 +31,10 @@ def make_contiguous(intervals: IntervalList, max_index: int) -> IntervalList:
     contiguous_intervals = list()
 
     # Check for gap at the start
-    if min(sorted_intervals[0].value) != 0:
-        max_this_interval = min(sorted_intervals[0].value) - 1
+    first_value = sorted_intervals[0].value
+    assert first_value is not None
+    if min(first_value) != 0:
+        max_this_interval = min(first_value) - 1
         contiguous_intervals.append(
             ClosedIntegerInterval((0, max_this_interval))
         )
@@ -40,8 +42,13 @@ def make_contiguous(intervals: IntervalList, max_index: int) -> IntervalList:
     for index in range(0, (len(sorted_intervals) - 1)):
         contiguous_intervals.append(sorted_intervals[index])
 
-        min_next_interval = min(sorted_intervals[index + 1].value)
-        expected_min_next_interval = max(sorted_intervals[index].value) + 1
+        this_value = sorted_intervals[index].value
+        next_value = sorted_intervals[index + 1].value
+        assert this_value is not None
+        assert next_value is not None
+
+        min_next_interval = min(next_value)
+        expected_min_next_interval = max(this_value) + 1
         if min_next_interval != expected_min_next_interval:
             contiguous_intervals.append(
                 ClosedIntegerInterval(
@@ -52,7 +59,9 @@ def make_contiguous(intervals: IntervalList, max_index: int) -> IntervalList:
     # Always append the last interval
     contiguous_intervals.append(sorted_intervals[-1])
 
-    max_last_interval = max(sorted_intervals[-1].value)
+    last_value = sorted_intervals[-1].value
+    assert last_value is not None
+    max_last_interval = max(last_value)
     if max_last_interval != max_index:
         # Add an interval at the end to fill the gap to max_index.
         contiguous_intervals.append(

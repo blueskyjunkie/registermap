@@ -17,12 +17,15 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from ._element import IntervalList
+from ._element import ClosedIntegerInterval, IntervalList
 from ._overlap import any_overlap
 
 
-def _interval_sort_key(interval):
-    return min(interval.value)
+def _interval_sort_key(interval: ClosedIntegerInterval) -> int:
+    value = interval.value
+    assert value is not None
+
+    return min(value)
 
 
 def sort_intervals(intervals: IntervalList) -> IntervalList:
