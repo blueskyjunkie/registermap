@@ -78,6 +78,8 @@ class ConstraintTable(
         )
     )
 
+    __key_name = "constraints"
+
     def __init__(
         self: _T,
         memory: typing.Any,
@@ -207,11 +209,10 @@ class ConstraintTable(
         # base `yaml.Import.from_yamlData(cls, yamlData)` contract.
         this_constraints = cls(memory_space)
 
-        key_name = "constraints"
-        if key_name in yaml_data:
+        if this_constraints.__key_name in yaml_data:
             try:
                 collection = ConstraintCollectionBase.model_validate(
-                    yaml_data[key_name]
+                    yaml_data[this_constraints.__key_name]
                 )
             except pydantic.ValidationError as e:
                 raise ParseError(
@@ -249,7 +250,8 @@ class ConstraintTable(
         }
         collection = ConstraintCollectionBase(**field_values)
 
-        key_name = "constraints"
         return {
-            key_name: collection.model_dump(by_alias=True, exclude_none=True)
+            self.__key_name: collection.model_dump(
+                by_alias=True, exclude_none=True
+            )
         }
