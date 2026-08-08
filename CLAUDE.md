@@ -69,6 +69,13 @@ CLI entry point for exporting a YAML register map to source code:
 export-map ...   # registermap.exporter:entry, see registermap/export/arguments.py for options
 ```
 
+## Development workflow
+
+Bug fixes — behavior/runtime corrections, as opposed to type-annotation or other static-analysis-only
+changes — must land with a regression test that fails before the fix and passes after, added in the
+same change. This applies regardless of whether the fix came out of a formal TDD session or an ad hoc
+investigation (e.g. a bug noticed while doing unrelated work).
+
 ## Architecture
 
 ### Domain model and the address/size propagation mechanism
@@ -91,11 +98,11 @@ recomputes its own address/size and, in turn, notifies its own observers. This r
 through modules → registers → fields (and back up) without any global recalculation pass. When
 tracing "why did this address change", follow the `add_observer` calls, not direct method calls.
 
-Constraints (`registermap/core/constraints/constraints.py`: `AlignmentMemoryUnits`, `FixedAddress`,
+Constraints (`registermap/core/constraints/_constraints.py`: `AlignmentMemoryUnits`, `FixedAddress`,
 `FixedSizeMemoryUnits`) plug into the same mechanism — each attaches a `ConstraintObserver` to the
 memory space's notifiers so it can re-validate itself whenever the value it constrains would change,
 and elements call `apply_address_constraints`/`apply_size_constraints` (via `ConstraintTable`,
-`registermap/core/constraints/constraint_table.py`) as part of `review_address_change`/`review_size_change`.
+`registermap/core/constraints/_constraint_table.py`) as part of `review_address_change`/`review_size_change`.
 
 `registermap/core/memory/` holds the low-level primitives every structural element is built on:
 `MemoryConfiguration` (map-wide memory-unit-bits, address-bits, paging), `AddressableMemoryElement`,
