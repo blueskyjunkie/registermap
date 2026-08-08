@@ -21,12 +21,16 @@ from .set import SetCollection
 if typing.TYPE_CHECKING:
     from .registermap import RegisterMap
 
+_T = typing.TypeVar("_T", bound="ElementsParameter")
+
 
 class ElementsParameter(Parameter):
-    def __init__(self, set_collection: SetCollection) -> None:
+    def __init__(self: _T, set_collection: SetCollection) -> None:
+        super().__init__()
+
         self.__set_collection = set_collection
 
-    def __getitem__(self, item: str) -> typing.Any:
+    def __getitem__(self: _T, item: str) -> typing.Any:
         fields = [
             x for x in self.__set_collection.field_set if x.canonicalId == item
         ]
@@ -64,30 +68,36 @@ class ElementsParameter(Parameter):
 
         return foundItem
 
-    def to_yamlData(self) -> None:
+    def to_yamlData(self: _T) -> None:
         # ElementParameter should not be stored in YAML. It should be built in
         # situ when acquired from YAML.
         return None
+
+
+_U = typing.TypeVar("_U", bound="ModulesParameter")
+_UU = typing.TypeVar("_UU", bound="ModulesParameter.FirstModule")
 
 
 class ModulesParameter(Parameter):
     __parameterName = "modules"
 
     class FirstModule(AddressObservedElement, SizeObservedElement):
-        def __init__(self, end_address: typing.Optional[int] = None) -> None:
+        def __init__(
+            self: _UU, end_address: typing.Optional[int] = None
+        ) -> None:
             super().__init__()
             self.__end_address = end_address
 
         @property
-        def end_address(self) -> typing.Optional[int]:
+        def end_address(self: _UU) -> typing.Optional[int]:
             return self.__end_address
 
         @end_address.setter
-        def end_address(self, value: typing.Optional[int]) -> None:
+        def end_address(self: _UU, value: typing.Optional[int]) -> None:
             self.__end_address = value
             self.size_change_notifier.notify_observers()
 
-    def __init__(self, owner: "RegisterMap") -> None:
+    def __init__(self: _U, owner: "RegisterMap") -> None:
         super().__init__(self.__parameterName, ElementList(self))
 
         self.__owner = owner
@@ -99,7 +109,7 @@ class ModulesParameter(Parameter):
 
         self.__createFirstModulePrevious()
 
-    def __createFirstModulePrevious(self) -> None:
+    def __createFirstModulePrevious(self: _U) -> None:
         assert self.__owner.memory.base_address >= 0
         firstModule = ModulesParameter.FirstModule(
             end_address=(self.__owner.memory.base_address - 1)
@@ -109,13 +119,13 @@ class ModulesParameter(Parameter):
 
     @classmethod
     def from_yamlData(  # type: ignore[override]
-        cls,
+        cls: typing.Type[_U],
         yamlData: dict,
         owner: "RegisterMap",
         memorySpace: MemoryConfiguration,
         bitFieldSet: SetCollection,
         optional: bool = False,
-    ) -> "ModulesParameter":
+    ) -> _U:
         # `owner`/`memorySpace`/`bitFieldSet` are required here, unlike the
         # base `Parameter.from_yamlData(cls, yamlData, name, optional)`
         # contract.
@@ -131,7 +141,7 @@ class ModulesParameter(Parameter):
 
         return parameter
 
-    def to_yamlData(self) -> dict:
+    def to_yamlData(self: _U) -> dict:
         yamlData: dict = {self.__parameterName: list()}
 
         for register in self.value.values():
