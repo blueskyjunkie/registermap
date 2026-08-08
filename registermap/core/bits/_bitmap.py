@@ -24,12 +24,17 @@
 #
 
 import collections
+import typing
 
 from ...exceptions import ConfigurationError
 from ...export.io import yaml
 from ...export.io.yaml.parameters import encode as rye
-from ..interval import is_overlap
-from ._bitrange import BitRange
+from ..interval import ClosedIntegerInterval, is_overlap
+from ._bitrange import BitRange, ContainerValue
+
+if typing.TYPE_CHECKING:
+    from ...structure.elements.field.field import Field
+    from ...structure.elements.register.register import Register
 
 
 class SourceIntervalError(ConfigurationError):
@@ -40,19 +45,43 @@ class DestinationIntervalError(ConfigurationError):
     pass
 
 
+MapElement = typing.Union["Register", "Field"]
+
+
+class DestinationData(typing.TypedDict):
+    interval: BitRange
+    destination: MapElement
+
+
+DestinationSet = typing.Set[MapElement]
+IntervalMap = typing.Dict[BitRange, BitRange]
+IntervalSet = typing.Set[BitRange]
+SourceMap = typing.Dict[BitRange, DestinationData]
+
+# `interval` arguments accept either an already-built BitRange, or a raw
+# set/tuple/list of bit indices (as BitRange itself accepts on construction).
+IntervalArg = typing.Union[BitRange, ContainerValue]
+
+T = typing.TypeVar("T", bound="BitMap")
+
+
 class BitMap(yaml.Export):
-    """
-    Map bits from a source to a destination.
+    """Map bits from a source to a destination.
 
     Assumes a single destination with multiple sources.
     eg. A register (source) maps its bits to multiple bit fields (destinations).
         A bit field (source) maps its bits to multiple registers (destinations).
     """
 
-    __yaml_name = "bitmap"
+    __key_name = "bitmap"
 
-    def __init__(self, source):
-        """
+    __source: MapElement
+    __destinations: DestinationSet
+    __map: SourceMap
+
+    def __init__(self: T, source: MapElement) -> None:
+        """Construct a BitMap object.
+
         :param source: The source element.
         """
         self.__source = source
@@ -63,45 +92,48 @@ class BitMap(yaml.Export):
         self.__map = collections.OrderedDict()
 
     @property
-    def destinations(self):
+    def destinations(self: T) -> DestinationSet:
         return self.__destinations
 
     @property
-    def destination_intervals(self):
-        """
-        Map source intervals to destination intervals, one-to-one.
+    def destination_intervals(self: T) -> IntervalMap:
+        """Map source intervals to destination intervals, one-to-one.
 
         :return: dict mapping
         """
-        intervals = dict()
+        intervals: IntervalMap = dict()
         for source_range, destination_data in self.__map.items():
             intervals[source_range] = destination_data["interval"]
 
         return intervals
 
     @property
-    def interval_map(self):
+    def interval_map(self: T) -> SourceMap:
         return self.__map
 
     @property
-    def source(self):
+    def source(self: T) -> MapElement:
         return self.__source
 
     @property
-    def source_intervals(self):
+    def source_intervals(self: T) -> IntervalSet:
         """
         :return: set of source intervals.
         """
-        intervals = set()
+        intervals: IntervalSet = set()
         for source_range, destination_data in self.__map.items():
             intervals.add(source_range)
 
         return intervals
 
     def add_reciprocal_map(
-        self, source_bit_range, destination_bit_range, destination
-    ):
-        """
+        self: T,
+        source_bit_range: BitRange,
+        destination_bit_range: BitRange,
+        destination: MapElement,
+    ) -> None:
+        """Map bit intervals back to the destination element.
+
         When creating a reciprocal mapping between elements (eg register <->
         field) this method is used to apply the map to the destination element.
 
@@ -110,9 +142,9 @@ class BitMap(yaml.Export):
         from, then the parameters of this method are as seen by the field (the
         destination object is the register).
 
-        :param source_bit_range: :param destination_bit_range: :param
-        destination:
-        :return:
+        :param source_bit_range:
+        :param destination_bit_range:
+        :param destination:
         """
 
         # Notation has reversed here, but keep in mind that we are talking about
@@ -140,7 +172,12 @@ class BitMap(yaml.Export):
             source_bit_range, destination_bit_range, destination
         )
 
-    def map_bits(self, source_bit_range, destination_bit_range, destination):
+    def map_bits(
+        self: T,
+        source_bit_range: BitRange,
+        destination_bit_range: BitRange,
+        destination: MapElement,
+    ) -> None:
         self.__validate_bit_range(source_bit_range, self.__source, "source")
         self.__validate_bit_range(
             destination_bit_range, destination, "destination"
@@ -168,8 +205,11 @@ class BitMap(yaml.Export):
         )
 
     def __add_elements(
-        self, source_bit_range, destination_bit_range, destination
-    ):
+        self: T,
+        source_bit_range: BitRange,
+        destination_bit_range: BitRange,
+        destination: MapElement,
+    ) -> None:
         self.__map[source_bit_range] = {
             "interval": destination_bit_range,
             "destination": destination,
@@ -177,7 +217,9 @@ class BitMap(yaml.Export):
         self.__destinations.add(destination)
 
     @staticmethod
-    def __validate_bit_range(bit_range, element, range_text):
+    def __validate_bit_range(
+        bit_range: BitRange, element: MapElement, range_text: str
+    ) -> None:
         """
         Check if the specified range has the appropriate properties against the
         specified element.
@@ -202,7 +244,7 @@ class BitMap(yaml.Export):
                 )
             )
 
-    def __validate_source_overlaps(self, source_bit_range):
+    def __validate_source_overlaps(self: T, source_bit_range: BitRange) -> None:
         """
         Check if a specified range overlaps any existing ranges in the mapping.
 
@@ -215,7 +257,13 @@ class BitMap(yaml.Export):
             # Do not fail on identical intevals because this implies an over-
             # write, not an error.
             if source_bit_range != this_source_range:
-                this_overlap = is_overlap(source_bit_range, this_source_range)
+                # BitRange is structurally compatible with
+                # ClosedIntegerInterval (both expose a `.value` of the same
+                # shape) but is not a subclass of it.
+                this_overlap = is_overlap(
+                    typing.cast(ClosedIntegerInterval, source_bit_range),
+                    typing.cast(ClosedIntegerInterval, this_source_range),
+                )
                 any_overlaps |= this_overlap
 
                 if this_overlap:
@@ -233,7 +281,11 @@ class BitMap(yaml.Export):
                 )
             )
 
-    def remove_destination(self, destination=None, interval=None):
+    def remove_destination(
+        self: T,
+        destination: typing.Optional[MapElement] = None,
+        interval: typing.Optional[IntervalArg] = None,
+    ) -> None:
         """
         Remove a mapping related to a destination.
 
@@ -246,6 +298,7 @@ class BitMap(yaml.Export):
         assert not ((destination is None) and (interval is None))
 
         if interval is None:
+            assert destination is not None
             self.__remove_destination_object(destination)
 
             # The source is a destination on the other side of the mapping so
@@ -264,7 +317,7 @@ class BitMap(yaml.Export):
                 self.__source, source_interval
             )
 
-    def __remove_destination_object(self, destination):
+    def __remove_destination_object(self: T, destination: MapElement) -> None:
         # destination is not None
         assert destination is not None
 
@@ -286,7 +339,9 @@ class BitMap(yaml.Export):
                 "removed, {0}".format(destination.id)
             ) from e
 
-    def __remove_destination_interval(self, destination, interval):
+    def __remove_destination_interval(
+        self: T, destination: MapElement, interval: IntervalArg
+    ) -> BitRange:
         if destination not in self.__destinations:
             raise ConfigurationError(
                 "Specified destination does not exist in bit map so cannot "
@@ -312,7 +367,11 @@ class BitMap(yaml.Export):
 
         return mapped_source_intervals[0]
 
-    def _remove_reciprocal_map(self, destination=None, interval=None):
+    def _remove_reciprocal_map(
+        self: T,
+        destination: typing.Optional[MapElement] = None,
+        interval: typing.Optional[IntervalArg] = None,
+    ) -> None:
         """
         Remove the specified object or range from the reciprocal mapping.
 
@@ -325,13 +384,14 @@ class BitMap(yaml.Export):
         assert not ((destination is None) and (interval is None))
 
         if interval is None:
+            assert destination is not None
             self.__remove_destination_object(destination)
         else:
             assert (destination is not None) and (interval is not None)
 
             self.__remove_destination_interval(destination, interval)
 
-    def remove_source(self, interval):
+    def remove_source(self: T, interval: ContainerValue) -> None:
         assert interval is not None
 
         if interval == self.__source:
@@ -347,7 +407,9 @@ class BitMap(yaml.Export):
         # sure the other end is cleaned up.
         destination.bitMap._remove_reciprocal_map(self.__source, interval)
 
-    def __remove_source_interval(self, interval):
+    def __remove_source_interval(
+        self: T, interval: ContainerValue
+    ) -> MapElement:
         range_key = BitRange(interval)
         destination_object = self.__map[range_key]["destination"]
 
@@ -355,8 +417,10 @@ class BitMap(yaml.Export):
 
         return destination_object
 
-    def to_yamlData(self):
-        def construct_destination_intervals_mapping():
+    def to_yamlData(self: T) -> dict:
+        yaml_data = rye.parameter("bitmap", dict())
+
+        def construct_destination_intervals_mapping() -> None:
             nonlocal self, yaml_data
 
             mapping_data = list()
@@ -374,9 +438,7 @@ class BitMap(yaml.Export):
                 }
                 mapping_data.append(interval_data)
 
-            yaml_data[self.__yaml_name] = mapping_data
-
-        yaml_data = rye.parameter("bitmap", dict())
+            yaml_data[self.__key_name] = mapping_data
 
         construct_destination_intervals_mapping()
 
