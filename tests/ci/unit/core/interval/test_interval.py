@@ -188,6 +188,11 @@ class TestEqualOperator:
         )
         assert not self.under_test == ClosedIntegerInterval(value=[0, 4])
 
+    def test_unrelated_type_is_not_equal(self, this_context):
+        # Comparing to a type __eq__ doesn't know how to handle must not
+        # raise; Python falls back to NotImplemented and reports not-equal.
+        assert not self.under_test == 5
+
 
 class TestNotEqualOperator:
     @pytest.fixture()

@@ -32,6 +32,16 @@ class TestConstructElementSet:
         assert len(s) == 0
 
 
+class TestElementSetEqualOperator:
+    def test_equal_empty_set(self):
+        assert ElementSet() == set()
+
+    def test_not_equal_unrelated_type(self):
+        # Comparing to a non-iterable type must not raise; Python falls back
+        # to NotImplemented and reports not-equal.
+        assert not ElementSet() == 5
+
+
 class TestElementSetAdd(IndirectionTestBase.TestElementSetAdd):
     pass
 

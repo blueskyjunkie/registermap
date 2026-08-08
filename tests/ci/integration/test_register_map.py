@@ -216,3 +216,27 @@ class TestModuleAddresses:
 
         assert 3 == map_under_test.assigned_memory_units
         assert expected_register_map_span == map_under_test.span_memory_units
+
+
+class TestElementLookup:
+    """RegisterMap wires its "element" parameter with the RegisterMap's own
+    set_collection so that elements can be found by canonical ID. There is no
+    public accessor for it, so these tests reach into the private
+    ``__data`` dict directly.
+    """
+
+    def test_module_found_by_canonical_id(self, map_under_test):
+        new_module = map_under_test.add_module("m1")
+
+        element_parameter = map_under_test._RegisterMap__data["element"]
+        found = element_parameter[new_module.canonicalId]
+
+        assert found is new_module
+
+    def test_unknown_id_returns_none(self, map_under_test):
+        map_under_test.add_module("m1")
+
+        element_parameter = map_under_test._RegisterMap__data["element"]
+        found = element_parameter["not-an-element"]
+
+        assert found is None
