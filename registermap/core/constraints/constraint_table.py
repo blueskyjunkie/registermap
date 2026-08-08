@@ -21,6 +21,7 @@
 
 import collections
 import logging
+import typing
 
 from ...exceptions import ConstraintError, ParseError
 from ...export.io import yaml
@@ -34,6 +35,15 @@ from .constraints import (
 )
 
 log = logging.getLogger(__name__)
+
+# `AbstractConstraint` doesn't formally declare `name`/`type`/`to_yamlData`/
+# `from_yamlData` (they're duck-typed across the three concrete constraints),
+# so a Union of the concretes is used wherever those members are accessed.
+ConcreteConstraint = typing.Union[
+    AlignmentMemoryUnits, FixedAddress, FixedSizeMemoryUnits
+]
+
+_T = typing.TypeVar("_T", bound="ConstraintTable")
 
 
 class ConstraintTable(
@@ -49,20 +59,28 @@ class ConstraintTable(
     constraint in the table.
     """
 
-    VALID_CONSTRAINTS = collections.OrderedDict(
-        [
-            ("fixedAddress", FixedAddress),
-            ("alignmentMemoryUnits", AlignmentMemoryUnits),
-            ("fixedSizeMemoryUnits", FixedSizeMemoryUnits),
-        ]
+    VALID_CONSTRAINTS: typing.Dict[str, typing.Type[ConcreteConstraint]] = (
+        collections.OrderedDict(
+            [
+                ("fixedAddress", FixedAddress),
+                ("alignmentMemoryUnits", AlignmentMemoryUnits),
+                ("fixedSizeMemoryUnits", FixedSizeMemoryUnits),
+            ]
+        )
     )
 
-    def __init__(self, memory, valid_constraints=None):
+    def __init__(
+        self: _T,
+        memory: typing.Any,
+        valid_constraints: typing.Optional[typing.Collection[str]] = None,
+    ) -> None:
         super().__init__()
 
         self.__memory = memory
-        self.__constraints = collections.OrderedDict()
-        self.__notifiers = {
+        self.__constraints: typing.Dict[str, ConcreteConstraint] = (
+            collections.OrderedDict()
+        )
+        self.__notifiers: typing.Dict[str, typing.Callable[..., None]] = {
             "alignmentMemoryUnits": (
                 self.address_change_notifier.notify_observers
             ),
@@ -70,6 +88,7 @@ class ConstraintTable(
             "fixedSizeMemoryUnits": self.size_change_notifier.notify_observers,
         }
 
+        self.currently_valid_constraints: typing.Collection[str]
         if valid_constraints is None:
             self.currently_valid_constraints = self.VALID_CONSTRAINTS.keys()
         else:
@@ -82,20 +101,20 @@ class ConstraintTable(
             self.currently_valid_constraints = valid_constraints
 
     @property
-    def is_empty(self):
+    def is_empty(self: _T) -> bool:
         return len(self.__constraints) == 0
 
-    def __delitem__(self, key):
+    def __delitem__(self: _T, key: str) -> None:
         log.debug("Deleting constraint, " + repr(key))
         self.__validate_get_item(key)
         del self.__constraints[key]
         self.__notifiers[key](self)
 
-    def __getitem__(self, item):
+    def __getitem__(self: _T, item: str) -> typing.Optional[int]:
         self.__validate_get_item(item)
         return self.__constraints[item].value
 
-    def __validate_get_item(self, item):
+    def __validate_get_item(self: _T, item: str) -> None:
         self.__validate_constraint_name(item)
         try:
             self.__constraints[item]
@@ -104,10 +123,10 @@ class ConstraintTable(
                 "Constraint not applied, {0}".format(repr(item))
             ) from e
 
-    def __len__(self):
+    def __len__(self: _T) -> int:
         return len(self.__constraints)
 
-    def __setitem__(self, key, value):
+    def __setitem__(self: _T, key: str, value: typing.Optional[int]) -> None:
         log.debug("Setting constraint value, " + repr(key) + ", " + repr(value))
         self.__validate_constraint_name(key)
         self.__constraints[key] = self.VALID_CONSTRAINTS[key](
@@ -116,7 +135,7 @@ class ConstraintTable(
         self.__validate_address_constraint_consistency()
         self.__notifiers[key](key)
 
-    def __validate_constraint_name(self, name):
+    def __validate_constraint_name(self: _T, name: str) -> None:
         if name not in self.VALID_CONSTRAINTS.keys():
             raise ConstraintError("Not a valid constraint, {0}".format(name))
 
@@ -126,7 +145,7 @@ class ConstraintTable(
                 "{0}".format(name)
             )
 
-    def __validate_address_constraint_consistency(self):
+    def __validate_address_constraint_consistency(self: _T) -> None:
         if FixedAddress.name in self.__constraints.keys():
             test_address = self.__constraints[FixedAddress.name].value
         else:
@@ -143,7 +162,9 @@ class ConstraintTable(
         if not all(collected_addresses[0] == x for x in collected_addresses):
             raise ConstraintError("Address constraints conflict")
 
-    def apply_address_constraints(self, address_value):
+    def apply_address_constraints(
+        self: _T, address_value: typing.Optional[int]
+    ) -> typing.Optional[int]:
         new_address = address_value
         for constraint in self.__constraints.values():
             if (
@@ -155,7 +176,9 @@ class ConstraintTable(
 
         return new_address
 
-    def apply_size_constraints(self, size_value):
+    def apply_size_constraints(
+        self: _T, size_value: typing.Optional[int]
+    ) -> typing.Optional[int]:
         new_size = size_value
         for constraint in self.__constraints.values():
             if constraint.type == AbstractConstraint.constraint_types["size"]:
@@ -165,7 +188,14 @@ class ConstraintTable(
         return new_size
 
     @classmethod
-    def from_yamlData(cls, yaml_data, memory_space, optional=False):
+    def from_yamlData(  # type: ignore[override]
+        cls: typing.Type[_T],
+        yaml_data: dict,
+        memory_space: typing.Any,
+        optional: bool = False,
+    ) -> _T:
+        # `memory_space` is required here to construct the table, unlike the
+        # base `yaml.Import.from_yamlData(cls, yamlData)` contract.
         this_constraints = cls(memory_space)
         good_result = this_constraints.__decode_constraint_table(
             yaml_data, memory_space, optional=optional
@@ -180,14 +210,17 @@ class ConstraintTable(
         return this_constraints
 
     def __decode_constraint_table(
-        self, yaml_data, memory_space, optional=False
-    ):
-        def record_constraint(name, value):
+        self: _T,
+        yaml_data: dict,
+        memory_space: typing.Any,
+        optional: bool = False,
+    ) -> bool:
+        def record_constraint(name: str, value: typing.Optional[int]) -> None:
             nonlocal self
 
             self[name] = value
 
-        def get_parameters(this_data):
+        def get_parameters(this_data: dict) -> bool:
             nonlocal self, memory_space
 
             # All constraints are optional
@@ -207,14 +240,14 @@ class ConstraintTable(
             yaml_data, key_name, get_parameters, optional=optional
         )
 
-    def to_yamlData(self):
+    def to_yamlData(self: _T) -> dict:
         parameters = list()
 
         for constraint in self.__constraints.values():
             parameters.append(constraint.to_yamlData())
 
         key_name = "constraints"
-        yaml_data = {key_name: {}}
+        yaml_data: dict = {key_name: {}}
 
         for this_parameter in parameters:
             yaml_data[key_name].update(this_parameter)

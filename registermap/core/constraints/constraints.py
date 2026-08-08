@@ -20,6 +20,7 @@
 import abc
 import logging
 import math
+import typing
 
 from ...exceptions import ConstraintError, ParseError
 from ...export.io import yaml
@@ -27,34 +28,43 @@ from ...export.io.yaml.parameters import parse as ryp
 
 log = logging.getLogger(__name__)
 
+_T = typing.TypeVar("_T", bound="AbstractConstraint")
+
 
 class AbstractConstraint(metaclass=abc.ABCMeta):
     constraint_types = {"size": 0, "address": 1}
 
     @property
     @abc.abstractmethod
-    def value(self):
+    def value(self: _T) -> typing.Optional[int]:
         pass
 
     @value.setter
     @abc.abstractmethod
-    def value(self, v):
+    def value(self: _T, v: int) -> None:
         pass
 
     @abc.abstractmethod
-    def calculate(self, value):
+    def calculate(
+        self: _T, value: typing.Optional[int]
+    ) -> typing.Optional[int]:
         pass
 
     @abc.abstractmethod
-    def validate(self, value):
+    def validate(self: _T, value: typing.Optional[int]) -> None:
         pass
+
+
+_U = typing.TypeVar("_U", bound="ConstraintObserver")
 
 
 class ConstraintObserver:
-    def __init__(self, owner):
+    def __init__(self: _U, owner: AbstractConstraint) -> None:
         self.__owner = owner
 
-    def update(self, notifier, arguments):
+    def update(
+        self: _U, notifier: typing.Any, arguments: typing.Optional[typing.Any]
+    ) -> None:
         current_constraint = self.__owner.value
         # The constraint can initially be None until it is set by the users and
         # while this is true, validation should not be done.
@@ -62,6 +72,9 @@ class ConstraintObserver:
             # Redundantly setting the value to its current value will still
             # trigger the validation method.
             self.__owner.value = current_constraint
+
+
+_V = typing.TypeVar("_V", bound="AlignmentMemoryUnits")
 
 
 class AlignmentMemoryUnits(AbstractConstraint, yaml.Import, yaml.Export):
@@ -75,7 +88,11 @@ class AlignmentMemoryUnits(AbstractConstraint, yaml.Import, yaml.Export):
 
     __yaml_name = "alignment"
 
-    def __init__(self, memory_space, constraint_value=None):
+    def __init__(
+        self: _V,
+        memory_space: typing.Any,
+        constraint_value: typing.Optional[int] = None,
+    ) -> None:
         super().__init__()
 
         self.__observer = ConstraintObserver(self)
@@ -88,22 +105,24 @@ class AlignmentMemoryUnits(AbstractConstraint, yaml.Import, yaml.Export):
         self.__alignment_constraint = constraint_value
 
     @property
-    def value(self):
+    def value(self: _V) -> typing.Optional[int]:
         return self.__alignment_constraint
 
     @value.setter
-    def value(self, v):
+    def value(self: _V, v: int) -> None:
         self.__validate_constraint(v)
 
         self.__alignment_constraint = v
 
     @staticmethod
-    def __validate_constraint(value):
+    def __validate_constraint(value: int) -> None:
         assert isinstance(value, int)
 
         validate_positive_non_zero(value, "Alignment")
 
-    def calculate(self, value):
+    def calculate(
+        self: _V, value: typing.Optional[int]
+    ) -> typing.Optional[int]:
         self.validate(value)
         assert isinstance(self.__alignment_constraint, int)
 
@@ -117,20 +136,28 @@ class AlignmentMemoryUnits(AbstractConstraint, yaml.Import, yaml.Export):
 
         return modified_value
 
-    def validate(self, value):
+    def validate(self: _V, value: typing.Optional[int]) -> None:
         if value is not None:
             assert isinstance(value, int)
 
             validate_positive(value, "Address")
 
     @classmethod
-    def from_yamlData(cls, yaml_data, memory_space, optional=False):
-        def record_value(yaml_value):
+    def from_yamlData(  # type: ignore[override]
+        cls: typing.Type[_V],
+        yaml_data: dict,
+        memory_space: typing.Any,
+        optional: bool = False,
+    ) -> typing.Optional[_V]:
+        # `memory_space` is required here to construct the constraint, unlike
+        # the base `yaml.Import.from_yamlData(cls, yamlData)` contract.
+        constraint: typing.Optional[_V] = cls(memory_space)
+
+        def record_value(yaml_value: int) -> None:
             nonlocal constraint
+            assert constraint is not None
 
             constraint.__alignment_constraint = yaml_value
-
-        constraint = cls(memory_space)
 
         good_result = False
         if cls.__yaml_name in yaml_data:
@@ -145,10 +172,13 @@ class AlignmentMemoryUnits(AbstractConstraint, yaml.Import, yaml.Export):
 
         return constraint
 
-    def to_yamlData(self):
+    def to_yamlData(self: _V) -> dict:
         yaml_data = {self.__yaml_name: self.__alignment_constraint}
 
         return yaml_data
+
+
+_W = typing.TypeVar("_W", bound="FixedAddress")
 
 
 class FixedAddress(AbstractConstraint):
@@ -159,7 +189,11 @@ class FixedAddress(AbstractConstraint):
 
     __yaml_name = "fixedAddress"
 
-    def __init__(self, memory_space, constraint_value=None):
+    def __init__(
+        self: _W,
+        memory_space: typing.Any,
+        constraint_value: typing.Optional[int] = None,
+    ) -> None:
         super().__init__()
 
         self.__observer = ConstraintObserver(self)
@@ -172,16 +206,16 @@ class FixedAddress(AbstractConstraint):
         self.__address_constraint = constraint_value
 
     @property
-    def value(self):
+    def value(self: _W) -> typing.Optional[int]:
         return self.__address_constraint
 
     @value.setter
-    def value(self, v):
+    def value(self: _W, v: int) -> None:
         self.__validate_constraint(v)
 
         self.__address_constraint = v
 
-    def __validate_constraint(self, value):
+    def __validate_constraint(self: _W, value: int) -> None:
         assert isinstance(value, int)
         validate_positive(value, "Fixed address constraint")
 
@@ -191,7 +225,9 @@ class FixedAddress(AbstractConstraint):
                     "Cannot constrain address to page register"
                 )
 
-    def calculate(self, value):
+    def calculate(
+        self: _W, value: typing.Optional[int]
+    ) -> typing.Optional[int]:
         self.validate(value)
         assert isinstance(self.__address_constraint, int)
 
@@ -207,18 +243,26 @@ class FixedAddress(AbstractConstraint):
             )
         return fixed_address
 
-    def validate(self, value):
+    def validate(self: _W, value: typing.Optional[int]) -> None:
         if value is not None:
             validate_positive(value, "Fixed address")
 
     @classmethod
-    def from_yamlData(cls, yaml_data, memory_space, optional=False):
-        def record_value(yaml_value):
+    def from_yamlData(  # type: ignore[override]
+        cls: typing.Type[_W],
+        yaml_data: dict,
+        memory_space: typing.Any,
+        optional: bool = False,
+    ) -> typing.Optional[_W]:
+        # `memory_space` is required here to construct the constraint, unlike
+        # the base `yaml.Import.from_yamlData(cls, yamlData)` contract.
+        constraint: typing.Optional[_W] = cls(memory_space)
+
+        def record_value(yaml_value: int) -> None:
             nonlocal constraint
+            assert constraint is not None
 
             constraint.__address_constraint = yaml_value
-
-        constraint = cls(memory_space)
 
         good_result = False
         if cls.__yaml_name in yaml_data:
@@ -235,10 +279,13 @@ class FixedAddress(AbstractConstraint):
 
         return constraint
 
-    def to_yamlData(self):
+    def to_yamlData(self: _W) -> dict:
         yaml_data = {self.__yaml_name: self.__address_constraint}
 
         return yaml_data
+
+
+_X = typing.TypeVar("_X", bound="FixedSizeMemoryUnits")
 
 
 class FixedSizeMemoryUnits(AbstractConstraint):
@@ -255,7 +302,11 @@ class FixedSizeMemoryUnits(AbstractConstraint):
 
     __yaml_name = "fixedSize"
 
-    def __init__(self, memory_space, constraint_value=None):
+    def __init__(
+        self: _X,
+        memory_space: typing.Any,
+        constraint_value: typing.Optional[int] = None,
+    ) -> None:
         super().__init__()
 
         self.__observer = ConstraintObserver(self)
@@ -268,18 +319,21 @@ class FixedSizeMemoryUnits(AbstractConstraint):
         self.__size_constraint = constraint_value
 
     @property
-    def value(self):
+    def value(self: _X) -> typing.Optional[int]:
         return self.__size_constraint
 
     @value.setter
-    def value(self, v):
+    def value(self: _X, v: int) -> None:
         self.validate(v)
 
         self.__size_constraint = v
 
-    def calculate(self, value):
+    def calculate(
+        self: _X, value: typing.Optional[int]
+    ) -> typing.Optional[int]:
         self.validate(value)
         assert isinstance(self.__size_constraint, int)
+        assert value is not None
 
         fixed_size = self.__size_constraint
         current_size = value
@@ -295,20 +349,28 @@ class FixedSizeMemoryUnits(AbstractConstraint):
         modified_value = self.__size_constraint
         return modified_value
 
-    def validate(self, value):
+    def validate(self: _X, value: typing.Optional[int]) -> None:
         # Unlike an address, a size value can never be None.
         assert isinstance(value, int)
 
         validate_positive(value, "Fixed size")
 
     @classmethod
-    def from_yamlData(cls, yaml_data, memory_space, optional=False):
-        def record_value(yaml_value):
+    def from_yamlData(  # type: ignore[override]
+        cls: typing.Type[_X],
+        yaml_data: dict,
+        memory_space: typing.Any,
+        optional: bool = False,
+    ) -> typing.Optional[_X]:
+        # `memory_space` is required here to construct the constraint, unlike
+        # the base `yaml.Import.from_yamlData(cls, yamlData)` contract.
+        constraint: typing.Optional[_X] = cls(memory_space)
+
+        def record_value(yaml_value: int) -> None:
             nonlocal constraint
+            assert constraint is not None
 
             constraint.__size_constraint = yaml_value
-
-        constraint = cls(memory_space)
 
         good_result = False
         if cls.__yaml_name in yaml_data:
@@ -323,13 +385,13 @@ class FixedSizeMemoryUnits(AbstractConstraint):
 
         return constraint
 
-    def to_yamlData(self):
+    def to_yamlData(self: _X) -> dict:
         yaml_data = {self.__yaml_name: self.__size_constraint}
 
         return yaml_data
 
 
-def validate_positive(value, id_text):
+def validate_positive(value: int, id_text: str) -> None:
     """Test a value for positive integer.
 
     Raise an exception if false.
@@ -341,7 +403,7 @@ def validate_positive(value, id_text):
         raise ConstraintError(id_text + " must be a positive integer")
 
 
-def validate_positive_non_zero(value, id_text):
+def validate_positive_non_zero(value: int, id_text: str) -> None:
     """Test a value for positive, non-zero integer.
 
     Raise an exception if false.
