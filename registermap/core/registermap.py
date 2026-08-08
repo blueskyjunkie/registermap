@@ -33,20 +33,20 @@ from ..export.io.yaml.stream import load as load_yaml_data
 from ..export.io.yaml.stream import save as save_yaml_data
 from ..structure.elements.base.parameter import Parameter
 from ..structure.elements.module import Module
-from .memory import AddressableMemoryElement, MemoryConfiguration
+from .memory import AddressableMemoryElement, MemoryConfiguration, MemorySize
 from .observer import AddressChangeObserver
 from .parameters import ElementsParameter, ModulesParameter
 from .set import SetCollection
 
 log = logging.getLogger(__name__)
 
-T = typing.TypeVar("T", bound="RegisterMap")
+_T = typing.TypeVar("_T", bound="RegisterMap")
 
 
 class RegisterMap(yaml.Export, yaml.Import):
     __key_name = "registermap"
 
-    def __init__(self):
+    def __init__(self: _T):
         self.__address_observer = AddressChangeObserver(self)
 
         self.set_collection = SetCollection()
@@ -55,28 +55,30 @@ class RegisterMap(yaml.Export, yaml.Import):
 
         self.__data = {
             "description": Parameter("description", ""),
-            "element": ElementsParameter(self),
+            "element": ElementsParameter(self.set_collection),
             "modules": ModulesParameter(self),
             "summary": Parameter("summary", ""),
         }
-        self.__size_observer = self.__data["modules"].sizeObserver
+        self.__size_observer = typing.cast(
+            ModulesParameter, self.__data["modules"]
+        ).sizeObserver
         self.__memory_space.size_change_notifier.add_observer(
             self.__size_observer
         )
 
-    def __initialize_element(self):
+    def __initialize_element(self: _T):
         self.__element = AddressableMemoryElement(self.__memory_space)
         self.__element.start_address = self.__memory_space.base_address
         self.__element.size_memory_units = None
 
-    def __initialize_memory_space(self):
+    def __initialize_memory_space(self: _T):
         self.__memory_space = MemoryConfiguration()
         self.__memory_space.address_change_notifier.add_observer(
             self.__address_observer
         )
 
     @property
-    def assigned_memory_units(self):
+    def assigned_memory_units(self: _T):
         """
         :return: Total number of memory units assigned a definition via a
         register.
@@ -88,18 +90,18 @@ class RegisterMap(yaml.Export, yaml.Import):
         return total_size
 
     @property
-    def memory(self):
+    def memory(self: _T):
         return self.__memory_space
 
     @property
-    def span_memory_units(self):
+    def span_memory_units(self: _T):
         return self.__element.size_memory_units
 
     @property
-    def start_address(self):
+    def start_address(self: _T):
         return self.__element.start_address
 
-    def add_module(self, name):
+    def add_module(self: _T, name):
         """
         Create a module with the specified name.
 
@@ -119,7 +121,7 @@ class RegisterMap(yaml.Export, yaml.Import):
 
         return this_module
 
-    def __validate_added_module(self, module):
+    def __validate_added_module(self: _T, module):
         found_modules = [
             x["name"]
             for x in self.__data["modules"].value.values()
@@ -132,16 +134,19 @@ class RegisterMap(yaml.Export, yaml.Import):
                 + repr(module["name"])
             )
 
-    def review_address_change(self):
+    def review_address_change(self: _T):
         """
         Propagate a memory space base address change.
         """
-        if self.__data["modules"].firstElement is not None:
-            self.__data["modules"].firstElement.end_address = (
+        modules_parameter = typing.cast(
+            ModulesParameter, self.__data["modules"]
+        )
+        if modules_parameter.firstElement is not None:
+            modules_parameter.firstElement.end_address = (
                 self.__memory_space.base_address - 1
             )
 
-    def review_size_change(self):
+    def review_size_change(self: _T):
         start_address = self.__memory_space.base_address
         # Assume the map has size 0
         end_address = start_address - 1
@@ -149,18 +154,20 @@ class RegisterMap(yaml.Export, yaml.Import):
             if this_module.end_address > end_address:
                 end_address = this_module.end_address
 
-        self.__element.size_memory_units = end_address - start_address + 1
+        self.__element.size_memory_units = MemorySize(
+            end_address - start_address + 1
+        )
 
-    def __getitem__(self, item):
+    def __getitem__(self: _T, item):
         return self.__data[item].value
 
-    def __setitem__(self, key, value):
+    def __setitem__(self: _T, key, value):
         self.__data[key].value = value
 
     @classmethod
     def from_yamlData(
-        cls: typing.Type[T], yaml_data: dict, optional: bool = False
-    ) -> T:
+        cls: typing.Type[_T], yaml_data: dict, optional: bool = False
+    ) -> _T:
         def acquire_memory_space(this_data):
             nonlocal this_map
             this_map.__memory_space = MemoryConfiguration.from_yamlData(
@@ -213,7 +220,7 @@ class RegisterMap(yaml.Export, yaml.Import):
 
         return this_map
 
-    def to_yamlData(self: T) -> dict:
+    def to_yamlData(self: _T) -> dict:
         yaml_data: dict = {self.__key_name: {}}
 
         parameters = list()
