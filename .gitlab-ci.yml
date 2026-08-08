@@ -74,7 +74,7 @@ ruff-format-check:
   stage: static-analysis
 
   before_script:
-    - 'uv sync --extra dev'
+    - 'uv sync --group dev'
   script:
     - 'uv run ruff format --check registermap tests'
 
@@ -83,7 +83,7 @@ ruff-lint-check:
   stage: static-analysis
 
   before_script:
-    - 'uv sync --extra dev'
+    - 'uv sync --group dev'
   script:
     - 'uv run ruff check registermap tests'
 
@@ -129,7 +129,7 @@ python-unittests:
 
   before_script:
     # Ensure that dependencies are installed
-    - 'uv sync --extra dev'
+    - 'uv sync --group dev'
   script:
     - 'uv run pytest --log-cli-level=INFO'
 
@@ -139,7 +139,7 @@ python-coverage-report:
 
   before_script:
     # Ensure that dependencies are installed
-    - 'uv sync --extra dev'
+    - 'uv sync --group dev'
   script:
     - 'uv run pytest
           --junitxml=pytest.xml

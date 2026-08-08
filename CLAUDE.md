@@ -12,9 +12,9 @@ final map to C or C++ source via Jinja2 templates.
 
 ## Commands
 
-Local dev install (editable, with dev extras):
+Local dev install (editable, with dev dependency group — requires pip>=25.1 for `--group`):
 ```bash
-pip install -e ".[dev]"
+pip install -e . --group dev
 ```
 
 Run unit tests:
