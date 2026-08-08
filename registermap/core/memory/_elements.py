@@ -265,59 +265,6 @@ class AddressableMemoryElement(AddressableElementInterface):
 
         self.__start_address = new_address
 
-    def __evaluate_start_address_from_size_change(
-        self: _V, new_size_memory_units: OptionalMemorySize
-    ) -> None:
-        """Adjust start address assuming the end address is constant.
-
-        Args:
-            new_size_memory_units: Memory size to evaluate.
-        """
-        if new_size_memory_units is None:
-            self.__start_address = None
-        elif self.__end_address is not None:
-            self.__start_address = AddressIndex(
-                self.__end_address - new_size_memory_units + 1
-            )
-
-        self.__update_size_bits(new_size_memory_units)
-
-    def __evaluate_start_address_from_end_address_change(
-        self: _V, new_address: OptionalAddressIndex
-    ) -> None:
-        """Adjust start address assuming the size is constant.
-
-        Args:
-            new_address: Address to evaluate.
-        """
-        if new_address is None:
-            self.__end_address = None
-        else:
-            current_size_memory_units = self.size_memory_units
-            if current_size_memory_units is not None:
-                self.__start_address = AddressIndex(
-                    new_address - current_size_memory_units + 1
-                )
-
-        self.__end_address = new_address
-
-    def __evaluate_size_from_start_address_change(
-        self: _V, new_address: OptionalAddressIndex
-    ) -> None:
-        """Adjust size assuming the end address is constant.
-
-        Args:
-            new_address: Address to evaluate.
-        """
-        if new_address is None:
-            self.__start_address = None
-        elif self.__end_address is not None:
-            self.__update_size_bits(
-                MemorySize(self.__end_address - new_address + 1)
-            )
-
-        self.__start_address = new_address
-
     def __evaluate_size_from_end_address_change(
         self: _V, new_address: OptionalAddressIndex
     ) -> None:
