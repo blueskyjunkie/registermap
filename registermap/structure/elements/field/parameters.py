@@ -48,7 +48,10 @@ class GlobalParameter(Parameter):
 
         return isGlobal
 
-    @property
+    # Deliberately read-only: "global" is derived from element.parent, never
+    # independently assigned (Parameter.value is read-write; Python's
+    # property mechanism already rejects assignment here at runtime).
+    @property  # type: ignore[misc]
     def value(self):
         return self.__evaluateGlobal()
 
@@ -117,16 +120,18 @@ class ResetValueParameter(PositiveIntParameter):
     def size(self):
         return self.__numberBits
 
+    # mypy loses track of the size property/setter pair if a method is
+    # defined between them, so __validateSize is kept below both instead.
+    @size.setter
+    def size(self, value):
+        self.__validateSize(value)
+        self.__numberBits = value
+
     def __validateSize(self, value):
         if (not isinstance(value, int)) or (value < 0):
             raise ConfigurationError(
                 "Size must be positive int, {0}".format(value)
             )
-
-    @size.setter
-    def size(self, value):
-        self.__validateSize(value)
-        self.__numberBits = value
 
     def validate(self, value):
         super().validate(value)
