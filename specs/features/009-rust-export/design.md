@@ -1,0 +1,171 @@
+# Design: Idiomatic Rust Export
+
+Status: Draft
+Implements: `requirements.md` in this directory
+
+## Summary
+
+Add `export/rust/`, a new package mirroring the existing `export/c/`/`export/cpp/` structure
+(`arguments.py`, `options.py`, `registerMap.py`, `elements/`, `output/`) and wired into
+`export/exporters.py`/`export/arguments.py` exactly like the existing two languages. Where C
+renders one `#pragma pack`'d bitfield struct per register, Rust renders a reader/writer pair
+per register with explicit bit-shift/mask accessor methods, addressed via computed byte
+offsets rather than compiler struct layout. A `Peripherals::take()` singleton (on-target) or
+`Peripherals::new_off_target()` (off-target, Cargo-feature-gated) is the sole entry point,
+confining the crate's one unavoidable `unsafe` block to the on-target constructor.
+
+## Affected components
+
+| Component | Change |
+|---|---|
+| `registermap/export/exporters.py` | add `"rust": RustArgumentParser` to the `exporters` dict |
+| `registermap/export/arguments.py` | add `"rust"` to the `languages` list |
+| `registermap/export/rust/` (new) | `arguments.py` (`RustArgumentParser(LanguageParser)`), `options.py` (`RustOptions`), `registerMap.py` (top-level `Output`), `elements/{field,memory,module,register,registerMap}.py`, `output/{base,memory,module,peripherals,registerMap}.py`, `output/templates/idiomatic/*.rs.jinja2` |
+| `tests/ci/unit/export/rust/` (new) | unit tests for the new view/output classes |
+| `tests/ci/export/rust/` (new) | Cargo-based reference compilation/test harness, sibling to `tests/ci/export/c/`, `tests/ci/export/cpp/` |
+| `.gitlab-ci.yml` | new `rust-exporter-tests` stage, analogous to `c-exporter-tests`/`cpp-exporter-tests` |
+| `CLAUDE.md` | document the `cargo`/`make` command to exercise the Rust harness |
+| `docs/exporter.rst` | document the `rust` language option, its output tree, and the `off-target` feature flag |
+| `specs/system/003-export-pipeline/{requirements,design}.md` | once shipped: update language list / non-goals to include Rust (tracked as a task, not done by this spec) |
+
+## Domain model changes
+
+None — per constitution.md §9, the exporter only reads resolved state; see
+`specs/system/003-export-pipeline/design.md`'s identical note for C/C++.
+
+## Rendering pipeline
+
+1. CLI dispatch is identical to `c`/`c++`: `MainParser` (`export/arguments.py`) builds one
+   subparser per entry in `exporters.py`'s `exporters` dict.
+2. The YAML file loads into a `RegisterMap` through the ordinary domain model — addresses,
+   sizes, and bit ranges are already resolved before Rust generation starts.
+3. `export/rust/elements/*.py` view classes wrap `RegisterMap`/`Module`/`Register`/`Field`,
+   analogous to `export/c/elements/*.py`. `Field.type` reuses the same "smallest type that
+   fits" logic as `export/c/elements/field.py:Field.type` (bit size → `uint8_t`/`16`/`32`/`64`
+   there; here, bit size → `u8`/`u16`/`u32`/`u64`), plus a new computed property giving the
+   field's bit offset *within its register* (needed because, unlike C, Rust generation does
+   not get free compiler-defined bitfield packing — it must emit explicit shift amounts).
+   Register/Module views reuse the same preceding-gap/byte-offset information the C exporter
+   already derives (`export/base/register.py`'s `precedingGapBytes` property) to compute each
+   register's byte offset from its module's base address, rather than recomputing it.
+4. Rendering uses `TemplateBase`-style Jinja2 (`export/base/template.py`) with `.rs.jinja2`
+   templates under `export/rust/output/templates/idiomatic/`; `output/*.py` classes decide
+   which templates render to which output paths (one `<module>.rs` per module, `memory.rs`,
+   `peripherals.rs`, a crate-root `lib.rs`) — same division of responsibility as
+   `export/c/output/*.py`.
+5. **Register access codegen**: per register, a reader struct (`<Register>R`) and writer
+   struct (`<Register>W`), each with one method per field computed from that field's bit
+   offset + width:
+   - Read: `(self.bits >> OFFSET) & MASK`, exposed as `.field_name().bits()` (or `.bit()` for
+     1-bit fields, returning `bool`).
+   - Write: `(self.bits & !(MASK << OFFSET)) | ((value & MASK) << OFFSET)`, exposed as
+     `.field_name().bits(value)` (or `.set_bit()`/`.clear_bit()` for 1-bit fields).
+   This is deliberately explicit rather than relying on any compiler-defined bitfield layout —
+   a portable improvement over the C exporter's approach (C bitfield packing order is
+   implementation-defined per the C standard; Rust's explicit masks are not), worth noting to
+   reviewers as an intentional difference, not a shortcut.
+
+   Every generated reader/writer accessor method (`.field_name()`, `.bits()`, `.bit()`,
+   `.set_bit()`, `.clear_bit()`, and `.read()`/`.write()`/`.modify()` themselves) must carry
+   `#[inline(always)]`. C bitfield member access already compiles to this same load/shift/mask
+   sequence — the two approaches produce identical instructions once inlined, on any backend
+   that pattern-matches shift+mask into a native bitfield-extract instruction (e.g. ARM
+   `UBFX`) — but only if the accessor call chain actually collapses at the call site. Without
+   `#[inline(always)]`, an unoptimized/debug build pays real per-field call overhead that
+   equivalent C bitfield access wouldn't; with it, codegen is equivalent-or-better than C at
+   every optimization level, for two concrete reasons beyond parity:
+
+   - C's bitfield member access has an implementation-defined access width/count for the
+     underlying storage — the standard doesn't guarantee how many loads/stores a compiler
+     issues, which is a known correctness hazard for MMIO (write-1-to-clear bits, read-clears
+     FIFOs). The explicit shift/mask here sits on top of one deliberately-sized
+     `read_volatile`/`write_volatile`, so access width and count are fully controlled by the
+     generator, not left to compiler discretion.
+   - `.read()` issues exactly one volatile load; every subsequent `.field_name()` call
+     operates on that already-loaded plain value, so extracting several fields from one
+     register costs zero additional memory traffic and can't be re-issued as multiple volatile
+     reads the way naive repeated bitfield-member access sometimes is.
+6. **`Peripherals` singleton** (`peripherals.rs`): on-target `Peripherals::take() ->
+   Option<Self>`, guarded by a single `static TAKEN: AtomicBool`
+   (`compare_exchange`-based one-shot flag — no external dependency needed for a single-core
+   one-time-at-boot take, per the "stay dependency-free" open question below), wrapping the
+   register map's fixed base address as a raw pointer inside one `unsafe` block — the *only*
+   unsafe code in the generated crate. Off-target `Peripherals::new_off_target() -> Self`
+   (behind Cargo feature `off-target`) constructs the identical public type backed by an owned
+   `[u8; SPAN]` buffer (`SPAN` = the domain model's resolved memory span, the same value the
+   C exporter's off-target path already computes) — ordinary safe Rust, no unsafe required,
+   since it isn't touching a real hardware address.
+
+## Constraint interactions
+
+None directly — constraints are already applied as part of domain-model derivation before
+export runs, identical to C/C++ (`specs/system/002-constraints/`, `specs/system/003-export-pipeline/`).
+
+## API surface
+
+CLI: `export-map <file> rust <output> [--registermap-name <name>] [--module-prefix <path>]`.
+No `--pack` (doesn't apply — see requirements.md FR-1). `--module-prefix` is the Rust analogue
+of C/C++'s `--include-prefix`: it nests the generated module path (`mod <prefix>::<name>`
+instead of `mod <name>`) so multiple register maps can coexist in one crate/output tree without
+name collision — exact flag name is a judgment call for implementation to confirm doesn't
+collide with a more idiomatic Cargo convention (e.g. feature-based or path-based module
+nesting) before locking in.
+
+Generated public API: `Peripherals::take()` / `Peripherals::new_off_target()` (feature-gated);
+`peripherals.<module>.<register>.read()` / `.write(|w| ...)` / `.modify(|r, w| ...)`; per-field
+`.field_name()` accessor methods on the reader/writer types returned by those calls.
+
+## Alternatives considered
+
+1. **Flat getter/setter methods** (`regs.set_ctrl_enable(true)`) instead of reader/writer
+   closures — rejected: not the recognized idiom in the embedded-Rust ecosystem this feature
+   is meant to serve (svd2rust/Cortex-M PAC convention), even though both are equally safe at
+   the call site.
+2. **Depending on an external volatile-access crate** (`vcell`, `volatile-register`) instead of
+   `core::ptr::read_volatile`/`write_volatile` directly — rejected for v1 to keep generated
+   code dependency-free, matching how C export needs nothing beyond `<stdint.h>`. Revisit if a
+   concrete cross-core-aliasing-detection need arises that a dependency would meaningfully
+   address.
+3. **`unsafe fn new(base_address)` instead of a `take()` singleton** — rejected per an explicit
+   requirement (FR-4): a `take()`-style singleton gives a real static aliasing guarantee that a
+   bare unsafe constructor does not, and that guarantee is the whole point of confining unsafe
+   in the first place.
+
+## Export impact
+
+N/A in the usual sense (this document *is* an export-impact addition). Once implemented,
+`specs/system/003-export-pipeline/requirements.md`'s Non-goals ("Languages other than C and C++
+are not currently supported") and `design.md`'s component list should be updated to include
+Rust — tracked explicitly in `tasks.md`, not performed as part of this design.
+
+## Test plan
+
+- Unit tests for `export/rust/elements/*.py` and `export/rust/output/*.py` under
+  `tests/ci/unit/export/rust/`, mirroring however `export/c`'s equivalent view/output classes
+  are currently tested — one behavior at a time per this project's `tdd` skill, not written in
+  bulk.
+- A reference Cargo harness under `tests/ci/export/rust/` (sibling to the renamed
+  `tests/ci/export/c/`, `tests/ci/export/cpp/`), covering two tracks that mirror the existing
+  on-target/off-target split:
+  - **On-target compile check**: `cargo build --target <embedded-target-triple>` (a concrete
+    triple, e.g. `thumbv7em-none-eabihf`, chosen during implementation as a reasonable
+    Cortex-M stand-in — this is an implementation decision, not fixed by this design) against
+    a small sample register map, exercising the `unsafe`-containing on-target path without
+    executing it (no hardware to run on, same limitation this project already accepts for
+    on-target C/C++).
+  - **Off-target behavioral tests**: `cargo test --features off-target` on the host, actually
+    exercising `.read()`/`.write()`/`.modify()` round-trip behavior against the buffer-backed
+    `Peripherals::new_off_target()`, since this path requires no target hardware or unsafe.
+- `.gitlab-ci.yml` gains a `rust-exporter-tests` stage analogous to `c-exporter-tests`/
+  `cpp-exporter-tests`, run against a packaged wheel the same way.
+
+## Open questions / risks
+
+- Need to trace `export/c/output/registerMap.py`'s exact file-tree-construction wiring during
+  implementation (not fully traced for this design) to replicate the same pattern faithfully
+  for Rust rather than inventing a divergent one.
+- CI toolchain: whether the existing C/C++ exporter-test image can also host a Rust toolchain
+  (`rustup` + target triple) or a new image is needed — resolve during `tasks.md`
+  implementation, not blocking for this design.
+- `--module-prefix` (or whatever the final flag is named) needs a concrete decision on whether
+  it maps to a Rust module path, a Cargo feature, or both — flagged above, not resolved here.
