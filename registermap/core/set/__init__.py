@@ -19,11 +19,17 @@
 
 """Define register map sets."""
 
-from .element_set import ElementSet  # noqa: F401
+import typing
+
+from ...exceptions import ConfigurationError  # noqa: F401
+from ._element_set import ElementSet  # noqa: F401
+from ._field_set import FieldSet  # noqa: F401
+
+_T = typing.TypeVar("_T", bound="SetCollection")
 
 
 class SetCollection:
-    def __init__(self):
+    def __init__(self: _T) -> None:
         self.field_set = ElementSet()
         self.module_set = ElementSet()
         self.register_set = ElementSet()

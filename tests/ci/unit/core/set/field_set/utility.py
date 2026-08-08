@@ -19,7 +19,7 @@
 
 import typing
 
-from registermap.core.set.field_set import FieldSet
+from registermap.core.set import FieldSet
 from registermap.structure.elements.field import Field
 from tests.ci.unit.core.set.utility import SetTestBase
 

@@ -17,17 +17,18 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+import typing
+
 from ...exceptions import ConfigurationError
-from .element_set import ElementSet
+from ._element_set import ElementSet
 
 
 class FieldSet(ElementSet):
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
 
-    def add(self, bit_field):
-        """
-        Add a specified bit field.
+    def add(self, bit_field: typing.Any) -> None:
+        """Add a specified bit field.
 
         :param bit_field:
         :return:
@@ -48,7 +49,7 @@ class FieldSet(ElementSet):
                 )
             )
 
-    def remove(self, bit_field):
+    def remove(self, bit_field: typing.Any) -> None:
         """
         Remove a specified bit field.
 
@@ -62,7 +63,7 @@ class FieldSet(ElementSet):
                 "Field does not exist in set, {0}".format(bit_field["name"])
             )
 
-    def find_global_state_same_name(self, name):
+    def find_global_state_same_name(self, name: str) -> typing.List[typing.Any]:
         """
         Find the global state of Bit Fields with the same name.
 

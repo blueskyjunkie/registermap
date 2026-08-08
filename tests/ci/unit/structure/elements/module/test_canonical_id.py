@@ -20,7 +20,7 @@
 import pytest
 
 from registermap.core.memory import MemoryConfiguration
-from registermap.core.set.field_set import FieldSet
+from registermap.core.set import FieldSet
 from registermap.structure.elements.module import Module
 
 

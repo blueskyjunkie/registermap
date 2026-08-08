@@ -19,7 +19,7 @@
 
 import pytest
 
-from registermap.core.set.element_set import ElementSet
+from registermap.core.set import ElementSet
 from tests.ci.unit.core.set.common import IndirectionTestBase
 
 from .utility import ElementSetTestBase
