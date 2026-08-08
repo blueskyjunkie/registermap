@@ -22,7 +22,7 @@ import math
 
 import pytest
 
-from registermap.core.constraints.constraints import (
+from registermap.core.constraints._constraints import (
     AbstractConstraint,
     ConstraintError,
     FixedAddress,

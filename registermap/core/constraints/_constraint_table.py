@@ -27,7 +27,7 @@ from ...exceptions import ConstraintError, ParseError
 from ...export.io import yaml
 from ...export.io.yaml.parameters import parse as ryp
 from .. import AddressObservedElement, SizeObservedElement
-from .constraints import (
+from ._constraints import (
     AbstractConstraint,
     AlignmentMemoryUnits,
     FixedAddress,

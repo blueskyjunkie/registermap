@@ -21,7 +21,7 @@ import logging
 
 import pytest
 
-from registermap.core.constraints.constraints import (
+from registermap.core.constraints._constraints import (
     AbstractConstraint,
     AlignmentMemoryUnits,
     ConstraintError,
