@@ -25,7 +25,6 @@ from registermap.core.constraints._constraints import (
     AbstractConstraint,
     AlignmentMemoryUnits,
     ConstraintError,
-    ParseError,
 )
 from registermap.core.memory import MemoryConfiguration
 
@@ -177,37 +176,3 @@ class TestAlignmentMemoryUnitsValueProperty:
     ):
         with pytest.raises(AssertionError):
             constraint_under_test.value = "1"
-
-
-class TestLoadSave:
-    def test_encode_decode(
-        self,
-        constraint_under_test: AlignmentMemoryUnits,
-        this_memory: MemoryConfiguration,
-    ):
-        constraint_under_test.value = 4
-
-        encoded_yaml_data = constraint_under_test.to_yamlData()
-        log.debug("Encoded yaml data: " + repr(encoded_yaml_data))
-        decoded_data = AlignmentMemoryUnits.from_yamlData(
-            encoded_yaml_data, this_memory
-        )
-
-        assert decoded_data.value == constraint_under_test.value
-
-    def test_decode_non_alignment_constraint_raises(
-        self, this_memory: MemoryConfiguration
-    ):
-        with pytest.raises(
-            ParseError, match="^Yaml data does not contain alignment constraint"
-        ):
-            AlignmentMemoryUnits.from_yamlData({}, this_memory)
-
-    def test_decode_optional_alignment_constraint_raises(
-        self, this_memory: MemoryConfiguration
-    ):
-        constraint = AlignmentMemoryUnits.from_yamlData(
-            {}, this_memory, optional=True
-        )
-
-        assert constraint is None

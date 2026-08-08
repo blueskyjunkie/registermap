@@ -129,10 +129,18 @@ incrementally replacing the legacy `Parameter`-dict + `from_yamlData`/`to_yamlDa
 as their real source of truth while still exposing the old property-based API so `structure/elements/`
 keeps working unmodified — see `core/memory/_configuration.py`, where `MemoryConfiguration` wraps
 `io_model.MemoryConfiguration` (aliased `MemoryConfigurationBase`) and its own
-`from_yamlData`/`to_yamlData` are explicitly marked as obsolete once the transition is complete. When
-adding or changing memory/constraint-related fields, check whether `core/io_model/` already has (or
-should get) the corresponding pydantic model before extending the legacy path, and follow this
-wrapping pattern rather than adding new hand-rolled YAML parsing.
+`from_yamlData`/`to_yamlData` are explicitly marked as obsolete once the transition is complete.
+`core/constraints/_constraint_table.py`'s `ConstraintTable` follows a narrower variant of the same
+pattern: its live constraint objects (`AlignmentMemoryUnits`, `FixedAddress`, `FixedSizeMemoryUnits`)
+carry Observer-based behavior that has no pydantic equivalent, so `io_model.ConstraintCollection` is
+used only at the YAML serialization boundary (`ConstraintTable.to_yamlData`/`from_yamlData`), not as
+the constraints' internal storage. `ConstraintCollection`'s fields carry a legacy-key `pydantic.Field
+alias` (e.g. `fixed_address` ↔ `fixedAddress`) plus `populate_by_name=True`, so the on-disk YAML shape
+is unchanged — that aliasing technique is the way to preserve an existing on-disk format when adding a
+pydantic model for something with an established legacy YAML shape. When adding or changing
+memory/constraint-related fields, check whether `core/io_model/` already has (or should get) the
+corresponding pydantic model before extending the legacy path, and follow one of these wrapping
+patterns rather than adding new hand-rolled YAML parsing.
 
 ### Mixed naming/style conventions
 

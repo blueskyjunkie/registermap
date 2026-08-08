@@ -7,4 +7,5 @@
 
 """Core data model for input and output."""
 
+from .constraints import ConstraintCollection  # noqa: F401
 from .memory import MemoryConfiguration  # noqa: F401

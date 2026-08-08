@@ -22,9 +22,7 @@ import logging
 import math
 import typing
 
-from ...exceptions import ConstraintError, ParseError
-from ...export.io import yaml
-from ...export.io.yaml.parameters import parse as ryp
+from ...exceptions import ConstraintError
 
 log = logging.getLogger(__name__)
 
@@ -77,7 +75,7 @@ class ConstraintObserver:
 _V = typing.TypeVar("_V", bound="AlignmentMemoryUnits")
 
 
-class AlignmentMemoryUnits(AbstractConstraint, yaml.Import, yaml.Export):
+class AlignmentMemoryUnits(AbstractConstraint):
     """
     Alignment memory units means that the address will be aligned to the next
     highest multiple of the specified number of memory units.
@@ -85,8 +83,6 @@ class AlignmentMemoryUnits(AbstractConstraint, yaml.Import, yaml.Export):
 
     name = "alignmentMemoryUnits"
     type = AbstractConstraint.constraint_types["address"]
-
-    __yaml_name = "alignment"
 
     def __init__(
         self: _V,
@@ -142,41 +138,6 @@ class AlignmentMemoryUnits(AbstractConstraint, yaml.Import, yaml.Export):
 
             validate_positive(value, "Address")
 
-    @classmethod
-    def from_yamlData(  # type: ignore[override]
-        cls: typing.Type[_V],
-        yaml_data: dict,
-        memory_space: typing.Any,
-        optional: bool = False,
-    ) -> typing.Optional[_V]:
-        # `memory_space` is required here to construct the constraint, unlike
-        # the base `yaml.Import.from_yamlData(cls, yamlData)` contract.
-        constraint: typing.Optional[_V] = cls(memory_space)
-
-        def record_value(yaml_value: int) -> None:
-            nonlocal constraint
-            assert constraint is not None
-
-            constraint.__alignment_constraint = yaml_value
-
-        good_result = False
-        if cls.__yaml_name in yaml_data:
-            good_result = ryp.integerParameter(
-                yaml_data, cls.__yaml_name, record_value, optional=optional
-            )
-        else:
-            constraint = None
-
-        if (not optional) and (not good_result):
-            raise ParseError("Yaml data does not contain alignment constraint")
-
-        return constraint
-
-    def to_yamlData(self: _V) -> dict:
-        yaml_data = {self.__yaml_name: self.__alignment_constraint}
-
-        return yaml_data
-
 
 _W = typing.TypeVar("_W", bound="FixedAddress")
 
@@ -186,8 +147,6 @@ class FixedAddress(AbstractConstraint):
 
     name = "fixedAddress"
     type = AbstractConstraint.constraint_types["address"]
-
-    __yaml_name = "fixedAddress"
 
     def __init__(
         self: _W,
@@ -247,43 +206,6 @@ class FixedAddress(AbstractConstraint):
         if value is not None:
             validate_positive(value, "Fixed address")
 
-    @classmethod
-    def from_yamlData(  # type: ignore[override]
-        cls: typing.Type[_W],
-        yaml_data: dict,
-        memory_space: typing.Any,
-        optional: bool = False,
-    ) -> typing.Optional[_W]:
-        # `memory_space` is required here to construct the constraint, unlike
-        # the base `yaml.Import.from_yamlData(cls, yamlData)` contract.
-        constraint: typing.Optional[_W] = cls(memory_space)
-
-        def record_value(yaml_value: int) -> None:
-            nonlocal constraint
-            assert constraint is not None
-
-            constraint.__address_constraint = yaml_value
-
-        good_result = False
-        if cls.__yaml_name in yaml_data:
-            good_result = ryp.integerParameter(
-                yaml_data, cls.__yaml_name, record_value, optional=optional
-            )
-        else:
-            constraint = None
-
-        if (not optional) and (not good_result):
-            raise ParseError(
-                "Yaml data does not contain fixed address constraint"
-            )
-
-        return constraint
-
-    def to_yamlData(self: _W) -> dict:
-        yaml_data = {self.__yaml_name: self.__address_constraint}
-
-        return yaml_data
-
 
 _X = typing.TypeVar("_X", bound="FixedSizeMemoryUnits")
 
@@ -299,8 +221,6 @@ class FixedSizeMemoryUnits(AbstractConstraint):
 
     name = "fixedSizeMemoryUnits"
     type = AbstractConstraint.constraint_types["size"]
-
-    __yaml_name = "fixedSize"
 
     def __init__(
         self: _X,
@@ -354,41 +274,6 @@ class FixedSizeMemoryUnits(AbstractConstraint):
         assert isinstance(value, int)
 
         validate_positive(value, "Fixed size")
-
-    @classmethod
-    def from_yamlData(  # type: ignore[override]
-        cls: typing.Type[_X],
-        yaml_data: dict,
-        memory_space: typing.Any,
-        optional: bool = False,
-    ) -> typing.Optional[_X]:
-        # `memory_space` is required here to construct the constraint, unlike
-        # the base `yaml.Import.from_yamlData(cls, yamlData)` contract.
-        constraint: typing.Optional[_X] = cls(memory_space)
-
-        def record_value(yaml_value: int) -> None:
-            nonlocal constraint
-            assert constraint is not None
-
-            constraint.__size_constraint = yaml_value
-
-        good_result = False
-        if cls.__yaml_name in yaml_data:
-            good_result = ryp.integerParameter(
-                yaml_data, cls.__yaml_name, record_value, optional=optional
-            )
-        else:
-            constraint = None
-
-        if (not optional) and (not good_result):
-            raise ParseError("Yaml data does not contain fixed size constraint")
-
-        return constraint
-
-    def to_yamlData(self: _X) -> dict:
-        yaml_data = {self.__yaml_name: self.__size_constraint}
-
-        return yaml_data
 
 
 def validate_positive(value: int, id_text: str) -> None:

@@ -24,9 +24,7 @@ import pytest
 from registermap.core.constraints._constraints import (
     AbstractConstraint,
     ConstraintError,
-    FixedAddress,
     FixedSizeMemoryUnits,
-    ParseError,
 )
 from registermap.core.memory import MemoryConfiguration
 
@@ -130,32 +128,3 @@ class TestFixedSizeMemoryUnitsValueProperty:
             ConstraintError, match="^Fixed size must be a positive integer"
         ):
             elements_context.constraint.value = -12
-
-
-class TestLoadSave:
-    def test_encode_decode(self, elements_context):
-        elements_context.constraint.value = 4
-
-        encoded_yaml_data = elements_context.constraint.to_yamlData()
-        log.debug("Encoded yaml data: " + repr(encoded_yaml_data))
-        decoded_data = FixedSizeMemoryUnits.from_yamlData(
-            encoded_yaml_data, elements_context.memory
-        )
-
-        assert decoded_data.value == elements_context.constraint.value
-
-    def test_decode_non_alignment_constraint_raises(self, elements_context):
-        with pytest.raises(
-            ParseError,
-            match="^Yaml data does not contain fixed size constraint",
-        ):
-            FixedSizeMemoryUnits.from_yamlData({}, elements_context.memory)
-
-    def test_decode_optional_alignment_constraint_raises(
-        self, elements_context
-    ):
-        constraint = FixedAddress.from_yamlData(
-            {}, elements_context.memory, optional=True
-        )
-
-        assert constraint is None

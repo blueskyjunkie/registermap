@@ -23,10 +23,12 @@ import collections
 import logging
 import typing
 
+import pydantic
+
 from ...exceptions import ConstraintError, ParseError
 from ...export.io import yaml
-from ...export.io.yaml.parameters import parse as ryp
 from .. import AddressObservedElement, SizeObservedElement
+from ..io_model import ConstraintCollection as ConstraintCollectionBase
 from ._constraints import (
     AbstractConstraint,
     AlignmentMemoryUnits,
@@ -36,12 +38,20 @@ from ._constraints import (
 
 log = logging.getLogger(__name__)
 
-# `AbstractConstraint` doesn't formally declare `name`/`type`/`to_yamlData`/
-# `from_yamlData` (they're duck-typed across the three concrete constraints),
-# so a Union of the concretes is used wherever those members are accessed.
+# `AbstractConstraint` doesn't formally declare `name`/`type` (they're
+# duck-typed across the three concrete constraints), so a Union of the
+# concretes is used wherever those members are accessed.
 ConcreteConstraint = typing.Union[
     AlignmentMemoryUnits, FixedAddress, FixedSizeMemoryUnits
 ]
+
+# Maps ConstraintTable's own constraint keys to ConstraintCollection's field
+# names, in VALID_CONSTRAINTS order.
+_COLLECTION_FIELD_NAMES: typing.Dict[str, str] = {
+    "fixedAddress": "fixed_address",
+    "alignmentMemoryUnits": "memory_alignment",
+    "fixedSizeMemoryUnits": "fixed_size",
+}
 
 _T = typing.TypeVar("_T", bound="ConstraintTable")
 
@@ -49,8 +59,7 @@ _T = typing.TypeVar("_T", bound="ConstraintTable")
 class ConstraintTable(
     yaml.Import, yaml.Export, AddressObservedElement, SizeObservedElement
 ):
-    """
-    Express constraints to be applied to elements.
+    """Express constraints to be applied to elements.
 
     Valid for RegisterMap, Module, Register or Field.
 
@@ -197,11 +206,21 @@ class ConstraintTable(
         # `memory_space` is required here to construct the table, unlike the
         # base `yaml.Import.from_yamlData(cls, yamlData)` contract.
         this_constraints = cls(memory_space)
-        good_result = this_constraints.__decode_constraint_table(
-            yaml_data, memory_space, optional=optional
-        )
 
-        if (not good_result) and (not optional):
+        key_name = "constraints"
+        if key_name in yaml_data:
+            try:
+                collection = ConstraintCollectionBase.model_validate(
+                    yaml_data[key_name]
+                )
+            except pydantic.ValidationError as e:
+                raise ParseError(
+                    "Processing constraint data failed. Check log for "
+                    "details. " + repr(yaml_data)
+                ) from e
+
+            this_constraints.__apply_collection(collection, memory_space)
+        elif not optional:
             raise ParseError(
                 "Processing constraint data failed. Check log for details. "
                 + repr(yaml_data)
@@ -209,47 +228,28 @@ class ConstraintTable(
 
         return this_constraints
 
-    def __decode_constraint_table(
+    def __apply_collection(
         self: _T,
-        yaml_data: dict,
+        collection: ConstraintCollectionBase,
         memory_space: typing.Any,
-        optional: bool = False,
-    ) -> bool:
-        def record_constraint(name: str, value: typing.Optional[int]) -> None:
-            nonlocal self
-
-            self[name] = value
-
-        def get_parameters(this_data: dict) -> bool:
-            nonlocal self, memory_space
-
-            # All constraints are optional
-            # Expecting a list of constraints
-            for constraint_class in self.VALID_CONSTRAINTS.values():
-                constraint = constraint_class.from_yamlData(
-                    this_data, memory_space, optional=True
+    ) -> None:
+        # Bypasses __setitem__ deliberately: loading shouldn't re-trigger
+        # per-constraint address/size-change notifications.
+        for key, field_name in _COLLECTION_FIELD_NAMES.items():
+            value = getattr(collection, field_name)
+            if value is not None:
+                self.__constraints[key] = self.VALID_CONSTRAINTS[key](
+                    memory_space, value
                 )
-                if constraint is not None:
-                    self.__constraints[constraint.name] = constraint
-
-            return True
-
-        key_name = "constraints"
-
-        return ryp.complexParameter(
-            yaml_data, key_name, get_parameters, optional=optional
-        )
 
     def to_yamlData(self: _T) -> dict:
-        parameters = list()
-
-        for constraint in self.__constraints.values():
-            parameters.append(constraint.to_yamlData())
+        field_values = {
+            _COLLECTION_FIELD_NAMES[key]: constraint.value
+            for key, constraint in self.__constraints.items()
+        }
+        collection = ConstraintCollectionBase(**field_values)
 
         key_name = "constraints"
-        yaml_data: dict = {key_name: {}}
-
-        for this_parameter in parameters:
-            yaml_data[key_name].update(this_parameter)
-
-        return yaml_data
+        return {
+            key_name: collection.model_dump(by_alias=True, exclude_none=True)
+        }

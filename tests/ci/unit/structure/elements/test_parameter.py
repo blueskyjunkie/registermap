@@ -157,7 +157,7 @@ class TestConstraintsParameter:
         yaml_data = {"mode": "ro"}
 
         with pytest.raises(
-            ParseError, match="^Yaml data does not specify constraints"
+            ParseError, match="^Processing constraint data failed"
         ):
             ConstraintsParameter.from_yamlData(yaml_data, self.memory)
 

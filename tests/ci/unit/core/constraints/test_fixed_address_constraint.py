@@ -26,7 +26,6 @@ from registermap.core.constraints._constraints import (
     AbstractConstraint,
     ConstraintError,
     FixedAddress,
-    ParseError,
 )
 from registermap.core.memory import MemoryConfiguration
 
@@ -186,34 +185,3 @@ class TestFixedAddressMemoryUnitsValueProperty:
     def test_none_value_asserts(self, fixed_address_constraint):
         with pytest.raises(AssertionError):
             fixed_address_constraint.constraint.value = None
-
-
-class TestLoadSave:
-    def test_encode_decode(self, fixed_address_constraint):
-        fixed_address_constraint.constraint.value = 4
-
-        encoded_yaml_data = fixed_address_constraint.constraint.to_yamlData()
-        log.debug("Encoded yaml data: " + repr(encoded_yaml_data))
-        decoded_data = FixedAddress.from_yamlData(
-            encoded_yaml_data, fixed_address_constraint.memory
-        )
-
-        assert decoded_data.value == fixed_address_constraint.constraint.value
-
-    def test_decode_non_alignment_constraint_raises(
-        self, fixed_address_constraint
-    ):
-        with pytest.raises(
-            ParseError,
-            match="^Yaml data does not contain fixed address constraint",
-        ):
-            FixedAddress.from_yamlData({}, fixed_address_constraint.memory)
-
-    def test_decode_optional_alignment_constraint_raises(
-        self, fixed_address_constraint
-    ):
-        constraint = FixedAddress.from_yamlData(
-            {}, fixed_address_constraint.memory, optional=True
-        )
-
-        assert constraint is None
