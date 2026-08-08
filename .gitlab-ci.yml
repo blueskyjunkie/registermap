@@ -143,7 +143,6 @@ python-coverage-report:
   script:
     - 'uv run pytest
           --junitxml=pytest.xml
-          --cov-config .coveragerc
           --log-cli-level=INFO
           --cov-report term-missing
           --cov-report html

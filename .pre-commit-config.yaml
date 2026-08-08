@@ -1,7 +1,7 @@
 repos:
   - repo: local
     hooks:
-      - entry: .venv/bin/build-harness install --check
+      - entry: uv sync --locked --group dev
         id: install-check
         language: system
         name: Virtual environment installed dependencies are current
@@ -25,15 +25,15 @@ repos:
 
   - repo: local
     hooks:
-      - entry: .venv/bin/build-harness static-analysis --analysis mypy
+      - entry: .venv/bin/mypy registermap
         id: mypy
         language: system
-        name: Build harness mypy analysis passes
+        name: Mypy analysis passes
         pass_filenames: false
 
   - repo: local
     hooks:
-      - entry: .venv/bin/build-harness unit-test
+      - entry: .venv/bin/pytest tests/ci/unit
         id: unit-test
         language: system
         name: Unit tests run clean
@@ -41,8 +41,7 @@ repos:
 
   - repo: local
     hooks:
-      # Don't forget to update the coverage threshold in .gitlab-ci.yml
-      - entry: .venv/bin/build-harness unit-test --coverage-console
+      - entry: .venv/bin/pytest --cov=registermap --cov-report=term-missing tests/ci/unit
         id: unit-test-check
         language: system
         name: Coverage analysis passes

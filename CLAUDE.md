@@ -32,9 +32,9 @@ Run integration tests (whole-map load/save, exporter, constraint round-trips):
 pytest tests/ci/integration
 ```
 
-Run with coverage (project enforces a 90% floor — see `[tool.coverage.report] fail_under` in
-`pyproject.toml`, kept in sync with `UNITTEST_COVERAGE_THRESHOLD` in `.gitlab-ci.yml` and the
-`unit-test-check` hook in `.pre-commit-config.yaml`):
+Run with coverage (project enforces a 90% floor via `[tool.coverage.report] fail_under` in
+`pyproject.toml`, the sole coverage config source — also checked by the `unit-test-check` hook in
+`.pre-commit-config.yaml` and the `python-coverage-report` job in `.gitlab-ci.yml`):
 ```bash
 pytest --cov=registermap --cov-report=term-missing tests/ci/unit
 ```
@@ -52,10 +52,10 @@ check):
 ```bash
 pre-commit run --all-files
 ```
-Note: the `mypy` and unit-test hooks in `.pre-commit-config.yaml` still invoke `build-harness`
-(`static-analysis --analysis mypy`, `unit-test`), a separate internal tool; the `formatting` and
-`linting` hooks call `ruff` directly. The plain commands above do the same checks directly and are
-the fastest path when iterating locally.
+Note: `.pre-commit-config.yaml`'s `formatting`/`linting` hooks run `ruff` in check-only mode (no
+`--fix`, unlike the plain commands above); `mypy`, `unit-test`, and `unit-test-check` match the plain
+commands above exactly; `install-check` runs `uv sync --locked --group dev` to verify the environment
+matches `uv.lock`.
 
 Exercise the generated C/C++ output against the reference test harnesses (requires a C/C++ toolchain;
 this is what CI's `cpp-exporter-tests`/`c-exporter-tests` stages do, run against a packaged wheel):
