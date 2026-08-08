@@ -7,19 +7,26 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+import typing
+
 from ..exceptions import ParseError
 from ..structure.elements.base import ElementList
 from ..structure.elements.base.parameter import Parameter
 from ..structure.elements.module import Module
 from ._core import AddressObservedElement, SizeObservedElement
+from .memory import MemoryConfiguration
 from .observer import SizeChangeObserver
+from .set import SetCollection
+
+if typing.TYPE_CHECKING:
+    from .registermap import RegisterMap
 
 
 class ElementsParameter(Parameter):
-    def __init__(self, set_collection):
+    def __init__(self, set_collection: SetCollection) -> None:
         self.__set_collection = set_collection
 
-    def __getitem__(self, item):
+    def __getitem__(self, item: str) -> typing.Any:
         fields = [
             x for x in self.__set_collection.field_set if x.canonicalId == item
         ]
@@ -57,7 +64,7 @@ class ElementsParameter(Parameter):
 
         return foundItem
 
-    def to_yamlData(self):
+    def to_yamlData(self) -> None:
         # ElementParameter should not be stored in YAML. It should be built in
         # situ when acquired from YAML.
         return None
@@ -67,30 +74,32 @@ class ModulesParameter(Parameter):
     __parameterName = "modules"
 
     class FirstModule(AddressObservedElement, SizeObservedElement):
-        def __init__(self, end_address=None):
+        def __init__(self, end_address: typing.Optional[int] = None) -> None:
             super().__init__()
             self.__end_address = end_address
 
         @property
-        def end_address(self):
+        def end_address(self) -> typing.Optional[int]:
             return self.__end_address
 
         @end_address.setter
-        def end_address(self, value):
+        def end_address(self, value: typing.Optional[int]) -> None:
             self.__end_address = value
             self.size_change_notifier.notify_observers()
 
-    def __init__(self, owner):
+    def __init__(self, owner: "RegisterMap") -> None:
         super().__init__(self.__parameterName, ElementList(self))
 
         self.__owner = owner
 
-        self.firstElement = None
+        self.firstElement: typing.Optional["ModulesParameter.FirstModule"] = (
+            None
+        )
         self.sizeObserver = SizeChangeObserver(self.__owner)
 
         self.__createFirstModulePrevious()
 
-    def __createFirstModulePrevious(self):
+    def __createFirstModulePrevious(self) -> None:
         assert self.__owner.memory.base_address >= 0
         firstModule = ModulesParameter.FirstModule(
             end_address=(self.__owner.memory.base_address - 1)
@@ -99,9 +108,17 @@ class ModulesParameter(Parameter):
         self.firstElement = firstModule
 
     @classmethod
-    def from_yamlData(
-        cls, yamlData, owner, memorySpace, bitFieldSet, optional=False
-    ):
+    def from_yamlData(  # type: ignore[override]
+        cls,
+        yamlData: dict,
+        owner: "RegisterMap",
+        memorySpace: MemoryConfiguration,
+        bitFieldSet: SetCollection,
+        optional: bool = False,
+    ) -> "ModulesParameter":
+        # `owner`/`memorySpace`/`bitFieldSet` are required here, unlike the
+        # base `Parameter.from_yamlData(cls, yamlData, name, optional)`
+        # contract.
         parameter = cls(owner)
         if (not optional) and (cls.__parameterName not in yamlData.keys()):
             raise ParseError("Modules not defined in yaml data")
@@ -114,8 +131,8 @@ class ModulesParameter(Parameter):
 
         return parameter
 
-    def to_yamlData(self):
-        yamlData = {self.__parameterName: list()}
+    def to_yamlData(self) -> dict:
+        yamlData: dict = {self.__parameterName: list()}
 
         for register in self.value.values():
             yamlData[self.__parameterName].append(register.to_yamlData())
