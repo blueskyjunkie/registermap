@@ -17,17 +17,18 @@
 
 import typing
 
-from registermap.core._observable import Observable
-from registermap.core.constraints import ConstraintTable
-from registermap.exceptions import ParseError
-from registermap.export.io.yaml.parameters.encode import (
+from ....core._observable import Observable
+from ....core.constraints import ConstraintTable
+from ....exceptions import ParseError
+from ....export.io import yaml
+from ....export.io.yaml.parameters.encode import (
     parameter as YamlEncodedParameter,
 )
 
 _T = typing.TypeVar("_T", bound="Parameter")
 
 
-class Parameter(Observable):
+class Parameter(Observable, yaml.Export, yaml.Import):
     def __init__(
         self: _T,
         name: typing.Optional[str] = None,
@@ -60,12 +61,14 @@ class Parameter(Observable):
         self.notify_observers()
 
     @classmethod
-    def from_yaml_data(
+    def from_yaml_data(  # type: ignore[override]
         cls: typing.Type[_T],
         yaml_data: dict,
         name: str,
         optional: bool = False,
     ) -> _T:
+        # `name` is required here to select which key to read, unlike the
+        # base `yaml.Import.from_yaml_data(cls, yamlData)` contract.
         parameter = cls()
         parameter.name = name
 
