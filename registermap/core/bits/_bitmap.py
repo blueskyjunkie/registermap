@@ -32,10 +32,6 @@ from ...export.io.yaml.parameters import encode as rye
 from ..interval import is_overlap
 from ._bitrange import BitRange, ContainerValue
 
-if typing.TYPE_CHECKING:
-    from ...structure.elements.field.field import Field
-    from ...structure.elements.register.register import Register
-
 
 class SourceIntervalError(ConfigurationError):
     pass
@@ -45,7 +41,26 @@ class DestinationIntervalError(ConfigurationError):
     pass
 
 
-MapElement = typing.Union["Register", "Field"]
+class MapElement(typing.Protocol):
+    """Structural type for anything a `BitMap` can map bits to/from.
+
+    Matches `BitStoreInterface` plus `canonicalId`, without importing it
+    (or the concrete `Field`/`Register` classes) here, since that import
+    would be circular: `BitStoreInterface.bit_map` is typed as `BitMap`,
+    the class this module defines.
+    """
+
+    @property
+    def bit_map(self) -> "BitMap": ...
+
+    @property
+    def canonicalId(self) -> str: ...
+
+    @property
+    def id(self) -> int: ...
+
+    @property
+    def size_bits(self) -> int: ...
 
 
 class DestinationData(typing.TypedDict):
@@ -195,7 +210,7 @@ class BitMap(yaml.Export):
             )
         # The destination is assumed to do it's own validation of the
         # destination interval.
-        destination.bitMap.add_reciprocal_map(
+        destination.bit_map.add_reciprocal_map(
             destination_bit_range, source_bit_range, self.__source
         )
 
@@ -299,7 +314,7 @@ class BitMap(yaml.Export):
 
             # The source is a destination on the other side of the mapping so
             # make sure the other end is cleaned up.
-            destination.bitMap._remove_reciprocal_map(self.__source)
+            destination.bit_map._remove_reciprocal_map(self.__source)
         else:
             assert (destination is not None) and (interval is not None)
 
@@ -309,7 +324,7 @@ class BitMap(yaml.Export):
 
             # The source is a destination on the other side of the mapping so
             # make sure the other end is cleaned up.
-            destination.bitMap._remove_reciprocal_map(
+            destination.bit_map._remove_reciprocal_map(
                 self.__source, source_interval
             )
 
@@ -401,7 +416,7 @@ class BitMap(yaml.Export):
 
         # The source is a destination on the other side of the mapping so make
         # sure the other end is cleaned up.
-        destination.bitMap._remove_reciprocal_map(self.__source, interval)
+        destination.bit_map._remove_reciprocal_map(self.__source, interval)
 
     def __remove_source_interval(
         self: _T, interval: ContainerValue

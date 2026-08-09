@@ -116,7 +116,8 @@ class RegisterContiguousFieldIntervals(RegisterBase):
     @property
     def fields(self):
         registerIntervals = make_contiguous(
-            self._element.bitMap.source_intervals, (self._element.size_bits - 1)
+            self._element.bit_map.source_intervals,
+            (self._element.size_bits - 1),
         )
 
         contiguousFields = list()
@@ -145,7 +146,7 @@ class RegisterContiguousFieldIntervals(RegisterBase):
             for (
                 sourceInterval,
                 fieldDestinationInterval,
-            ) in field.bitMap.destination_intervals.items():
+            ) in field.bit_map.destination_intervals.items():
                 fieldIntervalValues.append(fieldDestinationInterval.value)
 
             assert len(fieldIntervalValues) == 1

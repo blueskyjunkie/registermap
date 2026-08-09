@@ -101,4 +101,4 @@ class TestConvertToLocal:
         self.test_field.convertToLocal(self.register, removeOthers=True)
 
         assert not self.test_field["global"]
-        assert register2 not in self.test_field.bitMap.destinations
+        assert register2 not in self.test_field.bit_map.destinations

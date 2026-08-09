@@ -21,18 +21,18 @@ from registermap.structure.elements.base import IdentityElement
 
 
 class MockBitStore(IdentityElement):
-    def __init__(self, id, size_bits, bitMap=None):
-        self.__bitMap = bitMap
+    def __init__(self, id, size_bits, bit_map=None):
+        self.__bit_map = bit_map
         self.__id = id
         self.__size_bits = size_bits
 
     @property
-    def bitMap(self):
-        return self.__bitMap
+    def bit_map(self):
+        return self.__bit_map
 
-    @bitMap.setter
-    def bitMap(self, value):
-        self.__bitMap = value
+    @bit_map.setter
+    def bit_map(self, value):
+        self.__bit_map = value
 
     @property
     def canonicalId(self):

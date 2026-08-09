@@ -66,7 +66,7 @@ class TestBitMapRemoveMap:
         # source removal.
         assert (
             self.mock_field.method_calls[-1][0]
-            == "bitMap._remove_reciprocal_map"
+            == "bit_map._remove_reciprocal_map"
         )
 
     def test_remove_nonexistent_destination_interval_raises(self, this_context):
@@ -110,7 +110,7 @@ class TestBitMapRemoveMap:
         # interval removal.
         assert (
             self.mock_field.method_calls[-1][0]
-            == "bitMap._remove_reciprocal_map"
+            == "bit_map._remove_reciprocal_map"
         )
 
     def check_removed_source_interval(self, range):
@@ -152,7 +152,7 @@ class TestBitMapRemoveMap:
         # interval removal.
         assert (
             self.mock_field.method_calls[-1][0]
-            == "bitMap._remove_reciprocal_map"
+            == "bit_map._remove_reciprocal_map"
         )
 
     def test_remove_source_raises(self, this_context):

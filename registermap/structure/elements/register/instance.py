@@ -158,8 +158,8 @@ class RegisterInstance(
         return self.__element.offset
 
     @property
-    def bitMap(self):
-        return self.__register.bitMap
+    def bit_map(self):
+        return self.__register.bit_map
 
     @property
     def canonicalId(self):

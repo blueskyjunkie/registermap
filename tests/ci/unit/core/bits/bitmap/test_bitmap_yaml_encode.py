@@ -35,7 +35,7 @@ class TestEncodeYamlBitMap:
         self.mock_source = MockBitStore("module.register", 10)
         self.under_test = BitMap(self.mock_source)
 
-        self.mock_source.bitMap = self.under_test
+        self.mock_source.bit_map = self.under_test
 
     def test_encode_empty_bit_map(self, this_context):
         # An empty bitmap encodes only the source info
@@ -65,12 +65,12 @@ class TestEncodeYamlBitMapIntervals:
             idbm = mocker.PropertyMock(
                 return_value=self.destination_mock_bitmap
             )
-            type(self.mock_destination).bitMap = idbm
+            type(self.mock_destination).bit_map = idbm
 
         self.mock_source = MockBitStore("module.register", 10)
         self.bit_map_under_test = BitMap(self.mock_source)
 
-        self.mock_source.bitMap = self.bit_map_under_test
+        self.mock_source.bit_map = self.bit_map_under_test
 
         construct_mock_destination()
 

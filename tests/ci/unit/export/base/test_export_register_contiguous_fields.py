@@ -55,7 +55,7 @@ class TestCppRegisterFieldOrdering:
         ]
         assert 8 == self.r1.size_bits
 
-        register_intervals = sort_intervals(self.r1.bitMap.source_intervals)
+        register_intervals = sort_intervals(self.r1.bit_map.source_intervals)
         fields_under_test = self.cpp_register_under_test.fields
 
         assert len(register_intervals) == len(fields_under_test)
@@ -67,7 +67,7 @@ class TestCppRegisterFieldOrdering:
             field_intervals = sort_intervals(
                 fields_under_test[
                     index
-                ]._element.bitMap.destination_intervals.values()
+                ]._element.bit_map.destination_intervals.values()
             )
 
             assert 1 == len(field_intervals)

@@ -31,7 +31,7 @@ class TestQueryRanges:
         self.source_id = "testSource"
         self.mock_source = MockBitStore(self.source_id, self.source_size)
         self.source_bit_map = BitMap(self.mock_source)
-        self.mock_source.bitMap = self.source_bit_map
+        self.mock_source.bit_map = self.source_bit_map
 
         self.destination_size = 4
         self.destination_id = "testDestination"
@@ -39,7 +39,7 @@ class TestQueryRanges:
             self.destination_id, self.destination_size
         )
         self.destination_bit_map = BitMap(self.mock_destination)
-        self.mock_destination.bitMap = self.destination_bit_map
+        self.mock_destination.bit_map = self.destination_bit_map
 
     def test_assigned_source_range_persists(self, this_context):
         # The assigned source range can be queried.

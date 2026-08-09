@@ -20,7 +20,7 @@
 import collections
 import logging
 
-from ....core.bits import BitMap
+from ....core.bits import BitMap, BitStoreInterface
 from ....core.observable import Observable
 from ....core.observer import SizeChangeObserver
 from ....exceptions import ConfigurationError, ParseError
@@ -31,7 +31,7 @@ from ....export.io.yaml.parameters.parse import (
     integerParameter,
     stringParameter,
 )
-from ..base import BitStoreInterface, IdentityElement
+from ..base import IdentityElement
 from .parameters import (
     GlobalParameter,
     NameParameter,
@@ -67,7 +67,7 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
 
         self.size_change_notifier = Observable()
 
-        self.__bitMap = BitMap(self)
+        self.__bit_map = BitMap(self)
         self.__parentRegister = parent
         self.__sizeChangeObserver = SizeChangeObserver(self)
 
@@ -114,8 +114,8 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
             self.size_change_notifier.notify_observers()
 
     @property
-    def bitMap(self):
-        return self.__bitMap
+    def bit_map(self):
+        return self.__bit_map
 
     @property
     def canonicalId(self):
@@ -281,23 +281,23 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
 
             otherRegisters = [
                 x
-                for x in self.__bitMap.destinations
-                if x != parentRegister.bitMap.source
+                for x in self.__bit_map.destinations
+                if x != parentRegister.bit_map.source
             ]
 
-            assert len(otherRegisters) == (len(self.__bitMap.destinations) - 1)
+            assert len(otherRegisters) == (len(self.__bit_map.destinations) - 1)
 
             for thisRegister in otherRegisters:
-                self.__bitMap.remove_destination(thisRegister)
+                self.__bit_map.remove_destination(thisRegister)
 
-        if parentRegister.bitMap.source not in self.__bitMap.destinations:
+        if parentRegister.bit_map.source not in self.__bit_map.destinations:
             raise ConfigurationError(
                 "Field does not map to the register selected for parent"
             )
         if not removeOthers:
             if (
-                parentRegister.bitMap.source in self.__bitMap.destinations
-            ) and (len(self.__bitMap.destinations) > 1):
+                parentRegister.bit_map.source in self.__bit_map.destinations
+            ) and (len(self.__bit_map.destinations) > 1):
                 raise ConfigurationError("Field maps to multiple registers")
         else:
             removeOtherRegisters()

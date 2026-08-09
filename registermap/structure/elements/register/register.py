@@ -21,7 +21,7 @@ import collections
 import logging
 import math
 
-from ....core.bits import BitMap, BitRange
+from ....core.bits import BitMap, BitRange, BitStoreInterface
 from ....core.memory import BitsMemoryElement
 from ....core.observable import Observable
 from ....core.observer import SizeChangeObserver
@@ -30,7 +30,7 @@ from ....export.io import yaml
 from ....export.io.yaml.parameters.encode import parameter
 from ....export.io.yaml.parameters.parse import complexParameter
 from ...elements.field import Field
-from ..base import BitStoreInterface, IdentityElement, SizeObservableInterface
+from ..base import IdentityElement, SizeObservableInterface
 from ..base.parameter import ConstraintsParameter, Parameter
 from .parameters import (
     BitFieldsParameter,
@@ -63,7 +63,7 @@ class Register(
         self.size_change_notifier = Observable()
 
         self.__set_collection = set_collection
-        self.__bitMap = BitMap(self)
+        self.__bit_map = BitMap(self)
 
         # self.__element is only used here for tracking the size.
         self.__elementSize = BitsMemoryElement(memorySpace)
@@ -144,8 +144,8 @@ class Register(
         return finalSize
 
     @property
-    def bitMap(self):
-        return self.__bitMap
+    def bit_map(self):
+        return self.__bit_map
 
     @property
     def canonicalId(self):
@@ -205,7 +205,7 @@ class Register(
         register.
         """
         allocatedBits = 0
-        for thisInterval in self.__bitMap.source_intervals:
+        for thisInterval in self.__bit_map.source_intervals:
             allocatedBits += thisInterval.number_bits
 
         return allocatedBits
@@ -271,7 +271,7 @@ class Register(
             # otherwise mapping bits can raise.
             self.__reviewRegisterSize(registerBitInterval)
 
-            self.__bitMap.map_bits(
+            self.__bit_map.map_bits(
                 BitRange(registerBitInterval),
                 BitRange(fieldBitInterval),
                 newField,
@@ -330,7 +330,7 @@ class Register(
             x
             for x in existingFields
             if (not x["global"])
-            and all([y == self for y in x.bitMap.destinations])
+            and all([y == self for y in x.bit_map.destinations])
         ]
         if (
             existingFields
@@ -385,7 +385,7 @@ class Register(
         self.__reviewRegisterSize(registerBitInterval)
         self.__reviewFieldSize(thisField, fieldBitInterval)
 
-        self.__bitMap.map_bits(
+        self.__bit_map.map_bits(
             BitRange(registerBitInterval), BitRange(fieldBitInterval), thisField
         )
 
@@ -641,7 +641,7 @@ class Register(
             parameterYamlData = parameterData.to_yamlData()
             encodedParameters.append(parameterYamlData)
 
-        encodedParameters.append(self.__bitMap.to_yamlData())
+        encodedParameters.append(self.__bit_map.to_yamlData())
 
         return encodedParameters
 

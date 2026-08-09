@@ -25,7 +25,7 @@ from ....core.memory import AddressableElementInterface
 class RegisterInterface(AddressableElementInterface, metaclass=abc.ABCMeta):
     @property
     @abc.abstractmethod
-    def bitMap(self):
+    def bit_map(self):
         pass
 
     @property

@@ -132,7 +132,7 @@ class CommonSizeBitsTests:
             assert 0 == self.observer.update_count
             assert 7 == self.under_test["fields"]["f1"]["size"]
             assert 1 == len(self.set_collection.field_set)
-            assert 2 == len(self.under_test.bitMap.source_intervals)
+            assert 2 == len(self.under_test.bit_map.source_intervals)
 
         def test_fixed_size_exceeded_add_bitfield_raises(self, this_context):
             assert 8 == self.test_space.memory_unit_bits

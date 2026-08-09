@@ -121,12 +121,12 @@ class CommonYamlIoTests:
                     # Assume that this test indicates the bitmap has acquired
                     # itself from YAML correctly; other bit map specific tests
                     # will exhaustively test bit map YAML acquisition.
-                    assert this_field in decoded_register.bitMap.destinations
+                    assert this_field in decoded_register.bit_map.destinations
 
                     # Check that the reciprocal map has been established.
                     assert (
-                        decoded_register.bitMap.source
-                        in this_field.bitMap.destinations
+                        decoded_register.bit_map.source
+                        in this_field.bit_map.destinations
                     )
 
             self.under_test["constraints"]["fixedAddress"] = 0x10

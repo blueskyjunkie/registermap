@@ -32,7 +32,7 @@ class TestDestinationRangePersists:
         self.source_id = "testSource"
         self.mock_source = MockBitStore(self.source_id, self.source_size)
         self.source_bit_map = BitMap(self.mock_source)
-        self.mock_source.bitMap = self.source_bit_map
+        self.mock_source.bit_map = self.source_bit_map
 
         self.destination_size = 4
         self.destination_id = "testDestination"
@@ -40,7 +40,7 @@ class TestDestinationRangePersists:
             self.destination_id, self.destination_size
         )
         self.destination_bit_map = BitMap(self.mock_destination)
-        self.mock_destination.bitMap = self.destination_bit_map
+        self.mock_destination.bit_map = self.destination_bit_map
 
         self.destination_ranges = [
             BitRange((0, 2)),
@@ -116,7 +116,7 @@ class TestAssignOverlappingDestinationIntervals:
         self.source_id = "testSource"
         self.mock_source = MockBitStore(self.source_id, self.source_size)
         self.source_bit_map = BitMap(self.mock_source)
-        self.mock_source.bitMap = self.source_bit_map
+        self.mock_source.bit_map = self.source_bit_map
 
         self.destination_size = 4
         self.destination_id = "testDestination"
@@ -124,7 +124,7 @@ class TestAssignOverlappingDestinationIntervals:
             self.destination_id, self.destination_size
         )
         self.destination_bit_map = BitMap(self.mock_destination)
-        self.mock_destination.bitMap = self.destination_bit_map
+        self.mock_destination.bit_map = self.destination_bit_map
 
     def test_overlapped_destination_interval_raises(self, this_context):
         destination_ranges = [

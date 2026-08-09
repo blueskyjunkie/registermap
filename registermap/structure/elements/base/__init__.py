@@ -19,7 +19,6 @@
 
 """Define core register map element properties used by other elements."""
 
-from .bitStore import BitStoreInterface  # noqa: F401
 from .element import ElementList  # noqa: F401
 from .identity import IdentityElement  # noqa: F401
 from .observable import (  # noqa: F401
