@@ -9,8 +9,8 @@
 
 import pytest
 
+from registermap.core._parameters import ElementsParameter
 from registermap.core.memory import MemoryConfiguration
-from registermap.core.parameters import ElementsParameter
 from registermap.core.set import SetCollection
 from registermap.structure.elements.module import Module
 

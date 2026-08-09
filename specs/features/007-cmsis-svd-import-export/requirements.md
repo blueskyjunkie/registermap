@@ -65,7 +65,7 @@ Exact CLI/API shape is an open question for design.md (see below), but the targe
 the Python API is something like:
 
 ```python
-from registermap.core.registermap import RegisterMap
+from registermap.core._registermap import RegisterMap
 
 registermap = RegisterMap.from_svd("stm32f4.svd")
 registermap.save("stm32f4.yaml")

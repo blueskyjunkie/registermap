@@ -17,8 +17,8 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+from ....core._observable import Observable
 from ....core.memory import AddressableMemoryElement
-from ....core.observable import Observable
 from ....core.observer import AddressChangeObserver, SizeChangeObserver
 from ....export.io import yaml
 from ....export.io.yaml.parameters.encode import parameter

@@ -17,7 +17,7 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from registermap.core.observable import Observable
+from registermap.core._observable import Observable
 
 
 class MockPreviousModule:

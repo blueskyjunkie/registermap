@@ -7,7 +7,7 @@
 
 import pytest
 
-from registermap.core.registermap import RegisterMap
+from registermap.core._registermap import RegisterMap
 
 
 @pytest.fixture()

@@ -20,8 +20,8 @@
 import collections
 import logging
 
+from ....core._observable import Observable
 from ....core.bits import BitMap, BitStoreInterface
-from ....core.observable import Observable
 from ....core.observer import SizeChangeObserver
 from ....exceptions import ConfigurationError, ParseError
 from ....export.io import yaml

@@ -16,10 +16,10 @@ class TestLoad:
     def test_load(self, mocker):
         mock_filename = "some/file"
         mock_yaml_load = mocker.patch(
-            "registermap.core.registermap.load_yaml_data"
+            "registermap.core._registermap.load_yaml_data"
         )
         mock_from = mocker.patch(
-            "registermap.core.registermap.RegisterMap.from_yamlData"
+            "registermap.core._registermap.RegisterMap.from_yamlData"
         )
         loaded_map = registermap.load(mock_filename)
 
@@ -35,7 +35,7 @@ class TestSave:
     def test_save(self, mocker):
         mock_filename = "some/file"
         mock_yaml_save = mocker.patch(
-            "registermap.core.registermap.save_yaml_data"
+            "registermap.core._registermap.save_yaml_data"
         )
         mock_map = mocker.create_autospec(registermap.RegisterMap)
 

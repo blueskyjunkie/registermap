@@ -21,9 +21,9 @@ import collections
 import logging
 import math
 
+from ....core._observable import Observable
 from ....core.bits import BitMap, BitRange, BitStoreInterface
 from ....core.memory import BitsMemoryElement
-from ....core.observable import Observable
 from ....core.observer import SizeChangeObserver
 from ....exceptions import ParseError
 from ....export.io import yaml

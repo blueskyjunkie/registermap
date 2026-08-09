@@ -17,7 +17,7 @@
 
 import pytest
 
-from registermap.core.observable import Observable
+from registermap.core._observable import Observable
 from registermap.core.observer import Observer
 
 

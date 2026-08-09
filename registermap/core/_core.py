@@ -9,7 +9,7 @@
 
 import typing
 
-from .observable import Observable
+from ._observable import Observable
 
 T = typing.TypeVar("T", bound="AddressObservedElement")
 

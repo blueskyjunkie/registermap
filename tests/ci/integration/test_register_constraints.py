@@ -9,7 +9,7 @@
 
 import pytest
 
-from registermap.core.registermap import Module, RegisterMap
+from registermap.core._registermap import Module, RegisterMap
 from registermap.exceptions import ConstraintError
 
 

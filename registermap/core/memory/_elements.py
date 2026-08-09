@@ -8,7 +8,7 @@
 import typing
 
 from ...exceptions import ConfigurationError
-from ..observable import Observable
+from .._observable import Observable
 from ..observer import SizeChangeObserver
 from ._annotations import (
     AddressIndex,

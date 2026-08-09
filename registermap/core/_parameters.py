@@ -19,7 +19,7 @@ from .observer import SizeChangeObserver
 from .set import SetCollection
 
 if typing.TYPE_CHECKING:
-    from .registermap import RegisterMap
+    from ._registermap import RegisterMap
 
 _T = typing.TypeVar("_T", bound="ElementsParameter")
 
