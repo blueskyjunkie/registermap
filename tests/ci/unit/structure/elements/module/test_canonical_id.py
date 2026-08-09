@@ -37,4 +37,4 @@ class TestModuleCananicalId:
 
         self.under_test["name"] = expected_name
 
-        assert self.under_test.canonicalId == expected_name
+        assert self.under_test.canonical_id == expected_name

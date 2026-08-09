@@ -39,7 +39,7 @@ class TestBitFieldsParameter:
         p = BitFieldsParameter()
 
         expected_yaml_data = {"bitFields": list()}
-        actual_yaml_data = p.to_yamlData()
+        actual_yaml_data = p.to_yaml_data()
 
         assert actual_yaml_data == expected_yaml_data
 
@@ -47,8 +47,8 @@ class TestBitFieldsParameter:
         p = BitFieldsParameter()
         p.value["f1"] = self.create_bit_field("f1", 3)
 
-        expected_yaml_data = {"bitFields": [p.value["f1"].to_yamlData()]}
-        actual_yaml_data = p.to_yamlData()
+        expected_yaml_data = {"bitFields": [p.value["f1"].to_yaml_data()]}
+        actual_yaml_data = p.to_yaml_data()
 
         assert actual_yaml_data == expected_yaml_data
 
@@ -59,11 +59,11 @@ class TestBitFieldsParameter:
 
         expected_yaml_data = {
             "bitFields": [
-                p.value["f1"].to_yamlData(),
-                p.value["f2"].to_yamlData(),
+                p.value["f1"].to_yaml_data(),
+                p.value["f2"].to_yaml_data(),
             ]
         }
-        actual_yaml_data = p.to_yamlData()
+        actual_yaml_data = p.to_yaml_data()
 
         assert actual_yaml_data == expected_yaml_data
 
@@ -79,8 +79,8 @@ class TestBitFieldsParameter:
         p.value["f1"] = self.create_bit_field("f1", 3)
         p.value["f2"] = self.create_bit_field("f2", 1)
 
-        yaml_data = p.to_yamlData()
-        gp = BitFieldsParameter.from_yamlData(yaml_data)
+        yaml_data = p.to_yaml_data()
+        gp = BitFieldsParameter.from_yaml_data(yaml_data)
 
         assert gp.value["f1"]["name"] == "f1"
         assert gp.value["f1"]["size"] == 3
@@ -89,7 +89,7 @@ class TestBitFieldsParameter:
 
     def test_optional_yaml_data(self):
         yaml_data = {"mode": "ro"}
-        BitFieldsParameter.from_yamlData(yaml_data, optional=True)
+        BitFieldsParameter.from_yaml_data(yaml_data, optional=True)
 
 
 class TestModeParameter:
@@ -122,7 +122,7 @@ class TestModeParameter:
         p = ModeParameter(expected_value)
 
         expected_yaml_data = {"mode": expected_value}
-        actual_yaml_data = p.to_yamlData()
+        actual_yaml_data = p.to_yaml_data()
 
         assert actual_yaml_data == expected_yaml_data
 
@@ -130,7 +130,7 @@ class TestModeParameter:
         expected_value = "ro"
         yaml_data = {"mode": expected_value}
 
-        p = ModeParameter.from_yamlData(yaml_data)
+        p = ModeParameter.from_yaml_data(yaml_data)
 
         assert p.name == "mode"
         assert p.value == expected_value
@@ -139,12 +139,12 @@ class TestModeParameter:
         yaml_data = {"mode": "badvalue"}
 
         with pytest.raises(ConfigurationError, match="^Invalid value"):
-            ModeParameter.from_yamlData(yaml_data)
+            ModeParameter.from_yaml_data(yaml_data)
 
     def test_optional_yaml_data(self):
         yaml_data = {"public": True}
 
-        p = ModeParameter.from_yamlData(yaml_data, optional=True)
+        p = ModeParameter.from_yaml_data(yaml_data, optional=True)
 
         assert p.name == "mode"
         assert p.value == "rw"
@@ -180,7 +180,7 @@ class TestPublicParameter:
         p = PublicParameter(expected_value)
 
         expected_yaml_data = {"public": expected_value}
-        actual_yaml_data = p.to_yamlData()
+        actual_yaml_data = p.to_yaml_data()
 
         assert actual_yaml_data == expected_yaml_data
 
@@ -190,7 +190,7 @@ class TestPublicParameter:
         for expected_value in expected_values:
             yaml_data = {"public": expected_value}
 
-            p = PublicParameter.from_yamlData(yaml_data)
+            p = PublicParameter.from_yaml_data(yaml_data)
 
             assert p.name == "public"
             assert p.value == expected_value
@@ -201,14 +201,14 @@ class TestPublicParameter:
         with pytest.raises(
             ConfigurationError, match="^Public must be specified as boolean"
         ):
-            PublicParameter.from_yamlData(yaml_data)
+            PublicParameter.from_yaml_data(yaml_data)
 
     def test_optional_yaml_data(self):
         expected_value = True
 
         yaml_data = {"other": "somevalue"}
 
-        p = PublicParameter.from_yamlData(yaml_data, optional=True)
+        p = PublicParameter.from_yaml_data(yaml_data, optional=True)
 
         assert p.name == "public"
         assert p.value == expected_value

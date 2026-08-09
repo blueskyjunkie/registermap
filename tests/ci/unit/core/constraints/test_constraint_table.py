@@ -467,9 +467,11 @@ class TestLoadSave:
         address_constraint_context.constraints["fixedSizeMemoryUnits"] = 0x7
         address_constraint_context.constraints["alignmentMemoryUnits"] = 2
 
-        encoded_yaml_data = address_constraint_context.constraints.to_yamlData()
+        encoded_yaml_data = (
+            address_constraint_context.constraints.to_yaml_data()
+        )
         log.debug("Encoded yaml data: " + repr(encoded_yaml_data))
-        decoded_data = ConstraintTable.from_yamlData(
+        decoded_data = ConstraintTable.from_yaml_data(
             encoded_yaml_data, address_constraint_context.memory
         )
 
@@ -488,7 +490,7 @@ class TestLoadSave:
 
     def test_decode_empty(self, address_constraint_context: ElementsContext):
         empty_constraints_yaml_data = {"constraints": {}}
-        table = ConstraintTable.from_yamlData(
+        table = ConstraintTable.from_yaml_data(
             empty_constraints_yaml_data, address_constraint_context.memory
         )
 

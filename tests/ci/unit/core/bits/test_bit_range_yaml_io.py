@@ -39,14 +39,14 @@ class TestBitRangeLoadSave:
         self.under_test = BitRange(value=self.expected_value)
 
     def test_load_save(self, this_context):
-        encoded_yaml_data = self.under_test.to_yamlData()
+        encoded_yaml_data = self.under_test.to_yaml_data()
         log.debug("Encoded yaml data: " + repr(encoded_yaml_data))
-        decoded_data = BitRange.from_yamlData(encoded_yaml_data)
+        decoded_data = BitRange.from_yaml_data(encoded_yaml_data)
 
         assert decoded_data.value == self.under_test.value
 
     def test_none_value_decode(self, this_context):
         yaml_data = {"range": None}
-        decoded_data = BitRange.from_yamlData(yaml_data)
+        decoded_data = BitRange.from_yaml_data(yaml_data)
 
         assert decoded_data.value is None

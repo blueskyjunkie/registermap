@@ -18,41 +18,21 @@
 #
 
 import abc
+import typing
+
+_T = typing.TypeVar("_T", bound="SizeObservableInterface")
 
 
-class IdentityElement(metaclass=abc.ABCMeta):
-    """
-    Provide a unique, numerical identity for a register map element.
-    """
-
-    __idCounter = 0
-
-    def __init__(self):
-        self.__id = IdentityElement.assignId()
-
-    @property
+class SizeObservableInterface(metaclass=abc.ABCMeta):
     @abc.abstractmethod
-    def canonicalId(self):
-        """
-        Text identity based on the register map structure.
-
-        eg.
-
-            'm1' for a module
-            'm1.r1' for a register inside a module
-            'm1.r1.f1' for a field inside a register
-        """
+    def review_size_change(self: _T) -> None:
         pass
 
-    @property
-    def id(self):
-        """
-        Unique, numerical (integer) identity.
-        """
-        return self.__id
 
-    @staticmethod
-    def assignId():
-        IdentityElement.__idCounter += 1
+_U = typing.TypeVar("_U", bound="AddressObservableInterface")
 
-        return IdentityElement.__idCounter
+
+class AddressObservableInterface(metaclass=abc.ABCMeta):
+    @abc.abstractmethod
+    def review_address_change(self: _U) -> None:
+        pass

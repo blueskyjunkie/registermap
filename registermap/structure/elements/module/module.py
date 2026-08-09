@@ -19,18 +19,22 @@
 
 import logging
 
+from registermap.core.elements.base import (
+    AddressObservableInterface,
+    IdentityElement,
+    SizeObservableInterface,
+)
+from registermap.core.elements.base._parameter import (
+    ConstraintsParameter,
+    Parameter,
+)
+
 from ....core._observable import Observable
 from ....core.memory import AddressableMemoryElement, BitsMemoryElement
 from ....core.observer import AddressChangeObserver, SizeChangeObserver
 from ....exceptions import ConfigurationError, ParseError
 from ....export.io.yaml.parameters.encode import parameter
 from ....export.io.yaml.parameters.parse import complexParameter
-from ..base import (
-    AddressObservableInterface,
-    IdentityElement,
-    SizeObservableInterface,
-)
-from ..base.parameter import ConstraintsParameter, Parameter
 from ..register import RegisterInstance
 from .interface import ModuleInterface
 from .parameters import RegistersParameter
@@ -55,7 +59,7 @@ class Module(
         self.size_change_notifier = Observable()
 
         self.__addressObserver = AddressChangeObserver(self)
-        self.__sizeObserver = SizeChangeObserver(self)
+        self.__size_observer = SizeChangeObserver(self)
         self.__set_collection = set_collection
 
         self.__memory = memorySpace
@@ -74,8 +78,8 @@ class Module(
             "registers": RegistersParameter(self),
             "summary": Parameter("summary", ""),
         }
-        self.__coreData["registers"].add_observer(self.__sizeObserver)
-        self.__coreData["instances"].add_observer(self.__sizeObserver)
+        self.__coreData["registers"].add_observer(self.__size_observer)
+        self.__coreData["instances"].add_observer(self.__size_observer)
 
         self.__userData = dict()
 
@@ -104,7 +108,7 @@ class Module(
             "constraints"
         ].value.address_change_notifier.add_observer(self.__addressObserver)
         self.__coreData["constraints"].value.size_change_notifier.add_observer(
-            self.__sizeObserver
+            self.__size_observer
         )
 
     @property
@@ -127,7 +131,7 @@ class Module(
         return self.__element[0].start_address
 
     @property
-    def canonicalId(self):
+    def canonical_id(self):
         canonicalName = self.__coreData["name"].value
 
         return canonicalName
@@ -157,14 +161,14 @@ class Module(
         return self.base_address - self.__memory.base_address
 
     @property
-    def previousElement(self):
+    def previous_element(self):
         """
         :return: The module preceding this module in memory.
         """
         return self.__previousModule
 
-    @previousElement.setter
-    def previousElement(self, value):
+    @previous_element.setter
+    def previous_element(self, value):
         self.__previousModule = value
         # If the previous module changes address or size, then these events
         # could both impact the address of the current register.
@@ -219,7 +223,7 @@ class Module(
                 if constrainedSize < newSpan:
                     raise ConfigurationError(
                         "Adding new register breaks fixed size constraint, "
-                        "{0}".format(register.canonicalId)
+                        "{0}".format(register.canonical_id)
                     )
 
         def checkUniqueName():
@@ -264,8 +268,8 @@ class Module(
         def updateFirstRegister():
             nonlocal self
 
-            if self.__coreData["registers"].firstElement is not None:
-                self.__coreData["registers"].firstElement.end_address = (
+            if self.__coreData["registers"].first_element is not None:
+                self.__coreData["registers"].first_element.end_address = (
                     newStartAddress - 1
                 )
 
@@ -395,7 +399,7 @@ class Module(
         else:
             raise KeyError(
                 "Module parameter not in core or user data, {0} ({1})".format(
-                    item, self.canonicalId
+                    item, self.canonical_id
                 )
             )
         return value
@@ -408,7 +412,7 @@ class Module(
 
             log.info(
                 "Creating user defined module parameter, {0}={1} ({2})".format(
-                    key, value, self.canonicalId
+                    key, value, self.canonical_id
                 )
             )
             self.__userData[key] = Parameter(name=key, value=value)
@@ -417,7 +421,7 @@ class Module(
         # taken care of using registered observers of the relevant objects.
 
     @classmethod
-    def from_yamlData(
+    def from_yaml_data(
         cls, yamlData, memorySpace, set_collection, optional=False
     ):
 
@@ -434,26 +438,28 @@ class Module(
     def __decodeModule(self, yamlData, optional):
         def acquireConstraints(thisData):
             nonlocal self
-            self.__coreData["constraints"] = ConstraintsParameter.from_yamlData(
-                thisData, self.__memory, optional=True
+            self.__coreData["constraints"] = (
+                ConstraintsParameter.from_yaml_data(
+                    thisData, self.__memory, optional=True
+                )
             )
             self.__registerConstraintNotifiers()
 
         def acquireDescription(thisData):
             nonlocal self
-            self.__coreData["description"] = Parameter.from_yamlData(
+            self.__coreData["description"] = Parameter.from_yaml_data(
                 thisData, "description", optional=True
             )
 
         def acquireName(thisData):
             nonlocal self
-            self.__coreData["name"] = Parameter.from_yamlData(
+            self.__coreData["name"] = Parameter.from_yaml_data(
                 thisData, "name", optional=False
             )
 
         def acquireRegisters(thisData):
             nonlocal self
-            self.__coreData["registers"] = RegistersParameter.from_yamlData(
+            self.__coreData["registers"] = RegistersParameter.from_yaml_data(
                 thisData,
                 self,
                 self.__memory,
@@ -464,7 +470,7 @@ class Module(
 
         def acquireSummary(thisData):
             nonlocal self
-            self.__coreData["summary"] = Parameter.from_yamlData(
+            self.__coreData["summary"] = Parameter.from_yaml_data(
                 thisData, "summary", optional=True
             )
 
@@ -507,7 +513,7 @@ class Module(
         )
 
         for parameterData in self.__coreData.values():
-            parameterYamlData = parameterData.to_yamlData()
+            parameterYamlData = parameterData.to_yaml_data()
             encodedParameters.append(parameterYamlData)
 
         return encodedParameters
@@ -520,12 +526,12 @@ class Module(
         """
         encodedParameters = list()
         for parameterData in self.__userData.values():
-            parameterYamlData = parameterData.to_yamlData()
+            parameterYamlData = parameterData.to_yaml_data()
             encodedParameters.append(parameterYamlData)
 
         return encodedParameters
 
-    def to_yamlData(self):
+    def to_yaml_data(self):
         """
         Encode Module ready for use with yaml.dump.
 

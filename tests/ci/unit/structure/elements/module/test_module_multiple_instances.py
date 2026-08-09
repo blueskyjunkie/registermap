@@ -32,19 +32,19 @@ class TestModuleMultipleInstances:
     def this_context(self):
         self.previous_module = MockPreviousModule(end_address=0x10)
 
-        self.sizeObserver = MockObserver()
+        self.size_observer = MockObserver()
         self.address_observer = MockObserver()
         self.set_collection = SetCollection()
         self.test_space = MemoryConfiguration()
         self.under_test = Module(self.test_space, self.set_collection)
         self.under_test["name"] = "module"
 
-        self.under_test.size_change_notifier.add_observer(self.sizeObserver)
+        self.under_test.size_change_notifier.add_observer(self.size_observer)
         self.under_test.address_change_notifier.add_observer(
             self.address_observer
         )
 
-        self.under_test.previousElement = self.previous_module
+        self.under_test.previous_element = self.previous_module
 
         r1 = self.under_test.addRegister("r1")
 
@@ -81,12 +81,12 @@ class TestModuleMultipleInstances:
         )
 
     def test_instance_change_notifies_observers(self, this_context):
-        assert 4 == self.sizeObserver.update_count
+        assert 4 == self.size_observer.update_count
         assert 1 == self.address_observer.update_count
 
         self.under_test["instances"] = 10
 
-        assert 5, self.sizeObserver.update_count
+        assert 5, self.size_observer.update_count
         assert 2, self.address_observer.update_count
 
 
@@ -104,10 +104,10 @@ class TestModuleInstanceAddresses:
         self.under_test.size_change_notifier.add_observer(self.observer)
         self.under_test.address_change_notifier.add_observer(self.observer)
 
-        self.under_test.previousElement = self.previous_module
+        self.under_test.previous_element = self.previous_module
 
         self.m2 = Module(self.test_space, self.set_collection)
-        self.m2.previousElement = self.under_test
+        self.m2.previous_element = self.under_test
 
     def test_default_multiple_instance_address(self, this_context):
         """
@@ -137,7 +137,7 @@ class TestModuleInstancesConstraints:
         self.under_test.size_change_notifier.add_observer(self.observer)
         self.under_test.address_change_notifier.add_observer(self.observer)
 
-        self.under_test.previousElement = self.mock_previous_module
+        self.under_test.previous_element = self.mock_previous_module
 
         r1 = self.under_test.addRegister("r1")
 

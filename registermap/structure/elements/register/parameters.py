@@ -19,8 +19,9 @@
 
 import collections
 
+from registermap.core.elements.base._parameter import Parameter
+
 from ....exceptions import ConfigurationError
-from ..base.parameter import Parameter
 from ..field import Field
 
 
@@ -31,30 +32,30 @@ class BitFieldsParameter(Parameter):
         super().__init__(self.__parameterName, collections.OrderedDict())
 
     @classmethod
-    def from_yamlData(cls, yamlData, optional=False, parent=None):
+    def from_yaml_data(cls, yamlData, optional=False, parent=None):
         parameter = cls()
         if (not optional) and (cls.__parameterName not in yamlData.keys()):
             raise ConfigurationError("Bitfields not defined in yaml data")
         elif cls.__parameterName in yamlData.keys():
             for bitFieldYamlData in yamlData[cls.__parameterName]:
-                bitField = Field.from_yamlData(
+                bitField = Field.from_yaml_data(
                     bitFieldYamlData, parentRegister=parent
                 )
                 parameter.value[bitField["name"]] = bitField
 
         return parameter
 
-    def to_yamlData(self):
+    def to_yaml_data(self):
         yamlData = {self.__parameterName: list()}
 
         for bitField in self.value.values():
-            yamlData[self.__parameterName].append(bitField.to_yamlData())
+            yamlData[self.__parameterName].append(bitField.to_yaml_data())
 
         return yamlData
 
 
 class ModeParameter(Parameter):
-    # The default to_yamlData method implemented in Parameter is adequate for
+    # The default to_yaml_data method implemented in Parameter is adequate for
     # this child.
     validModes = ["ro", "rw", "wo", "w1c", "w0c"]
 
@@ -74,8 +75,8 @@ class ModeParameter(Parameter):
             )
 
     @classmethod
-    def from_yamlData(cls, yamlData, optional=False):
-        parameter = super(ModeParameter, cls).from_yamlData(
+    def from_yaml_data(cls, yamlData, optional=False):
+        parameter = super(ModeParameter, cls).from_yaml_data(
             yamlData, cls.__parameterName, optional=optional
         )
         if optional and (parameter.value is None):
@@ -112,12 +113,12 @@ class GlobalParameter(Parameter):
         assert False
 
     @classmethod
-    def from_yamlData(cls, yamlData, optional=True):
+    def from_yaml_data(cls, yamlData, optional=True):
         pass
 
 
 class PublicParameter(Parameter):
-    # The default to_yamlData method implemented in Parameter is adequate for
+    # The default to_yaml_data method implemented in Parameter is adequate for
     # this child.
     __parameterName = "public"
 
@@ -130,8 +131,8 @@ class PublicParameter(Parameter):
             raise ConfigurationError("Public must be specified as boolean")
 
     @classmethod
-    def from_yamlData(cls, yamlData, optional=False):
-        parameter = super(PublicParameter, cls).from_yamlData(
+    def from_yaml_data(cls, yamlData, optional=False):
+        parameter = super(PublicParameter, cls).from_yaml_data(
             yamlData, cls.__parameterName, optional=optional
         )
         if optional and (parameter.value is None):

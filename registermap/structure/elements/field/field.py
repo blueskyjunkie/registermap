@@ -20,6 +20,8 @@
 import collections
 import logging
 
+from registermap.core.elements.base import IdentityElement
+
 from ....core._observable import Observable
 from ....core.bits import BitMap, BitStoreInterface
 from ....core.observer import SizeChangeObserver
@@ -31,7 +33,6 @@ from ....export.io.yaml.parameters.parse import (
     integerParameter,
     stringParameter,
 )
-from ..base import IdentityElement
 from .parameters import (
     GlobalParameter,
     NameParameter,
@@ -90,7 +91,7 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
         else:
             raise KeyError(
                 "Field parameter not in core or user data, {0} ({1})".format(
-                    item, self.canonicalId
+                    item, self.canonical_id
                 )
             )
 
@@ -118,10 +119,11 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
         return self.__bit_map
 
     @property
-    def canonicalId(self):
+    def canonical_id(self):
         if self.__parentRegister is not None:
             canonicalName = "{0}.{1}".format(
-                self.__parentRegister.canonicalId, self.__coreData["name"].value
+                self.__parentRegister.canonical_id,
+                self.__coreData["name"].value,
             )
         else:
             canonicalName = "{0}".format(self.__coreData["name"].value)
@@ -171,7 +173,7 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
         self.size_change_notifier.notify_observers()
 
     @classmethod
-    def from_yamlData(cls, yamlData, parentRegister=None):
+    def from_yaml_data(cls, yamlData, parentRegister=None):
         field = cls()
         goodResult = field.__decodeField(yamlData, parentRegister)
 
@@ -186,7 +188,7 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
     def __decodeField(self, yamlData, parentRegister):
         def acquireDescription(thisData):
             nonlocal self
-            self.__coreData["description"] = StringParameter.from_yamlData(
+            self.__coreData["description"] = StringParameter.from_yaml_data(
                 thisData, "description", optional=True
             )
 
@@ -201,11 +203,11 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
                     "Parent register not specified for YAML acquisition of a "
                     "local field"
                 )
-            elif parentRegister.canonicalId != value:
+            elif parentRegister.canonical_id != value:
                 raise ParseError(
                     "Parent register does not match YAML specification, "
                     "spec({0}), yaml({1})".format(
-                        parentRegister.canonicalId, value
+                        parentRegister.canonical_id, value
                     )
                 )
 
@@ -213,13 +215,13 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
 
         def acquireName(thisData):
             nonlocal self
-            self.__coreData["name"] = NameParameter.from_yamlData(
+            self.__coreData["name"] = NameParameter.from_yaml_data(
                 thisData, "name"
             )
 
         def acquireResetValue(thisData):
             nonlocal self
-            self.__coreData["resetValue"] = ResetValueParameter.from_yamlData(
+            self.__coreData["resetValue"] = ResetValueParameter.from_yaml_data(
                 thisData, "resetValue"
             )
 
@@ -238,7 +240,7 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
 
         def acquireSummary(thisData):
             nonlocal self
-            self.__coreData["summary"] = StringParameter.from_yamlData(
+            self.__coreData["summary"] = StringParameter.from_yaml_data(
                 thisData, "summary", optional=True
             )
 
@@ -335,10 +337,10 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
             )
 
         if not self.__coreData["global"].value:
-            assert self.__parentRegister.canonicalId is not None
+            assert self.__parentRegister.canonical_id is not None
 
             encodedParameters.append(
-                parameter("parent", self.__parentRegister.canonicalId)
+                parameter("parent", self.__parentRegister.canonical_id)
             )
 
         return encodedParameters
@@ -355,7 +357,7 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
 
         return encodedParameters
 
-    def to_yamlData(self):
+    def to_yaml_data(self):
         """
         Generate YAML data structure representation of Field ready for use with
         yaml.dump.

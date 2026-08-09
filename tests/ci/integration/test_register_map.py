@@ -233,7 +233,7 @@ class TestElementLookup:
         new_module = map_under_test.add_module("m1")
 
         element_parameter = map_under_test._RegisterMap__data["element"]
-        found = element_parameter[new_module.canonicalId]
+        found = element_parameter[new_module.canonical_id]
 
         assert found is new_module
 

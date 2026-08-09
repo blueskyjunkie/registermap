@@ -7,7 +7,7 @@
 
 import pytest
 
-import registermap.structure.elements.base as rmbs
+import registermap.core.elements.base as rmbs
 from registermap.core import _registermap as rm
 from registermap.core.memory import MemoryConfiguration
 from registermap.core.set import SetCollection
@@ -55,8 +55,8 @@ class TestModulesParameter:
     def test_empty_yaml_load_save(self, define_context: ElementsContext):
         p = rm.ModulesParameter(define_context.register_map)
 
-        generated_yaml_data = p.to_yamlData()
-        decoded_modules = rm.ModulesParameter.from_yamlData(
+        generated_yaml_data = p.to_yaml_data()
+        decoded_modules = rm.ModulesParameter.from_yaml_data(
             generated_yaml_data,
             define_context.register_map,
             define_context.memory_space,
@@ -73,8 +73,8 @@ class TestModulesParameter:
         p = rm.ModulesParameter(define_context.register_map)
         p.value[module["name"]] = module
 
-        generated_yaml_data = p.to_yamlData()
-        decoded_modules = rm.ModulesParameter.from_yamlData(
+        generated_yaml_data = p.to_yaml_data()
+        decoded_modules = rm.ModulesParameter.from_yaml_data(
             generated_yaml_data,
             define_context.register_map,
             define_context.memory_space,
@@ -92,7 +92,7 @@ class TestModulesParameter:
 
     def test_from_optional_yaml_data(self, define_context: ElementsContext):
         yaml_data = {"mode": "ro"}
-        decoded_modules = rm.ModulesParameter.from_yamlData(
+        decoded_modules = rm.ModulesParameter.from_yaml_data(
             yaml_data,
             define_context.register_map,
             define_context.memory_space,

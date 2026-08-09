@@ -21,7 +21,7 @@ class ConstraintCollection(pydantic.BaseModel):
 
     Field aliases match the legacy YAML key names used by
     ``core.constraints.ConstraintTable`` (``registermap/core/constraints/``)
-    so that its ``to_yamlData``/``from_yamlData`` can delegate to
+    so that its ``to_yaml_data``/``from_yaml_data`` can delegate to
     ``model_dump(by_alias=True)``/``model_validate`` without changing the
     on-disk register map format. ``populate_by_name`` keeps the snake_case
     field names usable directly (as the rest of ``io_model`` does).

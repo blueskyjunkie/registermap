@@ -199,14 +199,14 @@ class ConstraintTable(
         return new_size
 
     @classmethod
-    def from_yamlData(  # type: ignore[override]
+    def from_yaml_data(  # type: ignore[override]
         cls: typing.Type[_T],
         yaml_data: dict,
         memory_space: typing.Any,
         optional: bool = False,
     ) -> _T:
         # `memory_space` is required here to construct the table, unlike the
-        # base `yaml.Import.from_yamlData(cls, yamlData)` contract.
+        # base `yaml.Import.from_yaml_data(cls, yamlData)` contract.
         this_constraints = cls(memory_space)
 
         if this_constraints.__key_name in yaml_data:
@@ -243,7 +243,7 @@ class ConstraintTable(
                     memory_space, value
                 )
 
-    def to_yamlData(self: _T) -> dict:
+    def to_yaml_data(self: _T) -> dict:
         field_values = {
             _COLLECTION_FIELD_NAMES[key]: constraint.value
             for key, constraint in self.__constraints.items()

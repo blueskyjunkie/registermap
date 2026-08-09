@@ -30,7 +30,7 @@ class RegisterInterface(AddressableElementInterface, metaclass=abc.ABCMeta):
 
     @property
     @abc.abstractmethod
-    def canonicalId(self):
+    def canonical_id(self):
         pass
 
     @property

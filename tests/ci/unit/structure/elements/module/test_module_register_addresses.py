@@ -39,7 +39,7 @@ class TestModuleAddRegisterNoneAddresses:
         self.test_space = MemoryConfiguration()
         self.under_test = Module(self.test_space, self.set_collection)
 
-        self.under_test.previousElement = self.previous_module
+        self.under_test.previous_element = self.previous_module
 
         self.under_test.size_change_notifier.add_observer(self.observer)
         self.under_test.address_change_notifier.add_observer(self.observer)
@@ -80,7 +80,7 @@ class TestModuleAddRegisterNoneAddresses:
 
         previous_module = MockPreviousModule(end_address=0x10)
 
-        self.under_test.previousElement = previous_module
+        self.under_test.previous_element = previous_module
 
         assert 0x11 == self.under_test.base_address
         assert 0x11 == r1.start_address
@@ -96,7 +96,7 @@ class TestModuleAddRegisterConcreteAddresses:
         self.test_space = MemoryConfiguration()
         self.under_test = Module(self.test_space, self.set_collection)
 
-        self.under_test.previousElement = self.previous_module
+        self.under_test.previous_element = self.previous_module
 
         self.under_test.size_change_notifier.add_observer(self.observer)
         self.under_test.address_change_notifier.add_observer(self.observer)

@@ -89,10 +89,10 @@ class CommonYamlIoTests:
                     self.under_test["fields"]
                 )
                 field_set_ids = [
-                    x.canonicalId for x in self.source_collection.field_set
+                    x.canonical_id for x in self.source_collection.field_set
                 ]
                 for this_field in decoded_register["fields"].values():
-                    assert this_field.canonicalId in field_set_ids
+                    assert this_field.canonical_id in field_set_ids
 
             def check_parameters():
                 """
@@ -139,11 +139,11 @@ class CommonYamlIoTests:
             self.under_test.addField("f1", [3, 5], (0, 2))
             self.under_test.addField("f2", [7, 7], (0, 0))
 
-            assert self.under_test.canonicalId == self.under_test["name"]
+            assert self.under_test.canonical_id == self.under_test["name"]
 
-            encoded_yaml_data = self.under_test.to_yamlData()
+            encoded_yaml_data = self.under_test.to_yaml_data()
             log.debug("Encoded yaml data: " + repr(encoded_yaml_data))
-            decoded_register = self.RegisterType.from_yamlData(
+            decoded_register = self.RegisterType.from_yaml_data(
                 encoded_yaml_data, self.test_space, self.acquired_collection
             )
 
@@ -152,9 +152,9 @@ class CommonYamlIoTests:
             check_bitmap()
 
         def test_default_encode_decode(self, this_context):
-            encoded_yaml_data = self.under_test.to_yamlData()
+            encoded_yaml_data = self.under_test.to_yaml_data()
             log.debug("Encoded yaml data: " + repr(encoded_yaml_data))
-            decoded_register = self.RegisterType.from_yamlData(
+            decoded_register = self.RegisterType.from_yaml_data(
                 encoded_yaml_data, self.test_space, self.source_collection
             )
 
@@ -171,7 +171,7 @@ class CommonYamlIoTests:
             with pytest.raises(
                 ParseError, match="^Yaml data does not specify register"
             ):
-                self.RegisterType.from_yamlData(
+                self.RegisterType.from_yaml_data(
                     yaml_data,
                     self.test_space,
                     self.source_collection,
@@ -183,7 +183,7 @@ class CommonYamlIoTests:
             # is not present must result in a Register populated with default
             # values.
             yaml_data = {"mode": "ro"}
-            decoded_register = self.RegisterType.from_yamlData(
+            decoded_register = self.RegisterType.from_yaml_data(
                 yaml_data,
                 self.test_space,
                 self.acquired_collection,
@@ -206,11 +206,11 @@ class CommonYamlIoTests:
 
             assert expected_register_size_bits == self.under_test.size_bits
 
-            assert self.under_test.canonicalId == self.under_test["name"]
+            assert self.under_test.canonical_id == self.under_test["name"]
 
-            encoded_yaml_data = self.under_test.to_yamlData()
+            encoded_yaml_data = self.under_test.to_yaml_data()
             log.debug("Encoded yaml data: " + repr(encoded_yaml_data))
-            decoded_register = self.RegisterType.from_yamlData(
+            decoded_register = self.RegisterType.from_yaml_data(
                 encoded_yaml_data, self.test_space, self.acquired_collection
             )
 
@@ -231,11 +231,11 @@ class CommonYamlIoTests:
 
             assert expected_register_size_bits == self.under_test.size_bits
 
-            assert self.under_test.canonicalId == self.under_test["name"]
+            assert self.under_test.canonical_id == self.under_test["name"]
 
-            encoded_yaml_data = self.under_test.to_yamlData()
+            encoded_yaml_data = self.under_test.to_yaml_data()
             log.debug("Encoded yaml data: " + repr(encoded_yaml_data))
-            decoded_register = self.RegisterType.from_yamlData(
+            decoded_register = self.RegisterType.from_yaml_data(
                 encoded_yaml_data, self.test_space, self.acquired_collection
             )
 
@@ -258,7 +258,7 @@ class CommonYamlIoTests:
             self.previous_register = MockPreviousRegister(
                 end_address=0x3E7, size_memory_units=4
             )
-            self.under_test.previousElement = self.previous_register
+            self.under_test.previous_element = self.previous_register
 
             self.observer = MockObserver()
             self.under_test.size_change_notifier.add_observer(self.observer)
@@ -271,7 +271,7 @@ class CommonYamlIoTests:
 
             assert expected_value == self.under_test.size_memory_units
 
-            yaml_data = self.under_test.to_yamlData()
+            yaml_data = self.under_test.to_yaml_data()
             assert expected_value == yaml_data["register"][expected_name]
 
     class TestRegisterYamlLoadSaveCanonicalId:
@@ -302,19 +302,19 @@ class CommonYamlIoTests:
 
             self.source_collection.register_set.add(test_register)
 
-            assert "module.register" == test_register.canonicalId
+            assert "module.register" == test_register.canonical_id
 
-            encoded_yaml_data = test_register.to_yamlData()
+            encoded_yaml_data = test_register.to_yaml_data()
             log.debug("Encoded yaml data: " + repr(encoded_yaml_data))
-            decoded_register = self.RegisterType.from_yamlData(
+            decoded_register = self.RegisterType.from_yaml_data(
                 encoded_yaml_data,
                 self.space,
                 self.acquired_collection,
                 parent=self.module,
             )
 
-            assert test_register.canonicalId == decoded_register.canonicalId
-            assert "module.register" == test_register.canonicalId
+            assert test_register.canonical_id == decoded_register.canonical_id
+            assert "module.register" == test_register.canonical_id
 
     class TestLoadSaveUserDefinedParameter:
         # The tests will fail unless a test case loader correctly fulfills this
@@ -339,9 +339,9 @@ class CommonYamlIoTests:
 
             self.under_test["my-parameter"] = expected_value
 
-            encoded_yaml_data = self.under_test.to_yamlData()
+            encoded_yaml_data = self.under_test.to_yaml_data()
             log.debug("Encoded yaml data: " + repr(encoded_yaml_data))
-            decoded_register = self.RegisterType.from_yamlData(
+            decoded_register = self.RegisterType.from_yaml_data(
                 encoded_yaml_data, self.testSpace, self.acquired_collection
             )
 

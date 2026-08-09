@@ -44,7 +44,7 @@ class DestinationIntervalError(ConfigurationError):
 class MapElement(typing.Protocol):
     """Structural type for anything a `BitMap` can map bits to/from.
 
-    Matches `BitStoreInterface` plus `canonicalId`, without importing it
+    Matches `BitStoreInterface` plus `canonical_id`, without importing it
     (or the concrete `Field`/`Register` classes) here, since that import
     would be circular: `BitStoreInterface.bit_map` is typed as `BitMap`,
     the class this module defines.
@@ -54,7 +54,7 @@ class MapElement(typing.Protocol):
     def bit_map(self) -> "BitMap": ...
 
     @property
-    def canonicalId(self) -> str: ...
+    def canonical_id(self) -> str: ...
 
     @property
     def id(self) -> int: ...
@@ -175,7 +175,7 @@ class BitMap(yaml.Export):
             raise DestinationIntervalError(
                 "Specifed destination interval overlaps existing destination "
                 "intervals, {0}: {1}".format(
-                    self.__source.canonicalId, source_bit_range.value
+                    self.__source.canonical_id, source_bit_range.value
                 )
             ) from e
 
@@ -286,7 +286,7 @@ class BitMap(yaml.Export):
             raise SourceIntervalError(
                 "Specifed source interval overlaps existing source intervals, "
                 "{0}: {1}, {2}".format(
-                    self.__source.canonicalId,
+                    self.__source.canonical_id,
                     source_bit_range.value,
                     overlaps_intervals,
                 )
@@ -408,7 +408,7 @@ class BitMap(yaml.Export):
         if interval == self.__source:
             raise ConfigurationError(
                 "Cannot remove source from bit map, {0}".format(
-                    self.__source.canonicalId
+                    self.__source.canonical_id
                 )
             )
 
@@ -428,7 +428,7 @@ class BitMap(yaml.Export):
 
         return destination_object
 
-    def to_yamlData(self: _T) -> dict:
+    def to_yaml_data(self: _T) -> dict:
         yaml_data = rye.parameter("bitmap", dict())
 
         def construct_destination_intervals_mapping() -> None:
@@ -436,16 +436,16 @@ class BitMap(yaml.Export):
 
             mapping_data = list()
             for source_range, destination_data in self.__map.items():
-                source_range_data = source_range.to_yamlData()
+                source_range_data = source_range.to_yaml_data()
                 destination_range_data = destination_data[
                     "interval"
-                ].to_yamlData()
+                ].to_yaml_data()
                 interval_data = {
                     "source": source_range_data["range"],
                     "destination": destination_range_data["range"],
                     "destinationId": destination_data[
                         "destination"
-                    ].canonicalId,
+                    ].canonical_id,
                 }
                 mapping_data.append(interval_data)
 

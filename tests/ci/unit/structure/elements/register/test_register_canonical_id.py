@@ -39,7 +39,7 @@ class TestRegisterCanonicalId:
 
         expected_canonical_id = "{0}".format(register_name)
 
-        assert test_register.canonicalId == expected_canonical_id
+        assert test_register.canonical_id == expected_canonical_id
         assert test_register["global"]
 
     def test_local_canonical_id(self, this_context):
@@ -56,5 +56,5 @@ class TestRegisterCanonicalId:
 
         expected_canonical_id = "{0}.{1}".format(module_name, register_name)
 
-        assert test_register.canonicalId == expected_canonical_id
+        assert test_register.canonical_id == expected_canonical_id
         assert not test_register["global"]

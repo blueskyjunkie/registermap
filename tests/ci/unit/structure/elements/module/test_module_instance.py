@@ -31,7 +31,7 @@ class TestModuleInstance:
         self.mock_memory = mocker.MagicMock()
 
         self.mock_module_parent = mocker.create_autospec(Module)
-        self.mock_module_parent.canonicalId = "one.two"
+        self.mock_module_parent.canonical_id = "one.two"
         self.mock_module_parent.memory = self.mock_memory
 
         self.under_test = ModuleInstance(self.mock_module_parent)
@@ -46,14 +46,14 @@ class TestModuleInstance:
         )
 
     def test_canonical_id_property(self, this_context, mocker):
-        self.mock_previousElement = mocker.MagicMock()
-        self.mock_previousElement.end_address = 0x100
+        self.mock_previous_element = mocker.MagicMock()
+        self.mock_previous_element.end_address = 0x100
 
-        self.under_test.previousElement = self.mock_previousElement
+        self.under_test.previous_element = self.mock_previous_element
 
         assert 0x101 == self.under_test.base_address
 
-        assert "one.two[0x101]" == self.under_test.canonicalId
+        assert "one.two[0x101]" == self.under_test.canonical_id
 
     def test_memory_property(self, this_context):
         assert self.mock_memory == self.under_test.memory
@@ -68,12 +68,12 @@ class TestModuleInstanceBaseAddressProperty:
         self.mock_previous_element.end_address = None
 
         self.mock_module_parent = mocker.create_autospec(Module)
-        self.mock_module_parent.canonicalId = "one.two"
+        self.mock_module_parent.canonical_id = "one.two"
         self.mock_module_parent.memory = self.mock_memory
 
         self.under_test = ModuleInstance(self.mock_module_parent)
         self.under_test["name"] = "m1"
-        self.under_test.previousElement = self.mock_previous_element
+        self.under_test.previous_element = self.mock_previous_element
 
     def test_default(self, this_context):
         """
@@ -88,7 +88,7 @@ class TestModuleInstanceBaseAddressProperty:
         address, the base address can only be `None`.
         """
         self.mock_previous_element.end_address = None
-        self.under_test.previousElement = self.mock_previous_element
+        self.under_test.previous_element = self.mock_previous_element
 
         assert self.under_test.base_address is None
 
@@ -111,7 +111,7 @@ class TestModuleInstanceConstraints(
         import unittest.mock
 
         self.mock_module_parent = unittest.mock.create_autospec(Module)
-        self.mock_module_parent.canonicalId = "one.two"
+        self.mock_module_parent.canonical_id = "one.two"
         self.mock_module_parent.memory = self.mock_memory
 
         element_under_test = ModuleInstance(self.mock_module_parent)
@@ -127,7 +127,7 @@ class TestModuleInstanceOffsetProperty(
         import unittest.mock
 
         self.mock_module_parent = unittest.mock.create_autospec(Module)
-        self.mock_module_parent.canonicalId = "one.two"
+        self.mock_module_parent.canonical_id = "one.two"
         self.mock_module_parent.memory = self.mock_memory
 
         module_under_test = ModuleInstance(self.mock_module_parent)

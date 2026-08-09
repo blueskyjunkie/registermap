@@ -46,7 +46,7 @@ def acquireRegisterMap(registermapFile):
         # Register map file was empty
         registermap = None
     else:
-        registermap = RegisterMap.from_yamlData(yamlData)
+        registermap = RegisterMap.from_yaml_data(yamlData)
 
     return registermap
 

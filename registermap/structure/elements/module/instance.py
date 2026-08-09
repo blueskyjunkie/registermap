@@ -17,8 +17,9 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from ..base import IdentityElement
-from ..base.parameter import ConstraintsParameter
+from registermap.core.elements.base import IdentityElement
+from registermap.core.elements.base._parameter import ConstraintsParameter
+
 from .interface import ModuleInterface
 
 
@@ -43,11 +44,11 @@ class ModuleInstance(IdentityElement, ModuleInterface):
 
         self.__memory = parent.memory
         self.__parent = parent
-        self.__previousElement = None
+        self.__previous_element = None
 
         self.__coreData = {
             "constraints": ConstraintsParameter(
-                self.__memory, validConstraints=self.__VALID_CONSTRAINTS
+                self.__memory, valid_constraints=self.__VALID_CONSTRAINTS
             ),
         }
 
@@ -57,8 +58,8 @@ class ModuleInstance(IdentityElement, ModuleInterface):
 
     @property
     def base_address(self):
-        if self.__previousElement.end_address is not None:
-            proposedValue = self.__previousElement.end_address + 1
+        if self.__previous_element.end_address is not None:
+            proposedValue = self.__previous_element.end_address + 1
         else:
             proposedValue = None
 
@@ -69,10 +70,10 @@ class ModuleInstance(IdentityElement, ModuleInterface):
         return value
 
     @property
-    def canonicalId(self):
+    def canonical_id(self):
         # Append the instance base address to the parent module canonical id.
         value = "{0}[{1}]".format(
-            self.__parent.canonicalId, hex(self.base_address)
+            self.__parent.canonical_id, hex(self.base_address)
         )
         return value
 
@@ -91,12 +92,12 @@ class ModuleInstance(IdentityElement, ModuleInterface):
         return value
 
     @property
-    def previousElement(self):
-        return self.__previousElement
+    def previous_element(self):
+        return self.__previous_element
 
-    @previousElement.setter
-    def previousElement(self, value):
-        self.__previousElement = value
+    @previous_element.setter
+    def previous_element(self, value):
+        self.__previous_element = value
 
     @property
     def span_memory_units(self):

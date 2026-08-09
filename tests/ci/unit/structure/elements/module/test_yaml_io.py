@@ -40,7 +40,7 @@ class TestModuleYamlLoadSave:
         self.test_space = MemoryConfiguration()
         self.under_test = Module(self.test_space, self.set_collection)
 
-        self.under_test.previousElement = self.previous_module
+        self.under_test.previous_element = self.previous_module
         self.under_test["name"] = "module"
         self.under_test.size_change_notifier.add_observer(self.observer)
 
@@ -52,9 +52,9 @@ class TestModuleYamlLoadSave:
         self.under_test["constraints"]["fixedAddress"] = 0x10
         self.create_register("r1")
 
-        encoded_yaml_data = self.under_test.to_yamlData()
+        encoded_yaml_data = self.under_test.to_yaml_data()
         log.debug("Encoded yaml data: " + repr(encoded_yaml_data))
-        decoded_module = Module.from_yamlData(
+        decoded_module = Module.from_yaml_data(
             encoded_yaml_data, self.test_space, self.acquired_set_collection
         )
 
@@ -67,7 +67,7 @@ class TestModuleYamlLoadSave:
 
         assert len(self.acquired_set_collection.module_set) == 1
 
-        decoded_module.previousElement = self.previous_module
+        decoded_module.previous_element = self.previous_module
         # No exceptions should be thrown
         decoded_module.review_address_change()
 
@@ -89,14 +89,14 @@ class TestModuleYamlLoadSave:
         with pytest.raises(
             ParseError, match="^Yaml data does not specify module"
         ):
-            Module.from_yamlData(
+            Module.from_yaml_data(
                 yaml_data, self.test_space, self.acquired_set_collection
             )
 
     def test_from_optional_yaml_data(self, this_context):
         yaml_data = {"mode": "ro"}
 
-        decoded_module = Module.from_yamlData(
+        decoded_module = Module.from_yaml_data(
             yaml_data,
             self.test_space,
             self.acquired_set_collection,
@@ -118,7 +118,7 @@ class TestModuleYamlParameters:
         self.test_space = MemoryConfiguration()
         self.under_test = Module(self.test_space, self.set_collection)
 
-        self.under_test.previousElement = self.previous_module
+        self.under_test.previous_element = self.previous_module
 
     def test_yaml_data_address(self, this_context):
         # The address data is automatically generated so it is prefixed by '_'.
@@ -129,7 +129,7 @@ class TestModuleYamlParameters:
 
         assert self.under_test.base_address == expected_value
 
-        yaml_data = self.under_test.to_yamlData()
+        yaml_data = self.under_test.to_yaml_data()
         assert yaml_data["module"][expected_name] == expected_value
 
     def test_yaml_data_span(self, this_context):
@@ -139,13 +139,13 @@ class TestModuleYamlParameters:
 
         assert self.under_test.span_memory_units == expected_value
 
-        yaml_data = self.under_test.to_yamlData()
+        yaml_data = self.under_test.to_yaml_data()
         assert yaml_data["module"][expected_name] == expected_value
 
     def test_yaml_data_none_address(self, this_context):
         test_module = Module(self.test_space, self.set_collection)
 
-        yaml_data = test_module.to_yamlData()
+        yaml_data = test_module.to_yaml_data()
         assert yaml_data["module"]["_address"] is None
 
 
@@ -157,7 +157,7 @@ class TestLoadSaveUserDefinedParameters:
         self.test_space = MemoryConfiguration()
         self.under_test = Module(self.test_space, self.set_collection)
 
-        self.under_test.previousElement = self.previous_module
+        self.under_test.previous_element = self.previous_module
         self.under_test["name"] = "module"
 
         self.set_collection.module_set.add(self.under_test)
@@ -169,9 +169,9 @@ class TestLoadSaveUserDefinedParameters:
 
         self.under_test["my-parameter"] = expected_value
 
-        encoded_yaml_data = self.under_test.to_yamlData()
+        encoded_yaml_data = self.under_test.to_yaml_data()
         log.debug("Encoded yaml data: " + repr(encoded_yaml_data))
-        decodeddecoded_moduleodule = Module.from_yamlData(
+        decodeddecoded_moduleodule = Module.from_yaml_data(
             encoded_yaml_data, self.test_space, self.acquired_set_collection
         )
 
@@ -187,7 +187,7 @@ class TestModuleYamlAddressRestoration:
         self.test_space = MemoryConfiguration()
         self.under_test = Module(self.test_space, self.set_collection)
 
-        self.under_test.previousElement = self.previous_module
+        self.under_test.previous_element = self.previous_module
         self.under_test["name"] = "module"
         self.under_test.size_change_notifier.add_observer(self.observer)
 
@@ -207,9 +207,9 @@ class TestModuleYamlAddressRestoration:
         r2.addField("f2", (3, 5))
         r2.addField("f3", (6, 7))
 
-        encoded_yaml_data = self.under_test.to_yamlData()
+        encoded_yaml_data = self.under_test.to_yaml_data()
         log.debug("Encoded yaml data: " + repr(encoded_yaml_data))
-        decoded_module = Module.from_yamlData(
+        decoded_module = Module.from_yaml_data(
             encoded_yaml_data, self.test_space, self.acquired_set_collection
         )
 

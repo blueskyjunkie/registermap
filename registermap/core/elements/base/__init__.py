@@ -19,9 +19,14 @@
 
 """Define core register map element properties used by other elements."""
 
-from .element import ElementList  # noqa: F401
-from .identity import IdentityElement  # noqa: F401
-from .observable import (  # noqa: F401
+from ._element import ElementList  # noqa: F401
+from ._identity import IdentityElement  # noqa: F401
+from ._observable import (  # noqa: F401
     AddressObservableInterface,
     SizeObservableInterface,
+)
+from ._parameter import (  # noqa: F401
+    ConstraintsParameter,
+    Parameter,
+    ParseError,
 )

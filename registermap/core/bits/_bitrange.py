@@ -135,9 +135,9 @@ class BitRange(SizeObservedElement, yaml.Export, yaml.Import):
         return hash(self.value)
 
     @classmethod
-    def from_yamlData(cls: typing.Type[T], yaml_data: dict) -> T:
+    def from_yaml_data(cls: typing.Type[T], yaml_data: dict) -> T:
         # TODO: Eventually transition fully to pydantic parsing and the
-        #       from_yamlData and to_yamlData methods will be obsolete.
+        #       from_yaml_data and to_yaml_data methods will be obsolete.
         bit_range = cls()
         bit_range.__base = pydantic.TypeAdapter(
             OptionalBitRangeData
@@ -145,9 +145,9 @@ class BitRange(SizeObservedElement, yaml.Export, yaml.Import):
 
         return bit_range
 
-    def to_yamlData(self: T) -> dict:
+    def to_yaml_data(self: T) -> dict:
         # TODO: Eventually transition fully to pydantic parsing and the
-        #       from_yamlData and to_yamlData methods will be obsolete.
+        #       from_yaml_data and to_yaml_data methods will be obsolete.
         yaml_data = {
             self.__key_name: (
                 str(self.__base) if self.__base is not None else None

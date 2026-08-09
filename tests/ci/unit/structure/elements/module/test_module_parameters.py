@@ -17,9 +17,9 @@
 
 import pytest
 
+from registermap.core.elements.base import ElementList
 from registermap.core.memory import MemoryConfiguration
 from registermap.core.set import SetCollection
-from registermap.structure.elements.base import ElementList
 from registermap.structure.elements.module.module import (
     Module,
     ParseError,
@@ -47,7 +47,7 @@ class TestModuleRegistersParameter:
         p = RegistersParameter(self.module)
 
         expected_yaml_data = {"registers": list()}
-        actual_yaml_data = p.to_yamlData()
+        actual_yaml_data = p.to_yaml_data()
 
         assert actual_yaml_data == expected_yaml_data
 
@@ -55,8 +55,8 @@ class TestModuleRegistersParameter:
         p = RegistersParameter(self.module)
         p.value["r1"] = self.create_register("r1")
 
-        expected_yaml_data = {"registers": [p.value["r1"].to_yamlData()]}
-        actual_yaml_data = p.to_yamlData()
+        expected_yaml_data = {"registers": [p.value["r1"].to_yaml_data()]}
+        actual_yaml_data = p.to_yaml_data()
 
         assert actual_yaml_data == expected_yaml_data
 
@@ -67,11 +67,11 @@ class TestModuleRegistersParameter:
 
         expected_yaml_data = {
             "registers": [
-                p.value["r1"].to_yamlData(),
-                p.value["r2"].to_yamlData(),
+                p.value["r1"].to_yaml_data(),
+                p.value["r2"].to_yaml_data(),
             ]
         }
-        actual_yaml_data = p.to_yamlData()
+        actual_yaml_data = p.to_yaml_data()
 
         assert actual_yaml_data == expected_yaml_data
 
@@ -96,8 +96,8 @@ class TestModuleRegistersParameter:
         p.value["r1"] = self.create_register("r1")
         p.value["r2"] = self.create_register("r2", 0x12)
 
-        yaml_data = p.to_yamlData()
-        gp = RegistersParameter.from_yamlData(
+        yaml_data = p.to_yaml_data()
+        gp = RegistersParameter.from_yaml_data(
             yaml_data, self.module, self.memory_space, self.acquired_collection
         )
 
@@ -116,7 +116,7 @@ class TestModuleRegistersParameter:
         with pytest.raises(
             ParseError, match="^Registers not defined in yaml data"
         ):
-            RegistersParameter.from_yamlData(
+            RegistersParameter.from_yaml_data(
                 yaml_data,
                 self.module,
                 self.memory_space,
@@ -125,7 +125,7 @@ class TestModuleRegistersParameter:
 
     def test_optional_yaml_data(self, this_context):
         yaml_data = {"mode": "ro"}
-        RegistersParameter.from_yamlData(
+        RegistersParameter.from_yaml_data(
             yaml_data,
             self.module,
             self.memory_space,

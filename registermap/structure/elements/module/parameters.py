@@ -17,11 +17,12 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+from registermap.core.elements.base import ElementList
+from registermap.core.elements.base._parameter import Parameter
+
 from ....core._observable import Observable
 from ....core.observer import SizeChangeObserver
 from ....exceptions import ParseError
-from ..base import ElementList
-from ..base.parameter import Parameter
 from ..register import RegisterInstance
 
 
@@ -50,8 +51,8 @@ class RegistersParameter(Parameter):
 
         self.__owner = owner
 
-        self.firstElement = None
-        self.sizeObserver = SizeChangeObserver(self.__owner)
+        self.first_element = None
+        self.size_observer = SizeChangeObserver(self.__owner)
 
         self.__createFirstRegisterPrevious()
 
@@ -62,12 +63,12 @@ class RegistersParameter(Parameter):
         else:
             thisEndAddress = self.__owner.base_address - 1
 
-        self.firstElement = RegistersParameter.FirstRegister(
+        self.first_element = RegistersParameter.FirstRegister(
             end_address=thisEndAddress
         )
 
     @classmethod
-    def from_yamlData(
+    def from_yaml_data(
         cls,
         yamlData,
         owner,
@@ -81,17 +82,17 @@ class RegistersParameter(Parameter):
             raise ParseError("Registers not defined in yaml data")
         elif cls.__parameterName in yamlData.keys():
             for registerYamlData in yamlData[cls.__parameterName]:
-                register = RegisterInstance.from_yamlData(
+                register = RegisterInstance.from_yaml_data(
                     registerYamlData, memorySpace, set_collection, parent=parent
                 )
                 parameter.value[register["name"]] = register
 
         return parameter
 
-    def to_yamlData(self):
+    def to_yaml_data(self):
         yamlData = {self.__parameterName: list()}
 
         for register in self.value.values():
-            yamlData[self.__parameterName].append(register.to_yamlData())
+            yamlData[self.__parameterName].append(register.to_yaml_data())
 
         return yamlData

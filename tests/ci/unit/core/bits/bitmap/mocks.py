@@ -17,7 +17,7 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from registermap.structure.elements.base import IdentityElement
+from registermap.core.elements.base import IdentityElement
 
 
 class MockBitStore(IdentityElement):
@@ -35,7 +35,7 @@ class MockBitStore(IdentityElement):
         self.__bit_map = value
 
     @property
-    def canonicalId(self):
+    def canonical_id(self):
         return self.__id
 
     @property

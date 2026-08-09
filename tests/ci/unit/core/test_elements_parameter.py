@@ -39,10 +39,10 @@ class ElementsContext:
 
         lf = r.addField("local-field", [0, 3])
 
-        assert "module.register.local-field" == lf.canonicalId
+        assert "module.register.local-field" == lf.canonical_id
 
         gf = r.addField("global-field", [5, 6], isGlobal=True)
-        assert "global-field" == gf.canonicalId
+        assert "global-field" == gf.canonical_id
 
 
 @pytest.fixture()

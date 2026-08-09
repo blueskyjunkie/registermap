@@ -9,9 +9,10 @@
 
 import typing
 
+from registermap.core.elements.base import ElementList
+from registermap.core.elements.base._parameter import Parameter
+
 from ..exceptions import ParseError
-from ..structure.elements.base import ElementList
-from ..structure.elements.base.parameter import Parameter
 from ..structure.elements.module import Module
 from ._core import AddressObservedElement, SizeObservedElement
 from .memory import MemoryConfiguration
@@ -32,20 +33,20 @@ class ElementsParameter(Parameter):
 
     def __getitem__(self: _T, item: str) -> typing.Any:
         fields = [
-            x for x in self.__set_collection.field_set if x.canonicalId == item
+            x for x in self.__set_collection.field_set if x.canonical_id == item
         ]
         if len(fields) == 0:
             registers = [
                 x
                 for x in self.__set_collection.register_set
-                if x.canonicalId == item
+                if x.canonical_id == item
             ]
 
             if len(registers) == 0:
                 modules = [
                     x
                     for x in self.__set_collection.module_set
-                    if x.canonicalId == item
+                    if x.canonical_id == item
                 ]
 
                 if len(modules) == 0:
@@ -68,7 +69,7 @@ class ElementsParameter(Parameter):
 
         return foundItem
 
-    def to_yamlData(self: _T) -> None:
+    def to_yaml_data(self: _T) -> None:
         # ElementParameter should not be stored in YAML. It should be built in
         # situ when acquired from YAML.
         return None
@@ -102,10 +103,10 @@ class ModulesParameter(Parameter):
 
         self.__owner = owner
 
-        self.firstElement: typing.Optional["ModulesParameter.FirstModule"] = (
+        self.first_element: typing.Optional["ModulesParameter.FirstModule"] = (
             None
         )
-        self.sizeObserver = SizeChangeObserver(self.__owner)
+        self.size_observer = SizeChangeObserver(self.__owner)
 
         self.__createFirstModulePrevious()
 
@@ -115,10 +116,10 @@ class ModulesParameter(Parameter):
             end_address=(self.__owner.memory.base_address - 1)
         )
 
-        self.firstElement = firstModule
+        self.first_element = firstModule
 
     @classmethod
-    def from_yamlData(  # type: ignore[override]
+    def from_yaml_data(  # type: ignore[override]
         cls: typing.Type[_U],
         yamlData: dict,
         owner: "RegisterMap",
@@ -127,24 +128,24 @@ class ModulesParameter(Parameter):
         optional: bool = False,
     ) -> _U:
         # `owner`/`memorySpace`/`bitFieldSet` are required here, unlike the
-        # base `Parameter.from_yamlData(cls, yamlData, name, optional)`
+        # base `Parameter.from_yaml_data(cls, yamlData, name, optional)`
         # contract.
         parameter = cls(owner)
         if (not optional) and (cls.__parameterName not in yamlData.keys()):
             raise ParseError("Modules not defined in yaml data")
         elif cls.__parameterName in yamlData.keys():
             for moduleYamlData in yamlData[cls.__parameterName]:
-                module = Module.from_yamlData(
+                module = Module.from_yaml_data(
                     moduleYamlData, memorySpace, bitFieldSet
                 )
                 parameter.value[module["name"]] = module
 
         return parameter
 
-    def to_yamlData(self: _U) -> dict:
+    def to_yaml_data(self: _U) -> dict:
         yamlData: dict = {self.__parameterName: list()}
 
         for register in self.value.values():
-            yamlData[self.__parameterName].append(register.to_yamlData())
+            yamlData[self.__parameterName].append(register.to_yaml_data())
 
         return yamlData

@@ -27,11 +27,12 @@ Definition of RegisterMap
 import logging
 import typing
 
+from registermap.core.elements.base._parameter import Parameter
+
 from ..exceptions import ConfigurationError, ParseError
 from ..export.io import yaml
 from ..export.io.yaml.stream import load as load_yaml_data
 from ..export.io.yaml.stream import save as save_yaml_data
-from ..structure.elements.base.parameter import Parameter
 from ..structure.elements.module import Module
 from ._parameters import ElementsParameter, ModulesParameter
 from .memory import AddressableMemoryElement, MemoryConfiguration, MemorySize
@@ -61,7 +62,7 @@ class RegisterMap(yaml.Export, yaml.Import):
         }
         self.__size_observer = typing.cast(
             ModulesParameter, self.__data["modules"]
-        ).sizeObserver
+        ).size_observer
         self.__memory_space.size_change_notifier.add_observer(
             self.__size_observer
         )
@@ -141,8 +142,8 @@ class RegisterMap(yaml.Export, yaml.Import):
         modules_parameter = typing.cast(
             ModulesParameter, self.__data["modules"]
         )
-        if modules_parameter.firstElement is not None:
-            modules_parameter.firstElement.end_address = (
+        if modules_parameter.first_element is not None:
+            modules_parameter.first_element.end_address = (
                 self.__memory_space.base_address - 1
             )
 
@@ -165,12 +166,12 @@ class RegisterMap(yaml.Export, yaml.Import):
         self.__data[key].value = value
 
     @classmethod
-    def from_yamlData(
+    def from_yaml_data(
         cls: typing.Type[_T], yaml_data: dict, optional: bool = False
     ) -> _T:
         def acquire_memory_space(this_data):
             nonlocal this_map
-            this_map.__memory_space = MemoryConfiguration.from_yamlData(
+            this_map.__memory_space = MemoryConfiguration.from_yaml_data(
                 this_data
             )
             this_map.__memory_space.size_change_notifier.add_observer(
@@ -182,13 +183,13 @@ class RegisterMap(yaml.Export, yaml.Import):
 
         def acquire_description(this_data):
             nonlocal this_map
-            this_map.__data["description"] = Parameter.from_yamlData(
+            this_map.__data["description"] = Parameter.from_yaml_data(
                 this_data, "description", optional=True
             )
 
         def acquire_modules(this_data):
             nonlocal this_map
-            this_map.__data["modules"] = ModulesParameter.from_yamlData(
+            this_map.__data["modules"] = ModulesParameter.from_yaml_data(
                 this_data,
                 this_map,
                 this_map.__memory_space,
@@ -198,7 +199,7 @@ class RegisterMap(yaml.Export, yaml.Import):
 
         def acquire_summary(this_data):
             nonlocal this_map
-            this_map.__data["summary"] = Parameter.from_yamlData(
+            this_map.__data["summary"] = Parameter.from_yaml_data(
                 this_data, "summary", optional=True
             )
 
@@ -220,17 +221,17 @@ class RegisterMap(yaml.Export, yaml.Import):
 
         return this_map
 
-    def to_yamlData(self: _T) -> dict:
+    def to_yaml_data(self: _T) -> dict:
         yaml_data: dict = {self.__key_name: {}}
 
         parameters = list()
         for parameter_data in self.__data.values():
-            parameter_yaml_data = parameter_data.to_yamlData()
+            parameter_yaml_data = parameter_data.to_yaml_data()
 
             if parameter_yaml_data is not None:
                 parameters.append(parameter_yaml_data)
 
-        yaml_data[self.__key_name].update(self.__memory_space.to_yamlData())
+        yaml_data[self.__key_name].update(self.__memory_space.to_yaml_data())
         for this_parameter in parameters:
             yaml_data[self.__key_name].update(this_parameter)
 
@@ -248,11 +249,11 @@ class RegisterMap(yaml.Export, yaml.Import):
 
 def load(file_name: str) -> RegisterMap:
     yaml_data = load_yaml_data(file_name)
-    this_map = RegisterMap.from_yamlData(yaml_data)
+    this_map = RegisterMap.from_yaml_data(yaml_data)
 
     return this_map
 
 
 def save(file_name: str, register_map: RegisterMap):
-    yaml_data = register_map.to_yamlData()
+    yaml_data = register_map.to_yaml_data()
     save_yaml_data(file_name, yaml_data)

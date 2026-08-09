@@ -23,7 +23,7 @@ import abc
 class Import(metaclass=abc.ABCMeta):
     @classmethod
     @abc.abstractmethod
-    def from_yamlData(cls, yamlData):
+    def from_yaml_data(cls, yamlData):
         """
         Use yamlData to initialize the object.
 
@@ -35,7 +35,7 @@ class Import(metaclass=abc.ABCMeta):
 
 class Export(metaclass=abc.ABCMeta):
     @abc.abstractmethod
-    def to_yamlData(self):
+    def to_yaml_data(self):
         """
         Create the YAML data structure to be used by yaml.dump for YAML export.
 

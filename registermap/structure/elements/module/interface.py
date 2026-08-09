@@ -40,7 +40,7 @@ class ModuleInterface(metaclass=abc.ABCMeta):
 
     @property
     @abc.abstractmethod
-    def canonicalId(self):
+    def canonical_id(self):
         pass
 
     @property
@@ -75,15 +75,15 @@ class ModuleInterface(metaclass=abc.ABCMeta):
 
     @property
     @abc.abstractmethod
-    def previousElement(self):
+    def previous_element(self):
         """
         The element preceding this element in the register map.
         """
         pass
 
-    @previousElement.setter
+    @previous_element.setter
     @abc.abstractmethod
-    def previousElement(self, value):
+    def previous_element(self, value):
         """
         Set the element preceding this element in the register map.
         :param value:

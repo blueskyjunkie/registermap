@@ -19,7 +19,7 @@ class TestLoad:
             "registermap.core._registermap.load_yaml_data"
         )
         mock_from = mocker.patch(
-            "registermap.core._registermap.RegisterMap.from_yamlData"
+            "registermap.core._registermap.RegisterMap.from_yaml_data"
         )
         loaded_map = registermap.load(mock_filename)
 
@@ -41,7 +41,7 @@ class TestSave:
 
         registermap.save(mock_filename, mock_map)
 
-        mock_map.to_yamlData.assert_called_once()
+        mock_map.to_yaml_data.assert_called_once()
         mock_yaml_save.assert_called_once_with(
-            mock_filename, mock_map.to_yamlData.return_value
+            mock_filename, mock_map.to_yaml_data.return_value
         )

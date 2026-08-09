@@ -97,7 +97,7 @@ class RegisterBase(metaclass=abc.ABCMeta):
         memoryUnitBytes = int(self._element.memory.memory_unit_bits / 8)
         return (
             self._element.start_address
-            - self._element.previousElement.end_address
+            - self._element.previous_element.end_address
             - 1
         ) * memoryUnitBytes
 

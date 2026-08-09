@@ -26,9 +26,9 @@ class TestYamlLoadSave:
         m["summary"] = "a summary"
         self._create_sample_module(m, "m1")
 
-        encoded_yaml_data = m.to_yamlData()
+        encoded_yaml_data = m.to_yaml_data()
         log.debug("Encoded yaml data: " + repr(encoded_yaml_data))
-        decoded_map = RegisterMap.from_yamlData(encoded_yaml_data)
+        decoded_map = RegisterMap.from_yaml_data(encoded_yaml_data)
 
         assert decoded_map.memory.address_bits == m.memory.address_bits
         assert decoded_map.memory.base_address == m.memory.base_address
@@ -68,12 +68,12 @@ class TestYamlLoadSave:
         with pytest.raises(
             ParseError, match="^RegisterMap is not defined in yaml data"
         ):
-            RegisterMap.from_yamlData(yaml_data, optional=False)
+            RegisterMap.from_yaml_data(yaml_data, optional=False)
 
     def test_optional_yaml_data(self):
         yaml_data = {"mode": "ro"}
 
-        m = RegisterMap.from_yamlData(yaml_data, optional=True)
+        m = RegisterMap.from_yaml_data(yaml_data, optional=True)
 
         assert m.memory.address_bits is None
         assert m.memory.base_address == 0
@@ -96,9 +96,9 @@ class TestYamlLoadSave:
         r2.addField("f2", [3, 10], (3, 10))
         r2["constraints"]["fixedAddress"] = 0x15
 
-        encoded_yaml_data = this_map.to_yamlData()
+        encoded_yaml_data = this_map.to_yaml_data()
         log.debug("Encoded yaml data: " + repr(encoded_yaml_data))
-        decoded_map = RegisterMap.from_yamlData(encoded_yaml_data)
+        decoded_map = RegisterMap.from_yaml_data(encoded_yaml_data)
 
         # Changing the base address for each map must mean that elements end up
         # with the same addresses.

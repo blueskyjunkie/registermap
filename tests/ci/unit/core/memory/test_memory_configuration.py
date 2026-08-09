@@ -407,9 +407,9 @@ class TestYamlLoadSave:
         self.this_space = MemoryConfiguration()
 
     def test_encode_decode(self, this_context):
-        encoded_yaml_data = self.this_space.to_yamlData()
+        encoded_yaml_data = self.this_space.to_yaml_data()
         log.debug("Encoded yaml data: " + repr(encoded_yaml_data))
-        decoded_memory_space = MemoryConfiguration.from_yamlData(
+        decoded_memory_space = MemoryConfiguration.from_yaml_data(
             encoded_yaml_data
         )
 
@@ -430,9 +430,9 @@ class TestYamlLoadSave:
         self.this_space.memory_unit_bits = 16
         self.this_space.page_size_memory_units = 128
 
-        encoded_yaml_data = self.this_space.to_yamlData()
+        encoded_yaml_data = self.this_space.to_yaml_data()
         log.debug("Encoded yaml data: " + repr(encoded_yaml_data))
-        decoded_memory_space = MemoryConfiguration.from_yamlData(
+        decoded_memory_space = MemoryConfiguration.from_yaml_data(
             encoded_yaml_data
         )
 
@@ -455,7 +455,7 @@ class TestYamlLoadSave:
                 "page_size_memory_units": 128,
             }
         }
-        decoded_memory_space = MemoryConfiguration.from_yamlData(yaml_data)
+        decoded_memory_space = MemoryConfiguration.from_yaml_data(yaml_data)
 
         assert decoded_memory_space.address_bits is None
         assert decoded_memory_space.base_address == 0x10
@@ -470,7 +470,7 @@ class TestYamlLoadSave:
                 "page_size_memory_units": 128,
             }
         }
-        decoded_memory_space = MemoryConfiguration.from_yamlData(yaml_data)
+        decoded_memory_space = MemoryConfiguration.from_yaml_data(yaml_data)
 
         assert decoded_memory_space.address_bits == 24
         assert decoded_memory_space.base_address == 0
@@ -485,7 +485,7 @@ class TestYamlLoadSave:
                 "page_size_memory_units": 128,
             }
         }
-        decoded_memory_space = MemoryConfiguration.from_yamlData(yaml_data)
+        decoded_memory_space = MemoryConfiguration.from_yaml_data(yaml_data)
 
         assert decoded_memory_space.address_bits == 24
         assert decoded_memory_space.base_address == 0x10
@@ -500,7 +500,7 @@ class TestYamlLoadSave:
                 "base_address": 0x10,
             }
         }
-        decoded_memory_space = MemoryConfiguration.from_yamlData(yaml_data)
+        decoded_memory_space = MemoryConfiguration.from_yaml_data(yaml_data)
 
         assert decoded_memory_space.address_bits == 24
         assert decoded_memory_space.base_address == 0x10

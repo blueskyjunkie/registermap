@@ -18,12 +18,12 @@
 import pytest
 
 from registermap.core.constraints._constraint_table import ConstraintTable
-from registermap.core.memory import MemoryConfiguration
-from registermap.structure.elements.base.parameter import (
+from registermap.core.elements.base import (
     ConstraintsParameter,
     Parameter,
     ParseError,
 )
+from registermap.core.memory import MemoryConfiguration
 
 
 class TestParameter:
@@ -41,7 +41,7 @@ class TestParameter:
         p = Parameter(expected_name, expected_value)
 
         expected_yaml_data = {expected_name: expected_value}
-        actual_yaml_data = p.to_yamlData()
+        actual_yaml_data = p.to_yaml_data()
 
         assert actual_yaml_data == expected_yaml_data
 
@@ -50,7 +50,7 @@ class TestParameter:
         expected_value = 31415
         yaml_data = {expected_name: expected_value}
 
-        actual_parameter = Parameter.from_yamlData(yaml_data, expected_name)
+        actual_parameter = Parameter.from_yaml_data(yaml_data, expected_name)
 
         assert actual_parameter.name == expected_name
         assert actual_parameter.value == expected_value
@@ -61,14 +61,14 @@ class TestParameter:
         yaml_data = {"badname": expected_value}
 
         with pytest.raises(ParseError, match="^Parameter is not in yaml data"):
-            Parameter.from_yamlData(yaml_data, expected_name)
+            Parameter.from_yaml_data(yaml_data, expected_name)
 
     def test_optional_from_yaml_data_no_raise(self):
         expected_name = "someName"
         expected_value = 31415
         yaml_data = {"othername": expected_value}
 
-        actual_parameter = Parameter.from_yamlData(
+        actual_parameter = Parameter.from_yaml_data(
             yaml_data, expected_name, optional=True
         )
 
@@ -100,7 +100,7 @@ class TestConstraintsParameter:
                 "alignment": 2,
             }
         }
-        actual_yaml_data = p.to_yamlData()
+        actual_yaml_data = p.to_yaml_data()
 
         assert actual_yaml_data == expected_yaml_data
 
@@ -111,8 +111,8 @@ class TestConstraintsParameter:
         p.value["fixedSizeMemoryUnits"] = 5
         p.value["alignmentMemoryUnits"] = 2
 
-        yaml_data = p.to_yamlData()
-        generated_parameter = ConstraintsParameter.from_yamlData(
+        yaml_data = p.to_yaml_data()
+        generated_parameter = ConstraintsParameter.from_yaml_data(
             yaml_data, self.memory
         )
 
@@ -135,9 +135,9 @@ class TestConstraintsParameter:
         p.value["fixedSizeMemoryUnits"] = 5
         p.value["alignmentMemoryUnits"] = 2
 
-        yaml_data = p.to_yamlData()
+        yaml_data = p.to_yaml_data()
         yaml_data["mode"] = "ro"
-        generated_parameter = ConstraintsParameter.from_yamlData(
+        generated_parameter = ConstraintsParameter.from_yaml_data(
             yaml_data, self.memory
         )
 
@@ -159,11 +159,11 @@ class TestConstraintsParameter:
         with pytest.raises(
             ParseError, match="^Processing constraint data failed"
         ):
-            ConstraintsParameter.from_yamlData(yaml_data, self.memory)
+            ConstraintsParameter.from_yaml_data(yaml_data, self.memory)
 
     def test_optional_yaml_data(self, this_context):
         yaml_data = {"mode": "ro"}
-        generated_parameter = ConstraintsParameter.from_yamlData(
+        generated_parameter = ConstraintsParameter.from_yaml_data(
             yaml_data, self.memory, optional=True
         )
         assert len(generated_parameter.value) == 0

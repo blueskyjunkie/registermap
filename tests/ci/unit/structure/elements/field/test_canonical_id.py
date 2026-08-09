@@ -40,7 +40,7 @@ class TestFieldCanonicalId:
 
         expected_canonical_id = "{0}".format(field_name)
 
-        assert test_field.canonicalId == expected_canonical_id
+        assert test_field.canonical_id == expected_canonical_id
         assert test_field["global"]
 
     def test_local_canonical_id(self, this_context):
@@ -65,5 +65,5 @@ class TestFieldCanonicalId:
             module_name, register_name, field_name
         )
 
-        assert test_field.canonicalId == expected_canonical_id
+        assert test_field.canonical_id == expected_canonical_id
         assert not test_field["global"]

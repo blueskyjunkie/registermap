@@ -17,10 +17,11 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+from registermap.core.elements.base._parameter import Parameter
+
 from ....core._observable import Observable
 from ....core.observer import SizeChangeObserver
 from ....exceptions import ConfigurationError
-from ..base.parameter import Parameter
 
 
 class BooleanParameter(Parameter):

@@ -46,9 +46,9 @@ class TestLoadSaveGlobalField:
 
         assert self.test_field["global"]
 
-        encoded_yaml_data = self.test_field.to_yamlData()
+        encoded_yaml_data = self.test_field.to_yaml_data()
         log.debug("Encoded yaml data: " + repr(encoded_yaml_data))
-        decoded_data = Field.from_yamlData(encoded_yaml_data)
+        decoded_data = Field.from_yaml_data(encoded_yaml_data)
 
         assert decoded_data["description"] == self.test_field["description"]
         assert decoded_data["name"] == self.test_field["name"]
@@ -65,9 +65,9 @@ class TestLoadSaveGlobalField:
 
         assert self.test_field["global"]
 
-        encoded_yaml_data = self.test_field.to_yamlData()
+        encoded_yaml_data = self.test_field.to_yaml_data()
         log.debug("Encoded yaml data: " + repr(encoded_yaml_data))
-        decoded_data = Field.from_yamlData(encoded_yaml_data)
+        decoded_data = Field.from_yaml_data(encoded_yaml_data)
 
         assert decoded_data["description"] == self.test_field["description"]
         assert decoded_data["name"] == self.test_field["name"]
@@ -81,9 +81,9 @@ class TestLoadSaveGlobalField:
         self.test_field["resetValue"] = 0x5A
         self.test_field["summary"] = "a summary"
 
-        encoded_yaml_data = self.test_field.to_yamlData()
+        encoded_yaml_data = self.test_field.to_yaml_data()
         log.debug("Encoded yaml data: " + repr(encoded_yaml_data))
-        decoded_data = Field.from_yamlData(encoded_yaml_data)
+        decoded_data = Field.from_yaml_data(encoded_yaml_data)
 
         assert decoded_data["description"] == ""
 
@@ -93,9 +93,9 @@ class TestLoadSaveGlobalField:
         self.test_field["size"] = 8
         self.test_field["resetValue"] = 0x5A
 
-        encoded_yaml_data = self.test_field.to_yamlData()
+        encoded_yaml_data = self.test_field.to_yaml_data()
         log.debug("Encoded yaml data: " + repr(encoded_yaml_data))
-        decoded_data = Field.from_yamlData(encoded_yaml_data)
+        decoded_data = Field.from_yaml_data(encoded_yaml_data)
 
         assert decoded_data["description"] == self.test_field["description"]
         assert decoded_data["name"] == self.test_field["name"]
@@ -106,9 +106,9 @@ class TestLoadSaveGlobalField:
         self.test_field["name"] = "f1"
         self.test_field["size"] = 11
 
-        encoded_yaml_data = self.test_field.to_yamlData()
+        encoded_yaml_data = self.test_field.to_yaml_data()
         log.debug("Encoded yaml data: " + repr(encoded_yaml_data))
-        decoded_data = Field.from_yamlData(encoded_yaml_data)
+        decoded_data = Field.from_yaml_data(encoded_yaml_data)
 
         assert decoded_data["name"] == self.test_field["name"]
         assert decoded_data["size"] == self.test_field["size"]
@@ -134,7 +134,7 @@ class TestLoadSaveLocalField:
         type(this_register).name = pn
 
         pci = this_mocker.PropertyMock(return_value=name)
-        type(this_register).canonicalId = pci
+        type(this_register).canonical_id = pci
 
         return this_register
 
@@ -144,16 +144,16 @@ class TestLoadSaveLocalField:
         self.source_field["resetValue"] = 0x5A
 
         assert not self.source_field["global"]
-        assert self.source_field.canonicalId == "registerName.f1"
+        assert self.source_field.canonical_id == "registerName.f1"
 
-        encoded_yaml_data = self.source_field.to_yamlData()
+        encoded_yaml_data = self.source_field.to_yaml_data()
         log.debug("Encoded yaml data: " + repr(encoded_yaml_data))
-        decoded_data = Field.from_yamlData(
+        decoded_data = Field.from_yaml_data(
             encoded_yaml_data, parentRegister=self.parent_register
         )
 
         assert not decoded_data["global"]
-        assert decoded_data.canonicalId == "registerName.f1"
+        assert decoded_data.canonical_id == "registerName.f1"
 
     def test_decode_missing_parent_raises(self, this_context):
         self.source_field["name"] = "f1"
@@ -161,15 +161,15 @@ class TestLoadSaveLocalField:
         self.source_field["resetValue"] = 0x5A
 
         assert not self.source_field["global"]
-        assert self.source_field.canonicalId == "registerName.f1"
+        assert self.source_field.canonical_id == "registerName.f1"
 
-        encoded_yaml_data = self.source_field.to_yamlData()
+        encoded_yaml_data = self.source_field.to_yaml_data()
         with pytest.raises(
             ParseError,
             match="^Parent register not specified for YAML acquisition of a "
             "local field",
         ):
-            Field.from_yamlData(encoded_yaml_data)
+            Field.from_yaml_data(encoded_yaml_data)
 
     def test_decode_wrong_parent_raises(self, this_context, mocker):
         self.source_field["name"] = "f1"
@@ -177,16 +177,16 @@ class TestLoadSaveLocalField:
         self.source_field["resetValue"] = 0x5A
 
         assert not self.source_field["global"]
-        assert self.source_field.canonicalId == "registerName.f1"
+        assert self.source_field.canonical_id == "registerName.f1"
 
         other_register = self.generate_register("other_register", mocker)
 
-        encoded_yaml_data = self.source_field.to_yamlData()
+        encoded_yaml_data = self.source_field.to_yaml_data()
         with pytest.raises(
             ParseError,
             match="^Parent register does not match YAML specification",
         ):
-            Field.from_yamlData(
+            Field.from_yaml_data(
                 encoded_yaml_data, parentRegister=other_register
             )
 
@@ -211,7 +211,7 @@ class TestLoadSaveUserDefinedParameters:
         type(this_register).name = pn
 
         pci = this_mocker.PropertyMock(return_value=name)
-        type(this_register).canonicalId = pci
+        type(this_register).canonical_id = pci
 
         return this_register
 
@@ -223,13 +223,13 @@ class TestLoadSaveUserDefinedParameters:
         self.source_field["resetValue"] = 0x5A
 
         assert not self.source_field["global"]
-        assert self.source_field.canonicalId == "registerName.f1"
+        assert self.source_field.canonical_id == "registerName.f1"
 
         self.source_field["my-parameter"] = expected_value
 
-        encoded_yaml_data = self.source_field.to_yamlData()
+        encoded_yaml_data = self.source_field.to_yaml_data()
         log.debug("Encoded yaml data: " + repr(encoded_yaml_data))
-        decoded_data = Field.from_yamlData(
+        decoded_data = Field.from_yaml_data(
             encoded_yaml_data, parentRegister=self.parent_register
         )
 

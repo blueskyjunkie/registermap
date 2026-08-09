@@ -75,7 +75,7 @@ def main():
 
     r4.addField("f7", (0, 31))
 
-    yamlData = rm.to_yamlData()
+    yamlData = rm.to_yaml_data()
     with open(os.path.join(outputDir, "test-export.yml"), "w") as fileObject:
         yaml.dump(yamlData, fileObject)
 

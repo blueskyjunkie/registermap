@@ -49,7 +49,7 @@ class TestRegisterAddressPreviousNoneAddress:
             self.test_space, set_collection=self.test_bit_field_set
         )
 
-        self.register_under_test.previousElement = self.previous_register
+        self.register_under_test.previous_element = self.previous_register
 
         self.register_under_test.size_change_notifier.add_observer(
             self.observer
@@ -104,7 +104,7 @@ class TestRegisterAddressPreviousConcreteAddress:
             self.test_space, set_collection=self.test_bit_field_set
         )
 
-        self.under_test.previousElement = self.previous_register
+        self.under_test.previous_element = self.previous_register
 
         self.under_test.size_change_notifier.add_observer(self.observer)
         self.under_test.address_change_notifier.add_observer(self.observer)
@@ -217,7 +217,7 @@ class TestRegisterPageRegisterInteraction:
         self.previous_register = MockPreviousRegister(
             start_address=0, size_memory_units=4
         )
-        self.under_test.previousElement = self.previous_register
+        self.under_test.previous_element = self.previous_register
 
     def test_page_size(self, this_context):
         self.test_space.address_bits = 32
@@ -273,11 +273,11 @@ class TestRegisterPreviousRegister:
         self.under_test.size_change_notifier.add_observer(self.observer)
 
     def test_default_value(self, this_context):
-        assert self.under_test.previousElement is None
+        assert self.under_test.previous_element is None
 
     def test_previous_register_assign(self, this_context):
         expected_value = 0x10
-        self.under_test.previousElement = MockPreviousRegister(
+        self.under_test.previous_element = MockPreviousRegister(
             start_address=0x5, end_address=(expected_value - 1)
         )
 
@@ -290,20 +290,20 @@ class TestRegisterPreviousRegister:
         assert fixed_address == self.under_test.start_address
 
     def test_unassigned_end_address(self, this_context):
-        self.under_test.previousElement = MockPreviousRegister()
+        self.under_test.previous_element = MockPreviousRegister()
 
         actualAddress = self.under_test.start_address
         assert actualAddress is None
 
     def test_assign_previous_register_end_address(self, this_context):
-        self.under_test.previousElement = MockPreviousRegister(
+        self.under_test.previous_element = MockPreviousRegister(
             start_address=0x5
         )
 
         assert self.under_test.start_address is None
 
         expected_address = 0x10
-        self.under_test.previousElement.end_address = expected_address - 1
+        self.under_test.previous_element.end_address = expected_address - 1
 
         actual_address = self.under_test.start_address
         assert expected_address == actual_address
@@ -322,7 +322,7 @@ class TestRegisterOffset:
             self.test_space, set_collection=self.test_bit_field_set
         )
 
-        self.under_test.previousElement = self.previous_register
+        self.under_test.previous_element = self.previous_register
 
         self.under_test.size_change_notifier.add_observer(self.observer)
         self.under_test.address_change_notifier.add_observer(self.observer)
@@ -360,7 +360,7 @@ class TestRegisterModuleOffset:
             set_collection=self.test_bit_field_set,
         )
 
-        self.under_test.previousElement = self.previous_register
+        self.under_test.previous_element = self.previous_register
 
         self.under_test.size_change_notifier.add_observer(self.observer)
         self.under_test.address_change_notifier.add_observer(self.observer)

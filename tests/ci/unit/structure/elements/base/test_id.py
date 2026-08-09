@@ -19,7 +19,7 @@
 
 import pytest
 
-from registermap.structure.elements.base.identity import IdentityElement
+from registermap.core.elements.base import IdentityElement
 
 
 class MockIdentityElement(IdentityElement):
@@ -28,7 +28,7 @@ class MockIdentityElement(IdentityElement):
     """
 
     @property
-    def canonicalId(self):
+    def canonical_id(self):
         return None
 
 

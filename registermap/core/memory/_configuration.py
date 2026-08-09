@@ -314,9 +314,9 @@ class MemoryConfiguration(
         return this_page_base_address
 
     @classmethod
-    def from_yamlData(cls: typing.Type[_T], yaml_data: dict) -> _T:
+    def from_yaml_data(cls: typing.Type[_T], yaml_data: dict) -> _T:
         # TODO: Eventually transition fully to pydantic parsing and the
-        #       from_yamlData and to_yamlData methods will be obsolete.
+        #       from_yaml_data and to_yaml_data methods will be obsolete.
         memory_space = cls()
         memory_space.__base = MemoryConfigurationBase.model_validate(
             yaml_data[memory_space.__key_name]
@@ -324,9 +324,9 @@ class MemoryConfiguration(
 
         return memory_space
 
-    def to_yamlData(self: _T) -> dict:
+    def to_yaml_data(self: _T) -> dict:
         # TODO: Eventually transition fully to pydantic parsing and the
-        #       from_yamlData and to_yamlData methods will be obsolete.
+        #       from_yaml_data and to_yaml_data methods will be obsolete.
         yaml_data = {self.__key_name: self.__base.model_dump()}
 
         return yaml_data

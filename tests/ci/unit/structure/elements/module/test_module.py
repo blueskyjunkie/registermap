@@ -76,7 +76,7 @@ class TestModule:
 
         assert self.under_test.base_address is None
         assert self.under_test.end_address is None
-        assert self.under_test.previousElement is None
+        assert self.under_test.previous_element is None
         assert 0 == self.under_test.span_memory_units
         assert 0 == self.under_test.assigned_memory_units
 
@@ -87,10 +87,10 @@ class TestModule:
 
         assert self.under_test.base_address is None
         assert self.under_test.end_address is None
-        assert self.under_test.previousElement is None
+        assert self.under_test.previous_element is None
         assert 0 == self.under_test.span_memory_units
         assert 1 == self.under_test.assigned_memory_units
-        assert "module.r1" == r.canonicalId
+        assert "module.r1" == r.canonical_id
 
     def test_review_address_change_empty_module(self, this_context):
         under_test = Module(self.test_space, self.set_collection)
@@ -107,8 +107,8 @@ class TestModule:
 
         assert 0 == len(under_test["registers"])
 
-        yaml_data = under_test.to_yamlData()
-        generated_module = Module.from_yamlData(
+        yaml_data = under_test.to_yaml_data()
+        generated_module = Module.from_yaml_data(
             yaml_data, self.test_space, self.set_collection
         )
 
@@ -127,7 +127,7 @@ class TestModuleWithPreviousModule:
         self.test_space = MemoryConfiguration()
         self.under_test = Module(self.test_space, self.set_collection)
 
-        self.under_test.previousElement = self.previous_module
+        self.under_test.previous_element = self.previous_module
 
         self.under_test.size_change_notifier.add_observer(self.observer)
         self.under_test.address_change_notifier.add_observer(self.observer)
@@ -174,7 +174,7 @@ class TestModuleConstraints(CommonModuleInterfaceTests.TestModuleConstraints):
         assert 0 == self.under_test.assigned_memory_units
         assert 8 == self.mock_memory.memory_unit_bits
 
-        self.mock_previousElement.end_address = 0x10
+        self.mock_previous_element.end_address = 0x10
 
         self.under_test["constraints"]["fixedSizeMemoryUnits"] = 3
 
@@ -237,7 +237,7 @@ class TestModulePageRegisterInteraction:
         self.under_test = Module(self.test_space, self.set_collection)
 
         self.previous_module = MockPreviousModule(end_address=0)
-        self.under_test.previousElement = self.previous_module
+        self.under_test.previous_element = self.previous_module
 
     def test_module_on_page_register(self, this_context):
         self.test_space.address_bits = 32
@@ -303,7 +303,7 @@ class TestModuleSizePreviousConcreteAddresses:
         self.test_space = MemoryConfiguration()
         self.under_test = Module(self.test_space, self.set_collection)
 
-        self.under_test.previousElement = self.previous_module
+        self.under_test.previous_element = self.previous_module
 
         self.under_test.size_change_notifier.add_observer(self.observer)
         self.under_test.address_change_notifier.add_observer(self.observer)
@@ -393,7 +393,7 @@ class TestModuleSizePreviousNoneAddresses:
         self.test_space = MemoryConfiguration()
         self.under_test = Module(self.test_space, self.set_collection)
 
-        self.under_test.previousElement = self.previous_module
+        self.under_test.previous_element = self.previous_module
 
         self.under_test.size_change_notifier.add_observer(self.observer)
         self.under_test.address_change_notifier.add_observer(self.observer)
@@ -430,7 +430,7 @@ class TestModuleSpanPreviousAddressChange:
         self.test_space = MemoryConfiguration()
         self.under_test = Module(self.test_space, self.set_collection)
 
-        self.under_test.previousElement = self.previous_module
+        self.under_test.previous_element = self.previous_module
 
         self.observer = MockObserver()
         self.under_test.size_change_notifier.add_observer(self.observer)

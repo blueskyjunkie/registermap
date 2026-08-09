@@ -66,7 +66,7 @@ class TestFieldGlobal:
     def test_data_assignment(self, this_context):
         class MockRegister:
             def __init__(self):
-                self.canonicalId = "someName"
+                self.canonical_id = "someName"
 
         register = MockRegister()
 

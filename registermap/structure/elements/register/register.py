@@ -21,6 +21,15 @@ import collections
 import logging
 import math
 
+from registermap.core.elements.base import (
+    IdentityElement,
+    SizeObservableInterface,
+)
+from registermap.core.elements.base._parameter import (
+    ConstraintsParameter,
+    Parameter,
+)
+
 from ....core._observable import Observable
 from ....core.bits import BitMap, BitRange, BitStoreInterface
 from ....core.memory import BitsMemoryElement
@@ -30,8 +39,6 @@ from ....export.io import yaml
 from ....export.io.yaml.parameters.encode import parameter
 from ....export.io.yaml.parameters.parse import complexParameter
 from ...elements.field import Field
-from ..base import IdentityElement, SizeObservableInterface
-from ..base.parameter import ConstraintsParameter, Parameter
 from .parameters import (
     BitFieldsParameter,
     GlobalParameter,
@@ -74,7 +81,7 @@ class Register(
         self.__memory = memorySpace
         self.__parentModule = parent
         self.__sizeChangeMade = False
-        self.__sizeObserver = SizeChangeObserver(self)
+        self.__size_observer = SizeChangeObserver(self)
 
         self.__coreData = {
             "fields": BitFieldsParameter(),
@@ -96,7 +103,7 @@ class Register(
         Subscribe to size change notificatioins from constraints.
         """
         self.__coreData["constraints"].value.size_change_notifier.add_observer(
-            self.__sizeObserver
+            self.__size_observer
         )
 
     def review_size_change(self):
@@ -148,7 +155,7 @@ class Register(
         return self.__bit_map
 
     @property
-    def canonicalId(self):
+    def canonical_id(self):
         if self.__parentModule is not None:
             canonicalName = "{0}.{1}".format(
                 self.__parentModule["name"], self.__coreData["name"].value
@@ -361,7 +368,7 @@ class Register(
             )
         )
         # Watch the field for size changes.
-        field.size_change_notifier.add_observer(self.__sizeObserver)
+        field.size_change_notifier.add_observer(self.__size_observer)
 
         if self.__sizeChangeMade:
             self.size_change_notifier.notify_observers()
@@ -461,7 +468,7 @@ class Register(
         else:
             raise KeyError(
                 "Register parameter not in core or user data, {0} ({1})".format(
-                    item, self.canonicalId
+                    item, self.canonical_id
                 )
             )
 
@@ -478,7 +485,7 @@ class Register(
             # Assume user data
             log.info(
                 "Creating register user defined parameter, {0}={1} "
-                "({2})".format(key, value, self.canonicalId)
+                "({2})".format(key, value, self.canonical_id)
             )
 
             self.__userData[key] = Parameter(name=key, value=value)
@@ -486,7 +493,7 @@ class Register(
         # taken care of using registered observers of the relevant objects.
 
     @classmethod
-    def from_yamlData(
+    def from_yaml_data(
         cls, yamlData, memorySpace, set_collection, optional=False, parent=None
     ):
 
@@ -502,7 +509,7 @@ class Register(
     def __decodeRegister(self, yamlData, optional=True):
         def acquireFields(thisData):
             nonlocal self
-            self.__coreData["fields"] = BitFieldsParameter.from_yamlData(
+            self.__coreData["fields"] = BitFieldsParameter.from_yaml_data(
                 thisData, optional=True, parent=self
             )
 
@@ -526,7 +533,7 @@ class Register(
                     foundObjects = [
                         x
                         for x in self.__set_collection.field_set
-                        if x.canonicalId == destinationId
+                        if x.canonical_id == destinationId
                     ]
 
                     if len(foundObjects) == 0:
@@ -537,10 +544,10 @@ class Register(
 
                     assert len(foundObjects) == 1
 
-                    sourceRange = BitRange.from_yamlData(
+                    sourceRange = BitRange.from_yaml_data(
                         {"range": sourceRangeData}
                     )
-                    destinationRange = BitRange.from_yamlData(
+                    destinationRange = BitRange.from_yaml_data(
                         {"range": destinationRangeData}
                     )
 
@@ -555,38 +562,40 @@ class Register(
 
         def acquireConstraints(thisData):
             nonlocal self
-            self.__coreData["constraints"] = ConstraintsParameter.from_yamlData(
-                thisData, self.__memory, optional=True
+            self.__coreData["constraints"] = (
+                ConstraintsParameter.from_yaml_data(
+                    thisData, self.__memory, optional=True
+                )
             )
             self.__registerConstraintNotifiers()
 
         def acquireDescription(thisData):
             nonlocal self
-            self.__coreData["description"] = Parameter.from_yamlData(
+            self.__coreData["description"] = Parameter.from_yaml_data(
                 thisData, "description", optional=True
             )
 
         def acquireMode(thisData):
             nonlocal self
-            self.__coreData["mode"] = ModeParameter.from_yamlData(
+            self.__coreData["mode"] = ModeParameter.from_yaml_data(
                 thisData, optional=True
             )
 
         def acquireName(thisData):
             nonlocal self
-            self.__coreData["name"] = Parameter.from_yamlData(
+            self.__coreData["name"] = Parameter.from_yaml_data(
                 thisData, "name", optional=False
             )
 
         def acquirePublic(thisData):
             nonlocal self
-            self.__coreData["public"] = PublicParameter.from_yamlData(
+            self.__coreData["public"] = PublicParameter.from_yaml_data(
                 thisData, optional=True
             )
 
         def acquireSummary(thisData):
             nonlocal self
-            self.__coreData["summary"] = Parameter.from_yamlData(
+            self.__coreData["summary"] = Parameter.from_yaml_data(
                 thisData, "summary", optional=True
             )
 
@@ -638,10 +647,10 @@ class Register(
         )
 
         for parameterData in self.__coreData.values():
-            parameterYamlData = parameterData.to_yamlData()
+            parameterYamlData = parameterData.to_yaml_data()
             encodedParameters.append(parameterYamlData)
 
-        encodedParameters.append(self.__bit_map.to_yamlData())
+        encodedParameters.append(self.__bit_map.to_yaml_data())
 
         return encodedParameters
 
@@ -654,12 +663,12 @@ class Register(
         encodedParameters = list()
 
         for parameterData in self.__userData.values():
-            parameterYamlData = parameterData.to_yamlData()
+            parameterYamlData = parameterData.to_yaml_data()
             encodedParameters.append(parameterYamlData)
 
         return encodedParameters
 
-    def to_yamlData(self):
+    def to_yaml_data(self):
         yamlData = {self.__YAML_NAME: {}}
 
         coreParameters = self.__encodeCoreParameters()

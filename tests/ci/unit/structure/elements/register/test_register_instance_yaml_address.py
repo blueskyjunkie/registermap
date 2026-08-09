@@ -39,7 +39,7 @@ class TestRegisterInstanceYamlAddress:
         self.previous_register = MockPreviousRegister(
             end_address=0x3E7, size_memory_units=4
         )
-        self.under_test.previousElement = self.previous_register
+        self.under_test.previous_element = self.previous_register
 
         self.observer = MockObserver()
         self.under_test.size_change_notifier.add_observer(self.observer)
@@ -53,5 +53,5 @@ class TestRegisterInstanceYamlAddress:
 
         assert expected_value == self.under_test.start_address
 
-        yaml_data = self.under_test.to_yamlData()
+        yaml_data = self.under_test.to_yaml_data()
         assert expected_value == yaml_data["register"][expected_name]

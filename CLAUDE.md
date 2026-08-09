@@ -83,8 +83,8 @@ investigation (e.g. a bug noticed while doing unrelated work).
 The core hierarchy is `RegisterMap` (`registermap/core/registermap.py`) → `Module`
 (`structure/elements/module/`) → `Register`/`RegisterInstance` (`structure/elements/register/`) →
 `Field` (`structure/elements/field/`). Every element stores its named attributes in an internal
-`Parameter`-object dict (`structure/elements/base/parameter.py`) accessed through `__getitem__`/
-`__setitem__`, and supports round-tripping to YAML via `from_yamlData`/`to_yamlData` classmethods
+`Parameter`-object dict (`core/elements/base/_parameter.py`) accessed through `__getitem__`/
+`__setitem__`, and supports round-tripping to YAML via `from_yaml_data`/`to_yaml_data` classmethods
 (the legacy, hand-rolled serialization path — see the migration note below).
 
 The library's headline feature — that changing one element's size or a constraint automatically
@@ -92,7 +92,7 @@ shifts the address of everything after it — is implemented with an Observer/Ob
 (`core/observable.py`, `core/observer/`). Every addressable/sizeable element exposes an
 `address_change_notifier` and `size_change_notifier` (`Observable` instances). Elements register
 `AddressChangeObserver`/`SizeChangeObserver` adapters on their neighbours (e.g. a module observes its
-`previousElement` and the memory space) so that when a neighbour's address or size changes, the
+`previous_element` and the memory space) so that when a neighbour's address or size changes, the
 observer calls back into `review_address_change()`/`review_size_change()` on the owning element, which
 recomputes its own address/size and, in turn, notifies its own observers. This ripple propagates
 through modules → registers → fields (and back up) without any global recalculation pass. When
@@ -124,16 +124,16 @@ logic shared by both (macros, memory, module rendering) since C++ export is a su
 
 `registermap/core/io_model/` is a newer pydantic-based data model (`RegisterMap`,
 `MemoryConfiguration`, `ModuleEncapsulation`, `Field`, `Register`, `BitMap`, ...) that is
-incrementally replacing the legacy `Parameter`-dict + `from_yamlData`/`to_yamlData` approach in
+incrementally replacing the legacy `Parameter`-dict + `from_yaml_data`/`to_yaml_data` approach in
 `structure/elements/`. Several `core/` classes already wrap a pydantic `*Base` model from `io_model`
 as their real source of truth while still exposing the old property-based API so `structure/elements/`
 keeps working unmodified — see `core/memory/_configuration.py`, where `MemoryConfiguration` wraps
 `io_model.MemoryConfiguration` (aliased `MemoryConfigurationBase`) and its own
-`from_yamlData`/`to_yamlData` are explicitly marked as obsolete once the transition is complete.
+`from_yaml_data`/`to_yaml_data` are explicitly marked as obsolete once the transition is complete.
 `core/constraints/_constraint_table.py`'s `ConstraintTable` follows a narrower variant of the same
 pattern: its live constraint objects (`AlignmentMemoryUnits`, `FixedAddress`, `FixedSizeMemoryUnits`)
 carry Observer-based behavior that has no pydantic equivalent, so `io_model.ConstraintCollection` is
-used only at the YAML serialization boundary (`ConstraintTable.to_yamlData`/`from_yamlData`), not as
+used only at the YAML serialization boundary (`ConstraintTable.to_yaml_data`/`from_yaml_data`), not as
 the constraints' internal storage. `ConstraintCollection`'s fields carry a legacy-key `pydantic.Field
 alias` (e.g. `fixed_address` ↔ `fixedAddress`) plus `populate_by_name=True`, so the on-disk YAML shape
 is unchanged — that aliasing technique is the way to preserve an existing on-disk format when adding a
@@ -145,7 +145,7 @@ patterns rather than adding new hand-rolled YAML parsing.
 ### Mixed naming/style conventions
 
 Older code (`structure/`, `constraints/`, most of `export/`) predates a PEP-8 cleanup effort and uses
-camelCase methods/locals (`addRegister`, `canonicalId`, `__encodeCoreParameters`) with sparse type
+camelCase methods/locals (`addRegister`, `memorySpace`, `__encodeCoreParameters`) with sparse type
 annotations. Newer/refactored code (`core/`, including `core/memory/`, `core/observer/`,
 `core/observable.py`) uses snake_case, full type annotations, and Google-style docstrings (see recent
 commits like "observer, observable docstrings, pep-8 formatting and type annotations"). Match the

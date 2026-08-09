@@ -40,7 +40,7 @@ class TestEncodeYamlBitMap:
     def test_encode_empty_bit_map(self, this_context):
         # An empty bitmap encodes only the source info
 
-        encoded_yaml_data = self.under_test.to_yamlData()
+        encoded_yaml_data = self.under_test.to_yaml_data()
 
         assert encoded_yaml_data["bitmap"] == list()
 
@@ -60,7 +60,7 @@ class TestEncodeYamlBitMapIntervals:
             self.mock_destination = mocker.create_autospec(Field)
 
             idp = mocker.PropertyMock(return_value="module.register.field")
-            type(self.mock_destination).canonicalId = idp
+            type(self.mock_destination).canonical_id = idp
 
             idbm = mocker.PropertyMock(
                 return_value=self.destination_mock_bitmap
@@ -85,12 +85,12 @@ class TestEncodeYamlBitMapIntervals:
             BitRange([4, 7]), BitRange((0, 3)), self.mock_destination
         )
 
-        encoded_yaml_data = self.bit_map_under_test.to_yamlData()
+        encoded_yaml_data = self.bit_map_under_test.to_yaml_data()
 
         assert len(encoded_yaml_data["bitmap"]) == 1
         assert encoded_yaml_data["bitmap"][0]["source"] == "[4:7]"
         assert encoded_yaml_data["bitmap"][0]["destination"] == "[0:3]"
         assert (
             encoded_yaml_data["bitmap"][0]["destinationId"]
-            == self.mock_destination.canonicalId
+            == self.mock_destination.canonical_id
         )

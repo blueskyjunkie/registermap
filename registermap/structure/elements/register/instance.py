@@ -17,12 +17,16 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+from registermap.core.elements.base import (
+    AddressObservableInterface,
+    IdentityElement,
+)
+
 from ....core._observable import Observable
 from ....core.memory import AddressableMemoryElement
 from ....core.observer import AddressChangeObserver, SizeChangeObserver
 from ....export.io import yaml
 from ....export.io.yaml.parameters.encode import parameter
-from ..base import AddressObservableInterface, IdentityElement
 from .interface import RegisterInterface
 from .register import Register
 
@@ -49,7 +53,7 @@ class RegisterInstance(
 
         self.__addressObserver = AddressChangeObserver(self)
         self.__memory = memorySpace
-        self.__sizeObserver = SizeChangeObserver(self)
+        self.__size_observer = SizeChangeObserver(self)
         if register is None:
             # parent is still optional.
             assert set_collection is not None
@@ -59,7 +63,7 @@ class RegisterInstance(
             )
         else:
             self.__register = register
-        self.__register.size_change_notifier.add_observer(self.__sizeObserver)
+        self.__register.size_change_notifier.add_observer(self.__size_observer)
         self.__element = AddressableMemoryElement(
             memorySpace, size_object=self.__register.size
         )
@@ -162,19 +166,19 @@ class RegisterInstance(
         return self.__register.bit_map
 
     @property
-    def canonicalId(self):
-        return self.__register.canonicalId
+    def canonical_id(self):
+        return self.__register.canonical_id
 
     @property
-    def previousElement(self):
+    def previous_element(self):
         """
         The previous register from which to derive the address of the current
         register.
         """
         return self.__previousRegister
 
-    @previousElement.setter
-    def previousElement(self, previousRegister):
+    @previous_element.setter
+    def previous_element(self, previousRegister):
         """
         When a Register is added to a Module it is added to the modules
         ElementList. ElementList uses this property to link this Register with
@@ -228,10 +232,10 @@ class RegisterInstance(
         self.__register[key] = value
 
     @classmethod
-    def from_yamlData(
+    def from_yaml_data(
         cls, yamlData, memorySpace, set_collection, optional=False, parent=None
     ):
-        thisRegister = Register.from_yamlData(
+        thisRegister = Register.from_yaml_data(
             yamlData,
             memorySpace,
             set_collection,
@@ -248,8 +252,8 @@ class RegisterInstance(
 
         return thisObject
 
-    def to_yamlData(self):
-        registerYaml = self.__register.to_yamlData()
+    def to_yaml_data(self):
+        registerYaml = self.__register.to_yaml_data()
 
         registerYaml["register"].update(
             parameter("_address", self.start_address)
