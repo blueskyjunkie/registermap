@@ -94,8 +94,8 @@ Python API:
 ```python
 from registermap.blockwrite import assignment, build
 
-values = assignment.parse("calibration.yaml")     # -> assignment.ValueAssignment
-blob = build.build_blob(values)                    # -> bytes, one contiguous span
+values = assignment.parse("calibration.yaml")  # -> assignment.ValueAssignment
+blob = build.build_blob(values)  # -> bytes, one contiguous span
 ```
 
 ## Functional requirements

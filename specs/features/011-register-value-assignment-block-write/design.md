@@ -114,7 +114,7 @@ returns a plain Python `int` raw bit pattern, raising on range/precision failure
 from registermap.blockwrite import assignment, build
 
 value_assignment = assignment.parse("calibration.yaml")
-blob = build.build_blob(value_assignment)                       # byte_order="little" default
+blob = build.build_blob(value_assignment)  # byte_order="little" default
 blob_be = build.build_blob(value_assignment, byte_order="big")
 ```
 

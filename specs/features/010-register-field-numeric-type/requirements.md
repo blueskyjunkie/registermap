@@ -66,16 +66,16 @@ Python API (mirroring how `resetValue`/`size` are already set via `__setitem__`,
 `docs/getting-started-using-python.rst`'s style):
 
 ```python
-calibration = register.addField('gain', [0, 31])
-calibration['numericType'] = 'float'          # binary32 — size must already be 32
+calibration = register.addField("gain", [0, 31])
+calibration["numericType"] = "float"  # binary32 — size must already be 32
 
-offset = register.addField('offset', [0, 11])
-offset['numericType'] = 'fixed'
-offset['fractionBits'] = 4
-offset['signed'] = True                        # Q7.4 signed fixed-point over 12 bits
+offset = register.addField("offset", [0, 11])
+offset["numericType"] = "fixed"
+offset["fractionBits"] = 4
+offset["signed"] = True  # Q7.4 signed fixed-point over 12 bits
 
 # unspecified numericType: unchanged today's behaviour (unsigned raw bits)
-raw = register.addField('raw_counter', [0, 15])
+raw = register.addField("raw_counter", [0, 15])
 ```
 
 YAML (new, optional keys alongside existing flat `field:` keys —

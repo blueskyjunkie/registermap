@@ -73,7 +73,7 @@ class NumericTypeParameter(Parameter):
     @size.setter
     def size(self, value):
         self.__numberBits = value
-        self.validate(self.value)   # re-validate FR-5 whenever size changes
+        self.validate(self.value)  # re-validate FR-5 whenever size changes
 
     def validate(self, value):
         if value not in self.__VALID_KINDS:
@@ -114,12 +114,12 @@ mechanism.
 ### Python
 
 ```python
-field['numericType'] = 'fixed'
-field['fractionBits'] = 4
-field['signed'] = True
+field["numericType"] = "fixed"
+field["fractionBits"] = 4
+field["signed"] = True
 
-field['numericType']   # -> 'fixed'
-field['fractionBits']  # -> 4
+field["numericType"]  # -> 'fixed'
+field["fractionBits"]  # -> 4
 ```
 
 Setting `fractionBits`/`signed` without a matching `numericType = 'fixed'` (FR-4), or in an order
