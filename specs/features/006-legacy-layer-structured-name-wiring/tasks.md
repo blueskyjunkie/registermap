@@ -202,13 +202,32 @@ for all three together, since `RegisterMap.from_yaml_data`/backfill is inherentl
       `pytest tests/ci/integration/test_register_map.py` — 17 passed (existing suite unchanged
       plus the 1 new test), full `pytest --cov=registermap tests/ci/unit tests/ci/integration` —
       **900 passed** (899 + 1 new), 96.79% coverage, still well above the 90% floor.
-- [ ] 13. Persist the new state in legacy YAML, all optional on read (constitution.md §6):
-      `RegisterMap.to_yaml_data`/`from_yaml_data` (`core/_registermap.py:169-238`) gain
-      `nextModuleGlobalFieldIndex`; `Module.to_yaml_data`/`from_yaml_data`
-      (`_module.py:438-520,553-569`) gain `structuredName`/`nextRegisterIndex`;
-      `Register`'s equivalents gain `structuredName`/`nextFieldIndex`; `Field`'s equivalent gains
-      `structuredName`. For a freshly-created map (not loaded from a pre-`006` file), confirm
-      save → reload round-trips every value and every counter exactly.
+- [x] 13. Persisted the new state in legacy YAML, all optional on read (`stringParameter`/
+      `integerParameter` with `optional=True`, matching every other optional legacy field):
+      `RegisterMap.to_yaml_data`/`from_yaml_data` gain `nextModuleGlobalFieldIndex`;
+      `Module.to_yaml_data`/`from_yaml_data` gain `structuredName`/`nextRegisterIndex`;
+      `Register`'s equivalents gain `structuredName`/`nextFieldIndex`; `Field`'s equivalent
+      gains `structuredName`. `structuredName` is written only when assigned (`is not None`) —
+      absent for a bare/unmigrated element, matching the `description`/`summary`
+      write-if-non-default precedent already in these encoders; the two counters
+      (`nextRegisterIndex`, `nextFieldIndex`, `nextModuleGlobalFieldIndex`) are always plain
+      `int`s so they're always written. On read, each decoded value is routed back through the
+      element's existing assign-once `_assign_structured_name` (for `structuredName`) or a
+      direct counter assignment (for the index fields) — no new parsing machinery, reusing the
+      same `stringParameter`/`integerParameter` helpers every other legacy field already uses.
+
+      Verified: `ruff format`/`ruff check` clean, `mypy registermap` clean (123 files),
+      `pytest tests/ci/unit tests/ci/integration` — **900 passed**, unchanged (no existing test
+      asserts on exact YAML dict shape, confirmed by grep before adding the new keys), 96.82%
+      coverage. Manually confirmed end to end: built a map with two modules, a local field, and
+      a global field through the legacy public API; `to_yaml_data()` → `from_yaml_data()`
+      round-trips every `structured_name` (`m0`, `m0.r0`, `m0.r0.f0`, `m1` for the global field,
+      `m2`, `m2.r0`) and every counter (`Module.__next_register_index`,
+      `Register.__next_field_index`, `SetCollection.next_module_global_field_index`) exactly.
+      Also confirmed a hand-built pre-`006`-shaped YAML dict (no `structuredName`/counter keys
+      at all) still loads via `Module.from_yaml_data(..., optional=True)` with
+      `structured_name is None` and counters left at their `0` default — no crash, absence
+      handled as "not yet migrated," not an error.
 - [ ] 14. Resolve design.md's open "backfill wiring mechanics" question with a concrete
       prototype: does legacy `RegisterMap.from_yaml_data` route the whole `yaml_data` dict
       through `core.io_model.RegisterMap.load` once up front (reusing `005` task 12's backfill

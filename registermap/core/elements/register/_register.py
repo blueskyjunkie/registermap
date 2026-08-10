@@ -40,7 +40,11 @@ from ....core.observer import SizeChangeObserver
 from ....exceptions import ConfigurationError, ParseError
 from ....export.io import yaml
 from ....export.io.yaml.parameters.encode import parameter
-from ....export.io.yaml.parameters.parse import complexParameter
+from ....export.io.yaml.parameters.parse import (
+    complexParameter,
+    integerParameter,
+    stringParameter,
+)
 from ._parameters import (
     BitFieldsParameter,
     GlobalParameter,
@@ -694,6 +698,28 @@ class Register(
                 this_data, optional=True
             )
 
+        def acquire_structured_name(this_data: dict) -> None:
+            nonlocal self
+
+            def record_value(value: str) -> None:
+                nonlocal self
+                self._assign_structured_name(StructuredName(value))
+
+            stringParameter(
+                this_data, "structuredName", record_value, optional=True
+            )
+
+        def acquire_next_field_index(this_data: dict) -> None:
+            nonlocal self
+
+            def record_value(value: int) -> None:
+                nonlocal self
+                self.__next_field_index = value
+
+            integerParameter(
+                this_data, "nextFieldIndex", record_value, optional=True
+            )
+
         def acquire_summary(this_data: dict) -> None:
             nonlocal self
             self.__core_data["summary"] = Parameter.from_yaml_data(
@@ -718,6 +744,8 @@ class Register(
             acquire_mode(this_data)
             acquire_name(this_data)
             acquire_public(this_data)
+            acquire_structured_name(this_data)
+            acquire_next_field_index(this_data)
             acquire_summary(this_data)
 
             # Field acquisition must be done after the basic register data is
@@ -752,6 +780,17 @@ class Register(
         for parameter_data in self.__core_data.values():
             parameter_yaml_data = parameter_data.to_yaml_data()
             encoded_parameters.append(parameter_yaml_data)
+
+        # structured_name is None until assigned (Module.addRegister, or
+        # task 15's backfill for pre-006 files); nextFieldIndex is always a
+        # plain int, so it always round-trips.
+        if self.__structured_name is not None:
+            encoded_parameters.append(
+                parameter("structuredName", str(self.__structured_name))
+            )
+        encoded_parameters.append(
+            parameter("nextFieldIndex", self.__next_field_index)
+        )
 
         encoded_parameters.append(self.__bit_map.to_yaml_data())
 

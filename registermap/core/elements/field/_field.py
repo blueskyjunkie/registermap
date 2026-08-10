@@ -295,6 +295,17 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
                 this_data, "summary", optional=True
             )
 
+        def acquire_structured_name(this_data: dict) -> None:
+            nonlocal self
+
+            def record_value(value: str) -> None:
+                nonlocal self
+                self._assign_structured_name(StructuredName(value))
+
+            stringParameter(
+                this_data, "structuredName", record_value, optional=True
+            )
+
         def acquire_user_parameters(this_data: dict) -> None:
             nonlocal self
             for name, value in this_data.items():
@@ -316,6 +327,7 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
 
             acquire_description(this_data)
             acquire_summary(this_data)
+            acquire_structured_name(this_data)
 
             stringParameter(this_data, "parent", record_parent, optional=True)
 
@@ -393,6 +405,13 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
         if self.__core_data["summary"] != "":
             encoded_parameters.append(
                 parameter("summary", self.__core_data["summary"].value)
+            )
+
+        # structured_name is None until assigned (Register.addField, or
+        # task 15's backfill for pre-006 files).
+        if self.__structured_name is not None:
+            encoded_parameters.append(
+                parameter("structuredName", str(self.__structured_name))
             )
 
         if not self.__core_data["global"].value:

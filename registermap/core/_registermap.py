@@ -31,6 +31,7 @@ from registermap.core.elements.base._parameter import Parameter
 
 from ..exceptions import ConfigurationError, ParseError
 from ..export.io import yaml
+from ..export.io.yaml.parameters.parse import integerParameter
 from ..export.io.yaml.stream import load as load_yaml_data
 from ..export.io.yaml.stream import save as save_yaml_data
 from ._parameters import ElementsParameter, ModulesParameter
@@ -205,6 +206,20 @@ class RegisterMap(yaml.Export, yaml.Import):
                 optional=True,
             )
 
+        def acquire_next_module_global_field_index(this_data):
+            nonlocal this_map
+
+            def record_value(value):
+                nonlocal this_map
+                this_map.set_collection.next_module_global_field_index = value
+
+            integerParameter(
+                this_data,
+                "nextModuleGlobalFieldIndex",
+                record_value,
+                optional=True,
+            )
+
         def acquire_summary(this_data):
             nonlocal this_map
             this_map.__data["summary"] = Parameter.from_yaml_data(
@@ -223,6 +238,7 @@ class RegisterMap(yaml.Export, yaml.Import):
             acquire_summary(yaml_data[cls.__key_name])
 
             acquire_modules(yaml_data[cls.__key_name])
+            acquire_next_module_global_field_index(yaml_data[cls.__key_name])
 
             this_map.review_address_change()
             this_map.review_size_change()
@@ -242,6 +258,10 @@ class RegisterMap(yaml.Export, yaml.Import):
         yaml_data[self.__key_name].update(self.__memory_space.to_yaml_data())
         for this_parameter in parameters:
             yaml_data[self.__key_name].update(this_parameter)
+
+        yaml_data[self.__key_name]["nextModuleGlobalFieldIndex"] = (
+            self.set_collection.next_module_global_field_index
+        )
 
         return yaml_data
 
