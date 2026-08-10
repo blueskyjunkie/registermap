@@ -188,9 +188,20 @@ for all three together, since `RegisterMap.from_yaml_data`/backfill is inherentl
       new tests pass, `pytest tests/ci/unit/core/elements/field/` — 87 passed (existing suite
       unchanged), full `pytest --cov=registermap tests/ci/unit tests/ci/integration` — **899
       passed** (886 + 13 new), 96.79% coverage, still well above the 90% floor.
-- [ ] 12. Cross-class interleaving regression test: module, then a global field, then another
-      module, assigned `m0`/`m1`/`m2` in that order (mirrors `005`'s own cross-class test, one
-      layer up, at the legacy-API level).
+- [x] 12. New `TestStructuredNameInterleaving` in `tests/ci/integration/test_register_map.py`
+      (alongside task-3-era `TestElementLookup`, since — like that class — it exercises
+      `RegisterMap` end to end rather than one element class in isolation): module, then a
+      global field on a register of that module, then a second module, built entirely through
+      the legacy public API (`RegisterMap.add_module`, `Module.addRegister`,
+      `Register.addField(is_global=True)`), assigned `m0`/`m1`/`m2` in that order, with the
+      shared counter left at `3` — mirrors `005`'s own cross-class interleaving test
+      (`tests/ci/unit/core/io_model/test_registermap.py`, built via `io_model.RegisterMap.load`)
+      one layer up, through the legacy classes instead.
+
+      Verified: `ruff format`/`ruff check` clean, `mypy registermap` clean (123 files),
+      `pytest tests/ci/integration/test_register_map.py` — 17 passed (existing suite unchanged
+      plus the 1 new test), full `pytest --cov=registermap tests/ci/unit tests/ci/integration` —
+      **900 passed** (899 + 1 new), 96.79% coverage, still well above the 90% floor.
 - [ ] 13. Persist the new state in legacy YAML, all optional on read (constitution.md §6):
       `RegisterMap.to_yaml_data`/`from_yaml_data` (`core/_registermap.py:169-238`) gain
       `nextModuleGlobalFieldIndex`; `Module.to_yaml_data`/`from_yaml_data`

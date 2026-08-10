@@ -244,3 +244,25 @@ class TestElementLookup:
         found = element_parameter["not-an-element"]
 
         assert found is None
+
+
+class TestStructuredNameInterleaving:
+    """Modules and global fields draw from one shared, interleaved
+    structured_name counter (specs/features/
+    006-legacy-layer-structured-name-wiring/, `005` FR-2). This mirrors
+    `005`'s own cross-class interleaving test
+    (tests/ci/unit/core/io_model/test_registermap.py), one layer up, at the
+    legacy public API (RegisterMap.add_module / Module.addRegister /
+    Register.addField) instead of io_model.RegisterMap.load.
+    """
+
+    def test_module_field_module_assigned_in_sequence(self, map_under_test):
+        module1 = map_under_test.add_module("module1")
+        register1 = module1.addRegister("register1")
+        field = register1.addField("myGlobalField", [7, 0], is_global=True)
+        module2 = map_under_test.add_module("module2")
+
+        assert str(module1.structured_name) == "m0"
+        assert str(field.structured_name) == "m1"
+        assert str(module2.structured_name) == "m2"
+        assert map_under_test.set_collection.next_module_global_field_index == 3
