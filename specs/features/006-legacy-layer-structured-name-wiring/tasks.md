@@ -147,15 +147,27 @@ for all three together, since `RegisterMap.from_yaml_data`/backfill is inherentl
       `None` before assignment, `_assign_structured_name(StructuredName("m0.r0.f0"))` sets it,
       and a second call correctly raises `ConfigurationError` while leaving the original value
       unchanged.
-- [ ] 10. Wire `Register.addField`'s `create_new_field()` (`_register.py:269-312`) for both branches:
-      local field (`not is_global`) calls
-      `StructuredName.next_field(self.structured_name, self.__next_field_index)` using the
-      counter from task 5; global field (`is_global`) calls
-      `StructuredName.next_module_global_field(...)` against the shared
-      `self.__set_collection.next_module_global_field_index` counter, the same one `add_module`
-      (task 3) uses. Confirm `link_to_existing_global_field`/`link_to_existing_local_field`
-      (`_register.py:314-353`) are left untouched — they reuse an existing `Field` object and must
-      not reassign its `structured_name`.
+- [x] 10. Wired `Register.addField`'s `create_new_field()` for both branches: local field
+      (`not is_global`) calls `StructuredName.next_field(self.structured_name,
+      self.__next_field_index)` using the counter from task 5, but — mirroring task 6's guard
+      for bare `Module()`/`Register()` — only when `self.structured_name is not None`; global
+      field (`is_global`) calls `StructuredName.next_module_global_field(...)` against the
+      shared `self.__set_collection.next_module_global_field_index` counter, the same one
+      `add_module` (task 3) uses, unconditionally (global fields interleave with modules
+      regardless of which register created them, so there's no per-register gate to check).
+      `link_to_existing_global_field`/`link_to_existing_local_field` are untouched — confirmed by
+      reading the diff (only `create_new_field()` changed) and by the manual check below (linking
+      to an existing global field neither reassigns its `structured_name` nor bumps the counter).
+
+      Verified: `import registermap` succeeds, `ruff format`/`ruff check` clean,
+      `mypy registermap` clean (123 files), `pytest tests/ci/unit tests/ci/integration` — 886
+      passed, unchanged (no existing test asserts on `structured_name` yet, that's task 11).
+      Manually confirmed end to end: local fields get `m0.r0.f0`, `m0.r1.f0` (per-register
+      counters, independent across registers of the same module); a global field gets `m1`
+      (drawn from the same counter as modules — `module1` took `m0`, so the global field
+      interleaves in as `m1`); linking a second register to that same global field returns the
+      identical `Field` object with `structured_name` still `m1` and the shared counter
+      unchanged at `2`.
 - [ ] 11. Unit tests for `Field`: local shape `m<N>.r<N>.f<N>`, global shape drawn from the shared
       counter, the two link-existing-field paths preserve the original `structured_name` (don't
       mint a new one), assign-once guard, existing `tests/ci/unit/core/elements/field/...`

@@ -333,6 +333,35 @@ class Register(
             new_field["name"] = name
             new_field["size"] = max(field_bit_interval) + 1
 
+            # Local fields are only assigned a structured_name if this
+            # register itself has one (i.e. it was created via
+            # Module.addRegister on a module that has one) -- mirrors
+            # Module.addRegister's own guard for bare Module()/Register()
+            # construction. Global fields are scoped to the shared
+            # module/global-field counter instead, the same one
+            # RegisterMap.add_module uses, since they interleave one
+            # sequence with modules regardless of which register created
+            # them.
+            if not is_global:
+                if self.structured_name is not None:
+                    structured_name, next_field_index = (
+                        StructuredName.next_field(
+                            self.structured_name, self.__next_field_index
+                        )
+                    )
+                    new_field._assign_structured_name(structured_name)
+                    self.__next_field_index = next_field_index
+            else:
+                structured_name, next_global_index = (
+                    StructuredName.next_module_global_field(
+                        self.__set_collection.next_module_global_field_index
+                    )
+                )
+                new_field._assign_structured_name(structured_name)
+                self.__set_collection.next_module_global_field_index = (
+                    next_global_index
+                )
+
             # Need to consider the impact of the new field on register size now,
             # otherwise mapping bits can raise.
             self.__review_register_size(register_bit_interval)
