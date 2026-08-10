@@ -6,13 +6,13 @@
 #  along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 
 
+from registermap.core.io_model import MemoryConfiguration
 from registermap.core.io_model._default_values import (
     DEFAULT_ADDRESS_BITS,
     DEFAULT_BASE_ADDRESS,
     DEFAULT_MEMORY_UNIT_BITS,
     DEFAULT_PAGE_SIZE_MEMORY_UNITS,
 )
-from registermap.core.io_model.memory import MemoryConfiguration
 
 
 class TestMemoryConfiguration:

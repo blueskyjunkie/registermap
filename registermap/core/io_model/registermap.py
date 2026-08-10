@@ -13,8 +13,8 @@ import typing
 import pydantic
 
 from ._default_values import DEFAULT_EMPTY_TEXT
+from ._memory import MemoryConfiguration
 from ._names import StructuredName
-from .memory import MemoryConfiguration
 from .module import ModuleEncapsulation
 
 ModuleCollection = typing.List[ModuleEncapsulation]

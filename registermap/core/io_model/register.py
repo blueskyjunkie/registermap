@@ -13,10 +13,10 @@ import warnings
 
 import pydantic
 
+from ._constraints import ConstraintCollection
 from ._default_values import DEFAULT_EMPTY_TEXT
 from ._names import StructuredName
 from .bitmap import BitMapCollection
-from .constraints import ConstraintCollection
 from .field import FieldCollection
 
 

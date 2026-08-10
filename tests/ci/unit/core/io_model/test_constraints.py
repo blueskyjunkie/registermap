@@ -6,7 +6,7 @@
 #  along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 
 
-from registermap.core.io_model.constraints import ConstraintCollection
+from registermap.core.io_model import ConstraintCollection
 
 
 class TestConstraintCollection:

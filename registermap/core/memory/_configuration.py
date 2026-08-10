@@ -20,7 +20,7 @@ import typing
 from ...exceptions import ConfigurationError
 from ...export.io import yaml
 from .._core import AddressObservedElement, SizeObservedElement
-from ..io_model.memory import MemoryConfiguration as MemoryConfigurationBase
+from ..io_model._memory import MemoryConfiguration as MemoryConfigurationBase
 from ._annotations import (
     AddressIndex,
     BitSize,

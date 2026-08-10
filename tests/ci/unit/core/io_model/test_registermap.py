@@ -10,8 +10,8 @@ import json
 
 import yaml
 
+from registermap.core.io_model import ConstraintCollection
 from registermap.core.io_model.bitmap import BitMapData
-from registermap.core.io_model.constraints import ConstraintCollection
 from registermap.core.io_model.field import FieldData, FieldEncapsulation
 from registermap.core.io_model.module import ModuleData, ModuleEncapsulation
 from registermap.core.io_model.register import (
