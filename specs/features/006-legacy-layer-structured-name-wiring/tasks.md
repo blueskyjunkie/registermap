@@ -168,10 +168,26 @@ for all three together, since `RegisterMap.from_yaml_data`/backfill is inherentl
       interleaves in as `m1`); linking a second register to that same global field returns the
       identical `Field` object with `structured_name` still `m1` and the shared counter
       unchanged at `2`.
-- [ ] 11. Unit tests for `Field`: local shape `m<N>.r<N>.f<N>`, global shape drawn from the shared
-      counter, the two link-existing-field paths preserve the original `structured_name` (don't
-      mint a new one), assign-once guard, existing `tests/ci/unit/core/elements/field/...`
-      suite passes unchanged.
+- [x] 11. New `tests/ci/unit/core/elements/field/test_structured_name.py` (matching tasks 4/8's
+      per-identity-concept-file precedent): `TestFieldStructuredNameAssignedAtCreation` (local
+      shape `m<N>.r<N>.f<N>`, per-register field-index counter scoping — two registers each
+      independently produce an `f0`, global shape drawn from the shared module/global-field
+      counter — `module1` takes `m0` so a global field on its register becomes `m1`, not scoped
+      to the register that created it), `TestFieldLocalStructuredNameUnassignedWhenRegisterHasNone`
+      (a local field on a bare `Register()` — no `structured_name` of its own — stays `None`,
+      mirroring task 6/10's guard), `TestFieldLinkExistingLocalFieldPreservesStructuredName`/
+      `TestFieldLinkExistingGlobalFieldPreservesStructuredName` (re-adding an existing field name
+      returns the identical `Field` object with its original `structured_name` unchanged, and
+      doesn't consume the relevant counter — verified by confirming the next freshly-created
+      field/module still gets the index that would follow if the relink hadn't happened),
+      `TestFieldStructuredNameUnassigned`/`TestFieldAssignStructuredNameGuard` (same shape as
+      tasks 4/8: bare `Field()` starts `None`, assign-once succeeds, reassignment raises
+      `ConfigurationError` and leaves the original value unchanged).
+
+      Verified: `ruff format`/`ruff check` clean, `mypy registermap` clean (123 files), the 13
+      new tests pass, `pytest tests/ci/unit/core/elements/field/` — 87 passed (existing suite
+      unchanged), full `pytest --cov=registermap tests/ci/unit tests/ci/integration` — **899
+      passed** (886 + 13 new), 96.79% coverage, still well above the 90% floor.
 - [ ] 12. Cross-class interleaving regression test: module, then a global field, then another
       module, assigned `m0`/`m1`/`m2` in that order (mirrors `005`'s own cross-class test, one
       layer up, at the legacy-API level).
