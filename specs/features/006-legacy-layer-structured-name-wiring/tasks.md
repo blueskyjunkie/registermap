@@ -11,9 +11,11 @@ Order follows `design.md`'s confirmed migration order (`Module` → `Register` �
 class's in-memory assignment logic lands with its own tests before YAML persistence is wired
 for all three together, since `RegisterMap.from_yaml_data`/backfill is inherently cross-cutting.
 
-- [ ] 1. Add `next_module_global_field_index: int = 0` to `SetCollection`
+- [x] 1. Added `next_module_global_field_index: int = 0` to `SetCollection`
       (`core/set/__init__.py`) — the shared module/global-field counter. No behaviour change yet;
-      nothing reads or writes it until task 3.
+      nothing reads or writes it until task 3. Verified: `ruff format`/`ruff check` clean,
+      `mypy registermap` clean (123 files), `pytest tests/ci/unit tests/ci/integration` — 868
+      passed, unchanged from before this task.
 - [ ] 2. `Module`: add private `__structured_name: typing.Optional[StructuredName]`, read-only
       `structured_name` property, and an assign-once setter/method that raises
       `ConfigurationError` if `structured_name` is already set (design.md's "API surface" —
