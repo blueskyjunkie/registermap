@@ -32,6 +32,7 @@ from registermap.core.elements.base._parameter import (
 
 from ....core._observable import Observable
 from ....core.elements.register import RegisterInstance
+from ....core.io_model import StructuredName
 from ....core.memory import AddressableMemoryElement, BitsMemoryElement
 from ....core.observer import AddressChangeObserver, SizeChangeObserver
 from ....exceptions import ConfigurationError, ParseError
@@ -69,6 +70,14 @@ class Module(
 
         self.__memory = memory_space
         self.__previous_module: typing.Optional[typing.Any] = None
+
+        # structured_name (specs/features/
+        # 006-legacy-layer-structured-name-wiring/) is assigned once, by the
+        # owning container, via __assign_structured_name -- never set here at
+        # construction time. __next_register_index is this module's own
+        # register-scoped counter, consumed by Module.addRegister.
+        self.__structured_name: typing.Optional[StructuredName] = None
+        self.__next_register_index: int = 0
 
         # __element initialisation must be done before __core_data
         # initialisation because it is needed by RegistersParameter.
@@ -140,6 +149,30 @@ class Module(
         canonical_name = self.__core_data["name"].value
 
         return canonical_name
+
+    @property
+    def structured_name(self: _T) -> typing.Optional[StructuredName]:
+        """
+        This module's permanent, assign-once structured name, or None if it
+        hasn't been assigned yet (e.g. legacy pre-006 module still being
+        loaded). See __assign_structured_name.
+        """
+        return self.__structured_name
+
+    def __assign_structured_name(self: _T, value: StructuredName) -> None:
+        """
+        Assign this module's structured_name. May only be called once per
+        module -- structured_name is permanent for the module's lifetime
+        (specs/features/006-legacy-layer-structured-name-wiring/ FR-5).
+        """
+        if self.__structured_name is not None:
+            raise ConfigurationError(
+                "structured_name is already assigned, {0}".format(
+                    self.__structured_name
+                )
+            )
+
+        self.__structured_name = value
 
     @property
     def end_address(self: _T) -> typing.Any:

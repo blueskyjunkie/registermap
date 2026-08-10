@@ -16,10 +16,19 @@ for all three together, since `RegisterMap.from_yaml_data`/backfill is inherentl
       nothing reads or writes it until task 3. Verified: `ruff format`/`ruff check` clean,
       `mypy registermap` clean (123 files), `pytest tests/ci/unit tests/ci/integration` — 868
       passed, unchanged from before this task.
-- [ ] 2. `Module`: add private `__structured_name: typing.Optional[StructuredName]`, read-only
-      `structured_name` property, and an assign-once setter/method that raises
-      `ConfigurationError` if `structured_name` is already set (design.md's "API surface" —
-      finalize the exact method name/shape here). No caller wires it up yet.
+- [x] 2. `Module`: added private `__structured_name: typing.Optional[StructuredName]` (imported
+      from `core.io_model._names`), read-only `structured_name` property, and
+      `__assign_structured_name(value)` — the assign-once method design.md left TBD, finalized
+      here as a double-underscore-mangled private method (matching `013`'s confirmed
+      private-method convention), raising `ConfigurationError` if `__structured_name` is already
+      set. Also added `__next_register_index: int = 0` alongside it, per task 6's own text
+      ("the counter added alongside `structured_name` in task 2") and design.md's Affected
+      components table describing both in the same `Module` row. No caller wires either up yet
+      (task 3/6's job).
+
+      Verified: `ruff format`/`ruff check` clean, `mypy registermap` clean (123 files),
+      `pytest tests/ci/unit tests/ci/integration` — 868 passed, unchanged (nothing calls the new
+      property/method yet).
 - [ ] 3. Wire `RegisterMap.add_module` (`core/_registermap.py:105-123`) to call
       `StructuredName.next_module_global_field(self.set_collection.next_module_global_field_index)`,
       assign the result to the new `Module`, and store the returned counter back onto
