@@ -34,9 +34,10 @@ from registermap.core.elements.base._parameter import (
 from ....core._observable import Observable
 from ....core.bits import BitMap, BitRange, BitStoreInterface
 from ....core.elements.field import Field
+from ....core.io_model import StructuredName
 from ....core.memory import BitsMemoryElement
 from ....core.observer import SizeChangeObserver
-from ....exceptions import ParseError
+from ....exceptions import ConfigurationError, ParseError
 from ....export.io import yaml
 from ....export.io.yaml.parameters.encode import parameter
 from ....export.io.yaml.parameters.parse import complexParameter
@@ -90,6 +91,14 @@ class Register(
         self.__parent_module = parent
         self.__size_change_made = False
         self.__size_observer = SizeChangeObserver(self)
+
+        # structured_name (specs/features/
+        # 006-legacy-layer-structured-name-wiring/) is assigned once, by the
+        # owning Module, via _assign_structured_name -- never set here at
+        # construction time. __next_field_index is this register's own
+        # local-field-scoped counter, consumed by Register.addField.
+        self.__structured_name: typing.Optional[StructuredName] = None
+        self.__next_field_index: int = 0
 
         self.__core_data: typing.Dict[str, typing.Any] = {
             "fields": BitFieldsParameter(),
@@ -173,6 +182,34 @@ class Register(
         else:
             canonical_name = "{0}".format(self.__core_data["name"].value)
         return canonical_name
+
+    @property
+    def structured_name(self: _T) -> typing.Optional[StructuredName]:
+        """
+        This register's permanent, assign-once structured name, or None if it
+        hasn't been assigned yet (e.g. legacy pre-006 register still being
+        loaded). See _assign_structured_name.
+        """
+        return self.__structured_name
+
+    def _assign_structured_name(self: _T, value: StructuredName) -> None:
+        """
+        Assign this register's structured_name. Should only be called by the
+        owning Module, right after construction -- not double-underscore
+        private because Module.addRegister (a different class) needs to
+        call it, matching the BitMap._remove_reciprocal_map precedent for a
+        cross-class-but-restricted method. May only be called once per
+        register -- structured_name is permanent for the register's lifetime
+        (specs/features/006-legacy-layer-structured-name-wiring/ FR-5).
+        """
+        if self.__structured_name is not None:
+            raise ConfigurationError(
+                "structured_name is already assigned, {0}".format(
+                    self.__structured_name
+                )
+            )
+
+        self.__structured_name = value
 
     @property
     def coreParameters(self: _T) -> typing.Dict[str, typing.Any]:

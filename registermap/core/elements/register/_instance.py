@@ -25,6 +25,7 @@ from registermap.core.elements.base import (
 )
 
 from ....core._observable import Observable
+from ....core.io_model import StructuredName
 from ....core.memory import AddressableMemoryElement
 from ....core.observer import AddressChangeObserver, SizeChangeObserver
 from ....export.io import yaml
@@ -176,6 +177,25 @@ class RegisterInstance(
     @property
     def canonical_id(self: _T) -> str:
         return self.__register.canonical_id
+
+    @property
+    def structured_name(self: _T) -> typing.Optional[StructuredName]:
+        """
+        Delegates to the wrapped Register's structured_name -- multiple
+        RegisterInstance objects may wrap the same Register (see this
+        class's docstring), so structured_name identity belongs to the
+        template, not each positional instance. No counter of its own.
+        """
+        return self.__register.structured_name
+
+    def _assign_structured_name(self: _T, value: StructuredName) -> None:
+        """
+        Forwards to the wrapped Register's own assign-once method. Should
+        only be called by the owning Module, right after construction --
+        see Register._assign_structured_name for the same restriction this
+        delegates to.
+        """
+        self.__register._assign_structured_name(value)
 
     @property
     def previous_element(self: _T) -> typing.Optional[typing.Any]:

@@ -155,13 +155,17 @@ class Module(
         """
         This module's permanent, assign-once structured name, or None if it
         hasn't been assigned yet (e.g. legacy pre-006 module still being
-        loaded). See __assign_structured_name.
+        loaded). See _assign_structured_name.
         """
         return self.__structured_name
 
-    def __assign_structured_name(self: _T, value: StructuredName) -> None:
+    def _assign_structured_name(self: _T, value: StructuredName) -> None:
         """
-        Assign this module's structured_name. May only be called once per
+        Assign this module's structured_name. Should only be called by the
+        owning RegisterMap, right after construction -- not double-underscore
+        private because RegisterMap.add_module (a different class) needs to
+        call it, matching the BitMap._remove_reciprocal_map precedent for a
+        cross-class-but-restricted method. May only be called once per
         module -- structured_name is permanent for the module's lifetime
         (specs/features/006-legacy-layer-structured-name-wiring/ FR-5).
         """
@@ -239,6 +243,18 @@ class Module(
         )
         register["name"] = name
         self.__validate_added_register(register)
+
+        # Only registers of a module that itself has a structured_name (i.e.
+        # the module was created via RegisterMap.add_module) get one -- a
+        # bare Module() constructed directly (common in unit tests) has no
+        # structured_name of its own, so there is nothing to scope a
+        # register's structured_name against yet.
+        if self.__structured_name is not None:
+            structured_name, next_index = StructuredName.next_register(
+                self.__structured_name, self.__next_register_index
+            )
+            register._assign_structured_name(structured_name)
+            self.__next_register_index = next_index
 
         # Don't add the register until all the checks have passed
         self.__set_collection.register_set.add(register)

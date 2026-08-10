@@ -35,6 +35,7 @@ from ..export.io.yaml.stream import load as load_yaml_data
 from ..export.io.yaml.stream import save as save_yaml_data
 from ._parameters import ElementsParameter, ModulesParameter
 from .elements.module import Module
+from .io_model import StructuredName
 from .memory import AddressableMemoryElement, MemoryConfiguration, MemorySize
 from .observer import AddressChangeObserver
 from .set import SetCollection
@@ -111,6 +112,13 @@ class RegisterMap(yaml.Export, yaml.Import):
         :return: The created module.
         """
         this_module = Module(self.__memory_space, self.set_collection)
+
+        structured_name, next_index = StructuredName.next_module_global_field(
+            self.set_collection.next_module_global_field_index
+        )
+        this_module._assign_structured_name(structured_name)
+        self.set_collection.next_module_global_field_index = next_index
+
         self.set_collection.module_set.add(this_module)
         this_module["name"] = name
         self.__validate_added_module(this_module)
