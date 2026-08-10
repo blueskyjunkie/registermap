@@ -22,7 +22,7 @@ import logging
 import pytest
 
 from registermap.core.bits import BitMap, BitRange
-from registermap.structure.elements.field import Field
+from registermap.core.elements.field import Field
 
 from .mocks import MockBitStore
 

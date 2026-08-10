@@ -26,7 +26,7 @@ from registermap.core.constraints._constraint_table import (
     ConstraintTable,
 )
 from registermap.core.memory import MemoryConfiguration
-from tests.ci.unit.structure.elements.mock_observer import MockObserver
+from tests.ci.unit.core.elements.mock_observer import MockObserver
 
 log = logging.getLogger(__name__)
 

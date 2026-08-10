@@ -8,7 +8,7 @@ metadata to encode literal values into raw bit patterns), `specs/constitution.md
 
 ## Problem statement
 
-A `Field` today has a bit size and a `resetValue` (`registermap/structure/elements/field/field.py`),
+A `Field` today has a bit size and a `resetValue` (`registermap/core/elements/field/_field.py`),
 but no notion of what kind of number those bits actually represent. Every field is implicitly an
 unsigned integer occupying its raw bit pattern — there is no way to say "this 32-bit field is an
 IEEE-754 float", "this 12-bit field is a signed Q7.4 fixed-point value", or even "this field is a
@@ -51,7 +51,7 @@ consumers (the exporter, and the value-assignment feature in
    this spec (constitution.md §9 is unaffected either way — no new computation is introduced,
    only the option to do so later).
 4. No change to how `resetValue` is *stored* — it remains a plain non-negative integer raw bit
-   pattern (`ResetValueParameter`, `registermap/structure/elements/field/parameters.py`), exactly
+   pattern (`ResetValueParameter`, `registermap/core/elements/field/_parameters.py`), exactly
    as today. A numeric type changes how that stored bit pattern is *interpreted* (e.g. as two's
    complement for a signed type), not how it's stored. Whether `resetValue` itself should gain a
    type-aware, human-readable YAML representation (e.g. writing `-3.5` instead of the raw bits) is
@@ -119,10 +119,10 @@ A field with no `numericType` key loads and behaves exactly as it does today.
   exact-width requirement), the existing numeric type is re-validated against the new size using
   the same rule as FR-2/FR-3, raising if it's no longer valid — mirroring how
   `ResetValueParameter`/`SizeParameter` are already coupled
-  (`registermap/structure/elements/field/parameters.py`) so a numeric type can't silently go
+  (`registermap/core/elements/field/_parameters.py`) so a numeric type can't silently go
   inconsistent with its field's actual width.
 - FR-6: A field's numeric type round-trips through YAML save/load
-  (`registermap/structure/elements/field/field.py`'s `to_yamlData`/`from_yamlData`); a document
+  (`registermap/core/elements/field/_field.py`'s `to_yaml_data`/`from_yaml_data`); a document
   with no `numericType` key loads with the field defaulting to `uint` (constitution.md §6 — old
   documents keep meaning exactly what they meant).
 - FR-7: The numeric type is readable from the live `Field` object (e.g.
@@ -152,9 +152,9 @@ A field with no `numericType` key loads and behaves exactly as it does today.
   field's size is later reduced to 8 bits, then re-validation raises rather than silently leaving
   an inconsistent (`fractionBits > size`) numeric type in place.
 - Given a YAML document with no `numericType` key on any field, when loaded, then every field's
-  numeric type reads as `uint` and the document round-trips (`to_yamlData` after `from_yamlData`)
+  numeric type reads as `uint` and the document round-trips (`to_yaml_data` after `from_yaml_data`)
   byte-for-byte equivalent to today's output (no new keys appear for fields that didn't specify
-  one — see Open questions on whether `to_yamlData` writes `numericType: uint` explicitly or
+  one — see Open questions on whether `to_yaml_data` writes `numericType: uint` explicitly or
   omits it for the default case).
 
 ## Constitution compliance
@@ -162,7 +162,7 @@ A field with no `numericType` key loads and behaves exactly as it does today.
 - §4 (new persistent data models are pydantic, wrapped for compatibility): a corresponding
   `NumericType` pydantic model is added to `core/io_model/field.py`'s `FieldData`. However,
   unlike `MemoryConfiguration` (which legacy `core/memory/_configuration.py` genuinely wraps),
-  `structure/elements/field/field.py`'s `Field` does **not** currently wrap `io_model.FieldData`
+  `core/elements/field/_field.py`'s `Field` does **not** currently wrap `io_model.FieldData`
   at all — it's a fully independent, hand-rolled `Parameter`-dict implementation, the same
   situation `reset_value` is already in today (it exists in both `FieldData.reset_value` and
   `Field`'s `ResetValueParameter`, unconnected). This feature follows that same existing
@@ -170,16 +170,24 @@ A field with no `numericType` key loads and behaves exactly as it does today.
   `io_model`" migration; see `design.md`'s Alternatives considered for why finishing that wrap is
   out of scope here.
 - §6 (YAML compatibility): covered above — additive, optional keys only.
-- §7 (match surrounding convention): `structure/elements/field/` is legacy camelCase
-  `Parameter`-dict style; the new `NumericTypeParameter`/keys follow that convention, matching
-  `ResetValueParameter`'s existing shape, not `core/`'s snake_case style. `core/io_model/field.py`
+- §7 (match surrounding convention) — **updated per `specs/features/013-structure-to-core-
+  elements-migration/`**, which landed after this requirements doc was first written and
+  changed what "surrounding convention" means here: `core/elements/field/`'s *internal* Python
+  style (locals, private methods, class/attribute naming) is no longer legacy camelCase — `013`
+  tasks 3/9/15 modernized it to snake_case/full-type-annotations, matching every other `core/`
+  subpackage. The new `NumericTypeParameter` class and its internals (validation methods,
+  locals) should follow that snake_case convention, matching `ResetValueParameter`'s *current*
+  shape (not its pre-`013` shape). This does **not** change the YAML key spelling —
+  `numericType`/`fractionBits`/`signed` stay camelCase in the YAML document regardless of
+  internal Python style, since YAML key casing is an on-disk-format decision (constitution.md
+  §6), orthogonal to internal code style and untouched by `013`. `core/io_model/field.py`
   itself is already snake_case/pydantic and stays that way for the model added there.
 - §8 (tests not optional): see Non-functional requirements above.
 - §9 (exporter reads, never recomputes): not engaged in v1 per Non-goal 3 — no exporter changes.
 
 ## Open questions
 
-- Should `to_yamlData` write `numericType: uint` explicitly for every field once this feature
+- Should `to_yaml_data` write `numericType: uint` explicitly for every field once this feature
   ships, or omit the key entirely when it's the (default) `uint` case, to keep the emitted YAML
   for unchanged maps byte-identical to today's output? Leaning omit, to be confirmed in
   `design.md`.

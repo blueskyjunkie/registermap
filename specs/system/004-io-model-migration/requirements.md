@@ -5,8 +5,8 @@ Related spec(s): [[001-domain-model-and-propagation]]
 
 ## Problem statement
 
-The original data model (`structure/elements/*` + `Parameter` dict + hand-rolled
-`from_yamlData`/`to_yamlData`) has no schema validation, sparse type annotations, and
+The original data model (`core/elements/*` + `Parameter` dict + hand-rolled
+`from_yaml_data`/`to_yaml_data`) has no schema validation, sparse type annotations, and
 duplicates parsing/serialization logic per element type. Every new field or constraint needs
 its own hand-written YAML parsing, and there's no single place that defines "what does a
 valid register map document look like" independent of the runtime object graph. This makes
@@ -17,17 +17,17 @@ model grows.
 
 1. Establish `core/io_model/` as a pydantic-based schema that is the single source of truth
    for what a register map document contains and how it validates, independent of the runtime
-   `structure/elements/` object graph.
-2. Migrate incrementally: legacy `structure/elements/` classes keep their existing property
+   `core/elements/` object graph.
+2. Migrate incrementally: legacy `core/elements/` classes keep their existing property
    API and continue to work unmodified for existing callers, while internally delegating to a
    wrapped pydantic model.
-3. Once a given legacy class's `from_yamlData`/`to_yamlData` are made fully redundant by its
+3. Once a given legacy class's `from_yaml_data`/`to_yaml_data` are made fully redundant by its
    pydantic wrapper, mark them obsolete in place (not deleted immediately) so the migration's
    progress is visible and reversible.
 
 ## Non-goals
 
-1. A "big bang" rewrite that replaces all of `structure/elements/` at once is explicitly not
+1. A "big bang" rewrite that replaces all of `core/elements/` at once is explicitly not
    the approach — see Goal 2.
 2. Changing the on-disk YAML schema as a side effect of the migration is out of scope; the
    pydantic models must produce/accept the same YAML shape the legacy path did, unless a
@@ -44,20 +44,20 @@ implementation backing them changes, class by class.
 - FR-1: `core/io_model/` provides pydantic `BaseModel` classes for the core document shape —
   `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`, `Register`, `Field`, `BitMap`,
   and related types — that can validate and (de)serialize a register map document
-  independent of `structure/elements/`.
-- FR-2: A migrated `structure/elements/`-side class (e.g. `core/memory/_configuration.py`'s
+  independent of `core/elements/`.
+- FR-2: A migrated `core/elements/`-side class (e.g. `core/memory/_configuration.py`'s
   `MemoryConfiguration`) holds an instance of the corresponding `io_model` model as its
   private, real source of truth (see `_configuration.py`'s `__base:
   MemoryConfigurationBase`), and every existing public property reads from/writes to it.
-- FR-3: A migrated class's own legacy `from_yamlData`/`to_yamlData`, where superseded by the
+- FR-3: A migrated class's own legacy `from_yaml_data`/`to_yaml_data`, where superseded by the
   pydantic model's own (de)serialization, are explicitly marked (in a code comment at minimum)
   as obsolete once the transition for that class is complete — see the existing markers in
   `core/memory/_configuration.py:311,321`.
 - FR-4: Before adding a new memory/constraint/structural field anywhere in the legacy path,
   check whether `core/io_model/` already has (or should get) the corresponding pydantic field,
-  and add it there rather than hand-rolling new YAML parsing in `structure/elements/`.
+  and add it there rather than hand-rolling new YAML parsing in `core/elements/`.
 - FR-5: Migration of one class must not require simultaneously migrating its callers —
-  `structure/elements/` classes wrapping an `io_model` model keep the same external property
+  `core/elements/` classes wrapping an `io_model` model keep the same external property
   API before and after.
 
 ## Non-functional requirements
@@ -72,13 +72,13 @@ implementation backing them changes, class by class.
 
 - Given `core/memory/_configuration.py`'s `MemoryConfiguration`, its public properties
   (`address_bits`, etc.) read/write through to the wrapped `io_model.MemoryConfiguration`
-  instance, and existing `structure/elements/` callers of `MemoryConfiguration` require no
+  instance, and existing `core/elements/` callers of `MemoryConfiguration` require no
   changes.
 - Given a register map YAML document valid under the legacy format, loading and re-saving it
   through a migrated class produces an equivalent document (round-trip fidelity).
 - Given a new field is being added to memory configuration or a constraint, a corresponding
   field exists (or is added) in `core/io_model/` before any parsing code is added to
-  `structure/elements/`.
+  `core/elements/`.
 
 ## Constitution compliance
 
@@ -87,7 +87,7 @@ compatibility).
 
 ## Open questions
 
-- Which `structure/elements/` classes beyond `core/memory/_configuration.py` (Field, Register,
+- Which `core/elements/` classes beyond `core/memory/_configuration.py` (Field, Register,
   Module, RegisterMap themselves) are migrated vs. still legacy is a moving target — check
   current code state rather than assuming this document enumerates it exhaustively; update
   this spec's design.md "migration status" as classes move.

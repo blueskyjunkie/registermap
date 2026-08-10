@@ -39,7 +39,7 @@ backend can be substituted by implementing the same interface.
 
 ## Domain model changes
 
-None to `core/io_model/` or `structure/elements/`, for the same reason as `007`: the extracted
+None to `core/io_model/` or `core/elements/`, for the same reason as `007`: the extracted
 candidate schema (`datasheet/model.py`) is a transient extraction-and-validation shape, not new
 state `registermap` itself persists (constitution §4 governs `registermap`'s own data model).
 

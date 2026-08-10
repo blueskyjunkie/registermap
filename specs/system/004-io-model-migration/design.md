@@ -7,7 +7,7 @@ Implements: `requirements.md` in this directory
 ## Summary
 
 `core/io_model/` defines the target pydantic data model. Migration proceeds class-by-class: a
-`structure/elements/` (or `core/`) class that used to own its data directly in a `Parameter`
+`core/elements/` (or `core/`) class that used to own its data directly in a `Parameter`
 dict instead constructs and holds a private `io_model` instance, and rewrites its public
 properties to delegate to it. Callers see no difference. The reference implementation of this
 pattern is `core/memory/_configuration.py`.
@@ -62,7 +62,7 @@ The wrapper class:
    callers — callers only ever see the wrapper's own property API.
 3. Computes any derived/cached values (e.g. `__maximum_memory_address`) in the wrapper based
    on the pydantic model's validated fields, rather than duplicating validation logic.
-4. Leaves the wrapper's own `from_yamlData`/`to_yamlData` in place but comments them as
+4. Leaves the wrapper's own `from_yaml_data`/`to_yaml_data` in place but comments them as
    obsolete once the pydantic model's own serialization fully covers the same shape
    (`_configuration.py:311,321`) — they are not deleted immediately, since other code/tests
    may still call them during the transition.
@@ -73,8 +73,8 @@ As of this writing:
 
 - **Migrated (wraps `io_model`)**: `core/memory/_configuration.py`'s `MemoryConfiguration`.
 - **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
-  `Register`, `Field`, `BitMap` — but not every corresponding `structure/elements/` class has
-  been switched to wrap it yet. Check `structure/elements/{module,register,field}/*.py` for
+  `Register`, `Field`, `BitMap` — but not every corresponding `core/elements/` class has
+  been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for
   whether a given class still owns its data directly in a `Parameter` dict (not yet migrated)
   or holds a private `io_model`-derived `__base` (migrated) before assuming either state.
 
@@ -85,15 +85,15 @@ change.
 
 ## Alternatives considered
 
-**Rewriting `structure/elements/` wholesale against `io_model` in one change** was not
-chosen: given the size of `structure/elements/` and its test surface, a single large rewrite
+**Rewriting `core/elements/` wholesale against `io_model` in one change** was not
+chosen: given the size of `core/elements/` and its test surface, a single large rewrite
 would be high-risk and hard to review incrementally, and would block on migrating every
 constraint/export consumer simultaneously. The wrapper-per-class approach lets each migration
 be reviewed, tested, and shipped independently.
 
 ## Export impact
 
-None directly — `export/` consumes `structure/elements/` objects' resolved public properties
+None directly — `export/` consumes `core/elements/` objects' resolved public properties
 regardless of whether the underlying class has been migrated to wrap `io_model` yet.
 
 ## Test plan

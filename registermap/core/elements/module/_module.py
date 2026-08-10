@@ -1,0 +1,569 @@
+#
+# Copyright 2018 Russell Smiley
+#
+# This file is part of registermap.
+#
+# registermap is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# registermap is distributed in the hope that it will be useful
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with registermap.  If not, see <http://www.gnu.org/licenses/>.
+#
+
+import logging
+import typing
+
+from registermap.core.elements.base import (
+    AddressObservableInterface,
+    IdentityElement,
+    SizeObservableInterface,
+)
+from registermap.core.elements.base._parameter import (
+    ConstraintsParameter,
+    Parameter,
+)
+
+from ....core._observable import Observable
+from ....core.elements.register import RegisterInstance
+from ....core.memory import AddressableMemoryElement, BitsMemoryElement
+from ....core.observer import AddressChangeObserver, SizeChangeObserver
+from ....exceptions import ConfigurationError, ParseError
+from ....export.io.yaml.parameters.encode import parameter
+from ....export.io.yaml.parameters.parse import complexParameter
+from ._interface import ModuleInterface
+from ._parameters import RegistersParameter
+
+log = logging.getLogger(__name__)
+
+_T = typing.TypeVar("_T", bound="Module")
+
+
+class Module(
+    ModuleInterface,
+    IdentityElement,
+    AddressObservableInterface,
+    SizeObservableInterface,
+):
+    __default_number_instances = 1
+    __default_module_size_memory_units = 0
+    __yaml_name = "module"
+
+    def __init__(
+        self: _T, memory_space: typing.Any, set_collection: typing.Any
+    ) -> None:
+        super().__init__()
+
+        self.address_change_notifier = Observable()
+        self.size_change_notifier = Observable()
+
+        self.__address_observer = AddressChangeObserver(self)
+        self.__size_observer = SizeChangeObserver(self)
+        self.__set_collection = set_collection
+
+        self.__memory = memory_space
+        self.__previous_module: typing.Optional[typing.Any] = None
+
+        # __element initialisation must be done before __core_data
+        # initialisation because it is needed by RegistersParameter.
+        self.__initialise_elements()
+        self.__core_data: typing.Dict[str, typing.Any] = {
+            "constraints": ConstraintsParameter(self.__memory),
+            "description": Parameter("description", ""),
+            "instances": Parameter(
+                "instances", self.__default_number_instances
+            ),
+            "name": Parameter("name", None),
+            "registers": RegistersParameter(self),
+            "summary": Parameter("summary", ""),
+        }
+        self.__core_data["registers"].add_observer(self.__size_observer)
+        self.__core_data["instances"].add_observer(self.__size_observer)
+
+        self.__user_data: typing.Dict[str, Parameter] = dict()
+
+        self.__register_constraint_notifiers()
+
+    def __initialise_elements(self: _T) -> None:
+        self.__module_instance = BitsMemoryElement()
+        self.__module_instance.size_bits = (
+            self.__default_module_size_memory_units
+            * self.__memory.memory_unit_bits
+        )
+
+        self.__element = {
+            x: AddressableMemoryElement(
+                self.__memory, size_object=self.__module_instance
+            )
+            for x in range(self.__default_number_instances)
+        }
+
+    def __register_constraint_notifiers(self: _T) -> None:
+        self.__memory.address_change_notifier.add_observer(
+            self.__address_observer
+        )
+
+        self.__core_data[
+            "constraints"
+        ].value.address_change_notifier.add_observer(self.__address_observer)
+        self.__core_data["constraints"].value.size_change_notifier.add_observer(
+            self.__size_observer
+        )
+
+    @property
+    def assigned_memory_units(self: _T) -> int:
+        """
+        :return: The number of memory units currently consumed by registers.
+        """
+        total_size = 0
+        for register in self.__core_data["registers"].value.values():
+            total_size += register.size_memory_units
+
+        return total_size
+
+    @property
+    def base_address(self: _T) -> typing.Any:
+        """
+        Address of the first register of the module (the "base" address of the
+        module), or the fixed address if a 'fixedAddress' constraint is applied.
+        """
+        return self.__element[0].start_address
+
+    @property
+    def canonical_id(self: _T) -> str:
+        canonical_name = self.__core_data["name"].value
+
+        return canonical_name
+
+    @property
+    def end_address(self: _T) -> typing.Any:
+        """
+        The last address of the last module instance.
+        """
+        max_index = max(self.__element.keys())
+        return self.__element[max_index].end_address
+
+    @property
+    def memory(self: _T) -> typing.Any:
+        """
+        :return: Module local alias of for the memory space definitions of the
+        register map.
+        """
+        return self.__memory
+
+    @property
+    def offset(self: _T) -> typing.Any:
+        """
+        :return: The offset of the module relative to the base address of the
+        register map.
+        """
+        return self.base_address - self.__memory.base_address
+
+    @property
+    def previous_element(self: _T) -> typing.Optional[typing.Any]:
+        """
+        :return: The module preceding this module in memory.
+        """
+        return self.__previous_module
+
+    @previous_element.setter
+    def previous_element(self: _T, value: typing.Any) -> None:
+        self.__previous_module = value
+        # If the previous module changes address or size, then these events
+        # could both impact the address of the current register.
+        self.__previous_module.size_change_notifier.add_observer(
+            self.__address_observer
+        )
+        self.__previous_module.address_change_notifier.add_observer(
+            self.__address_observer
+        )
+
+        self.review_address_change()
+
+    @property
+    def span_memory_units(self: _T) -> int:
+        """
+        :return: The current number of memory units spanned by the registers in
+        the module.
+        """
+        return self.__calculate_total_span()
+
+    def addRegister(self: _T, name: str) -> RegisterInstance:
+        """
+        Create a new register of the specified name to be added to the module.
+
+        :param name: Name of the register.
+        :return: The added register.
+        """
+        register = RegisterInstance(
+            self.__memory, parent=self, set_collection=self.__set_collection
+        )
+        register["name"] = name
+        self.__validate_added_register(register)
+
+        # Don't add the register until all the checks have passed
+        self.__set_collection.register_set.add(register)
+        self.__core_data["registers"].value[register["name"]] = register
+
+        log.debug("Notifying on register change in module")
+        self.review_size_change()
+
+        return register
+
+    def __validate_added_register(self: _T, register: RegisterInstance) -> None:
+        def check_span() -> None:
+            current_span = self.__calculate_register_only_single_module_span()
+            if current_span is not None:
+                new_span = current_span + register.size_memory_units
+                constrained_size = self.__core_data[
+                    "constraints"
+                ].value.apply_size_constraints(new_span)
+
+                if constrained_size < new_span:
+                    raise ConfigurationError(
+                        "Adding new register breaks fixed size constraint, "
+                        "{0}".format(register.canonical_id)
+                    )
+
+        def check_unique_name() -> None:
+            found_registers = [
+                x["name"]
+                for x in self.__core_data["registers"].value.values()
+                if x["name"] == register["name"]
+            ]
+
+            if len(found_registers) != 0:
+                raise ConfigurationError(
+                    "Created register names must be unique within a module, "
+                    "{0}".format(register["name"])
+                )
+
+        check_unique_name()
+        check_span()
+
+    def review_size_change(self: _T) -> None:
+        number_instances = self.__core_data["instances"].value
+        if len(self.__element) != number_instances:
+            # Number of instances has changed.
+            # Can only increase the size, for now.
+            assert self.__core_data["instances"].value > len(self.__element)
+
+            for x in range(len(self.__element), number_instances):
+                self.__element[x] = AddressableMemoryElement(
+                    self.__memory, size_object=self.__module_instance
+                )
+
+        new_span_memory_units = self.__calculate_single_module_span()
+        if (new_span_memory_units is not None) and (
+            (new_span_memory_units * self.__memory.memory_unit_bits)
+            != self.__module_instance.size_bits
+        ):
+            self.__module_instance.size_bits = (
+                new_span_memory_units * self.__memory.memory_unit_bits
+            )
+            self.size_change_notifier.notify_observers()
+
+    def review_address_change(self: _T) -> None:
+        def update_first_register() -> None:
+            nonlocal self
+
+            if self.__core_data["registers"].first_element is not None:
+                self.__core_data["registers"].first_element.end_address = (
+                    new_start_address - 1
+                )
+
+        new_start_address = self.__calculate_start_address()
+        if (new_start_address is not None) and (
+            new_start_address != self.__element[0].start_address
+        ):
+            self.__element[0].start_address = new_start_address
+            update_first_register()
+            self.review_size_change()
+
+            self.address_change_notifier.notify_observers()
+
+    def __recalculate_instance_start_addresses(
+        self: _T, single_instance_size: int
+    ) -> None:
+        assert len(self.__element) == self.__core_data["instances"].value, (
+            "Number of instances defined and instances realized is not the same"
+        )
+
+        for index in range(0, (len(self.__element) - 1)):
+            next_instance_start_address = self.__core_data[
+                "constraints"
+            ].value.apply_address_constraints(
+                self.__element[index].start_address  # type: ignore[operator]
+                + single_instance_size
+            )
+
+            self.__element[
+                index + 1
+            ].start_address = next_instance_start_address
+
+    def __calculate_start_address(self: _T) -> typing.Any:
+        if (self.__previous_module is not None) and (
+            self.__previous_module.end_address is not None
+        ):
+            # Page register impact is calculate before application of
+            # constraints. This means that constraints could still affect the
+            # address. eg. if address alignment modified the affect of page
+            # register on the address.
+            proposed_address = self.__previous_module.end_address + 1
+            initial_address = self.__memory.calculate_page_register_impact(
+                proposed_address
+            )
+        else:
+            initial_address = None
+
+        new_address = self.__core_data[
+            "constraints"
+        ].value.apply_address_constraints(initial_address)
+        return new_address
+
+    def __calculate_total_span(self: _T) -> int:
+        single_module_span = self.__calculate_single_module_span()
+
+        if (single_module_span is not None) and (
+            single_module_span > self.__default_module_size_memory_units
+        ):
+            self.__recalculate_instance_start_addresses(single_module_span)
+
+            max_index = max(self.__element.keys())
+            final_size = (
+                self.__element[max_index].end_address  # type: ignore[operator]
+                - self.__element[0].start_address
+                + 1
+            )
+        else:
+            final_size = self.__default_module_size_memory_units
+
+        return final_size
+
+    def __calculate_single_module_span(self: _T) -> typing.Any:
+        """
+        Calculate the span of a single module including size constraints.
+        """
+        single_instance_size = (
+            self.__calculate_register_only_single_module_span()
+        )
+        single_module_span = self.__core_data[
+            "constraints"
+        ].value.apply_size_constraints(single_instance_size)
+
+        return single_module_span
+
+    def __calculate_register_only_single_module_span(self: _T) -> typing.Any:
+        """
+        Calculate the span of a single module for registers only (no size
+        constraints).
+
+        Assume all module are identical and do the calculation on the first
+        module only.
+
+        :return: number of memory units spanned.
+        """
+
+        def size_calculation_with_addresses() -> int:
+            nonlocal self
+
+            # Module size is the difference between the address of the first
+            # memory unit and the last memory unit consumed by the last register
+            start_address = self.__element[0].start_address
+            end_address = start_address
+
+            if len(self.__core_data["registers"].value) == 0:
+                total_register_span = 0
+            else:
+                for register in self.__core_data["registers"].value.values():
+                    if (register.end_address is not None) and (
+                        register.end_address > end_address
+                    ):
+                        end_address = register.end_address
+                    elif register.end_address is None:
+                        log.debug(
+                            "Register has None end address during span "
+                            "calculation, " + repr(register["name"])
+                        )
+
+                total_register_span = (
+                    end_address - start_address + 1  # type: ignore[operator]
+                )
+
+            return total_register_span
+
+        if self.__element[0].start_address is not None:
+            module_register_span = size_calculation_with_addresses()
+        else:
+            module_register_span = None
+
+        return module_register_span
+
+    def __getitem__(self: _T, item: str) -> typing.Any:
+        if item in self.__core_data:
+            value = self.__core_data[item].value
+        elif item in self.__user_data:
+            value = self.__user_data[item].value
+        else:
+            raise KeyError(
+                "Module parameter not in core or user data, {0} ({1})".format(
+                    item, self.canonical_id
+                )
+            )
+        return value
+
+    def __setitem__(self: _T, key: str, value: typing.Any) -> None:
+        if key in self.__core_data:
+            self.__core_data[key].value = value
+        else:
+            assert not key.startswith("_")
+
+            log.info(
+                "Creating user defined module parameter, {0}={1} ({2})".format(
+                    key, value, self.canonical_id
+                )
+            )
+            self.__user_data[key] = Parameter(name=key, value=value)
+
+        # Assume that any change events in registers or constraints will be
+        # taken care of using registered observers of the relevant objects.
+
+    @classmethod
+    def from_yaml_data(
+        cls: typing.Type[_T],
+        yaml_data: dict,
+        memory_space: typing.Any,
+        set_collection: typing.Any,
+        optional: bool = False,
+    ) -> _T:
+        module = cls(memory_space, set_collection)
+        set_collection.module_set.add(module)
+
+        good_result = module.__decode_module(yaml_data, optional)
+
+        if (not optional) and (not good_result):
+            raise ParseError("Error parsing Module YAML data")
+
+        return module
+
+    def __decode_module(self: _T, yaml_data: dict, optional: bool) -> bool:
+        def acquire_constraints(this_data: dict) -> None:
+            nonlocal self
+            self.__core_data["constraints"] = (
+                ConstraintsParameter.from_yaml_data(
+                    this_data, self.__memory, optional=True
+                )
+            )
+            self.__register_constraint_notifiers()
+
+        def acquire_description(this_data: dict) -> None:
+            nonlocal self
+            self.__core_data["description"] = Parameter.from_yaml_data(
+                this_data, "description", optional=True
+            )
+
+        def acquire_name(this_data: dict) -> None:
+            nonlocal self
+            self.__core_data["name"] = Parameter.from_yaml_data(
+                this_data, "name", optional=False
+            )
+
+        def acquire_registers(this_data: dict) -> None:
+            nonlocal self
+            self.__core_data["registers"] = RegistersParameter.from_yaml_data(
+                this_data,
+                self,
+                self.__memory,
+                self.__set_collection,
+                optional=True,
+                parent=self,
+            )
+
+        def acquire_summary(this_data: dict) -> None:
+            nonlocal self
+            self.__core_data["summary"] = Parameter.from_yaml_data(
+                this_data, "summary", optional=True
+            )
+
+        def acquire_user_defined_parameters(this_data: dict) -> None:
+            nonlocal self
+
+            for name, value in this_data.items():
+                # Only add user defined parameters if the YAML item is not in
+                # core data and doesn't begin with '_' '_' are ready only data
+                # that should always be ignored on import.
+                if (name not in self.__core_data) and (
+                    not name.startswith("_")
+                ):
+                    self.__user_data[name] = Parameter(name=name, value=value)
+
+        def get_parameters(this_data: dict) -> bool:
+            acquire_constraints(this_data)
+            acquire_description(this_data)
+            acquire_name(this_data)
+            acquire_registers(this_data)
+            acquire_summary(this_data)
+
+            acquire_user_defined_parameters(this_data)
+
+            # Legacy artifact of not using exceptions to signal problems.
+            return True
+
+        return complexParameter(
+            yaml_data, Module.__yaml_name, get_parameters, optional=optional
+        )
+
+    def __encode_core_parameters(self: _T) -> typing.List[dict]:
+        """
+        Encode Module core parameters ready for use with yaml.dump.
+
+        :return: List of encoded parameters.
+        """
+        encoded_parameters = list()
+        encoded_parameters.append(parameter("_address", self.base_address))
+        encoded_parameters.append(
+            parameter("_spanMemoryUnits", self.span_memory_units)
+        )
+
+        for parameter_data in self.__core_data.values():
+            parameter_yaml_data = parameter_data.to_yaml_data()
+            encoded_parameters.append(parameter_yaml_data)
+
+        return encoded_parameters
+
+    def __encode_user_parameters(self: _T) -> typing.List[dict]:
+        """
+        Encode Module user parameters ready for use with yaml.dump.
+
+        :return: List of encoded parameters.
+        """
+        encoded_parameters = list()
+        for parameter_data in self.__user_data.values():
+            parameter_yaml_data = parameter_data.to_yaml_data()
+            encoded_parameters.append(parameter_yaml_data)
+
+        return encoded_parameters
+
+    def to_yaml_data(self: _T) -> dict:
+        """
+        Encode Module ready for use with yaml.dump.
+
+        :return: Encoded YAML data structure
+        """
+        yaml_data: dict = {self.__yaml_name: {}}
+
+        core_parameters = self.__encode_core_parameters()
+        user_parameters = self.__encode_user_parameters()
+
+        parameters = core_parameters + user_parameters
+
+        for this_parameter in parameters:
+            yaml_data[self.__yaml_name].update(this_parameter)
+
+        return yaml_data

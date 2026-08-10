@@ -27,7 +27,7 @@ import pytest
 
 from registermap.core.bits import BitRange
 from registermap.exceptions import IntervalError
-from tests.ci.unit.structure.elements.mock_observer import MockObserver
+from tests.ci.unit.core.elements.mock_observer import MockObserver
 
 log = logging.getLogger(__name__)
 

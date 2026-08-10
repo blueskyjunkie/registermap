@@ -10,9 +10,9 @@
 import pytest
 
 from registermap.core._parameters import ElementsParameter
+from registermap.core.elements.module import Module
 from registermap.core.memory import MemoryConfiguration
 from registermap.core.set import SetCollection
-from registermap.structure.elements.module import Module
 
 
 class ElementsContext:
@@ -41,7 +41,7 @@ class ElementsContext:
 
         assert "module.register.local-field" == lf.canonical_id
 
-        gf = r.addField("global-field", [5, 6], isGlobal=True)
+        gf = r.addField("global-field", [5, 6], is_global=True)
         assert "global-field" == gf.canonical_id
 
 

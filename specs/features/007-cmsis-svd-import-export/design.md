@@ -37,7 +37,7 @@ dependency). This does not do full CMSIS-SVD XSD validation — see Alternatives
 |---|---|
 | `registermap/svd/model.py` | New. Pydantic models for the *subset* of the SVD document shape this feature reads: `Device`, `Peripheral`, `Register`, `Field`, plus the enums (`Access`) and default-inheritance resolution logic. |
 | `registermap/svd/parse.py` | New. `parse(path) -> Device`: reads XML via `ElementTree`, converts it to the shape `model.py` validates, raises `ParseError` (existing `registermap.exceptions.ParseError`) with an element-identifying message on structural failure (FR-11). |
-| `registermap/svd/importer.py` | New. `build_register_map(device: model.Device) -> tuple[RegisterMap, list[str]]`: walks the resolved `Device` and drives the public `structure/elements/` API to construct a `RegisterMap`, returning accumulated warnings (FR-12). |
+| `registermap/svd/importer.py` | New. `build_register_map(device: model.Device) -> tuple[RegisterMap, list[str]]`: walks the resolved `Device` and drives the public `core/elements/` API to construct a `RegisterMap`, returning accumulated warnings (FR-12). |
 | `registermap/svd/cli.py` | New. `entry()` for a new `import-svd` console script: parses args (input SVD path, output YAML path), calls `parse` + `build_register_map`, prints warnings to stderr, saves the result via the existing `RegisterMap.save`. |
 | `registermap/svd/output/registerMap.py` (or similarly under `registermap/svd/output/`) | New. `Output(OutputBase)` implementing `OutputInterface.generate`, building and writing the `ElementTree` document (FR-8, FR-9, FR-10). |
 | `registermap/svd/arguments.py` | New. `SvdArgumentParser(LanguageParser)`, registered in `export/exporters.py`'s `exporters` dict as `"svd"`. |
@@ -49,7 +49,7 @@ dependency). This does not do full CMSIS-SVD XSD validation — see Alternatives
 
 ## Domain model changes
 
-None to `core/io_model/` or `structure/elements/` — this feature is entirely a new
+None to `core/io_model/` or `core/elements/` — this feature is entirely a new
 input/output format built on top of the existing domain model and its existing public API. See
 Summary for why SVD's own shape doesn't belong in `core/io_model/`.
 
@@ -139,7 +139,7 @@ to remove. The `export/base/*` view-class layer (`RegisterMapBase`, `ModuleBase`
 rendering step (template text vs. tree-building) differs from `c`/`c++`.
 
 **Expanding `dim`/`dimIncrement` peripheral arrays into `Module.instances`** (the "series
-module" mechanism already in `structure/elements/module/instance.py`, which repeats an
+module" mechanism already in `core/elements/module/_instance.py`, which repeats an
 identical register/field layout at a fixed address stride) looks like a structural match for
 SVD's array peripherals. It's deliberately *not* done in this design (Non-goal 6): confirming
 `instances`' stride/naming semantics line up with SVD's `dimIncrement`/`%s`-substitution rules
@@ -195,7 +195,7 @@ Integration tests (`tests/ci/integration/svd/`):
   the SVD writer needs the field's range in *register* (source) terms, not destination terms;
   double-check `BitMap`'s public accessors on the live domain model (not just the `io_model`
   `BitMapData` shown in requirements.md) before implementing `svd/output/`.
-- `Module.instances` (`structure/elements/module/instance.py`) is a promising fit for SVD's
+- `Module.instances` (`core/elements/module/_instance.py`) is a promising fit for SVD's
   `dim`/`dimIncrement` peripheral arrays (Non-goal 6) but needs its own design pass to confirm
   stride/addressing semantics actually match before it's used for that purpose — tracked as a
   fast-follow, not blocking this design.

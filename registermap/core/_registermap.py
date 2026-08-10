@@ -33,8 +33,8 @@ from ..exceptions import ConfigurationError, ParseError
 from ..export.io import yaml
 from ..export.io.yaml.stream import load as load_yaml_data
 from ..export.io.yaml.stream import save as save_yaml_data
-from ..structure.elements.module import Module
 from ._parameters import ElementsParameter, ModulesParameter
+from .elements.module import Module
 from .memory import AddressableMemoryElement, MemoryConfiguration, MemorySize
 from .observer import AddressChangeObserver
 from .set import SetCollection

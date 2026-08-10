@@ -33,7 +33,7 @@ from registermap.core.io_model._default_values import (
 )
 from registermap.core.memory import MemoryConfiguration
 from registermap.exceptions import ConfigurationError
-from tests.ci.unit.structure.elements.mock_observer import MockObserver
+from tests.ci.unit.core.elements.mock_observer import MockObserver
 
 log = logging.getLogger(__name__)
 

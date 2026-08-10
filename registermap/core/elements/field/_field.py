@@ -1,0 +1,403 @@
+#
+# Copyright 2018 Russell Smiley
+#
+# This file is part of registermap.
+#
+# registermap is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# registermap is distributed in the hope that it will be useful
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with registermap.  If not, see <http://www.gnu.org/licenses/>.
+#
+
+import collections
+import logging
+import typing
+
+from registermap.core.elements.base import IdentityElement
+
+from ....core._observable import Observable
+from ....core.bits import BitMap, BitStoreInterface
+from ....core.observer import SizeChangeObserver
+from ....exceptions import ConfigurationError, ParseError
+from ....export.io import yaml
+from ....export.io.yaml.parameters.encode import HexInt, parameter
+from ....export.io.yaml.parameters.parse import (
+    complexParameter,
+    integerParameter,
+    stringParameter,
+)
+from ._parameters import (
+    GlobalParameter,
+    NameParameter,
+    Parameter,
+    ResetValueParameter,
+    SizeParameter,
+    StringParameter,
+)
+
+log = logging.getLogger(__name__)
+
+_T = typing.TypeVar("_T", bound="Field")
+
+
+class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
+    """
+    Representation of a bit field in a register.
+
+    The following parameters are available for every BitField:
+
+    # description (str) - Expanded description of the BitField object.
+    # global (bool) - Assert whether or not the BitField object is global.
+    # name (str) - Alphanumeric name of the BitField object.
+    # public (bool) - Assert whether or not the BitField object is public.
+    # resetValue (int) - Reset (default) value of the BitField object.
+    # size (int) - The number of bits in the BitField object.
+    # summary (str) - Short description of the BitField object.
+    """
+
+    __default_name = "unassigned"
+    __key_name = "field"
+
+    def __init__(self: _T, parent: typing.Optional[typing.Any] = None) -> None:
+        super().__init__()
+
+        self.size_change_notifier = Observable()
+
+        self.__bit_map = BitMap(self)
+        self.__parent_register = parent
+        self.__size_change_observer = SizeChangeObserver(self)
+
+        self.__core_data: typing.Dict[str, typing.Any] = {
+            "description": StringParameter(name="description", value=""),
+            "global": GlobalParameter(self),
+            "name": NameParameter(value=self.__default_name),
+            "resetValue": ResetValueParameter(value=0, size=0),
+            "summary": StringParameter(name="summary", value=""),
+        }
+        self.__core_data["size"] = SizeParameter(self.__core_data["resetValue"])
+
+        self.__user_data: typing.Dict[str, Parameter] = (
+            collections.OrderedDict()
+        )
+
+    def __getitem__(self: _T, item: str) -> typing.Any:
+        if item in self.__core_data:
+            value = self.__core_data[item].value
+        elif item in self.__user_data:
+            value = self.__user_data[item].value
+        else:
+            raise KeyError(
+                "Field parameter not in core or user data, {0} ({1})".format(
+                    item, self.canonical_id
+                )
+            )
+
+        return value
+
+    def __setitem__(self: _T, key: str, value: typing.Any) -> None:
+        if key in self.__core_data:
+            self.__core_data[key].value = value
+        else:
+            assert not key.startswith("_")
+
+            # Assume user data
+            self.__user_data[key] = Parameter(name=key, value=value)
+
+        if key == "size":
+            log.debug(
+                "Notifying on field size change, {0}: {1}".format(
+                    self.__core_data["name"].value, value
+                )
+            )
+            self.size_change_notifier.notify_observers()
+
+    @property
+    def bit_map(self: _T) -> BitMap:
+        return self.__bit_map
+
+    @property
+    def canonical_id(self: _T) -> str:
+        if self.__parent_register is not None:
+            canonical_name = "{0}.{1}".format(
+                self.__parent_register.canonical_id,
+                self.__core_data["name"].value,
+            )
+        else:
+            canonical_name = "{0}".format(self.__core_data["name"].value)
+
+        return canonical_name
+
+    @property
+    def coreParameters(self: _T) -> typing.Dict[str, typing.Any]:
+        """
+        The dictionary cannot be used to modify the parameters.
+
+        :return: A dictionary of the core parameters.
+        """
+        p = dict()
+        for key, v in self.__core_data.items():
+            p[key] = v.value
+
+        return p
+
+    @property
+    def userParameters(self: _T) -> typing.Dict[str, typing.Any]:
+        """
+        The dictionary cannot be used to modify the parameters.
+
+        :return: A dictionary of the user defined parameters.
+        """
+        p = dict()
+        for key, v in self.__user_data.items():
+            p[key] = v.value
+
+        return p
+
+    @property
+    def parent(self: _T) -> typing.Optional[typing.Any]:
+        """
+        :return: Parent register of field. None if no parent (implies a global
+        field).
+        """
+        return self.__parent_register
+
+    @property
+    def size_bits(self: _T) -> int:
+        return self.__core_data["size"].value
+
+    def review_size_change(self: _T) -> None:
+        # Cascade the size change
+        self.size_change_notifier.notify_observers()
+
+    @classmethod
+    def from_yaml_data(
+        cls: typing.Type[_T],
+        yaml_data: dict,
+        parent_register: typing.Optional[typing.Any] = None,
+    ) -> _T:
+        field = cls()
+        good_result = field.__decode_field(yaml_data, parent_register)
+
+        if not good_result:
+            raise ParseError(
+                "Processing field data failed. Check log for details. "
+                + repr(yaml_data)
+            )
+
+        return field
+
+    def __decode_field(
+        self: _T,
+        yaml_data: dict,
+        parent_register: typing.Optional[typing.Any],
+    ) -> bool:
+        def acquire_description(this_data: dict) -> None:
+            nonlocal self
+            self.__core_data["description"] = StringParameter.from_yaml_data(
+                this_data, "description", optional=True
+            )
+
+        def record_parent(value: str) -> None:
+            nonlocal parent_register
+
+            assert value is not None
+
+            if parent_register is None:
+                # Must specify a parent register for local fields.
+                raise ParseError(
+                    "Parent register not specified for YAML acquisition of a "
+                    "local field"
+                )
+            elif parent_register.canonical_id != value:
+                raise ParseError(
+                    "Parent register does not match YAML specification, "
+                    "spec({0}), yaml({1})".format(
+                        parent_register.canonical_id, value
+                    )
+                )
+
+            self.__parent_register = parent_register
+
+        def acquire_name(this_data: dict) -> None:
+            nonlocal self
+            self.__core_data["name"] = NameParameter.from_yaml_data(
+                this_data, "name"
+            )
+
+        def acquire_reset_value(this_data: dict) -> None:
+            nonlocal self
+            self.__core_data["resetValue"] = ResetValueParameter.from_yaml_data(
+                this_data, "resetValue"
+            )
+
+        def record_size(value: int) -> None:
+            nonlocal self
+            self.__core_data["size"] = SizeParameter(
+                self.__core_data["resetValue"]
+            )
+            self.__core_data["size"].value = value
+
+            # Make sure that we subscribe to notification of bit range size
+            # changes.
+            self.__core_data["size"].size_change_notifier.add_observer(
+                self.__size_change_observer
+            )
+
+        def acquire_summary(this_data: dict) -> None:
+            nonlocal self
+            self.__core_data["summary"] = StringParameter.from_yaml_data(
+                this_data, "summary", optional=True
+            )
+
+        def acquire_user_parameters(this_data: dict) -> None:
+            nonlocal self
+            for name, value in this_data.items():
+                if (name not in self.__core_data) and (
+                    not name.startswith("_")
+                ):
+                    # Assume a user defined parameter.
+                    self.__user_data[name] = Parameter(name=name, value=value)
+
+        def get_parameters(this_data: dict) -> bool:
+            nonlocal self
+
+            acquire_name(this_data)
+            acquire_reset_value(this_data)
+
+            # The size record is tightly coupled to the reset value, but it
+            # needs a separate parsing implementation.
+            good_result = integerParameter(this_data, "size", record_size)
+
+            acquire_description(this_data)
+            acquire_summary(this_data)
+
+            stringParameter(this_data, "parent", record_parent, optional=True)
+
+            acquire_user_parameters(this_data)
+
+            return good_result
+
+        return complexParameter(yaml_data, Field.__key_name, get_parameters)
+
+    def convertToLocal(
+        self: _T,
+        parent_register: typing.Any,
+        remove_others: bool = False,
+    ) -> None:
+        """
+        Convert field to non-global, that is, dedicated bit maps to a single
+        register.
+        """
+
+        def remove_other_registers() -> None:
+            nonlocal parent_register
+
+            other_registers = [
+                x
+                for x in self.__bit_map.destinations
+                if x != parent_register.bit_map.source
+            ]
+
+            assert len(other_registers) == (
+                len(self.__bit_map.destinations) - 1
+            )
+
+            for this_register in other_registers:
+                self.__bit_map.remove_destination(this_register)
+
+        if parent_register.bit_map.source not in self.__bit_map.destinations:
+            raise ConfigurationError(
+                "Field does not map to the register selected for parent"
+            )
+        if not remove_others:
+            if (
+                parent_register.bit_map.source in self.__bit_map.destinations
+            ) and (len(self.__bit_map.destinations) > 1):
+                raise ConfigurationError("Field maps to multiple registers")
+        else:
+            remove_other_registers()
+
+        self.__parent_register = parent_register
+
+    def convertToGlobal(self: _T) -> None:
+        """
+        Convert field to global, that is, allowing bit maps to multiple
+        registers.
+        """
+        self.__parent_register = None
+
+    def __encode_core_parameters(self: _T) -> typing.List[dict]:
+        """
+        Prepare core parameters for output to YAML.
+
+        :return: List of encoded parameters.
+        """
+        encoded_parameters = [
+            parameter("size", self.__core_data["size"].value),
+            parameter("name", self.__core_data["name"].value),
+            parameter(
+                "resetValue", HexInt(self.__core_data["resetValue"].value)
+            ),
+        ]
+
+        if self.__core_data["description"] != "":
+            encoded_parameters.append(
+                parameter("description", self.__core_data["description"].value)
+            )
+        if self.__core_data["summary"] != "":
+            encoded_parameters.append(
+                parameter("summary", self.__core_data["summary"].value)
+            )
+
+        if not self.__core_data["global"].value:
+            # A non-global field always has a parent register (see `parent`'s
+            # docstring); mypy can't infer that from the "global" check above.
+            assert self.__parent_register.canonical_id is not None  # type: ignore[union-attr]
+
+            encoded_parameters.append(
+                parameter(
+                    "parent",
+                    self.__parent_register.canonical_id,  # type: ignore[union-attr]
+                )
+            )
+
+        return encoded_parameters
+
+    def __encode_user_parameters(self: _T) -> typing.List[dict]:
+        """
+        Prepare user parameters for output to YAML.
+
+        :return: List of encoded parameters.
+        """
+        encoded_parameters = list()
+        for name, element in self.__user_data.items():
+            encoded_parameters.append(parameter(name, element.value))
+
+        return encoded_parameters
+
+    def to_yaml_data(self: _T) -> dict:
+        """
+        Generate YAML data structure representation of Field ready for use with
+        yaml.dump.
+
+        :return: YAML data structure.
+        """
+        core_parameters = self.__encode_core_parameters()
+        user_parameters = self.__encode_user_parameters()
+
+        parameters = core_parameters + user_parameters
+
+        yaml_data: dict = {Field.__key_name: {}}
+
+        for this_parameter in parameters:
+            yaml_data[Field.__key_name].update(this_parameter)
+
+        return yaml_data

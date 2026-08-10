@@ -19,7 +19,7 @@
 
 import pytest
 
-from registermap.structure.elements.field import Field as FieldElement
+from registermap.core.elements.field import Field as FieldElement
 
 from .mocks import MockField
 

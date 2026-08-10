@@ -19,10 +19,10 @@
 
 import pytest
 
+from registermap.core.elements.field import Field
+from registermap.core.elements.register import RegisterInstance
 from registermap.core.memory import MemoryConfiguration
 from registermap.core.set import ConfigurationError, FieldSet
-from registermap.structure.elements.field import Field
-from registermap.structure.elements.register import RegisterInstance
 
 
 class ElementsContext:

@@ -13,8 +13,8 @@ from registermap.core.elements.base import ElementList
 from registermap.core.elements.base._parameter import Parameter
 
 from ..exceptions import ParseError
-from ..structure.elements.module import Module
 from ._core import AddressObservedElement, SizeObservedElement
+from .elements.module import Module
 from .memory import MemoryConfiguration
 from .observer import SizeChangeObserver
 from .set import SetCollection

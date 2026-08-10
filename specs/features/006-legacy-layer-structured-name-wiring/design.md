@@ -40,15 +40,15 @@ rewriting `requirements.md`, and this design follows the same precedent.
 | Component | Change |
 |---|---|
 | `registermap/core/set/__init__.py` (`SetCollection`) | New `next_module_global_field_index: int = 0` attribute — the shared module/global-field counter (`005` FR-1/FR-2). Chosen as the home for this counter because `SetCollection` is already threaded to every place that needs it (`RegisterMap.set_collection`, `Module.__init__`'s `set_collection` param, `Register`/`RegisterInstance`'s `set_collection` param) — see Alternatives. |
-| `registermap/structure/elements/module/module.py` | New private `__structured_name: typing.Optional[StructuredName]`, read-only `structured_name` property, assign-once setter/method used only by `RegisterMap.add_module` and `Module.from_yaml_data`. New `__next_register_index: int` counter (Module-scoped, backs `Register.structured_name`'s `.r<N>` component). `to_yaml_data`/`from_yaml_data` (`module.py:424-501,534-550`) gain a `structuredName`/`nextRegisterIndex` key pair, optional on read (absence = pre-`006` file). |
-| `registermap/structure/elements/register/register.py` | Same shape as `Module`: private `__structured_name`, read-only property, assign-once setter, new `__next_field_index: int` counter (Register-scoped, local fields only). `structured_name` lives here, not on `RegisterInstance` — see "Why `Register`, not `RegisterInstance`" below. |
-| `registermap/structure/elements/register/instance.py` | New `structured_name` property delegating to `self.__register.structured_name`, matching the existing `canonical_id` delegation at `instance.py:169-170`. No counter of its own. |
-| `registermap/structure/elements/field/field.py` | Private `__structured_name`, read-only property, assign-once setter. Assignment call added in `register.py`'s `createNewField()` (`register.py:255-290`, the only place a new `Field()`/`Field(parent=self)` is actually constructed — `linkToExistingGlobalField`/`linkToExistingLocalField` reuse an existing `Field` and must NOT reassign its `structured_name`). `to_yaml_data`'s existing `parameter("parent", self.__parentRegister.canonical_id)` (`field.py:343`) changes to use the parent register's `structured_name` once the parent `Register` is itself migrated (FR-7) — see Open questions for sequencing. |
+| `registermap/core/elements/module/_module.py` | New private `__structured_name: typing.Optional[StructuredName]`, read-only `structured_name` property, assign-once setter/method used only by `RegisterMap.add_module` and `Module.from_yaml_data`. New `__next_register_index: int` counter (Module-scoped, backs `Register.structured_name`'s `.r<N>` component). `to_yaml_data`/`from_yaml_data`/`__decode_module` (`_module.py:438-520,553-569`) gain a `structuredName`/`nextRegisterIndex` key pair, optional on read (absence = pre-`006` file). |
+| `registermap/core/elements/register/_register.py` | Same shape as `Module`: private `__structured_name`, read-only property, assign-once setter, new `__next_field_index: int` counter (Register-scoped, local fields only). `structured_name` lives here, not on `RegisterInstance` — see "Why `Register`, not `RegisterInstance`" below. |
+| `registermap/core/elements/register/_instance.py` | New `structured_name` property delegating to `self.__register.structured_name`, matching the existing `canonical_id` delegation at `_instance.py:177`. No counter of its own. |
+| `registermap/core/elements/field/_field.py` | Private `__structured_name`, read-only property, assign-once setter. Assignment call added in `_register.py`'s `create_new_field()` (`_register.py:269-312`, the only place a new `Field()`/`Field(parent=self)` is actually constructed — `link_to_existing_global_field`/`link_to_existing_local_field` reuse an existing `Field` and must NOT reassign its `structured_name`). `to_yaml_data`'s existing `parameter("parent", self.__parent_register.canonical_id)` (`_field.py:365-369`) changes to use the parent register's `structured_name` once the parent `Register` is itself migrated (FR-7) — see Open questions for sequencing. |
 | `registermap/core/bits/_bitmap.py` | `to_yaml_data`'s `"destinationId": destination_data["destination"].canonical_id` changes to the destination's `structured_name` (FR-7), once whichever element type it references is migrated. This is a one-line value swap in the existing method, not a `BitMap`-wraps-`io_model.BitMapData` migration — `BitMap` itself gains no new state. |
-| `registermap/core/_registermap.py` | `add_module` (`:105-123`) assigns each new `Module`'s `structured_name` via `StructuredName.next_module_global_field(self.set_collection.next_module_global_field_index)`, storing the returned counter back onto `self.set_collection`. `to_yaml_data`/`from_yaml_data` (`:168-238`) persist/restore `self.set_collection.next_module_global_field_index` as a new top-level key, optional on read. |
-| `registermap/structure/elements/module/module.py` (`addRegister`) | `:192-212` assigns the new register's `structured_name` via `StructuredName.next_register(self.structured_name, self.__next_register_index)`, incrementing `__next_register_index`. |
-| `registermap/structure/elements/register/register.py` (`addField`'s `createNewField`) | Local field: `StructuredName.next_field(self.structured_name, self.__next_field_index)`. Global field: `StructuredName.next_module_global_field(...)` against the *shared* `SetCollection` counter, same call `add_module` uses — global fields and modules interleave one sequence (`005` FR-2). Needs a path from `Register` to the owning `RegisterMap`'s `SetCollection`; already available as `self.__set_collection` (`register.py`'s existing constructor param, used elsewhere in the same method for `field_set`/`register_set`). |
-| `tests/ci/unit/structure/elements/{module,register,field}/...` | New tests per class: structured_name assigned at creation, counter scoping, assign-once guard rejects a second assignment, existing suites still pass unchanged (FR-9). |
+| `registermap/core/_registermap.py` | `add_module` (`:105-123`, unchanged by the `013` relocation — its own line range held steady) assigns each new `Module`'s `structured_name` via `StructuredName.next_module_global_field(self.set_collection.next_module_global_field_index)`, storing the returned counter back onto `self.set_collection`. `to_yaml_data`/`from_yaml_data` (`:169-238`) persist/restore `self.set_collection.next_module_global_field_index` as a new top-level key, optional on read. |
+| `registermap/core/elements/module/_module.py` (`addRegister`) | `:197-217` assigns the new register's `structured_name` via `StructuredName.next_register(self.structured_name, self.__next_register_index)`, incrementing `__next_register_index`. |
+| `registermap/core/elements/register/_register.py` (`addField`'s `create_new_field`) | Local field: `StructuredName.next_field(self.structured_name, self.__next_field_index)`. Global field: `StructuredName.next_module_global_field(...)` against the *shared* `SetCollection` counter, same call `add_module` uses — global fields and modules interleave one sequence (`005` FR-2). Needs a path from `Register` to the owning `RegisterMap`'s `SetCollection`; already available as `self.__set_collection` (`_register.py`'s existing constructor param, used elsewhere in the same method for `field_set`/`register_set`). |
+| `tests/ci/unit/core/elements/{module,register,field}/...` | New tests per class: structured_name assigned at creation, counter scoping, assign-once guard rejects a second assignment, existing suites still pass unchanged (FR-9). |
 | `tests/ci/integration/` | Round-trip test: build a map through the legacy public API, save, reload, confirm `structured_name` values and counters survive; legacy-file (no `structuredName` keys) load-and-backfill test. |
 
 ## Domain model changes
@@ -61,24 +61,24 @@ intentionally partial: a `StructuredName` value plus a plain `int` counter, not 
 instance, because (per the Summary) the rest of `ModuleData`/`RegisterData`/`FieldData`'s
 required fields have no legacy counterpart to source them from yet.
 
-`structured_name` sits outside `__coreData`/`__userData` (the `Parameter`-dict surface), as a
-dedicated typed attribute — not a `Parameter` subclass. Two reasons: (1) `__coreData`/
-`__userData`'s `to_yaml_data`/`__setitem__` round-trip is designed for free-typed, user-settable
-values (`acquireUserDefinedParameters` in `module.py:477-485` explicitly passes unknown YAML
+`structured_name` sits outside `__core_data`/`__user_data` (the `Parameter`-dict surface), as a
+dedicated typed attribute — not a `Parameter` subclass. Two reasons: (1) `__core_data`/
+`__user_data`'s `to_yaml_data`/`__setitem__` round-trip is designed for free-typed, user-settable
+values (`acquire_user_defined_parameters` in `_module.py:494-503` explicitly passes unknown YAML
 keys through as untyped `Parameter`s), which is the wrong shape for a strictly-validated,
 assign-once identity; (2) this exactly matches the precedent `BitRange` already set for a
 non-`Parameter` typed value living on a `yaml.Export`/`yaml.Import` class outside the
 `Parameter`-dict machinery (`core/bits/_bitrange.py:48-49`, `137-156`).
 
-`__coreData` itself (the `Parameter`-dict holding `constraints`/`registers`/`instances`/`name`/
+`__core_data` itself (the `Parameter`-dict holding `constraints`/`registers`/`instances`/`name`/
 etc. on `Module`, and its counterparts on `Register`/`Field`) is not something this spec treats
 as permanent scaffolding to keep working around indefinitely. Per `004`'s stated direction, the
-intended eventual end state is `__coreData` being replaced entirely by composition of the
+intended eventual end state is `__core_data` being replaced entirely by composition of the
 equivalent `io_model` classes — `Module` holding a real `ModuleData`-derived `__base` the way
 `MemoryConfiguration` already holds `MemoryConfigurationBase`, with `constraints`/`registers`/
 `instances`/`name` becoming properties delegating to it, per Alternative 1 below. `structured_name`
-landing as a standalone typed field outside `__coreData` now is this spec's deliberately narrow
-slice of that end state, not a competing permanent design — it and `__coreData`'s surviving
+landing as a standalone typed field outside `__core_data` now is this spec's deliberately narrow
+slice of that end state, not a competing permanent design — it and `__core_data`'s surviving
 fields are expected to converge into one `__base` instance once a future spec migrates the rest
 of each class's data (its `constraints`/`registers`/`instances`/`bit_map`/etc.) into `io_model`
 shape.
@@ -97,17 +97,23 @@ and never participates in `ConstraintTable`/`apply_address_constraints`/
 
 New read-only properties: `Module.structured_name`, `Register.structured_name`,
 `RegisterInstance.structured_name` (delegates), `Field.structured_name`. Each backed by an
-assign-once setter/method (name TBD in tasks.md — e.g. `_assign_structured_name`, called only by
-the owning container right after construction) that raises `ConfigurationError` if
+assign-once setter/method (name TBD in tasks.md — e.g. `__assign_structured_name`, called only
+by the owning container right after construction) that raises `ConfigurationError` if
 `structured_name` is already set, enforcing `005` FR-5's immutability even though no rename
 exists yet to test it against.
+
+**Naming-convention update from `013`**: the single-underscore `_assign_structured_name` this
+section originally suggested predates `013`'s confirmed finding (tasks 9/15) that this
+codebase's actual private-method convention is double-underscore-mangled
+(`__decode_module`-style), not single-underscore — corrected above. `013`'s design.md has the
+full precedent survey (`core/memory/_configuration.py`, `core/bits/_bitmap.py`, etc.).
 
 New YAML keys (all optional on read, so pre-`006` files still load per constitution.md §6):
 - `registermap.nextModuleGlobalFieldIndex` (int)
 - `module.structuredName`, `module.nextRegisterIndex`
 - `register.structuredName`, `register.nextFieldIndex`
 - `field.structuredName`
-- `field.parent` (existing key, `field.py:343`) changes from the parent's `canonical_id` to its
+- `field.parent` (existing key, `_field.py:365-369`) changes from the parent's `canonical_id` to its
   `structured_name`, once `Register` migration lands
 - `register.fields[].destinationId` (existing key in bit map entries, `core/bits/_bitmap.py`)
   changes from `canonical_id` to `structured_name`, once the referenced element type migrates
@@ -123,9 +129,9 @@ its own design iteration once implementation starts — see Open questions).
 ## Why `Register`, not `RegisterInstance`
 
 `RegisterInstance` wraps a `Register` and delegates almost everything to it already
-(`canonical_id` at `instance.py:169-170`, `addField` at `:217-226`, `to_yaml_data` at `:255-256`
+(`canonical_id` at `_instance.py:177`, `addField` at `:225-238`, `to_yaml_data` at `:273`
 literally returns `self.__register.to_yaml_data()`). Its own docstring: "Multiple
-`RegisterInstance` objects may refer to the same `Register` object" (`instance.py:41-42`) — so
+`RegisterInstance` objects may refer to the same `Register` object" (`_instance.py:48`) — so
 `structured_name` identity belongs to the template (`Register`), not each positional instance,
 matching how `canonical_id` is already placed. `RegisterInstance.structured_name` is a one-line
 delegating property, not a second independent assignment.
@@ -133,7 +139,7 @@ delegating property, not a second independent assignment.
 ## Alternatives considered
 
 1. **Full wrap**: give `Module`/`Register`/`Field` a private `__base: ModuleData`/`RegisterData`/
-   `FieldData` instance, per `core/memory/_configuration.py`'s pattern exactly, with `__coreData`
+   `FieldData` instance, per `core/memory/_configuration.py`'s pattern exactly, with `__core_data`
    retired in favour of properties delegating to `__base`. This is not rejected as a direction —
    per the Domain model changes note above, it's the actual intended end state `004` is working
    towards, and `structured_name`-as-a-standalone-field (this spec's approach) is expected to
@@ -146,7 +152,7 @@ delegating property, not a second independent assignment.
 
    That future spec has its own blocking prerequisite, found while evaluating this alternative:
    `Module`/`Register`/`Field` each support arbitrary user-defined YAML parameters today
-   (`__userData`, `docs/user-defined-parameters.rst` — any non-`_`-prefixed key that isn't a
+   (`__user_data`, `docs/user-defined-parameters.rst` — any non-`_`-prefixed key that isn't a
    recognized core parameter round-trips verbatim), but none of `ModuleData`/`RegisterData`/
    `FieldData` declare `extra="allow"` or any equivalent — pydantic v2's default `extra="ignore"`
    means an unrecognized key is silently dropped on `model_validate` and never reappears in
@@ -154,12 +160,12 @@ delegating property, not a second independent assignment.
    user-defined parameters on the next load/save round-trip, a constitution.md §6 backward-
    compatibility break, not just a gap. Checked `core/_registermap.py`/`core/memory/
    _configuration.py` (the two classes `004` has already fully wrapped): neither has a
-   `__userData` equivalent at all, so this is confirmed scoped to `Module`/`Register`/`Field`
+   `__user_data` equivalent at all, so this is confirmed scoped to `Module`/`Register`/`Field`
    only, and doesn't affect anything already migrated. Does not block `006` itself —
-   `structured_name` lives outside `__coreData`/`__userData` entirely (see Domain model changes)
+   `structured_name` lives outside `__core_data`/`__user_data` entirely (see Domain model changes)
    — but is a real prerequisite for whichever spec attempts this alternative. Tracked as
    `specs/features/012-io-model-user-defined-parameters/`.
-2. **Store `structured_name` as another `__coreData` `Parameter`.** Rejected — see Domain model
+2. **Store `structured_name` as another `__core_data` `Parameter`.** Rejected — see Domain model
    changes; wrong shape for an assign-once, strictly-validated, non-user-editable identity.
 3. **Thread a new `RegisterMap`/counter reference through every constructor** (`Module`,
    `RegisterInstance`, `Register`, `Field` would each take an explicit
@@ -186,10 +192,10 @@ part of that first class's migration task, not deferred further.
   (`m<N>`/`m<N>.r<N>`/`m<N>.r<N>.f<N>` shapes), shared module/global-field counter interleaving
   (a module then a global field then another module → `m0`, `m1`, `m2`), assign-once guard
   raises on a second assignment attempt, `RegisterInstance.structured_name` delegates correctly.
-- Unit: `linkToExistingGlobalField`/`linkToExistingLocalField` paths in `Register.addField`
+- Unit: `link_to_existing_global_field`/`link_to_existing_local_field` paths in `Register.addField`
   do NOT mint a new `structured_name` — the returned `Field` keeps the one from its original
   creation.
-- Unit: existing `tests/ci/unit/structure/elements/...` suites for `Module`/`Register`/
+- Unit: existing `tests/ci/unit/core/elements/...` suites for `Module`/`Register`/
   `RegisterInstance`/`Field` pass unchanged (FR-9).
 - Integration: build a register map entirely through the legacy public API, save to YAML, assert
   every module/register/field has a `structuredName` key and the counters are present; reload,
@@ -208,7 +214,7 @@ part of that first class's migration task, not deferred further.
   constructing a full `core.io_model.RegisterMap` just to read a few counter values back out of
   it. Needs a concrete prototype before `tasks.md` locks in an approach.
 - **`parent`/`destinationId` cutover timing** (`005` requirements.md's Open Question 2,
-  restated concretely): `field.py:343`'s `parent` key can switch to `structured_name` as soon as
+  restated concretely): `_field.py:365-369`'s `parent` key can switch to `structured_name` as soon as
   `Register` has one (since `Module`, then `Register`, migrate before `Field` per the chosen
   order). `_bitmap.py`'s `destinationId` references whichever element type the bitmap points at
   (register or field per `docs/getting-started-using-yaml.rst`) — it can only switch once *that*
@@ -222,4 +228,4 @@ part of that first class's migration task, not deferred further.
   but shipping it with `Field` rather than earlier keeps one PR per class simple, per `004`).
 - **Assign-once guard's exact shape** (raise vs. silently no-op vs. assert) — left to
   implementation; leaning raise `ConfigurationError` to match this codebase's existing validation
-  style (`module.py`'s `__validateAddedRegister`, `register.py`'s `addField` uniqueness checks).
+  style (`_module.py`'s `__validate_added_register`, `_register.py`'s `addField` uniqueness checks).

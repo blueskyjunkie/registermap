@@ -13,14 +13,14 @@ List concrete modules/classes that will be added or changed, e.g.:
 
 | Component | Change |
 |---|---|
-| `registermap/structure/elements/register/register.py` | ... |
+| `registermap/core/elements/register/_register.py` | ... |
 | `registermap/core/io_model/register.py` | new field `...` |
-| `tests/ci/unit/structure/elements/register/...` | new/updated tests |
+| `tests/ci/unit/core/elements/register/...` | new/updated tests |
 
 ## Domain model changes
 
 If new state is introduced: what pydantic model in `core/io_model/` owns it, and (per
-constitution.md §4) how it's wrapped for the legacy `structure/elements/` API if a legacy
+constitution.md §4) how it's wrapped for the legacy `core/elements/` API if a legacy
 class needs to keep working.
 
 If addresses/sizes are affected: which `Observable`/`AddressChangeObserver`/

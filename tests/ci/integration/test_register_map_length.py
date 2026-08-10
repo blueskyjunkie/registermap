@@ -56,7 +56,7 @@ class TestRegisterMapLen:
 
         my_register = my_module.addRegister("myRegister")
 
-        my_register.addField("myField", [0, 3], (0, 3), isGlobal=True)
-        my_register.addField("myField", [4, 6], (4, 6), isGlobal=True)
+        my_register.addField("myField", [0, 3], (0, 3), is_global=True)
+        my_register.addField("myField", [4, 6], (4, 6), is_global=True)
 
         assert len(map_under_test) == 3

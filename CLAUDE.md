@@ -24,7 +24,7 @@ pytest tests/ci/unit
 
 Run a single test:
 ```bash
-pytest tests/ci/unit/structure/elements/register/test_register.py::SomeClass::test_something
+pytest tests/ci/unit/core/elements/register/test_register.py::SomeClass::test_something
 ```
 
 Run integration tests (whole-map load/save, exporter, constraint round-trips):
@@ -80,16 +80,16 @@ investigation (e.g. a bug noticed while doing unrelated work).
 
 ### Domain model and the address/size propagation mechanism
 
-The core hierarchy is `RegisterMap` (`registermap/core/registermap.py`) → `Module`
-(`structure/elements/module/`) → `Register`/`RegisterInstance` (`structure/elements/register/`) →
-`Field` (`structure/elements/field/`). Every element stores its named attributes in an internal
+The core hierarchy is `RegisterMap` (`registermap/core/_registermap.py`) → `Module`
+(`core/elements/module/`) → `Register`/`RegisterInstance` (`core/elements/register/`) →
+`Field` (`core/elements/field/`). Every element stores its named attributes in an internal
 `Parameter`-object dict (`core/elements/base/_parameter.py`) accessed through `__getitem__`/
 `__setitem__`, and supports round-tripping to YAML via `from_yaml_data`/`to_yaml_data` classmethods
 (the legacy, hand-rolled serialization path — see the migration note below).
 
 The library's headline feature — that changing one element's size or a constraint automatically
 shifts the address of everything after it — is implemented with an Observer/Observable pattern
-(`core/observable.py`, `core/observer/`). Every addressable/sizeable element exposes an
+(`core/_observable.py`, `core/observer/`). Every addressable/sizeable element exposes an
 `address_change_notifier` and `size_change_notifier` (`Observable` instances). Elements register
 `AddressChangeObserver`/`SizeChangeObserver` adapters on their neighbours (e.g. a module observes its
 `previous_element` and the memory space) so that when a neighbour's address or size changes, the
@@ -114,8 +114,8 @@ tracks name-uniqueness of modules/registers/fields across the whole map.
 `export-map` (`registermap/exporter.py`) loads a YAML register map, then picks a language generator
 from `export/exporters.py` (currently `c` and `c++`, via `CArgumentParser`/`CppArgumentParser`).
 The generator wraps the `RegisterMap`/`Module`/`Register`/`Field` objects in `export/base/*` view
-classes (`RegisterMapBase`, etc.) that adapt the internal `coreData` representation into what the
-Jinja2 templates need, and renders per-language templates via `TemplateBase`
+classes (`RegisterMapBase`, etc.) that adapt the internal `__core_data` representation into what
+the Jinja2 templates need, and renders per-language templates via `TemplateBase`
 (`export/base/template.py`, a `jinja2.Environment` + `PackageLoader`). `export/c/` and `export/cpp/`
 hold the C- and C++-specific element/output classes and templates; `export/commonCppC/` holds output
 logic shared by both (macros, memory, module rendering) since C++ export is a superset of C export.
@@ -125,8 +125,8 @@ logic shared by both (macros, memory, module rendering) since C++ export is a su
 `registermap/core/io_model/` is a newer pydantic-based data model (`RegisterMap`,
 `MemoryConfiguration`, `ModuleEncapsulation`, `Field`, `Register`, `BitMap`, ...) that is
 incrementally replacing the legacy `Parameter`-dict + `from_yaml_data`/`to_yaml_data` approach in
-`structure/elements/`. Several `core/` classes already wrap a pydantic `*Base` model from `io_model`
-as their real source of truth while still exposing the old property-based API so `structure/elements/`
+`core/elements/`. Several `core/` classes already wrap a pydantic `*Base` model from `io_model`
+as their real source of truth while still exposing the old property-based API so `core/elements/`
 keeps working unmodified — see `core/memory/_configuration.py`, where `MemoryConfiguration` wraps
 `io_model.MemoryConfiguration` (aliased `MemoryConfigurationBase`) and its own
 `from_yaml_data`/`to_yaml_data` are explicitly marked as obsolete once the transition is complete.
@@ -144,17 +144,35 @@ patterns rather than adding new hand-rolled YAML parsing.
 
 ### Mixed naming/style conventions
 
-Older code (`structure/`, `constraints/`, most of `export/`) predates a PEP-8 cleanup effort and uses
-camelCase methods/locals (`addRegister`, `memorySpace`, `__encodeCoreParameters`) with sparse type
-annotations. Newer/refactored code (`core/`, including `core/memory/`, `core/observer/`,
-`core/observable.py`) uses snake_case, full type annotations, and Google-style docstrings (see recent
-commits like "observer, observable docstrings, pep-8 formatting and type annotations"). Match the
-convention already used in the file/directory you're editing rather than "fixing" it wholesale.
+As of `specs/features/013-structure-to-core-elements-migration/`, the `structure/` package no
+longer exists — `Module`/`Register`/`RegisterInstance`/`Field` now live under
+`core/elements/{module,register,field}/`, each as a private, underscore-prefixed module
+(`_module.py`, `_register.py`, `_instance.py`, `_field.py`, `_parameters.py`, `_interface.py`,
+public name re-exported from that package's `__init__.py`) matching every other `core/`
+subpackage's shape (`core/bits/_bitmap.py`, `core/memory/_configuration.py`, ...). Their
+internals — locals, private methods/attributes, constructor and method parameter names — are
+now snake_case with full type annotations, same as the rest of `core/`; the old camelCase/
+sparse-annotation style that used to live there (and, before that, under `constraints/`, which
+is likewise now fully snake_case) is gone.
+
+One deliberate, narrow exception, not an oversight: `Module.addRegister`, `Register.addField`,
+and `RegisterInstance.addField` keep their camelCase *public method names* — `013`'s design.md
+explicitly chose not to bundle a breaking Python API rename into what was otherwise a
+behavior-preserving relocation-plus-style pass; renaming these (if ever) is left to a dedicated
+future spec. Everything else about those methods — their internal bodies, locals, and
+parameter names (`register_bit_interval`, `field_bit_interval`, `is_global`, etc.) — is already
+snake_case.
+
+`export/` (`export/c/`, `export/cpp/`, most of `export/base/`) still predates the PEP-8 cleanup
+and remains camelCase with sparse type annotations — `013` didn't touch it (confirmed via its
+own investigation that `export/` never imported `structure.elements`/`core.elements` directly,
+only duck-types against whatever objects it's handed). Match the convention already used in the
+file/directory you're editing rather than "fixing" it wholesale.
 
 ### Tests
 
 `tests/ci/unit/` mirrors the `registermap/` package layout. Note that
-`tests/ci/unit/structure/elements/register/common/*.py` (e.g. `fields.py`, `mode.py`, `name.py`) are
+`tests/ci/unit/core/elements/register/common/*.py` (e.g. `fields.py`, `mode.py`, `name.py`) are
 shared mixin test classes reused by multiple register-related test suites (`test_register.py`,
 `test_register_instance.py`, ...), not directly-collected test modules on their own.
 `tests/ci/integration/` covers whole-register-map behaviour: YAML load/save round-trips, the exporter

@@ -36,7 +36,7 @@ subcommand shape.
 
 ## Domain model changes
 
-None to `core/io_model/` or `structure/elements/` — this feature only *reads* the existing
+None to `core/io_model/` or `core/elements/` — this feature only *reads* the existing
 register map domain model (constitution.md §9) and introduces its own, separate pydantic model
 for the new file format (constitution.md §4), the same relationship
 [[007-cmsis-svd-import-export]]'s `svd/model.py` has to the register map's own model.

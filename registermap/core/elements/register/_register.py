@@ -1,0 +1,719 @@
+#
+# Copyright 2018 Russell Smiley
+#
+# This file is part of registermap.
+#
+# registermap is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# registermap is distributed in the hope that it will be useful
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with registermap.  If not, see <http://www.gnu.org/licenses/>.
+#
+
+import collections
+import logging
+import math
+import typing
+
+from registermap.core.elements.base import (
+    IdentityElement,
+    SizeObservableInterface,
+)
+from registermap.core.elements.base._parameter import (
+    ConstraintsParameter,
+    Parameter,
+)
+
+from ....core._observable import Observable
+from ....core.bits import BitMap, BitRange, BitStoreInterface
+from ....core.elements.field import Field
+from ....core.memory import BitsMemoryElement
+from ....core.observer import SizeChangeObserver
+from ....exceptions import ParseError
+from ....export.io import yaml
+from ....export.io.yaml.parameters.encode import parameter
+from ....export.io.yaml.parameters.parse import complexParameter
+from ._parameters import (
+    BitFieldsParameter,
+    GlobalParameter,
+    ModeParameter,
+    PublicParameter,
+)
+
+log = logging.getLogger(__name__)
+
+_T = typing.TypeVar("_T", bound="Register")
+
+
+class Register(
+    IdentityElement,
+    BitStoreInterface,
+    SizeObservableInterface,
+    yaml.Export,
+    yaml.Import,
+):
+    """
+    Representation of the size of a register, it's fields and "core" and user
+    defined parameters. Fields and constraints define the registers size.
+    """
+
+    __default_size_memory_units = 1
+    __yaml_name = "register"
+
+    def __init__(
+        self: _T,
+        memory_space: typing.Any,
+        set_collection: typing.Any,
+        parent: typing.Optional[typing.Any] = None,
+    ) -> None:
+        super().__init__()
+
+        self.size_change_notifier = Observable()
+
+        self.__set_collection = set_collection
+        self.__bit_map = BitMap(self)
+
+        # self.__element is only used here for tracking the size.
+        self.__element_size = BitsMemoryElement(memory_space)
+        self.__element_size.size_bits = (
+            self.__default_size_memory_units * memory_space.memory_unit_bits
+        )
+
+        self.__memory = memory_space
+        self.__parent_module = parent
+        self.__size_change_made = False
+        self.__size_observer = SizeChangeObserver(self)
+
+        self.__core_data: typing.Dict[str, typing.Any] = {
+            "fields": BitFieldsParameter(),
+            "constraints": ConstraintsParameter(self.__memory),
+            "description": Parameter("description", ""),
+            "global": GlobalParameter(self),
+            "mode": ModeParameter("rw"),
+            "name": Parameter("name", None),
+            "public": PublicParameter(True),
+            "summary": Parameter("summary", ""),
+        }
+
+        self.__user_data: typing.Dict[str, Parameter] = (
+            collections.OrderedDict()
+        )
+
+        self.__register_constraint_notifiers()
+
+    def __register_constraint_notifiers(self: _T) -> None:
+        """
+        Subscribe to size change notificatioins from constraints.
+        """
+        self.__core_data["constraints"].value.size_change_notifier.add_observer(
+            self.__size_observer
+        )
+
+    def review_size_change(self: _T) -> None:
+        """
+        Used by size change subscriptions to notify a Register object that it
+        may need to reconsider it's size.
+
+        The Register notifies its own subscribers if there is a change.
+        """
+        new_size_memory_units = self.__calculate_extent_memory_units()
+        if (new_size_memory_units is not None) and (
+            (new_size_memory_units * self.__memory.memory_unit_bits)
+            != self.__element_size.size_bits
+        ):
+            self.__element_size.size_bits = (
+                new_size_memory_units * self.__memory.memory_unit_bits
+            )
+            self.size_change_notifier.notify_observers()
+
+    def __calculate_extent_memory_units(self: _T) -> int:
+        """
+        The total number of memory units in the register after any constraints
+        have been applied.
+
+        Since the number of memory units is quantized to the memory unit size,
+        then the result of this function implicitly includes both assigned and
+        unassigned bits.
+        """
+        all_bits = self.sizeAllocatedFields
+
+        size_memory_units = math.ceil(
+            float(all_bits) / self.__memory.memory_unit_bits
+        )
+
+        final_size = self.__core_data[
+            "constraints"
+        ].value.apply_size_constraints(size_memory_units)
+        if final_size != size_memory_units:
+            log.info(
+                "Constraint applied in calculating register size, {0}".format(
+                    self["name"]
+                )
+            )
+
+        return final_size
+
+    @property
+    def bit_map(self: _T) -> BitMap:
+        return self.__bit_map
+
+    @property
+    def canonical_id(self: _T) -> str:
+        if self.__parent_module is not None:
+            canonical_name = "{0}.{1}".format(
+                self.__parent_module["name"], self.__core_data["name"].value
+            )
+        else:
+            canonical_name = "{0}".format(self.__core_data["name"].value)
+        return canonical_name
+
+    @property
+    def coreParameters(self: _T) -> typing.Dict[str, typing.Any]:
+        """
+        The dictionary cannot be used to modify the parameters.
+
+        :return: A dictionary of the core parameters.
+        """
+        value = dict()
+        for key, parameter_value in self.__core_data.items():
+            value[key] = parameter_value.value
+
+        return value
+
+    @property
+    def userParameters(self: _T) -> typing.Dict[str, typing.Any]:
+        """
+        The dictionary cannot be used to modify the parameters.
+
+        :return: A dictionary of the core parameters.
+        """
+        value = dict()
+        for key, parameter_value in self.__user_data.items():
+            value[key] = parameter_value.value
+
+        return value
+
+    @property
+    def memory(self: _T) -> typing.Any:
+        return self.__memory
+
+    @property
+    def parent(self: _T) -> typing.Optional[typing.Any]:
+        return self.__parent_module
+
+    @property
+    def size(self: _T) -> BitsMemoryElement:
+        """
+        Size object used for tracking Register size.
+        """
+        return self.__element_size
+
+    @property
+    def sizeAllocatedFields(self: _T) -> int:
+        """
+        The total number of bits in the field intervals allocated to this
+        register.
+        """
+        allocated_bits = 0
+        for this_interval in self.__bit_map.source_intervals:
+            allocated_bits += this_interval.number_bits
+
+        return allocated_bits
+
+    @property
+    def size_bits(self: _T) -> int:
+        """
+        The number of bits in the memory units used by the register.
+        """
+        number_bits = self.__element_size.size_bits
+        return number_bits  # type: ignore[return-value]
+
+    @property
+    def size_memory_units(self: _T) -> int:
+        """
+        The integer number of memory units used by the register.
+        """
+        assert (
+            self.__element_size.size_bits % self.__memory.memory_unit_bits
+        ) == 0
+
+        return int(
+            self.__element_size.size_bits / self.__memory.memory_unit_bits
+        )
+
+    def addField(
+        self: _T,
+        name: str,
+        register_bit_interval: typing.Any,
+        field_bit_interval: typing.Optional[typing.Any] = None,
+        is_global: bool = False,
+    ) -> Field:
+        """
+        :param name: Name of new field. Must be unique to the register the field
+        is a member of, except special names 'reserved' and 'unassigned'. If
+        is_global is True then the name must be unique in the set of global
+        fields, otherwise the specified ranges will be added to the existing
+        global field definition. :param register_bit_interval: Range of
+        register bits allocated to the new field. :param field_bit_interval:
+        Range of field bits allocated to the register. :param is_global: Is the
+        new field referencing a global field definition? :return:
+        """
+
+        def create_new_field() -> Field:
+            nonlocal \
+                field_bit_interval, \
+                is_global, \
+                name, \
+                register_bit_interval, \
+                self
+
+            log.debug(
+                "Creating new bit field, {0}.{1}, {2}<=>{3}".format(
+                    self["name"],
+                    name,
+                    register_bit_interval,
+                    field_bit_interval,
+                )
+            )
+            if field_bit_interval is None:
+                field_bit_interval = (
+                    (max(register_bit_interval) - min(register_bit_interval)),
+                    0,
+                )
+
+            if not is_global:
+                new_field = Field(parent=self)
+            else:
+                new_field = Field()
+
+            new_field["name"] = name
+            new_field["size"] = max(field_bit_interval) + 1
+
+            # Need to consider the impact of the new field on register size now,
+            # otherwise mapping bits can raise.
+            self.__review_register_size(register_bit_interval)
+
+            self.__bit_map.map_bits(
+                BitRange(register_bit_interval),
+                BitRange(field_bit_interval),
+                new_field,
+            )
+
+            self.__set_collection.field_set.add(new_field)
+            self.__core_data["fields"].value[new_field["name"]] = new_field
+
+            return new_field
+
+        def link_to_existing_global_field() -> Field:
+            """
+            Link existing global Field to Register.
+
+            :return:
+            """
+            # mypy can't see `existing_fields`'s assignment further down this
+            # same enclosing scope once the enclosing method is annotated.
+            nonlocal existing_fields  # type: ignore[misc]
+            nonlocal field_bit_interval, name, register_bit_interval, self
+
+            log.debug("Modifying the existing global field, {0}".format(name))
+            global_field = [x for x in existing_fields if x["global"]]
+
+            # If there's 0, or >1 then something has gone wrong in the function
+            # above.
+            assert len(global_field) == 1
+
+            revised_field = self.__create_field_to_register_mapping(
+                global_field[0], register_bit_interval, field_bit_interval
+            )
+
+            return revised_field
+
+        def link_to_existing_local_field(local_field: Field) -> Field:
+            """
+            Link local (non-global) Field to Register.
+
+            :param local_field:
+            :return:
+            """
+            nonlocal name, self
+
+            log.debug("Modifying the existing local field, {0}".format(name))
+
+            revised_field = self.__create_field_to_register_mapping(
+                local_field, register_bit_interval, field_bit_interval
+            )
+
+            return revised_field
+
+        existing_fields = self.__set_collection.field_set.find(name)
+        existing_fields_this_register = [
+            x
+            for x in existing_fields
+            if (not x["global"])
+            and all([y == self for y in x.bit_map.destinations])
+        ]
+        if (
+            existing_fields
+            and (not is_global)
+            and any(existing_fields_this_register)
+        ):
+            # User has requested a local field
+
+            # If there's 0, or >1 then something has gone wrong; there can be
+            # only one local field with a given name in a register.
+            assert len(existing_fields_this_register) == 1
+
+            field = link_to_existing_local_field(
+                existing_fields_this_register[0]
+            )
+        elif (
+            existing_fields
+            and is_global
+            and any([x["global"] for x in existing_fields])
+        ):
+            # User has requested a global field and one already exists.
+            field = link_to_existing_global_field()
+        else:
+            # Create a new field.
+            field = create_new_field()
+
+        log.debug(
+            "Subscribing to field changes, {0}, for {1}".format(
+                field["name"], self.__core_data["name"]
+            )
+        )
+        # Watch the field for size changes.
+        field.size_change_notifier.add_observer(self.__size_observer)
+
+        if self.__size_change_made:
+            self.size_change_notifier.notify_observers()
+            self.__size_change_made = False
+
+        return field
+
+    def __create_field_to_register_mapping(
+        self: _T,
+        this_field: Field,
+        register_bit_interval: typing.Any,
+        field_bit_interval: typing.Optional[typing.Any],
+    ) -> Field:
+        """
+        Creating mapping of Field to Register.
+
+        :param this_field:
+        :return:
+        """
+        assert field_bit_interval is not None
+
+        # Need to consider the impact of the new field on register and field
+        # size now, otherwise mapping bits can raise.
+        self.__review_register_size(register_bit_interval)
+        self.__review_field_size(this_field, field_bit_interval)
+
+        self.__bit_map.map_bits(
+            BitRange(register_bit_interval),
+            BitRange(field_bit_interval),
+            this_field,
+        )
+
+        return this_field
+
+    def __review_register_size(self: _T, register_interval: typing.Any) -> None:
+        # Register size only needs to be increased by the size of the interval
+        # being allocated to the register. The field size could be larger even
+        # though it is new, for various reasons. eg. register[2:4] <=>
+        # field[5:7] => field size = 8, interval size = 3 therefore the register
+        # potentially only needs to increase by 3 bits (interval size)
+        proposed_register_extent = max(register_interval) + 1
+
+        if proposed_register_extent > self.size_bits:
+            # Increase the size of the register to accommodate.
+            log.debug(
+                "Register size increasing from adding new field, {0}".format(
+                    self["name"]
+                )
+            )
+
+            new_size_change_memory_units = math.ceil(
+                float(proposed_register_extent - self.size_bits)
+                / self.__memory.memory_unit_bits
+            )
+
+            assert (
+                self.__element_size.size_bits % self.__memory.memory_unit_bits
+            ) == 0
+
+            new_size_memory_units = (
+                int(
+                    self.__element_size.size_bits
+                    / self.__memory.memory_unit_bits
+                )
+                + new_size_change_memory_units
+            )
+            final_size = self.__core_data[
+                "constraints"
+            ].value.apply_size_constraints(new_size_memory_units)
+
+            self.__element_size.size_bits = (
+                final_size * self.__memory.memory_unit_bits
+            )
+            self.__size_change_made = True
+
+    def __review_field_size(
+        self: _T, existing_field: Field, field_interval: typing.Any
+    ) -> None:
+        # A field interval defines the bits in the field being assigned. The max
+        # of the interval indicates the extent of the field. If the extent from
+        # the interval is greater than the current field size (extent) then the
+        # field must be resized.
+        proposed_field_extent = max(field_interval) + 1
+        if proposed_field_extent > existing_field.size_bits:
+            log.debug(
+                "Existing field size increasing with new interval, {0}".format(
+                    existing_field["name"]
+                )
+            )
+            existing_field["size"] = proposed_field_extent
+
+            existing_field.size_change_notifier.notify_observers()
+
+    def fieldExists(self: _T, name: str) -> bool:
+        field_in_data = name in self.__core_data["fields"].value
+
+        return field_in_data
+
+    def __getitem__(self: _T, item: str) -> typing.Any:
+        if item in self.__core_data:
+            value = self.__core_data[item].value
+        elif item in self.__user_data:
+            value = self.__user_data[item].value
+        else:
+            raise KeyError(
+                "Register parameter not in core or user data, {0} ({1})".format(
+                    item, self.canonical_id
+                )
+            )
+
+        return value
+
+    def __setitem__(self: _T, key: str, value: typing.Any) -> None:
+        if key in self.__core_data:
+            self.__core_data[key].validate(value)
+
+            self.__core_data[key].value = value
+        else:
+            assert not key.startswith("_")
+
+            # Assume user data
+            log.info(
+                "Creating register user defined parameter, {0}={1} "
+                "({2})".format(key, value, self.canonical_id)
+            )
+
+            self.__user_data[key] = Parameter(name=key, value=value)
+        # Assume that any change events in bit fields or constraints will be
+        # taken care of using registered observers of the relevant objects.
+
+    @classmethod
+    def from_yaml_data(  # type: ignore[override]
+        cls: typing.Type[_T],
+        yaml_data: dict,
+        memory_space: typing.Any,
+        set_collection: typing.Any,
+        optional: bool = False,
+        parent: typing.Optional[typing.Any] = None,
+    ) -> _T:
+        register = cls(memory_space, set_collection, parent=parent)
+
+        good_result = register.__decode_register(yaml_data, optional=optional)
+
+        if (not good_result) and (not optional):
+            raise ParseError("Error parsing Register YAML data")
+
+        return register
+
+    def __decode_register(
+        self: _T, yaml_data: dict, optional: bool = True
+    ) -> bool:
+        def acquire_fields(this_data: dict) -> None:
+            nonlocal self
+            self.__core_data["fields"] = BitFieldsParameter.from_yaml_data(
+                this_data, optional=True, parent=self
+            )
+
+            for field in self.__core_data["fields"].value.values():
+                self.__set_collection.field_set.add(field)
+
+        def acquire_bit_map(this_data: dict) -> None:
+            """
+            Acquire the register to field bit interval mapping from YAML data.
+
+            :param this_data: Register YAML data
+            """
+            nonlocal self
+
+            try:
+                for this_interval_data in this_data["bitmap"]:
+                    source_range_data = this_interval_data["source"]
+                    destination_range_data = this_interval_data["destination"]
+                    destination_id = this_interval_data["destinationId"]
+
+                    found_objects = [
+                        x
+                        for x in self.__set_collection.field_set
+                        if x.canonical_id == destination_id
+                    ]
+
+                    if len(found_objects) == 0:
+                        raise ParseError(
+                            "Destination element not found in destination set, "
+                            "{0}".format(destination_id)
+                        )
+
+                    assert len(found_objects) == 1
+
+                    source_range = BitRange.from_yaml_data(
+                        {"range": source_range_data}
+                    )
+                    destination_range = BitRange.from_yaml_data(
+                        {"range": destination_range_data}
+                    )
+
+                    self.__create_field_to_register_mapping(
+                        found_objects[0],
+                        list(source_range.value),  # type: ignore[arg-type]
+                        list(destination_range.value),  # type: ignore[arg-type]
+                    )
+
+            except KeyError as e:
+                raise ParseError("Mapping not specified in YAML") from e
+
+        def acquire_constraints(this_data: dict) -> None:
+            nonlocal self
+            self.__core_data["constraints"] = (
+                ConstraintsParameter.from_yaml_data(
+                    this_data, self.__memory, optional=True
+                )
+            )
+            self.__register_constraint_notifiers()
+
+        def acquire_description(this_data: dict) -> None:
+            nonlocal self
+            self.__core_data["description"] = Parameter.from_yaml_data(
+                this_data, "description", optional=True
+            )
+
+        def acquire_mode(this_data: dict) -> None:
+            nonlocal self
+            self.__core_data["mode"] = ModeParameter.from_yaml_data(
+                this_data, optional=True
+            )
+
+        def acquire_name(this_data: dict) -> None:
+            nonlocal self
+            self.__core_data["name"] = Parameter.from_yaml_data(
+                this_data, "name", optional=False
+            )
+
+        def acquire_public(this_data: dict) -> None:
+            nonlocal self
+            self.__core_data["public"] = PublicParameter.from_yaml_data(
+                this_data, optional=True
+            )
+
+        def acquire_summary(this_data: dict) -> None:
+            nonlocal self
+            self.__core_data["summary"] = Parameter.from_yaml_data(
+                this_data, "summary", optional=True
+            )
+
+        def acquire_user_defined_parameters(this_data: dict) -> None:
+            nonlocal self
+
+            for name, value in this_data.items():
+                # Only add user defined parameters if the YAML item is not in
+                # core data and doesn't begin with '_' '_' are ready only data
+                # that should always be ignored on import.
+                if (name not in self.__core_data) and (
+                    not name.startswith("_")
+                ):
+                    self.__user_data[name] = Parameter(name=name, value=value)
+
+        def get_parameters(this_data: dict) -> bool:
+            acquire_constraints(this_data)
+            acquire_description(this_data)
+            acquire_mode(this_data)
+            acquire_name(this_data)
+            acquire_public(this_data)
+            acquire_summary(this_data)
+
+            # Field acquisition must be done after the basic register data is
+            # acquired.
+            acquire_fields(this_data)
+
+            # BitMap acquisition must come after the other parameters because it
+            # uses those parameters as part of the set up.
+            acquire_bit_map(this_data)
+
+            acquire_user_defined_parameters(this_data)
+
+            # Legacy artifact of not using exceptions to signal problems.
+            return True
+
+        return complexParameter(
+            yaml_data, Register.__yaml_name, get_parameters, optional=optional
+        )
+
+    def __encode_core_parameters(self: _T) -> typing.List[dict]:
+        """
+        Encode Register core parameters ready for use with yaml.dump.
+
+        :return: List of encoded parameters.
+        """
+
+        encoded_parameters = list()
+        encoded_parameters.append(
+            parameter("_size_memory_units", self.size_memory_units)
+        )
+
+        for parameter_data in self.__core_data.values():
+            parameter_yaml_data = parameter_data.to_yaml_data()
+            encoded_parameters.append(parameter_yaml_data)
+
+        encoded_parameters.append(self.__bit_map.to_yaml_data())
+
+        return encoded_parameters
+
+    def __encode_user_parameters(self: _T) -> typing.List[dict]:
+        """
+        Encode Register user parameters ready for use with yaml.dump.
+
+        :return: List of encoded parameters.
+        """
+        encoded_parameters = list()
+
+        for parameter_data in self.__user_data.values():
+            parameter_yaml_data = parameter_data.to_yaml_data()
+            encoded_parameters.append(parameter_yaml_data)
+
+        return encoded_parameters
+
+    def to_yaml_data(self: _T) -> dict:
+        yaml_data: dict = {self.__yaml_name: {}}
+
+        core_parameters = self.__encode_core_parameters()
+        user_parameters = self.__encode_user_parameters()
+
+        parameters = core_parameters + user_parameters
+
+        for this_parameter in parameters:
+            yaml_data[self.__yaml_name].update(this_parameter)
+
+        return yaml_data

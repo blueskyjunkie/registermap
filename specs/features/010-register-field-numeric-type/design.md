@@ -9,8 +9,8 @@ Add an optional numeric-type attribute to `Field`: `uint` (default, today's impl
 `int` (signed two's-complement), `fixed` (Qm.n, optionally signed, via a `fractionBits` +
 `signed` pair), or `float` (IEEE-754 binary16/32/64). It's implemented the same way
 `resetValue`/`size` already are — a new `Parameter` subclass in
-`structure/elements/field/parameters.py`, wired into `Field`'s `__coreData` dict and its
-`from_yamlData`/`to_yamlData` — because `Field` doesn't currently wrap `core/io_model/field.py`'s
+`core/elements/field/_parameters.py`, wired into `Field`'s `__core_data` dict and its
+`from_yaml_data`/`to_yaml_data` — because `Field` doesn't currently wrap `core/io_model/field.py`'s
 `FieldData` at all (unlike `MemoryConfiguration`, which genuinely does wrap its `io_model`
 counterpart). A parallel `NumericType` pydantic model is still added to `io_model/field.py` per
 constitution.md §4 for new persistent data, but it starts out unconnected to the legacy `Field`
@@ -21,10 +21,10 @@ changes in v1 (Non-goal 3).
 
 | Component | Change |
 |---|---|
-| `registermap/structure/elements/field/parameters.py` | New `NumericTypeParameter` (validates `kind`/`fractionBits`/`signed` against the field's current size, mirroring `ResetValueParameter`'s size-coupling) |
-| `registermap/structure/elements/field/field.py` | `__coreData` gains `numericType`/`fractionBits`/`signed` entries; `__decodeField`/`__encodeCoreParameters` read/write them; the existing `recordSize` closure also re-validates the numeric type, mirroring how it already touches `ResetValueParameter.size` |
+| `registermap/core/elements/field/_parameters.py` | New `NumericTypeParameter` (validates `kind`/`fractionBits`/`signed` against the field's current size, mirroring `ResetValueParameter`'s size-coupling) |
+| `registermap/core/elements/field/_field.py` | `__core_data` gains `numericType`/`fractionBits`/`signed` entries; `__decode_field`/`__encode_core_parameters` read/write them; the existing `record_size` closure also re-validates the numeric type, mirroring how it already touches `ResetValueParameter.size` |
 | `registermap/core/io_model/field.py` | New `NumericTypeKind` enum + `NumericType` pydantic model; `FieldData` gains `numeric_type: NumericType = NumericType()` |
-| `tests/ci/unit/structure/elements/field/test_field.py` | New tests for numeric type set/validate/round-trip, extending the existing `resetValue`-adjacent test coverage in that file |
+| `tests/ci/unit/core/elements/field/test_field.py` | New tests for numeric type set/validate/round-trip, extending the existing `resetValue`-adjacent test coverage in that file |
 | `tests/ci/unit/core/io_model/test_field.py` | New tests for the `NumericType`/`FieldData.numeric_type` pydantic model in isolation |
 
 ## Domain model changes
@@ -48,57 +48,63 @@ class NumericType(pydantic.BaseModel):
 This model validates only its *own* internal shape (`kind` is a real enum member, `fraction_bits`
 is non-negative) — it has no notion of the owning field's bit size, so it cannot by itself check
 FR-2/FR-3/FR-4's cross-field rules (fraction bits fitting in the field, float needing an exact
-width). Those checks need the field's `size`, which only `structure/elements/field/field.py`'s
+width). Those checks need the field's `size`, which only `core/elements/field/_field.py`'s
 live object has at validation time — the same reason `ResetValueParameter` already carries its own
-`__numberBits`/`maxValue` rather than pushing that check into a bare-integer pydantic field.
+`__number_bits`/`maxValue` rather than pushing that check into a bare-integer pydantic field.
 `FieldData.numeric_type` therefore stays a plain, size-agnostic pydantic value; the size-aware
 validation lives entirely in the legacy `NumericTypeParameter`, described next.
 
-`structure/elements/field/parameters.py` gains:
+`core/elements/field/_parameters.py` gains (snake_case/typed, matching `013`'s modernization of
+this file — the original sketch here predated that migration and used the old camelCase style):
 
 ```python
-class NumericTypeParameter(Parameter):
-    __parameterName = "numericType"
-    __VALID_KINDS = {"uint", "int", "fixed", "float"}
-    __FLOAT_WIDTHS = {16, 32, 64}
+_T = typing.TypeVar("_T", bound="NumericTypeParameter")
 
-    def __init__(self, value="uint", size=0):
-        self.__numberBits = size
-        super().__init__(name=self.__parameterName, value=value)
+
+class NumericTypeParameter(Parameter):
+    __parameter_name = "numericType"
+    __valid_kinds = {"uint", "int", "fixed", "float"}
+    __float_widths = {16, 32, 64}
+
+    def __init__(self: _T, value: str = "uint", size: int = 0) -> None:
+        self.__number_bits = size
+        super().__init__(name=self.__parameter_name, value=value)
 
     @property
-    def size(self):
-        return self.__numberBits
+    def size(self: _T) -> int:
+        return self.__number_bits
 
     @size.setter
-    def size(self, value):
-        self.__numberBits = value
+    def size(self: _T, value: int) -> None:
+        self.__number_bits = value
         self.validate(self.value)  # re-validate FR-5 whenever size changes
 
-    def validate(self, value):
-        if value not in self.__VALID_KINDS:
+    def validate(self: _T, value: typing.Any) -> None:
+        if value not in self.__valid_kinds:
             raise ConfigurationError(f"Unknown numeric type, {value}")
-        if value == "float" and self.__numberBits not in self.__FLOAT_WIDTHS:
+        if value == "float" and self.__number_bits not in self.__float_widths:
             raise ConfigurationError(
-                f"float numeric type requires size in {self.__FLOAT_WIDTHS}, "
-                f"got {self.__numberBits}"
+                f"float numeric type requires size in {self.__float_widths}, "
+                f"got {self.__number_bits}"
             )
 ```
 
 `fractionBits`/`signed` are two further small `Parameter`s (`FractionBitsParameter`,
-`BooleanParameter` — the latter already exists, `parameters.py:26`) that `Field` cross-validates
-together in a small helper (e.g. `Field.__validateNumericType`) called from both the `numericType`
-setter path and the existing `recordSize` closure in `__decodeField`, and from `Field.__setitem__`
-whenever `numericType`, `fractionBits`, `signed`, or `size` changes — implementing FR-2/FR-4/FR-5
-in one place rather than scattering the "fraction_bits + signed-bit <= size" and "extra keys
-require the matching kind" checks across multiple setters. Exact method/call-site shape is an
-implementation detail for `tasks.md`; the requirement is that all four keys are re-validated
-together on every mutation of any one of them, not just at initial assignment.
+`BooleanParameter` — the latter already exists, `_parameters.py:31`) that `Field` cross-validates
+together in a small helper (e.g. `Field.__validate_numeric_type`) called from both the
+`numericType` setter path and the existing `record_size` closure in `__decode_field`, and from
+`Field.__setitem__` whenever `numericType`, `fractionBits`, `signed`, or `size` changes —
+implementing FR-2/FR-4/FR-5 in one place rather than scattering the "fraction_bits + signed-bit
+<= size" and "extra keys require the matching kind" checks across multiple setters. Exact
+method/call-site shape is an implementation detail for `tasks.md`; the requirement is that all
+four keys are re-validated together on every mutation of any one of them, not just at initial
+assignment.
 
 This mirrors `SizeParameter`/`ResetValueParameter`'s existing coupling
-(`structure/elements/field/parameters.py:147` — `SizeParameter.value`'s setter already reaches
-into `ResetValueParameter.size`); `recordSize` in `field.py`'s `__decodeField` is the natural spot
-to extend, since it already re-points `ResetValueParameter` at the new size on every YAML load.
+(`_parameters.py:205` — `SizeParameter.value`'s setter already reaches
+into `ResetValueParameter.size`); `record_size` in `_field.py`'s `__decode_field` (`:241`) is the
+natural spot to extend, since it already re-points `ResetValueParameter` at the new size on every
+YAML load.
 
 No `Observable`/`AddressChangeObserver`/`SizeChangeObserver` relationships are added — a numeric
 type doesn't affect any element's address or size, only how its existing raw bits are interpreted.
@@ -146,11 +152,11 @@ field:
   signed: true
 ```
 
-Per the Open question in `requirements.md`: `to_yamlData` omits `numericType`/`fractionBits`/
+Per the Open question in `requirements.md`: `to_yaml_data` omits `numericType`/`fractionBits`/
 `signed` entirely when the field is at its default `uint`/`0`/`False` values, so a register map
 untouched by this feature re-saves byte-identical to its pre-feature output — following the same
-pattern `__encodeCoreParameters` already uses for `description`/`summary` (`field.py:328`, only
-appended when non-empty).
+pattern `__encode_core_parameters` already uses for `description`/`summary` (`_field.py:351-358`,
+only appended when non-empty).
 
 ## Alternatives considered
 
@@ -186,7 +192,7 @@ per constitution.md §8's criteria):
 
 - `tests/ci/unit/core/io_model/test_field.py`: `NumericType`/`NumericTypeKind` default values,
   valid/invalid `kind`, `fraction_bits` negative rejected.
-- `tests/ci/unit/structure/elements/field/test_field.py`:
+- `tests/ci/unit/core/elements/field/test_field.py`:
   - Default field has `numericType == 'uint'`, unaffected `resetValue` behaviour (regression
     guard for Non-goal 2/FR-6).
   - `float` accepted at size 16/32/64, rejected at every other size (FR-3).

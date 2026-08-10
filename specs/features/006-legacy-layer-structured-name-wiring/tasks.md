@@ -24,43 +24,43 @@ for all three together, since `RegisterMap.from_yaml_data`/backfill is inherentl
       `self.set_collection`.
 - [ ] 4. Unit tests for `Module`: `structured_name` assigned at creation (`m0`, second module
       gets `m1`), assign-once guard rejects a second assignment attempt, existing
-      `tests/ci/unit/structure/elements/module/...` suite passes unchanged (FR-9).
+      `tests/ci/unit/core/elements/module/...` suite passes unchanged (FR-9).
 - [ ] 5. `Register`: add private `__structured_name`, read-only `structured_name` property,
       assign-once setter (same shape as task 2), and private `__next_field_index: int = 0`
       (Register-scoped local-field counter — not consumed until task 10).
-- [ ] 6. Wire `Module.addRegister` (`module.py:192-212`) to call
+- [ ] 6. Wire `Module.addRegister` (`_module.py:197-217`) to call
       `StructuredName.next_register(self.structured_name, self.__next_register_index)` (using the
       `__next_register_index` counter added alongside `structured_name` in task 2), assigning the
       result to the new `Register`/`RegisterInstance`.
 - [ ] 7. `RegisterInstance`: add `structured_name` property delegating to
-      `self.__register.structured_name` (`instance.py`, matching the existing `canonical_id`
-      delegation at `:169-170`). No counter of its own.
+      `self.__register.structured_name` (`_instance.py`, matching the existing `canonical_id`
+      delegation at `:177`). No counter of its own.
 - [ ] 8. Unit tests for `Register`/`RegisterInstance`: `structured_name` shape `m<N>.r<N>`,
       counter scoped per-module (two different modules can each produce an `r0`), delegation from
       `RegisterInstance` matches its wrapped `Register`, assign-once guard, existing
-      `tests/ci/unit/structure/elements/register/...` suite passes unchanged.
+      `tests/ci/unit/core/elements/register/...` suite passes unchanged.
 - [ ] 9. `Field`: add private `__structured_name`, read-only `structured_name` property,
       assign-once setter (same shape as task 2).
-- [ ] 10. Wire `Register.addField`'s `createNewField()` (`register.py:255-290`) for both branches:
-      local field (`not isGlobal`) calls
+- [ ] 10. Wire `Register.addField`'s `create_new_field()` (`_register.py:269-312`) for both branches:
+      local field (`not is_global`) calls
       `StructuredName.next_field(self.structured_name, self.__next_field_index)` using the
-      counter from task 5; global field (`isGlobal`) calls
+      counter from task 5; global field (`is_global`) calls
       `StructuredName.next_module_global_field(...)` against the shared
       `self.__set_collection.next_module_global_field_index` counter, the same one `add_module`
-      (task 3) uses. Confirm `linkToExistingGlobalField`/`linkToExistingLocalField`
-      (`register.py:292-333`) are left untouched — they reuse an existing `Field` object and must
+      (task 3) uses. Confirm `link_to_existing_global_field`/`link_to_existing_local_field`
+      (`_register.py:314-353`) are left untouched — they reuse an existing `Field` object and must
       not reassign its `structured_name`.
 - [ ] 11. Unit tests for `Field`: local shape `m<N>.r<N>.f<N>`, global shape drawn from the shared
       counter, the two link-existing-field paths preserve the original `structured_name` (don't
-      mint a new one), assign-once guard, existing `tests/ci/unit/structure/elements/field/...`
+      mint a new one), assign-once guard, existing `tests/ci/unit/core/elements/field/...`
       suite passes unchanged.
 - [ ] 12. Cross-class interleaving regression test: module, then a global field, then another
       module, assigned `m0`/`m1`/`m2` in that order (mirrors `005`'s own cross-class test, one
       layer up, at the legacy-API level).
 - [ ] 13. Persist the new state in legacy YAML, all optional on read (constitution.md §6):
-      `RegisterMap.to_yaml_data`/`from_yaml_data` (`core/_registermap.py:168-238`) gain
+      `RegisterMap.to_yaml_data`/`from_yaml_data` (`core/_registermap.py:169-238`) gain
       `nextModuleGlobalFieldIndex`; `Module.to_yaml_data`/`from_yaml_data`
-      (`module.py:424-501,534-550`) gain `structuredName`/`nextRegisterIndex`;
+      (`_module.py:438-520,553-569`) gain `structuredName`/`nextRegisterIndex`;
       `Register`'s equivalents gain `structuredName`/`nextFieldIndex`; `Field`'s equivalent gains
       `structuredName`. For a freshly-created map (not loaded from a pre-`006` file), confirm
       save → reload round-trips every value and every counter exactly.
@@ -79,11 +79,11 @@ for all three together, since `RegisterMap.from_yaml_data`/backfill is inherentl
       reload → add a new module/register/field afterward and confirm its index doesn't collide
       with anything backfilled (mirrors `005`'s own equivalent test, one layer up).
 - [ ] 17. Integration test: build a register map entirely through the legacy public API
-      (`RegisterMap.add_module`, `Module.addRegister`, `Register.addField`/`addField(isGlobal=True)`),
+      (`RegisterMap.add_module`, `Module.addRegister`, `Register.addField`/`addField(is_global=True)`),
       save, reload, add further elements, confirm no `structured_name` collisions anywhere in the
       map (round-trip of `005` FR-8's guarantee, exercised through the legacy layer end to end).
-- [ ] 18. Cut over `Field.to_yaml_data`'s `parameter("parent", self.__parentRegister.canonical_id)`
-      (`field.py:343`) to use the parent register's `structured_name` instead (FR-7, part 1) —
+- [ ] 18. Cut over `Field.to_yaml_data`'s `parameter("parent", self.__parent_register.canonical_id)`
+      (`_field.py:365-369`) to use the parent register's `structured_name` instead (FR-7, part 1) —
       safe once tasks 5–8 (Register migration) are in place.
 - [ ] 19. Cut over `BitMap.to_yaml_data`'s `"destinationId": destination_data["destination"].canonical_id`
       (`core/bits/_bitmap.py`) to use the destination's `structured_name` (FR-7, part 2) — per

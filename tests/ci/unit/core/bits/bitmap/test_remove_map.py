@@ -20,9 +20,9 @@
 import pytest
 
 from registermap.core.bits import BitMap, BitRange
+from registermap.core.elements.field import Field
+from registermap.core.elements.register import RegisterInstance
 from registermap.exceptions import ConfigurationError
-from registermap.structure.elements.field import Field
-from registermap.structure.elements.register import RegisterInstance
 
 
 class TestBitMapRemoveMap:
