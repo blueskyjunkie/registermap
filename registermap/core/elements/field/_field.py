@@ -254,7 +254,19 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
                     "Parent register not specified for YAML acquisition of a "
                     "local field"
                 )
-            elif parent_register.canonical_id != value:
+
+            # Accept either the parent's structured_name (task 18, FR-7) or
+            # its canonical_id (pre-cutover data, or a parent that hasn't
+            # been migrated yet) -- whichever the YAML was actually
+            # encoded with.
+            parent_structured_name = parent_register.structured_name
+            matches_structured_name = (
+                parent_structured_name is not None
+                and str(parent_structured_name) == value
+            )
+            matches_canonical_id = parent_register.canonical_id == value
+
+            if not (matches_structured_name or matches_canonical_id):
                 raise ParseError(
                     "Parent register does not match YAML specification, "
                     "spec({0}), yaml({1})".format(
@@ -419,12 +431,21 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
             # docstring); mypy can't infer that from the "global" check above.
             assert self.__parent_register.canonical_id is not None  # type: ignore[union-attr]
 
-            encoded_parameters.append(
-                parameter(
-                    "parent",
-                    self.__parent_register.canonical_id,  # type: ignore[union-attr]
-                )
+            # FR-7: prefer the parent's structured_name once it has one
+            # (task 18); fall back to canonical_id for a parent that
+            # hasn't been migrated yet (e.g. a bare Register() in existing
+            # tests/pre-backfill data) so this cutover doesn't require
+            # every parent to already have a structured_name.
+            parent_structured_name = (
+                self.__parent_register.structured_name  # type: ignore[union-attr]
             )
+            parent_value = (
+                str(parent_structured_name)
+                if parent_structured_name is not None
+                else self.__parent_register.canonical_id  # type: ignore[union-attr]
+            )
+
+            encoded_parameters.append(parameter("parent", parent_value))
 
         return encoded_parameters
 

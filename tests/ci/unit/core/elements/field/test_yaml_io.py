@@ -23,6 +23,7 @@ import pytest
 
 from registermap.core.elements.field import Field
 from registermap.core.elements.register import RegisterInstance
+from registermap.core.io_model import StructuredName
 from registermap.exceptions import ParseError
 
 from ..mock_observer import MockObserver
@@ -122,11 +123,16 @@ class TestLoadSaveLocalField:
         self.source_field = Field(parent=self.parent_register)
 
     @staticmethod
-    def generate_register(name, this_mocker) -> RegisterInstance:
+    def generate_register(
+        name, this_mocker, structured_name=None
+    ) -> RegisterInstance:
         """
         Generate mock parent register for the test.
 
         :param name:
+        :param structured_name: structured_name of the mock register, or
+            None to simulate a not-yet-migrated parent (task 18's
+            canonical_id fallback path).
         :return:
         """
         this_register = this_mocker.create_autospec(RegisterInstance)
@@ -136,6 +142,9 @@ class TestLoadSaveLocalField:
 
         pci = this_mocker.PropertyMock(return_value=name)
         type(this_register).canonical_id = pci
+
+        psn = this_mocker.PropertyMock(return_value=structured_name)
+        type(this_register).structured_name = psn
 
         return this_register
 
@@ -192,6 +201,74 @@ class TestLoadSaveLocalField:
             )
 
 
+class TestLoadSaveLocalFieldParentStructuredName:
+    """Task 18 (FR-7): once a parent register has a structured_name, the
+    encoded/decoded `parent` key uses it instead of canonical_id."""
+
+    @pytest.fixture()
+    def this_context(self, mocker):
+        self.parent_register = self.generate_register(
+            "registerName", mocker, structured_name=StructuredName("m0.r0")
+        )
+        self.source_field = Field(parent=self.parent_register)
+
+    @staticmethod
+    def generate_register(
+        name, this_mocker, structured_name
+    ) -> RegisterInstance:
+        this_register = this_mocker.create_autospec(RegisterInstance)
+
+        pn = this_mocker.PropertyMock(return_value=name)
+        type(this_register).name = pn
+
+        pci = this_mocker.PropertyMock(return_value=name)
+        type(this_register).canonical_id = pci
+
+        psn = this_mocker.PropertyMock(return_value=structured_name)
+        type(this_register).structured_name = psn
+
+        return this_register
+
+    def test_encode_uses_structured_name(self, this_context):
+        self.source_field["name"] = "f1"
+        self.source_field["size"] = 8
+
+        encoded_yaml_data = self.source_field.to_yaml_data()
+
+        assert encoded_yaml_data["field"]["parent"] == "m0.r0"
+
+    def test_encode_decode_round_trip(self, this_context):
+        self.source_field["name"] = "f1"
+        self.source_field["size"] = 8
+        self.source_field["resetValue"] = 0x5A
+
+        encoded_yaml_data = self.source_field.to_yaml_data()
+        decoded_data = Field.from_yaml_data(
+            encoded_yaml_data, parent_register=self.parent_register
+        )
+
+        assert not decoded_data["global"]
+
+    def test_decode_mismatched_structured_name_raises(
+        self, this_context, mocker
+    ):
+        self.source_field["name"] = "f1"
+        self.source_field["size"] = 8
+
+        other_register = self.generate_register(
+            "otherRegister", mocker, structured_name=StructuredName("m1.r0")
+        )
+
+        encoded_yaml_data = self.source_field.to_yaml_data()
+        with pytest.raises(
+            ParseError,
+            match="^Parent register does not match YAML specification",
+        ):
+            Field.from_yaml_data(
+                encoded_yaml_data, parent_register=other_register
+            )
+
+
 class TestLoadSaveUserDefinedParameters:
     @pytest.fixture()
     def this_context(self, mocker):
@@ -199,11 +276,16 @@ class TestLoadSaveUserDefinedParameters:
         self.source_field = Field(parent=self.parent_register)
 
     @staticmethod
-    def generate_register(name, this_mocker) -> RegisterInstance:
+    def generate_register(
+        name, this_mocker, structured_name=None
+    ) -> RegisterInstance:
         """
         Generate mock parent register for the test.
 
         :param name:
+        :param structured_name: structured_name of the mock register, or
+            None to simulate a not-yet-migrated parent (task 18's
+            canonical_id fallback path).
         :return:
         """
         this_register = this_mocker.create_autospec(RegisterInstance)
@@ -213,6 +295,9 @@ class TestLoadSaveUserDefinedParameters:
 
         pci = this_mocker.PropertyMock(return_value=name)
         type(this_register).canonical_id = pci
+
+        psn = this_mocker.PropertyMock(return_value=structured_name)
+        type(this_register).structured_name = psn
 
         return this_register
 

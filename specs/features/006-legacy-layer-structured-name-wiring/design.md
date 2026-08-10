@@ -118,13 +118,12 @@ New YAML keys (all optional on read, so pre-`006` files still load per constitut
 - `register.fields[].destinationId` (existing key in bit map entries, `core/bits/_bitmap.py`)
   changes from `canonical_id` to `structured_name`, once the referenced element type migrates
 
-Backfill for legacy files with none of the above: reuse `core.io_model.RegisterMap.load`'s
-existing walk (`005` task 12) rather than re-implementing file-encounter-order assignment a
-second time — the legacy `RegisterMap.from_yaml_data` runs the raw `yaml_data` dict through
-`core.io_model.RegisterMap.load` first, and each legacy class's own `from_yaml_data` reads the
-already-backfilled `structuredName`/counter values back out of that result instead of computing
-them itself. Exact wiring point is left to `tasks.md` (this is the piece most likely to need
-its own design iteration once implementation starts — see Open questions).
+Backfill for legacy files with none of the above: **each legacy class backfills independently**,
+in its own `from_yaml_data`, reusing the same `StructuredName.next_*` staticmethods that
+`RegisterMap.add_module`/`Module.addRegister`/`Register.addField` already call directly at
+creation time (tasks 3/6/10) — not `core.io_model.RegisterMap.load`. See task 14's resolution
+below (this section originally proposed routing through `io_model.RegisterMap.load` instead; a
+prototype disproved that before `tasks.md` locked it in — see Open questions).
 
 ## Why `Register`, not `RegisterInstance`
 
@@ -207,12 +206,35 @@ part of that first class's migration task, not deferred further.
 
 ## Open questions / risks
 
-- **Backfill wiring mechanics**: whether legacy `from_yaml_data` should run the whole
-  `yaml_data` dict through `core.io_model.RegisterMap.load` once up front (as sketched in API
-  surface above) or backfill per-class as each one's own `from_yaml_data` runs. The former keeps
-  one implementation of the backfill logic (reuses `005` task 12 as-is); the latter avoids
-  constructing a full `core.io_model.RegisterMap` just to read a few counter values back out of
-  it. Needs a concrete prototype before `tasks.md` locks in an approach.
+- **Backfill wiring mechanics — RESOLVED (task 14)**: whether legacy `from_yaml_data` should
+  run the whole `yaml_data` dict through `core.io_model.RegisterMap.load` once up front, or
+  backfill per-class as each one's own `from_yaml_data` runs. **Decision: backfill per-class,
+  independently.** A prototype (task 14) tried the first option directly: constructed a legacy
+  `RegisterMap`, saved it via `to_yaml_data()`, and fed the result straight to
+  `core.io_model.registermap.RegisterMap.load()`. It failed with a pydantic `ValidationError`
+  (`bit_fields`/`bit_map` fields required, not present) — because the real on-disk legacy shape
+  and `io_model`'s pydantic field names are different formats, not the same data under different
+  Python objects: legacy uses camelCase keys the hand-rolled `core/elements/*` encoders invented
+  independently of `io_model` (`bitFields`, `resetValue`, `structuredName`, `nextRegisterIndex`,
+  `nextFieldIndex`, `bitmap`/`destinationId`), while `io_model.RegisterMap.load`'s existing
+  `005`-task-12 walk indexes the *pydantic* model's own snake_case field names
+  (`bit_fields`, `reset_value`, `structured_name`, `next_register_index`, `next_field_index`,
+  `bit_map`) via plain dict lookups with no aliasing in between (confirmed by reading
+  `io_model/module.py`/`register.py`/`field.py` — no `pydantic.Field(alias=...)` on any of
+  these, unlike `io_model.ConstraintCollection`'s deliberate legacy-alias technique, `9c0985a`).
+  `005`'s own "legacy_data" test fixtures (`tests/ci/unit/core/io_model/test_registermap.py`)
+  are themselves already in `io_model`'s snake_case shape, not real on-disk legacy YAML — a
+  naming coincidence that made the mismatch easy to miss without actually running the
+  prototype. Routing real legacy `yaml_data` through `io_model.RegisterMap.load` would require
+  building a full key-name/shape translation layer between the two formats first (itself a
+  chunk of the "full wrap" work Alternative 1 already deferred, pending `012`'s
+  `extra="allow"` prerequisite) — out of proportion for what task 15 needs. Backfilling
+  per-class instead requires no new machinery: each class's `from_yaml_data` already parses its
+  own key namespace (task 13) in the same file-encounter order the legacy loader already walks
+  (`Module` before its `registers` list, `Register` before its `bitFields` list), and can call
+  the same `StructuredName.next_*` staticmethods `RegisterMap.add_module`/
+  `Module.addRegister`/`Register.addField` already call directly at creation time — just
+  conditioned on `structuredName` being absent from the decoded data instead of always running.
 - **`parent`/`destinationId` cutover timing** (`005` requirements.md's Open Question 2,
   restated concretely): `_field.py:365-369`'s `parent` key can switch to `structured_name` as soon as
   `Register` has one (since `Module`, then `Register`, migrate before `Field` per the chosen

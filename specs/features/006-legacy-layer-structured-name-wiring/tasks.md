@@ -11,6 +11,28 @@ Order follows `design.md`'s confirmed migration order (`Module` → `Register` �
 class's in-memory assignment logic lands with its own tests before YAML persistence is wired
 for all three together, since `RegisterMap.from_yaml_data`/backfill is inherently cross-cutting.
 
+## Reordering note (post-task-14 revision)
+
+Task 14's original resolution (recorded below, still kept as history) picked "each legacy class
+backfills independently" over routing through `core.io_model.RegisterMap.load`, because a
+prototype showed the two YAML shapes don't line up: no aliases between legacy's camelCase keys
+and `io_model`'s snake_case field names, *and* `field.parent`/`bitmap.destinationId` hold
+`canonical_id` values in legacy today, not the `StructuredName`-shaped values `io_model.FieldData
+.parent`/`io_model.BitMapData.destination_id` expect — a value-shape mismatch aliasing alone
+can't fix.
+
+Revisited: full `io_model` aliasing was chosen instead, which requires the `parent`/
+`destinationId` cutover (originally tasks 18–19, scheduled last "once Field migrates") to happen
+*first* — and by the time this reorder was decided, both prerequisites (`Register` migrated at
+task 8, `Field` migrated at task 13) were already satisfied, so there's no actual dependency
+reason left to defer them. Tasks 18–19–20 are therefore pulled forward and done next, ahead of
+15–17, keeping their original numbers (the historical record stays intact per this file's own
+convention above — see each task's own writeup for exactly when it was actually done). New work
+this revision requires that didn't exist in the original plan — a minimal slice of
+`specs/features/012-io-model-user-defined-parameters/` (the `extra="allow"` prerequisite) and
+full `io_model` field aliasing — is tracked in those tasks' own specs, cross-referenced from
+task 14's revised writeup below once that work lands.
+
 - [x] 1. Added `next_module_global_field_index: int = 0` to `SetCollection`
       (`core/set/__init__.py`) — the shared module/global-field counter. No behaviour change yet;
       nothing reads or writes it until task 3. Verified: `ruff format`/`ruff check` clean,
@@ -228,12 +250,33 @@ for all three together, since `RegisterMap.from_yaml_data`/backfill is inherentl
       at all) still loads via `Module.from_yaml_data(..., optional=True)` with
       `structured_name is None` and counters left at their `0` default — no crash, absence
       handled as "not yet migrated," not an error.
-- [ ] 14. Resolve design.md's open "backfill wiring mechanics" question with a concrete
-      prototype: does legacy `RegisterMap.from_yaml_data` route the whole `yaml_data` dict
-      through `core.io_model.RegisterMap.load` once up front (reusing `005` task 12's backfill
-      walk as-is) and have each class's own `from_yaml_data` read the already-backfilled values
-      back out, or does each class backfill independently? Record the decision and rationale in
-      design.md before implementing task 15.
+- [x] 14. Resolved design.md's open "backfill wiring mechanics" question with a concrete
+      prototype: built a legacy `RegisterMap` through the public API, saved it via
+      `to_yaml_data()`, and fed the result straight to
+      `core.io_model.registermap.RegisterMap.load()`. It raised a pydantic `ValidationError`
+      (`bit_fields`/`bit_map` required, not present) — the real on-disk legacy shape
+      (`bitFields`, `resetValue`, `structuredName`, `nextRegisterIndex`, `nextFieldIndex`,
+      `bitmap`/`destinationId`) and `io_model`'s pydantic field names (`bit_fields`,
+      `reset_value`, `structured_name`, `next_register_index`, `next_field_index`, `bit_map`)
+      are different formats with no aliasing between them (confirmed by reading
+      `io_model/module.py`/`register.py`/`field.py` — none of these three declare
+      `pydantic.Field(alias=...)`, unlike `io_model.ConstraintCollection`'s deliberate
+      legacy-alias technique). `005`'s own "legacy_data" test fixtures turned out to already be
+      in `io_model`'s snake_case shape, not real legacy YAML — a naming coincidence that made
+      this mismatch easy to miss without running the prototype.
+
+      **Decision: each legacy class backfills independently**, in its own `from_yaml_data`
+      (task 13's existing per-class `structuredName`/counter parsing), calling the same
+      `StructuredName.next_*` staticmethods creation-time assignment already uses (tasks 3/6/10)
+      when `structuredName` turns out absent from the decoded data — not routed through
+      `io_model.RegisterMap.load`, which would require a translation layer between the two
+      formats that doesn't exist and is out of proportion for what task 15 needs. Recorded in
+      design.md's "Domain model changes" (backfill paragraph, now corrected) and "Open
+      questions / risks" (backfill bullet, now marked RESOLVED with the prototype's findings)
+      sections.
+
+      Verified: `pytest tests/ci/unit tests/ci/integration` — 900 passed, unchanged (no
+      production code touched by this task, design/tasks docs only).
 - [ ] 15. Implement the chosen backfill path so a pre-`006` YAML file (no `structuredName`/
       counter keys at all) loads successfully and every module/register/field receives a freshly
       assigned, non-colliding `structured_name`, with every counter left in a state consistent
@@ -246,9 +289,36 @@ for all three together, since `RegisterMap.from_yaml_data`/backfill is inherentl
       (`RegisterMap.add_module`, `Module.addRegister`, `Register.addField`/`addField(is_global=True)`),
       save, reload, add further elements, confirm no `structured_name` collisions anywhere in the
       map (round-trip of `005` FR-8's guarantee, exercised through the legacy layer end to end).
-- [ ] 18. Cut over `Field.to_yaml_data`'s `parameter("parent", self.__parent_register.canonical_id)`
-      (`_field.py:365-369`) to use the parent register's `structured_name` instead (FR-7, part 1) —
-      safe once tasks 5–8 (Register migration) are in place.
+- [x] 18. **Pulled forward** (see Reordering note above — was originally scheduled after 15–17).
+      Cut over `Field.to_yaml_data`'s `parameter("parent", self.__parent_register.canonical_id)`
+      to use the parent register's `structured_name` (FR-7, part 1), with a fallback to
+      `canonical_id` when the parent has no `structured_name` yet (a bare `Register()` used
+      throughout the existing test suite, or not-yet-backfilled legacy data) — matching this
+      spec's established "progressively populated, guarded" precedent (tasks 6/10/13) rather
+      than making every parent required to already have one. `__decode_field`'s `record_parent`
+      updated symmetrically: accepts either the parent's `structured_name` or its `canonical_id`
+      (whichever the YAML was actually encoded with), so both old and new data load correctly.
+
+      Also tightened `tests/ci/unit/core/elements/field/test_yaml_io.py`'s existing
+      `generate_register` mock helpers (`TestLoadSaveLocalField`/
+      `TestLoadSaveUserDefinedParameters`) to explicitly mock `structured_name` (defaulting to
+      `None`) instead of leaving it as an unconfigured `autospec` attribute — the tests were
+      passing before this task only because two calls to the same mock's auto-generated
+      `structured_name` child-mock happened to produce matching (if meaningless) reprs, which is
+      fragile, not because they exercised the intended `None`-fallback path deliberately. Added
+      new `TestLoadSaveLocalFieldParentStructuredName` covering the new behaviour directly:
+      encode uses `structured_name` when the parent has one, round-trips through decode
+      correctly, and a mismatched `structured_name` between two different mocked parents still
+      raises `ParseError`.
+
+      Verified: `ruff format`/`ruff check` clean, `mypy registermap` clean (123 files),
+      `pytest tests/ci/unit/core/elements/field/test_yaml_io.py` — 12 passed (9 existing + 3
+      new), full `pytest --cov=registermap tests/ci/unit tests/ci/integration` — **903 passed**
+      (900 + 3 new), 96.83% coverage. Manually confirmed end to end through the real public API:
+      a local field on a `RegisterMap.add_module`-created register encodes `"parent": "m0.r0"`
+      (structured_name); a local field on a bare `Register()` (no structured_name) still encodes
+      `"parent": "bareRegister"` (canonical_id fallback) — no crash, no behaviour change for the
+      not-yet-migrated case.
 - [ ] 19. Cut over `BitMap.to_yaml_data`'s `"destinationId": destination_data["destination"].canonical_id`
       (`core/bits/_bitmap.py`) to use the destination's `structured_name` (FR-7, part 2) — per
       design.md's cutover-timing note, do this last, once whichever element type a given bitmap
