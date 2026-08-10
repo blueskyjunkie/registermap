@@ -25,6 +25,7 @@ from registermap.core.elements.base import IdentityElement
 
 from ....core._observable import Observable
 from ....core.bits import BitMap, BitStoreInterface
+from ....core.io_model import StructuredName
 from ....core.observer import SizeChangeObserver
 from ....exceptions import ConfigurationError, ParseError
 from ....export.io import yaml
@@ -74,6 +75,12 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
         self.__bit_map = BitMap(self)
         self.__parent_register = parent
         self.__size_change_observer = SizeChangeObserver(self)
+
+        # structured_name (specs/features/
+        # 006-legacy-layer-structured-name-wiring/) is assigned once, by the
+        # owning Register (local fields) or RegisterMap (global fields), via
+        # _assign_structured_name -- never set here at construction time.
+        self.__structured_name: typing.Optional[StructuredName] = None
 
         self.__core_data: typing.Dict[str, typing.Any] = {
             "description": StringParameter(name="description", value=""),
@@ -134,6 +141,37 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
             canonical_name = "{0}".format(self.__core_data["name"].value)
 
         return canonical_name
+
+    @property
+    def structured_name(self: _T) -> typing.Optional[StructuredName]:
+        """
+        This field's permanent, assign-once structured name, or None if it
+        hasn't been assigned yet (e.g. legacy pre-006 field still being
+        loaded). See _assign_structured_name.
+        """
+        return self.__structured_name
+
+    def _assign_structured_name(self: _T, value: StructuredName) -> None:
+        """
+        Assign this field's structured_name. Should only be called by the
+        owning Register (local fields) or RegisterMap (global fields), right
+        after construction -- not double-underscore private because those
+        are different classes, matching the BitMap._remove_reciprocal_map
+        precedent for a cross-class-but-restricted method. May only be
+        called once per field -- structured_name is permanent for the
+        field's lifetime (specs/features/
+        006-legacy-layer-structured-name-wiring/ FR-5). In particular,
+        `link_to_existing_global_field`/`link_to_existing_local_field`
+        (`_register.py`) reuse an existing Field and must NOT call this.
+        """
+        if self.__structured_name is not None:
+            raise ConfigurationError(
+                "structured_name is already assigned, {0}".format(
+                    self.__structured_name
+                )
+            )
+
+        self.__structured_name = value
 
     @property
     def coreParameters(self: _T) -> typing.Dict[str, typing.Any]:

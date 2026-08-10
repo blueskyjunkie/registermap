@@ -131,8 +131,22 @@ for all three together, since `RegisterMap.from_yaml_data`/backfill is inherentl
       new tests pass, `pytest tests/ci/unit/core/elements/register/` unchanged aside from the
       new file, full `pytest --cov=registermap tests/ci/unit tests/ci/integration` — **886
       passed** (875 + 11 new), 96.77% coverage, still well above the 90% floor.
-- [ ] 9. `Field`: add private `__structured_name`, read-only `structured_name` property,
-      assign-once setter (same shape as task 2).
+- [x] 9. `Field`: added private `__structured_name: typing.Optional[StructuredName]` (imported
+      from `core.io_model`), read-only `structured_name` property, and
+      `_assign_structured_name(value)` — single-underscore from the start (per task 3's
+      correction and task 5's precedent), raising `ConfigurationError` on a second assignment.
+      Docstring notes `link_to_existing_global_field`/`link_to_existing_local_field`
+      (`_register.py`) reuse an existing `Field` and must NOT call it — relevant once task 10
+      wires the assignment call. No caller wires it up yet (task 10's job); no counter added
+      here since field indices (`__next_field_index` on `Register`, shared
+      `next_module_global_field_index` on `SetCollection`) already exist from tasks 3/5.
+
+      Verified: `import registermap` succeeds, `ruff format`/`ruff check` clean,
+      `mypy registermap` clean (123 files), `pytest tests/ci/unit tests/ci/integration` — 886
+      passed, unchanged. Manually confirmed end to end on a bare `Field()`: `structured_name` is
+      `None` before assignment, `_assign_structured_name(StructuredName("m0.r0.f0"))` sets it,
+      and a second call correctly raises `ConfigurationError` while leaving the original value
+      unchanged.
 - [ ] 10. Wire `Register.addField`'s `create_new_field()` (`_register.py:269-312`) for both branches:
       local field (`not is_global`) calls
       `StructuredName.next_field(self.structured_name, self.__next_field_index)` using the
