@@ -18,7 +18,7 @@ register map. A new `build-block-write` console script drives this end to end; a
 
 This is not a language added to `export/exporters.py` — it doesn't render the register map's
 *structure*, it compiles a *value file* against it, so it gets its own CLI entry point, following
-[[007-cmsis-svd-import-export]]'s `import-svd` precedent rather than `export-map`'s per-language
+[[015-cmsis-svd-import]]'s `import-svd` precedent rather than `export-map`'s per-language
 subcommand shape.
 
 ## Affected components
@@ -39,7 +39,7 @@ subcommand shape.
 None to `core/io_model/` or `core/elements/` — this feature only *reads* the existing
 register map domain model (constitution.md §9) and introduces its own, separate pydantic model
 for the new file format (constitution.md §4), the same relationship
-[[007-cmsis-svd-import-export]]'s `svd/model.py` has to the register map's own model.
+[[015-cmsis-svd-import]]'s `svd/model.py` has to the register map's own model.
 
 ## Constraint interactions
 
@@ -170,7 +170,7 @@ encoding logic to a compatibility surface it doesn't need to touch.
 
 N/A in the `export/` pipeline sense — this feature doesn't touch `export/exporters.py`,
 `export/arguments.py`, or any `export/base/*` view class. It's a new, independent consumer of the
-same underlying `RegisterMap` domain model, following [[007-cmsis-svd-import-export]]'s precedent
+same underlying `RegisterMap` domain model, following [[015-cmsis-svd-import]]'s precedent
 of a sibling package rather than an addition to `export/`.
 
 ## Test plan

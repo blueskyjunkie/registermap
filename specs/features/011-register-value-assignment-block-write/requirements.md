@@ -174,7 +174,7 @@ blob = build.build_blob(values)  # -> bytes, one contiguous span
 - §4 (new persistent data models are pydantic): the value-assignment file's own shape gets a
   pydantic model in a new `registermap/core/io_model/`-adjacent or `blockwrite`-local module — to
   be placed precisely in `design.md`. It is a new, standalone file format (like SVD in
-  [[007-cmsis-svd-import-export]]), not a change to `RegisterMap`'s own `io_model`.
+  [[015-cmsis-svd-import]]), not a change to `RegisterMap`'s own `io_model`.
 - §5 (names are unique/scoped/hierarchical): value assignment addresses elements purely by their
   existing canonical name, so it inherits uniqueness/scoping for free — no new naming concept is
   introduced.

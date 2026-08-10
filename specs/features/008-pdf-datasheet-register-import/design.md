@@ -14,7 +14,7 @@ pydantic-validated before use; anything that fails to parse, fails validation, o
 itself flags as unsure is recorded as a report entry rather than guessed into the map. Validated
 candidates are sanitized/de-duplicated for `registermap` naming rules and then built into a
 `RegisterMap` using the same `FixedAddress`/`FixedSizeMemoryUnits`-constraint translation
-`007`'s SVD importer uses — via one function `007` exposes for this purpose, not a
+`015`'s SVD importer uses — via one function `015` exposes for this purpose, not a
 reimplementation. Output is a normal `registermap` YAML file plus a sidecar report (canonical
 JSON + a generated Markdown view) — no registermap YAML schema change.
 
@@ -32,30 +32,30 @@ backend can be substituted by implementing the same interface.
 | `registermap/datasheet/importer.py` | New. `build_register_map(candidates, report) -> RegisterMap`: sanitizes/de-duplicates names (FR-9), calls `registermap.svd.importer.set_fixed_placement` (see API surface) to translate each candidate's address/size into constraints, appends report entries for anything skipped/flagged. |
 | `registermap/datasheet/report.py` | New. `Report` pydantic model + `entries` list; `to_json()`/`to_markdown()`; `write(base_path)` writes both `<base>.report.json` and `<base>.report.md`. |
 | `registermap/datasheet/cli.py` | New. `entry()` for the `import-datasheet` console script. |
-| `registermap/svd/importer.py` | Small addition (coordinate with `007`): extract the existing per-element `FixedAddress`/`FixedSizeMemoryUnits`-setting logic into a standalone function, `set_fixed_placement(element, address_memory_units, size_memory_units)`, so this feature can call the same code instead of duplicating it (FR-6). See Alternatives considered for why this isn't a new shared package instead. |
+| `registermap/svd/importer.py` | Small addition (coordinate with `015`): extract the existing per-element `FixedAddress`/`FixedSizeMemoryUnits`-setting logic into a standalone function, `set_fixed_placement(element, address_memory_units, size_memory_units)`, so this feature can call the same code instead of duplicating it (FR-6). See Alternatives considered for why this isn't a new shared package instead. |
 | `pyproject.toml` | New `[project.scripts]` entry `import-datasheet = "registermap.datasheet.cli:entry"`; new optional dependency group `datasheet = ["pdfplumber>=...>"]` (Ollama itself is an external local service, not a Python dependency — only its REST API is used, over stdlib `urllib`). |
 | `tests/ci/unit/datasheet/` | New. Unit tests for `model.py`, `chunk.py`, `backend.py` (against a stubbed backend), `importer.py`, `report.py`. |
 | `tests/ci/integration/datasheet/` | New. CLI end-to-end tests using a stub `ExtractionBackend`, never the live Ollama service. |
 
 ## Domain model changes
 
-None to `core/io_model/` or `core/elements/`, for the same reason as `007`: the extracted
+None to `core/io_model/` or `core/elements/`, for the same reason as `015`: the extracted
 candidate schema (`datasheet/model.py`) is a transient extraction-and-validation shape, not new
 state `registermap` itself persists (constitution §4 governs `registermap`'s own data model).
 
-If addresses/sizes are affected: yes, through the same existing mechanism `007` uses —
+If addresses/sizes are affected: yes, through the same existing mechanism `015` uses —
 `set_fixed_placement` calls `element['constraints']['fixedAddress'] = ...` /
 `['fixedSizeMemoryUnits'] = ...`, which drives the normal `ConstraintTable`/`Observable`
 propagation ([[001-domain-model-and-propagation]]). This design adds no new observer wiring.
 
 ## Constraint interactions
 
-Identical mechanism to `007` (constitution §3 is satisfied the same way, since it's the same
+Identical mechanism to `015` (constitution §3 is satisfied the same way, since it's the same
 code path): each extracted register candidate becomes a `FixedAddress` +
 `FixedSizeMemoryUnits` constraint via `set_fixed_placement`, applied in ascending-address order
 as modules/registers are constructed (constitution §1). This design introduces no new
 constraint type and no datasheet-specific constraint logic — `set_fixed_placement` is entirely
-`007`'s code, reused rather than duplicated.
+`015`'s code, reused rather than duplicated.
 
 ## API surface
 
@@ -79,7 +79,7 @@ rep.write("chip_draft")  # -> chip_draft.report.json, chip_draft.report.md
 ```
 
 `registermap.svd.importer.set_fixed_placement(element, address_memory_units,
-size_memory_units)` is the one function `007` exposes specifically for this feature to call
+size_memory_units)` is the one function `015` exposes specifically for this feature to call
 (FR-6) — a small, deliberate seam between the two importers rather than a shared package (see
 Alternatives considered).
 
@@ -107,12 +107,12 @@ No `registermap` YAML schema change (User-facing behaviour in requirements.md).
 ## Alternatives considered
 
 **A new shared `registermap/importers/` package holding the constraint-translation helper**,
-used by both `007` and this feature, was considered for FR-6 instead of `008` calling directly
+used by both `015` and this feature, was considered for FR-6 instead of `008` calling directly
 into `registermap.svd.importer`. Rejected for now: with exactly two callers, moving the helper
-to a third package is indirection without benefit, and it would mean `007`'s already-planned
+to a third package is indirection without benefit, and it would mean `015`'s already-planned
 `svd/importer.py` module boundary changes shape for a feature (`008`) that may land later.
 Exposing one public function from `svd/importer.py` gets the reuse FR-6 asks for with a much
-smaller footprint on `007`. If a third importer (e.g. a future different structured format)
+smaller footprint on `015`. If a third importer (e.g. a future different structured format)
 ever needs the same helper, promoting it to a shared package at that point is a small,
 low-risk refactor — better done when there's a real third caller than speculatively now.
 
@@ -165,11 +165,11 @@ Integration tests (`tests/ci/integration/datasheet/`):
 
 ## Open questions / risks
 
-- `set_fixed_placement`'s exact signature/return type depends on `007`'s actual implementation,
-  which may not have landed yet when `008` starts — this design assumes `007` ships first or
-  in parallel with an agreed function signature; if `007` is delayed, `008` may need a
+- `set_fixed_placement`'s exact signature/return type depends on `015`'s actual implementation,
+  which may not have landed yet when `008` starts — this design assumes `015` ships first or
+  in parallel with an agreed function signature; if `015` is delayed, `008` may need a
   temporary local copy of the logic to unblock, to be collapsed back into the shared call once
-  `007` lands (explicitly not the long-term design — a stopgap only, to avoid blocking on
+  `015` lands (explicitly not the long-term design — a stopgap only, to avoid blocking on
   cross-feature sequencing).
 - Ollama's structured/schema-constrained output support varies by installed version; this
   design assumes `OllamaBackend` prefers schema-constrained JSON output where the installed

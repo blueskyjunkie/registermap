@@ -3,13 +3,14 @@
 Status: Draft
 Author: Russell Smiley
 Date: 2026-08-08
-Related spec(s): `specs/features/007-cmsis-svd-import-export/` (sibling import feature; this
+Related spec(s): `specs/features/015-cmsis-svd-import/` (sibling import feature, split from the
+same original combined spec, `specs/features/007-cmsis-svd-import-export/`, now retired; this
 spec's importer should reuse its SVD-address-to-constraint translation logic where practical —
 see Open questions), `specs/constitution.md` §1, §4, §5, §6, §8
 
 ## Problem statement
 
-Not every part a `registermap` user works with ships a CMSIS-SVD file (`007`) — many, especially
+Not every part a `registermap` user works with ships a CMSIS-SVD file (`015`) — many, especially
 smaller/older/non-ARM/FPGA-adjacent parts, only have a PDF datasheet with register tables in
 prose/tabular form. Today, turning such a datasheet into a `registermap` YAML file is entirely
 manual: read the PDF, transcribe every register's address, size, reset value, access mode, and
@@ -95,7 +96,7 @@ overwriting (FR-5) — a previous run's file may already carry a human's manual 
   clobber a file the user has since hand-corrected.
 - FR-6: Extracted addresses/sizes/access modes/reset values are translated into the same
   domain-model constructs SVD import uses — `FixedAddress`/`FixedSizeMemoryUnits` constraints
-  and `Modes` — reusing that translation logic (`007`'s importer) rather than a second,
+  and `Modes` — reusing that translation logic (`015`'s importer) rather than a second,
   independently-maintained mapping.
 - FR-7: When the extractor can't determine a required value with reasonable confidence (e.g.
   reset value not stated, ambiguous bit range), the importer leaves it clearly flagged/omitted
@@ -126,7 +127,7 @@ overwriting (FR-5) — a previous run's file may already carry a human's manual 
   should consider whether they belong in an optional dependency group rather than the base
   install.
 - Coverage floor (constitution §8): unit tests under `tests/ci/unit/` for extraction-result
-  parsing, name sanitization, and the constraint-translation reuse from `007`; integration
+  parsing, name sanitization, and the constraint-translation reuse from `015`; integration
   tests under `tests/ci/integration/` for the CLI end-to-end using a stubbed extraction backend.
 
 ## Acceptance criteria
@@ -150,10 +151,10 @@ overwriting (FR-5) — a previous run's file may already carry a human's manual 
 ## Constitution compliance
 
 - §1 (order defines address): extracted addresses become `FixedAddress` constraints exactly as
-  in `007`'s SVD import — never encoded via insertion order.
+  in `015`'s SVD import — never encoded via insertion order.
 - §4 (pydantic-first): no new field is added to `core/io_model/` (the datasheet's structure is
   a transient extraction input, not new state `registermap` itself persists — same reasoning as
-  `007`). The extraction backend's expected response shape should still be a pydantic model
+  `015`). The extraction backend's expected response shape should still be a pydantic model
   (mirroring `svd/model.py`'s role) so a malformed/unexpected model response is caught with a
   clear validation error rather than propagating garbage into the importer.
 - §5 (names unique): FR-9 exists specifically to satisfy this — PDF extraction is a noisier
@@ -183,7 +184,7 @@ overwriting (FR-5) — a previous run's file may already carry a human's manual 
   vs. both.
 - Where the shared SVD/datasheet constraint-translation logic (FR-6) should live so both
   importers call one implementation instead of two — likely a new `registermap/importers/`
-  shared module, but this needs to be coordinated with `007`'s implementation so the refactor
+  shared module, but this needs to be coordinated with `015`'s implementation so the refactor
   doesn't land as a disruptive follow-up change to already-shipped SVD import code.
 - Whether `import-datasheet` should attempt any structural cross-check against a resulting
   map's own internal consistency (e.g. overlapping field bit ranges within a register) before
