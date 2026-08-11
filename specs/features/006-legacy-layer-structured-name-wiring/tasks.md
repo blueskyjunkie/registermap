@@ -319,13 +319,60 @@ task 14's revised writeup below once that work lands.
       (structured_name); a local field on a bare `Register()` (no structured_name) still encodes
       `"parent": "bareRegister"` (canonical_id fallback) — no crash, no behaviour change for the
       not-yet-migrated case.
-- [ ] 19. Cut over `BitMap.to_yaml_data`'s `"destinationId": destination_data["destination"].canonical_id`
-      (`core/bits/_bitmap.py`) to use the destination's `structured_name` (FR-7, part 2) — per
-      design.md's cutover-timing note, do this last, once whichever element type a given bitmap
-      can reference (including `Field`, tasks 9–12) has migrated.
-- [ ] 20. Integration test: a saved register map's `field.parent` and bitmap `destinationId`
-      values are `structured_name` tokens (not names), and loading that file back resolves
-      references correctly (confirms tasks 18–19 didn't break bit-map/field-parent resolution).
+- [x] 19. **Pulled forward** (see Reordering note above). Added `structured_name` to
+      `MapElement`'s protocol (`core/bits/_bitmap.py`, imports `StructuredName` from
+      `..io_model` — no circularity, confirmed by checking `io_model/_names.py`'s own imports).
+      Cut over `BitMap.to_yaml_data`'s `"destinationId": destination_data["destination"]
+      .canonical_id` to use the destination's `structured_name`, with a fallback to
+      `canonical_id` when the destination has none yet — same guarded-fallback shape as task
+      18's `field.parent` cutover, for the same reason (a bare `Register()`/`Field()` in
+      existing tests, or not-yet-backfilled data, shouldn't crash). `Register.__decode_register`
+      's `acquire_bit_map` updated symmetrically: the `destinationId` lookup against
+      `self.__set_collection.field_set` now matches on either `canonical_id` or
+      `structured_name`, whichever the YAML was actually encoded with.
+
+      Added `TestEncodeYamlBitMapDestinationStructuredName` to
+      `tests/ci/unit/core/bits/bitmap/test_bitmap_yaml_encode.py` covering the new
+      structured_name-present encode path directly; also had to add an explicit
+      `structured_name` mock (returning `None`) to the existing
+      `TestEncodeYamlBitMapIntervals.construct_mock_destination` helper — its `mock_destination`
+      is a `create_autospec(Field)` object, and once `MapElement.structured_name` existed, the
+      unconfigured mock attribute started returning a non-`None` `MagicMock` instead of `None`,
+      which broke the existing test's `destinationId == canonical_id` assertion (an
+      `autospec`-shape gap the new protocol member exposed, not a design regression).
+
+      Verified: `ruff format`/`ruff check` clean, `mypy registermap` clean (123 files),
+      `pytest tests/ci/unit/core/bits/bitmap/` — 26 passed (25 existing + 1 new), full
+      `pytest --cov=registermap tests/ci/unit tests/ci/integration` — **904 passed** (903 + 1
+      new), 96.81% coverage. Manually confirmed end to end through the real public API in both
+      directions: a register built via `RegisterMap.add_module`/`addRegister`/`addField`
+      encodes `"destinationId": "m0.r0.f0"` (structured_name) and decodes back correctly
+      (`Register.from_yaml_data` resolves the field via the new `structured_name` match branch);
+      a bare `Register()` (no structured_name) still encodes `"destinationId":
+      "bareRegister.local1"` (canonical_id fallback) and decodes correctly via the
+      `canonical_id` match branch — no crash, no behaviour change for the not-yet-migrated case.
+- [x] 20. **Pulled forward** (see Reordering note above). New
+      `TestStructuredNameCutoverTokens` in `tests/ci/integration/test_yaml_io.py`: builds a
+      register map through the real public API (`RegisterMap.add_module`, `Module.addRegister`,
+      `Register.addField`, both local and global), saves, and asserts directly against the raw
+      YAML dict that `field.parent` (`"m0.r0"`) and both bitmap `destinationId` values
+      (`"m0.r0.f0"` for the local field, `"m1"` for the global field — drawn from the shared
+      counter, not register-scoped) are `structured_name` tokens, explicitly asserting the old
+      name-based values (`"myModule.myRegister"`, `"myModule.myRegister.myLocalField"`,
+      `"myGlobalField"`) are *not* present. Reloads via `RegisterMap.from_yaml_data` and confirms
+      both fields resolve as the reloaded register's `bit_map.destinations`, and the local
+      field's `parent` resolves to that same register (compared via `structured_name` equality,
+      not object identity, since `Field.parent` holds the underlying `Register`, not the
+      `RegisterInstance` wrapper the module's `["registers"]` lookup returns).
+
+      This task is a pure test addition with no paired production change (tasks 18–19 already
+      implemented the behaviour it confirms), so it's test-first by construction — no
+      implement-then-verify ordering concern applies here.
+
+      Verified: `ruff format`/`ruff check` clean, `mypy registermap` clean (123 files),
+      `pytest tests/ci/integration/test_yaml_io.py` — 5 passed (4 existing + 1 new), full
+      `pytest --cov=registermap tests/ci/unit tests/ci/integration` — **905 passed** (904 + 1
+      new), 96.81% coverage.
 - [ ] 21. Exporter regression test (design.md "Export impact"): render a small register map
       through `export/c` and `export/cpp`, assert no `m\d+(\.r\d+)?(\.f\d+)?`-shaped token
       appears anywhere in the generated source — the guardrail `005` task 14 described but

@@ -23,6 +23,7 @@ import pytest
 
 from registermap.core.bits import BitMap, BitRange
 from registermap.core.elements.field import Field
+from registermap.core.io_model import StructuredName
 
 from .mocks import MockBitStore
 
@@ -62,6 +63,12 @@ class TestEncodeYamlBitMapIntervals:
             idp = mocker.PropertyMock(return_value="module.register.field")
             type(self.mock_destination).canonical_id = idp
 
+            # No structured_name (task 19's canonical_id fallback path) --
+            # mirrors Field.parent's own not-yet-migrated fallback (task
+            # 18).
+            snp = mocker.PropertyMock(return_value=None)
+            type(self.mock_destination).structured_name = snp
+
             idbm = mocker.PropertyMock(
                 return_value=self.destination_mock_bitmap
             )
@@ -94,3 +101,43 @@ class TestEncodeYamlBitMapIntervals:
             encoded_yaml_data["bitmap"][0]["destinationId"]
             == self.mock_destination.canonical_id
         )
+
+
+class TestEncodeYamlBitMapDestinationStructuredName:
+    """Task 19 (FR-7): once a destination has a structured_name, the
+    encoded `destinationId` uses it instead of canonical_id."""
+
+    @pytest.fixture()
+    def this_context(self, mocker):
+        self.destination_mock_bitmap = mocker.create_autospec(BitMap)
+
+        self.mock_destination = mocker.create_autospec(Field)
+
+        idp = mocker.PropertyMock(return_value="module.register.field")
+        type(self.mock_destination).canonical_id = idp
+
+        snp = mocker.PropertyMock(return_value=StructuredName("m0.r0.f0"))
+        type(self.mock_destination).structured_name = snp
+
+        idbm = mocker.PropertyMock(return_value=self.destination_mock_bitmap)
+        type(self.mock_destination).bit_map = idbm
+
+        self.mock_source = MockBitStore("module.register", 10)
+        self.bit_map_under_test = BitMap(self.mock_source)
+
+        self.mock_source.bit_map = self.bit_map_under_test
+
+    def test_encode_uses_structured_name(self, this_context, mocker):
+        mocker.patch.object(
+            self.bit_map_under_test, "_BitMap__validate_bit_range"
+        )
+        mocker.patch.object(
+            self.bit_map_under_test, "_BitMap__validate_source_overlaps"
+        )
+        self.bit_map_under_test.map_bits(
+            BitRange([4, 7]), BitRange((0, 3)), self.mock_destination
+        )
+
+        encoded_yaml_data = self.bit_map_under_test.to_yaml_data()
+
+        assert encoded_yaml_data["bitmap"][0]["destinationId"] == "m0.r0.f0"

@@ -116,3 +116,62 @@ class TestYamlLoadSave:
             decoded_map["modules"]["m2"]["registers"]["r2"].start_address
             == r2.start_address
         )
+
+
+class TestStructuredNameCutoverTokens:
+    """Tasks 18-19 (FR-7): `field.parent` and bitmap `destinationId` are
+    populated from `structured_name`, not name/`canonical_id`, once the
+    referenced element has one. Confirms the raw YAML actually carries
+    structured_name tokens (not names) and that reloading resolves every
+    reference correctly -- bit-map destinations and a local field's
+    `parent` -- through the real public API end to end.
+    """
+
+    def test_parent_and_destination_id_are_structured_name_tokens(self):
+        this_map = RegisterMap()
+        module1 = this_map.add_module("myModule")
+        register1 = module1.addRegister("myRegister")
+        register1.addField("myLocalField", [3, 0])
+        register1.addField("myGlobalField", [7, 4], is_global=True)
+
+        encoded_yaml_data = this_map.to_yaml_data()
+        log.debug("Encoded yaml data: " + repr(encoded_yaml_data))
+
+        register_yaml = encoded_yaml_data["registermap"]["modules"][0][
+            "module"
+        ]["registers"][0]["register"]
+        local_field_yaml = register_yaml["bitFields"][0]["field"]
+        bitmap_yaml = register_yaml["bitmap"]
+
+        # field.parent is the parent register's structured_name token, not
+        # its name.
+        assert local_field_yaml["parent"] == "m0.r0"
+        assert local_field_yaml["parent"] != "myModule.myRegister"
+
+        # bitmap destinationId values are structured_name tokens too, not
+        # canonical_id names -- the local field's ("m0.r0.f0") and the
+        # global field's ("m1", drawn from the shared module/global-field
+        # counter, not register-scoped).
+        destination_ids = {entry["destinationId"] for entry in bitmap_yaml}
+        assert destination_ids == {"m0.r0.f0", "m1"}
+        assert "myModule.myRegister.myLocalField" not in destination_ids
+        assert "myGlobalField" not in destination_ids
+
+        decoded_map = RegisterMap.from_yaml_data(encoded_yaml_data)
+        decoded_register = decoded_map["modules"]["myModule"]["registers"][
+            "myRegister"
+        ]
+        decoded_local_field = decoded_register["fields"]["myLocalField"]
+        decoded_global_field = decoded_register["fields"]["myGlobalField"]
+
+        # References resolve correctly after reload: the local field's
+        # parent is the reloaded register (Field.parent holds the
+        # underlying Register, not the RegisterInstance wrapper, hence
+        # structured_name equality rather than object identity), and both
+        # fields are resolved as bit-map destinations.
+        assert (
+            decoded_local_field.parent.structured_name
+            == decoded_register.structured_name
+        )
+        assert decoded_local_field in decoded_register.bit_map.destinations
+        assert decoded_global_field in decoded_register.bit_map.destinations

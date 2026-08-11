@@ -635,10 +635,18 @@ class Register(
                     destination_range_data = this_interval_data["destination"]
                     destination_id = this_interval_data["destinationId"]
 
+                    # Accept either the destination's structured_name
+                    # (task 19, FR-7) or its canonical_id (pre-cutover
+                    # data), whichever the YAML was actually encoded with
+                    # -- mirrors Field.parent's own fallback (task 18).
                     found_objects = [
                         x
                         for x in self.__set_collection.field_set
-                        if x.canonical_id == destination_id
+                        if (x.canonical_id == destination_id)
+                        or (
+                            x.structured_name is not None
+                            and str(x.structured_name) == destination_id
+                        )
                     ]
 
                     if len(found_objects) == 0:

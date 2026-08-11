@@ -30,6 +30,7 @@ from ...exceptions import ConfigurationError
 from ...export.io import yaml
 from ...export.io.yaml.parameters import encode as rye
 from ..interval import is_overlap
+from ..io_model import StructuredName
 from ._bitrange import BitRange, ContainerValue
 
 
@@ -61,6 +62,9 @@ class MapElement(typing.Protocol):
 
     @property
     def size_bits(self) -> int: ...
+
+    @property
+    def structured_name(self) -> typing.Optional[StructuredName]: ...
 
 
 class DestinationData(typing.TypedDict):
@@ -440,12 +444,23 @@ class BitMap(yaml.Export):
                 destination_range_data = destination_data[
                     "interval"
                 ].to_yaml_data()
+
+                destination = destination_data["destination"]
+                # FR-7: prefer the destination's structured_name once it
+                # has one (task 19); fall back to canonical_id for a
+                # destination that hasn't been migrated yet (mirrors
+                # Field.parent's own fallback, task 18).
+                destination_structured_name = destination.structured_name
+                destination_id = (
+                    str(destination_structured_name)
+                    if destination_structured_name is not None
+                    else destination.canonical_id
+                )
+
                 interval_data = {
                     "source": source_range_data["range"],
                     "destination": destination_range_data["range"],
-                    "destinationId": destination_data[
-                        "destination"
-                    ].canonical_id,
+                    "destinationId": destination_id,
                 }
                 mapping_data.append(interval_data)
 
