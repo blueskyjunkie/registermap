@@ -89,6 +89,28 @@ class TestFieldData:
         assert under_test.parent is None
 
 
+class TestFieldDataUserDefinedParameters:
+    """`012` minimal slice: legacy `Field` supports arbitrary user-defined
+    YAML parameters that round-trip verbatim. `FieldData` must not
+    silently drop them.
+    """
+
+    def test_extra_key_round_trips(self):
+        data = {
+            "name": "f0",
+            "structured_name": "m0.r0.f0",
+            "parent": "m0.r0",
+            "reset_value": 0,
+            "size": 8,
+            "my_custom_key": "custom value",
+        }
+
+        under_test = FieldData.model_validate(data)
+        dumped = under_test.model_dump()
+
+        assert dumped["my_custom_key"] == "custom value"
+
+
 class TestFieldDataCreateGlobal:
     def test_first_global_field_gets_m0(self):
         field, next_index = FieldData.create_global(

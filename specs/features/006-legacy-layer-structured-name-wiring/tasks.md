@@ -373,6 +373,20 @@ task 14's revised writeup below once that work lands.
       `pytest tests/ci/integration/test_yaml_io.py` — 5 passed (4 existing + 1 new), full
       `pytest --cov=registermap tests/ci/unit tests/ci/integration` — **905 passed** (904 + 1
       new), 96.81% coverage.
+- [x] 20a. **New task, per the Reordering note.** Minimal slice of
+      `specs/features/012-io-model-user-defined-parameters/` — the `extra="allow"` prerequisite
+      full `io_model` aliasing needs before it's safe (task 14's revision would otherwise risk
+      silently dropping every register map's user-defined parameters, per that spec's Problem
+      statement). Full record — including the test-first tests — lives in `012`'s own
+      `design.md`/`tasks.md`; summary: `pydantic.ConfigDict(extra="allow")` added to
+      `ModuleData`/`RegisterData`/`FieldData`, verified by a round-trip test per class
+      (`tests/ci/unit/core/io_model/test_module.py`/`test_register.py`/`test_field.py`, each a
+      new `Test*DataUserDefinedParameters` class), written test-first this time (confirmed
+      `KeyError` before the `model_config` change).
+
+      Verified: `ruff format`/`ruff check` clean, `mypy registermap` clean (123 files), full
+      `pytest --cov=registermap tests/ci/unit tests/ci/integration` — **908 passed** (905 + 3
+      new), 96.81% coverage.
 - [ ] 21. Exporter regression test (design.md "Export impact"): render a small register map
       through `export/c` and `export/cpp`, assert no `m\d+(\.r\d+)?(\.f\d+)?`-shaped token
       appears anywhere in the generated source — the guardrail `005` task 14 described but

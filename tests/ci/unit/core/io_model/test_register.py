@@ -115,6 +115,28 @@ class TestRegisterData:
             )
 
 
+class TestRegisterDataUserDefinedParameters:
+    """`012` minimal slice: legacy `Register` supports arbitrary
+    user-defined YAML parameters that round-trip verbatim. `RegisterData`
+    must not silently drop them.
+    """
+
+    def test_extra_key_round_trips(self):
+        data = {
+            "name": "r0",
+            "structured_name": "m0.r0",
+            "constraints": {},
+            "bit_fields": [],
+            "bit_map": [],
+            "my_custom_key": "custom value",
+        }
+
+        under_test = RegisterData.model_validate(data)
+        dumped = under_test.model_dump()
+
+        assert dumped["my_custom_key"] == "custom value"
+
+
 class TestRegisterDataCreate:
     def test_first_register_gets_r0(self):
         module = StructuredName("m2")

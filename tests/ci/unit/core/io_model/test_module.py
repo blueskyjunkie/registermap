@@ -86,6 +86,30 @@ class TestModuleData:
         assert under_test.next_register_index == 0
 
 
+class TestModuleDataUserDefinedParameters:
+    """`012` minimal slice: legacy `Module` supports arbitrary user-defined
+    YAML parameters (`docs/user-defined-parameters.rst`) that round-trip
+    verbatim. `ModuleData` must not silently drop them on
+    `model_validate`/`model_dump` -- pydantic v2's default `extra="ignore"`
+    would do exactly that.
+    """
+
+    def test_extra_key_round_trips(self):
+        data = {
+            "name": "m0",
+            "structured_name": "m0",
+            "constraints": {},
+            "instances": 1,
+            "registers": [],
+            "my_custom_key": "custom value",
+        }
+
+        under_test = ModuleData.model_validate(data)
+        dumped = under_test.model_dump()
+
+        assert dumped["my_custom_key"] == "custom value"
+
+
 class TestModuleDataCreate:
     def test_first_module_gets_m0(self):
         module, next_index = ModuleData.create(

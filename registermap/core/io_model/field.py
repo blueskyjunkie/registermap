@@ -31,6 +31,11 @@ def field_parent(value: OptionalStructuredName) -> OptionalStructuredName:
 
 
 class FieldData(pydantic.BaseModel):
+    # specs/features/012-io-model-user-defined-parameters/: legacy Field
+    # supports arbitrary user-defined YAML parameters that must round-trip
+    # verbatim; pydantic's default extra="ignore" would silently drop them.
+    model_config = pydantic.ConfigDict(extra="allow")
+
     description: str = DEFAULT_EMPTY_TEXT
     summary: str = DEFAULT_EMPTY_TEXT
 

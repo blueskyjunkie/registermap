@@ -27,6 +27,11 @@ class Modes(str, enum.Enum):
 
 
 class RegisterData(pydantic.BaseModel):
+    # specs/features/012-io-model-user-defined-parameters/: legacy Register
+    # supports arbitrary user-defined YAML parameters that must round-trip
+    # verbatim; pydantic's default extra="ignore" would silently drop them.
+    model_config = pydantic.ConfigDict(extra="allow")
+
     description: str = DEFAULT_EMPTY_TEXT
     summary: str = DEFAULT_EMPTY_TEXT
 

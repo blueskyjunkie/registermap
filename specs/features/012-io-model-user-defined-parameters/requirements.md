@@ -1,6 +1,9 @@
 # Requirements: `io_model` User-Defined Parameter Support
 
-Status: Draft
+Status: Partially implemented — minimal slice (extra="allow" on `ModuleData`/`RegisterData`/
+`FieldData`) landed via `006` task 14's revision; see `design.md`/`tasks.md` for that slice's
+own record. Full scope (structured representation, `RegisterMap`/`MemoryConfiguration` check)
+remains open per this file.
 Author:
 Date:
 Related spec(s): `specs/system/004-io-model-migration/` (the wrapping pattern this gap blocks
@@ -41,21 +44,32 @@ whichever future spec attempts the full wrap `006`'s Alternative 1 describes.
 
 ## Goals
 
-(To be filled in when this spec is picked up. Expected shape: `core/io_model/`'s
-`ModuleData`/`RegisterData`/`FieldData` — and possibly `RegisterMap`/`MemoryConfiguration`,
-which have no `__userData` equivalent today either and should be checked — gain the ability to
-accept, hold, and re-emit arbitrary extra YAML keys not part of their declared schema, without
-requiring every possible user key to be enumerated ahead of time, so a class fully wrapping one
-of these models (per `004`'s pattern) doesn't regress `docs/user-defined-parameters.rst`'s
-guarantee.)
-
-1. ...
+1. `core/io_model/`'s `ModuleData`, `RegisterData`, and `FieldData` accept, hold, and re-emit
+   arbitrary extra keys not part of their declared schema, via `model_validate`/`model_dump`,
+   without requiring every possible user key to be enumerated ahead of time. **Landed** (`006`
+   task 14's revision) using `pydantic.ConfigDict(extra="allow")` on all three models — the
+   "obvious starting candidate" this file's own Open Questions section already flagged,
+   confirmed sufficient by a round-trip test on each class (`tests/ci/unit/core/io_model/
+   test_module.py::TestModuleDataUserDefinedParameters`, and the equivalent in
+   `test_register.py`/`test_field.py`).
+2. A future spec doing `006`'s Alternative-1 full wrap of `Module`/`Register`/`Field` around
+   these `io_model` classes doesn't regress `docs/user-defined-parameters.rst`'s round-trip
+   guarantee. **Not yet verified** — this slice only proves the `io_model` layer itself
+   preserves extras; no legacy class has been switched to wrap `ModuleData`/`RegisterData`/
+   `FieldData` yet, so the end-to-end guarantee through a real `Module`/`Register`/`Field` is
+   still open.
 
 ## Non-goals
 
-(To be filled in — likely includes: not itself performing the `Module`/`Register`/`Field` full
-wrap `006`'s Alternative 1 describes, only unblocking it; not changing
-`docs/user-defined-parameters.rst`'s user-facing rules, e.g. the `_`-prefix reservation.)
+- Not itself performing the `Module`/`Register`/`Field` full wrap `006`'s Alternative 1
+  describes — this slice only unblocks it.
+- Not changing `docs/user-defined-parameters.rst`'s user-facing rules (e.g. the `_`-prefix
+  reservation) — `extra="allow"` accepts any non-declared key, including one that would
+  collide with a `_`-prefixed legacy convention; enforcing that reservation at the `io_model`
+  layer, if ever needed, is left to whichever spec does the full wrap.
+- Not addressing `RegisterMap`/`MemoryConfiguration` — confirmed out of scope (see Open
+  Questions below, already resolved: neither has a `__userData` equivalent, so neither has
+  this gap).
 
 ## User-facing behaviour
 
@@ -74,7 +88,9 @@ not to loosen or tighten it.
 
 ## Acceptance criteria
 
-(To be filled in.)
+For this slice (Goal 1): `ModuleData.model_validate(data)` where `data` contains a key not in
+the declared schema, followed by `.model_dump()`, reproduces that key/value unchanged. Verified
+for all three classes — see `tasks.md`.
 
 ## Constitution compliance
 
