@@ -19,9 +19,24 @@ from ._default_values import (
 
 
 class MemoryConfiguration(pydantic.BaseModel):
-    """Define memory configuration parameters."""
+    """Define memory configuration parameters.
 
-    address_bits: OptionalBitSize = DEFAULT_ADDRESS_BITS
-    base_address: AddressIndex = DEFAULT_BASE_ADDRESS
-    memory_unit_bits: BitSize = DEFAULT_MEMORY_UNIT_BITS
-    page_size_memory_units: OptionalMemorySize = DEFAULT_PAGE_SIZE_MEMORY_UNITS
+    Field aliases match the legacy YAML key names used by the on-disk
+    register map format. ``populate_by_name`` keeps the snake_case field
+    names usable directly (as the rest of ``io_model`` does).
+    """
+
+    model_config = pydantic.ConfigDict(populate_by_name=True)
+
+    address_bits: OptionalBitSize = pydantic.Field(
+        alias="addressBits", default=DEFAULT_ADDRESS_BITS
+    )
+    base_address: AddressIndex = pydantic.Field(
+        alias="baseAddress", default=DEFAULT_BASE_ADDRESS
+    )
+    memory_unit_bits: BitSize = pydantic.Field(
+        alias="memoryUnitBits", default=DEFAULT_MEMORY_UNIT_BITS
+    )
+    page_size_memory_units: OptionalMemorySize = pydantic.Field(
+        alias="pageSizeMemoryUnits", default=DEFAULT_PAGE_SIZE_MEMORY_UNITS
+    )

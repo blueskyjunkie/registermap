@@ -447,6 +447,21 @@ class TestYamlLoadSave:
             == self.this_space.page_size_memory_units
         )
 
+    def test_encode_uses_camel_case_keys(self, this_context):
+        self.this_space.base_address = 0x10
+        self.this_space.address_bits = 24
+        self.this_space.memory_unit_bits = 16
+        self.this_space.page_size_memory_units = 128
+
+        encoded_yaml_data = self.this_space.to_yaml_data()["memory_space"]
+
+        assert encoded_yaml_data == {
+            "addressBits": 24,
+            "baseAddress": 0x10,
+            "memoryUnitBits": 16,
+            "pageSizeMemoryUnits": 128,
+        }
+
     def test_optional_address_bits(self, this_context):
         yaml_data = {
             "memory_space": {

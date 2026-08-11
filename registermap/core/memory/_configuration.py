@@ -20,6 +20,8 @@ import typing
 from ...exceptions import ConfigurationError
 from ...export.io import yaml
 from .._core import AddressObservedElement, SizeObservedElement
+
+# WARNING: Explicit import of private module here to avoid circular import.
 from ..io_model._memory import MemoryConfiguration as MemoryConfigurationBase
 from ._annotations import (
     AddressIndex,
@@ -327,6 +329,6 @@ class MemoryConfiguration(
     def to_yaml_data(self: _T) -> dict:
         # TODO: Eventually transition fully to pydantic parsing and the
         #       from_yaml_data and to_yaml_data methods will be obsolete.
-        yaml_data = {self.__key_name: self.__base.model_dump()}
+        yaml_data = {self.__key_name: self.__base.model_dump(by_alias=True)}
 
         return yaml_data
