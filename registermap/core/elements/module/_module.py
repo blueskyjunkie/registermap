@@ -182,6 +182,31 @@ class Module(
 
         self.__structured_name = value
 
+    def _next_register_structured_name(
+        self: _T,
+    ) -> typing.Optional[StructuredName]:
+        """
+        Mint and return this module's next register-scoped structured_name,
+        consuming (and updating) this module's own __next_register_index in
+        the process, or None if this module has no structured_name of its
+        own yet to scope a register against (e.g. a bare Module() not
+        created via RegisterMap.add_module). Should only be called by the
+        owning Register, during its own YAML backfill (_register.py) --
+        not double-underscore private because Register (a different class)
+        needs to call it and has no access to this module's private
+        counter otherwise, matching the _assign_structured_name precedent
+        for a cross-class-but-restricted method.
+        """
+        if self.__structured_name is None:
+            return None
+
+        structured_name, next_index = StructuredName.next_register(
+            self.__structured_name, self.__next_register_index
+        )
+        self.__next_register_index = next_index
+
+        return structured_name
+
     @property
     def end_address(self: _T) -> typing.Any:
         """
@@ -549,6 +574,20 @@ class Module(
                 this_data, "structuredName", record_value, optional=True
             )
 
+            if self.__structured_name is None:
+                # Pre-006 YAML file: no structuredName key was present.
+                # Backfill using the same primitive RegisterMap.add_module
+                # uses at creation time.
+                structured_name, next_index = (
+                    StructuredName.next_module_global_field(
+                        self.__set_collection.next_module_global_field_index
+                    )
+                )
+                self._assign_structured_name(structured_name)
+                self.__set_collection.next_module_global_field_index = (
+                    next_index
+                )
+
         def acquire_next_register_index(this_data: dict) -> None:
             nonlocal self
 
@@ -582,9 +621,9 @@ class Module(
             acquire_constraints(this_data)
             acquire_description(this_data)
             acquire_name(this_data)
-            acquire_registers(this_data)
             acquire_structured_name(this_data)
             acquire_next_register_index(this_data)
+            acquire_registers(this_data)
             acquire_summary(this_data)
 
             acquire_user_defined_parameters(this_data)

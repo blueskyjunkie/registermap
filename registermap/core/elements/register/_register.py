@@ -621,6 +621,32 @@ class Register(
             for field in self.__core_data["fields"].value.values():
                 self.__set_collection.field_set.add(field)
 
+        def backfill_field_structured_names(this_data: dict) -> None:
+            nonlocal self
+
+            for field in self.__core_data["fields"].value.values():
+                if field.structured_name is not None:
+                    continue
+
+                if field["global"]:
+                    structured_name, next_global_index = (
+                        StructuredName.next_module_global_field(
+                            self.__set_collection.next_module_global_field_index
+                        )
+                    )
+                    field._assign_structured_name(structured_name)
+                    self.__set_collection.next_module_global_field_index = (
+                        next_global_index
+                    )
+                elif self.__structured_name is not None:
+                    structured_name, next_field_index = (
+                        StructuredName.next_field(
+                            self.__structured_name, self.__next_field_index
+                        )
+                    )
+                    field._assign_structured_name(structured_name)
+                    self.__next_field_index = next_field_index
+
         def acquire_bit_map(this_data: dict) -> None:
             """
             Acquire the register to field bit interval mapping from YAML data.
@@ -717,6 +743,25 @@ class Register(
                 this_data, "structuredName", record_value, optional=True
             )
 
+            if (self.__structured_name is None) and (
+                self.__parent_module is not None
+            ):
+                # Pre-006 YAML file: no structuredName key was present.
+                # Backfill from the parent Module, if it has one -- getattr
+                # with a default, not hasattr/direct access, so this safely
+                # no-ops against lightweight MockModule/bare Module()
+                # parents used by some register-level unit tests that
+                # don't implement this concept.
+                next_register_structured_name = getattr(
+                    self.__parent_module,
+                    "_next_register_structured_name",
+                    None,
+                )
+                if next_register_structured_name is not None:
+                    backfilled_structured_name = next_register_structured_name()
+                    if backfilled_structured_name is not None:
+                        self._assign_structured_name(backfilled_structured_name)
+
         def acquire_next_field_index(this_data: dict) -> None:
             nonlocal self
 
@@ -759,6 +804,11 @@ class Register(
             # Field acquisition must be done after the basic register data is
             # acquired.
             acquire_fields(this_data)
+
+            # Backfill any fields that didn't have a structuredName key
+            # (pre-006 YAML) before acquire_bit_map runs, since bit map
+            # destinationId matching (task 19) prefers structured_name.
+            backfill_field_structured_names(this_data)
 
             # BitMap acquisition must come after the other parameters because it
             # uses those parameters as part of the set up.

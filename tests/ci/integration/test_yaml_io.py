@@ -14,6 +14,47 @@ from registermap.core._registermap import ParseError, RegisterMap
 log = logging.getLogger(__name__)
 
 
+_STRUCTURED_NAME_KEYS = frozenset(
+    {
+        "structuredName",
+        "nextRegisterIndex",
+        "nextFieldIndex",
+        "nextModuleGlobalFieldIndex",
+    }
+)
+
+
+def strip_structured_name_keys(data):
+    """Recursively strip all `_STRUCTURED_NAME_KEYS` from a nested dict/list
+    structure, simulating a genuine pre-006 YAML file (one predating
+    `structured_name`/counter persistence entirely) without hand-writing the
+    whole legacy YAML schema by hand.
+    """
+    if isinstance(data, dict):
+        return {
+            key: strip_structured_name_keys(value)
+            for key, value in data.items()
+            if key not in _STRUCTURED_NAME_KEYS
+        }
+    elif isinstance(data, list):
+        return [strip_structured_name_keys(item) for item in data]
+    else:
+        return data
+
+
+def assert_no_structured_name_keys(data):
+    """Recursively assert none of `_STRUCTURED_NAME_KEYS` appear anywhere in
+    a nested dict/list structure.
+    """
+    if isinstance(data, dict):
+        for key, value in data.items():
+            assert key not in _STRUCTURED_NAME_KEYS
+            assert_no_structured_name_keys(value)
+    elif isinstance(data, list):
+        for item in data:
+            assert_no_structured_name_keys(item)
+
+
 class TestYamlLoadSave:
     def test_encode_decode(self):
         m = RegisterMap()
@@ -175,3 +216,67 @@ class TestStructuredNameCutoverTokens:
         )
         assert decoded_local_field in decoded_register.bit_map.destinations
         assert decoded_global_field in decoded_register.bit_map.destinations
+
+
+class TestStructuredNameBackfillOnLoad:
+    """Task 15: a genuine pre-006 YAML file/dict -- one with NONE of the
+    `structuredName`/counter keys anywhere in it -- must still load
+    successfully, with every module/register/field receiving a freshly
+    assigned, non-colliding `structured_name` as if it had just been created
+    through the normal public API (the "backfill" case), and every counter
+    left in a state consistent with what was just backfilled.
+    """
+
+    def test_backfill_assigns_structured_names_and_leaves_counters_consistent(
+        self,
+    ):
+        this_map = RegisterMap()
+        module1 = this_map.add_module("myModule")
+        register1 = module1.addRegister("myRegister")
+        register1.addField("myLocalField", [3, 0])
+        register1.addField("myGlobalField", [7, 4], is_global=True)
+
+        encoded_yaml_data = this_map.to_yaml_data()
+        legacy_yaml_data = strip_structured_name_keys(encoded_yaml_data)
+        log.debug("Legacy (stripped) yaml data: " + repr(legacy_yaml_data))
+
+        # Sanity-check the fixture is genuinely pre-006 shaped: none of the
+        # structured_name/counter keys appear anywhere in the nested
+        # structure, proving this test exercises the backfill path and not
+        # the present-value path.
+        assert_no_structured_name_keys(legacy_yaml_data)
+
+        decoded_map = RegisterMap.from_yaml_data(legacy_yaml_data)
+
+        decoded_module = decoded_map["modules"]["myModule"]
+        decoded_register = decoded_module["registers"]["myRegister"]
+        decoded_local_field = decoded_register["fields"]["myLocalField"]
+        decoded_global_field = decoded_register["fields"]["myGlobalField"]
+
+        assert decoded_module.structured_name is not None
+        assert str(decoded_module.structured_name) == "m0"
+        assert decoded_register.structured_name is not None
+        assert str(decoded_register.structured_name) == "m0.r0"
+        assert decoded_local_field.structured_name is not None
+        assert str(decoded_local_field.structured_name) == "m0.r0.f0"
+        assert decoded_global_field.structured_name is not None
+        assert str(decoded_global_field.structured_name) == "m1"
+
+        # Counters were left consistent with what was just backfilled, not
+        # just individually correct-looking: further elements added after
+        # backfill must not collide with anything above.
+        another_module = decoded_map.add_module("anotherModule")
+        assert str(another_module.structured_name) == "m2"
+
+        another_register = decoded_module.addRegister("anotherRegister")
+        assert str(another_register.structured_name) == "m0.r1"
+
+        another_local_field = another_register.addField(
+            "anotherLocalField", [1, 0]
+        )
+        assert str(another_local_field.structured_name) == "m0.r1.f0"
+
+        another_global_field = another_register.addField(
+            "anotherGlobalField", [2, 2], is_global=True
+        )
+        assert str(another_global_field.structured_name) == "m3"

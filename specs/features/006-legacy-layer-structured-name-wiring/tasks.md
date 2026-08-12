@@ -277,10 +277,61 @@ task 14's revised writeup below once that work lands.
 
       Verified: `pytest tests/ci/unit tests/ci/integration` — 900 passed, unchanged (no
       production code touched by this task, design/tasks docs only).
-- [ ] 15. Implement the chosen backfill path so a pre-`006` YAML file (no `structuredName`/
-      counter keys at all) loads successfully and every module/register/field receives a freshly
-      assigned, non-colliding `structured_name`, with every counter left in a state consistent
-      with what it just backfilled.
+- [x] 15. Implemented the chosen backfill path (task 14's decision: each legacy class backfills
+      independently) so a pre-`006` YAML file (no `structuredName`/counter keys at all) loads
+      successfully and every module/register/field receives a freshly assigned, non-colliding
+      `structured_name`, with every counter left in a state consistent with what it just
+      backfilled.
+
+      `Module.__decode_module`'s `acquire_structured_name`: when `structuredName` is absent from
+      the decoded data, mints one via `StructuredName.next_module_global_field` against
+      `self.__set_collection.next_module_global_field_index`, the same shared counter
+      `RegisterMap.add_module` (task 3) uses — identical to that call site, just conditioned on
+      absence instead of unconditional. Reordered `__decode_module` to run `acquire_structured_name`
+      (and `acquire_next_register_index`) *before* `acquire_registers`, so a module's own
+      `structured_name` is backfilled (or loaded) before any of its registers are decoded and need
+      to consume it.
+
+      Added `Module._next_register_structured_name()` — mints and returns the module's next
+      register-scoped `structured_name` via `StructuredName.next_register`, consuming
+      `__next_register_index` in the process, or returns `None` if the module itself has no
+      `structured_name` (mirrors tasks 6/10's existing guard for bare/unmigrated parents).
+      Single-underscore, not double, per task 3's cross-class-but-restricted precedent — needed
+      because `Register` (a different class) must call it during its own backfill and has no
+      access to `Module`'s private counter otherwise.
+
+      `Register.__decode_register`'s `acquire_structured_name`: when `structuredName` is absent
+      *and* the register has a parent module, backfills by calling the parent's
+      `_next_register_structured_name()` via `getattr(..., default=None)` rather than direct
+      attribute access, so it safely no-ops against lightweight `MockModule`/bare `Module()`
+      parents used by existing register-level unit tests that don't implement this concept.
+
+      Added `Register.backfill_field_structured_names()`, called after `acquire_fields` but
+      before `acquire_bit_map` (bit map destination matching, task 19, prefers `structured_name`
+      over `canonical_id`, so fields must be backfilled first): for each field still missing a
+      `structured_name`, mints a local one via `StructuredName.next_field` against the register's
+      own `__next_field_index` (only when the register itself has a `structured_name` — same
+      guard shape as task 10's creation-time path), or a global one via
+      `StructuredName.next_module_global_field` against the shared
+      `next_module_global_field_index` counter, unconditionally (matching task 10's
+      creation-time asymmetry between local and global fields).
+
+      New `TestStructuredNameBackfillOnLoad` in `tests/ci/integration/test_yaml_io.py`: builds a
+      map through the real public API (module, register, local field, global field), encodes it,
+      then strips every `structuredName`/`nextRegisterIndex`/`nextFieldIndex`/
+      `nextModuleGlobalFieldIndex` key from the nested dict (`strip_structured_name_keys`,
+      asserted empty of those keys via `assert_no_structured_name_keys` — a genuine pre-`006`
+      fixture, not hand-written YAML text but equivalent in shape) to simulate a real legacy file
+      with none of `006`'s new keys anywhere. Reloading assigns `m0`/`m0.r0`/`m0.r0.f0` (local)/
+      `m1` (global, drawn from the shared counter) exactly as fresh creation would. Confirms
+      counters were left consistent, not just individually correct-looking, by adding a further
+      module/register/local field/global field after the backfilled reload and checking each gets
+      the next unclaimed index (`m2`, `m0.r1`, `m0.r1.f0`, `m3`) with no collisions.
+
+      Verified: `ruff format`/`ruff check` clean, `mypy registermap` clean (123 files), full
+      `pytest --cov=registermap tests/ci/unit tests/ci/integration` — **910 passed** (909 + 1
+      new; the 909 baseline reflects 2 commits landed after task 20a — `e9abade`/`774c213` — that
+      aren't part of this spec's own task list), 96.87% coverage, still well above the 90% floor.
 - [ ] 16. Backward-compatibility test: hand-written pre-`006` YAML fixture loads via
       `registermap.load` successfully; every element gets a valid `structured_name`; save →
       reload → add a new module/register/field afterward and confirm its index doesn't collide
