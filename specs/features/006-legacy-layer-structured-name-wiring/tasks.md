@@ -371,6 +371,53 @@ task 14's revised writeup below once that work lands.
       `pytest tests/ci/integration/test_yaml_io.py` — 7 passed (5 existing + 2 from tasks 15/16),
       full `pytest --cov=registermap tests/ci/unit tests/ci/integration` — **911 passed** (910 +
       1 new), 96.87% coverage, still well above the 90% floor.
+- [x] 16a. **Bug fix, not in the original plan.** GitLab CI's `c-exporter-tests`/
+      `cpp-exporter-tests` stages were failing: `export-map` against
+      `tests/ci/export/yaml/defineSimpleRegisterMap.py`'s fixture raised a bare `AssertionError`
+      in `Register.__decode_register`'s `acquire_bit_map` (`assert len(found_objects) == 1`), not
+      even a `ParseError`. Root cause: that fixture names modules `m1`/`m2`/`m3` — the exact
+      token shape `StructuredName.next_module_global_field` assigns by counter — so field `f1`'s
+      user-derived `canonical_id` (`"m1.r1.f1"`) coincidentally collided with field `f5`'s
+      counter-derived `structured_name` (also `"m1.r1.f1"`, module `m2` → `m1`, its second
+      register → `.r1`, that register's second field → `.f1`). Task 19's matching predicate
+      checked, per candidate field, `(canonical_id == destination_id) or (structured_name ==
+      destination_id)` across every field in `field_set` — so *two different fields* matched
+      `"m1.r1.f1"` (one via each identifier type), and `len(found_objects) == 1` failed.
+      Reproduced directly (not just via the CI log) by running the actual reload with this exact
+      module/register/field shape before touching any code.
+
+      **Fix** (`Register.__decode_register`'s `acquire_bit_map`,
+      `registermap/core/elements/register/_register.py`): check `structured_name` matches first
+      across the whole `field_set`; only fall back to `canonical_id` matches when nothing matched
+      by `structured_name`. Not a per-field OR (task 19's bug) — a set-wide precedence order.
+      Sound because `structured_name` values are guaranteed globally unique by construction
+      (`005` FR-8), so at most one field can ever match that way, and that match is authoritative
+      whenever it exists; `canonical_id` is consulted only for data encoded before its
+      destination had a `structured_name` at all (genuine pre-cutover legacy data, task 16's own
+      fixture), and only reached once the `structured_name` search comes up empty. Confirmed this
+      doesn't regress task 16's fixture (its `destinationId`s are canonical-id-shaped and match no
+      field's `structured_name`, so they still fall through to the `canonical_id` branch
+      correctly) or task 15's backfill test.
+
+      New `TestBitMapDestinationMatchDoesNotCrossFieldIdentifierTypes` in
+      `tests/ci/integration/test_yaml_io.py`: reproduces the exact `m1`/`m2`/`m3`-named
+      module/register/field shape from `defineSimpleRegisterMap.py` (asserting up front that
+      `field1.canonical_id == str(field5.structured_name)`, so the test provably exercises the
+      collision rather than passing for an unrelated reason if the counter/canonical_id format
+      ever changes), confirmed RED against the pre-fix code (same `AssertionError`) before
+      applying the fix.
+
+      Verified beyond the unit/integration suite: ran the real repro end to end —
+      `python3 tests/ci/export/yaml/defineSimpleRegisterMap.py tests/ci/export/yaml/` followed by
+      reloading `test-export.yml`, previously raising, now succeeds — and both
+      `make -C tests/ci/export/c all`/`make -C tests/ci/export/cpp all`'s `export-map` step (the
+      step that was actually broken) now completes without error and generates headers; the
+      subsequent `g++`/`clang` compile step hits unrelated pre-existing local macOS/clang
+      toolchain issues (anonymous-bitfield-qualifier strictness, `catch.hpp`'s x86 `int $3`
+      breakpoint trap on arm64) not present under CI's Linux/gcc toolchain, confirmed unrelated
+      to this change and not fixed here. `ruff format`/`ruff check` clean, `mypy registermap`
+      clean (123 files), full `pytest --cov=registermap tests/ci/unit tests/ci/integration` —
+      **912 passed** (911 + 1 new), 96.87% coverage, still well above the 90% floor.
 - [ ] 17. Integration test: build a register map entirely through the legacy public API
       (`RegisterMap.add_module`, `Module.addRegister`, `Register.addField`/`addField(is_global=True)`),
       save, reload, add further elements, confirm no `structured_name` collisions anywhere in the

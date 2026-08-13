@@ -388,3 +388,69 @@ class TestStructuredNameBackwardCompatibleFixture:
             "anotherGlobalField", [2, 2], is_global=True
         )
         assert str(another_global_field.structured_name) == "m3"
+
+
+class TestBitMapDestinationMatchDoesNotCrossFieldIdentifierTypes:
+    """Regression test: `acquire_bit_map` (task 19) must match a bitmap
+    entry's `destinationId` against each candidate field's OWN preferred
+    identifier (`structured_name` if it has one, else `canonical_id`) --
+    not accept a match via *either* identifier type regardless of which one
+    that particular field actually uses. Otherwise a coincidental text
+    collision between one field's user-named `canonical_id` and a
+    *different* field's counter-derived `structured_name` (e.g. field
+    `f1`'s canonical_id `"m1.r1.f1"` colliding with a later field's
+    structured_name of the same text -- both plausible, short,
+    dot-separated tokens) makes `len(found_objects) == 1` false, an
+    `AssertionError` that isn't even a `ParseError`. Reproduced from a real
+    CI failure in `tests/ci/export/yaml/defineSimpleRegisterMap.py`, which
+    names modules `m1`/`m2`/`m3` -- the same token shape
+    `StructuredName.next_module_global_field` assigns by counter, so a
+    later module's structured_name is near-guaranteed to collide with an
+    earlier module's canonical-id-based field names.
+    """
+
+    def test_reload_does_not_raise_on_canonical_id_structured_name_collision(
+        self,
+    ):
+        this_map = RegisterMap()
+
+        module1 = this_map.add_module("m1")
+        register1 = module1.addRegister("r1")
+        field1 = register1.addField("f1", (0, 3))
+
+        module2 = this_map.add_module("m2")
+        # A throwaway first register so r3 lands at register index 1,
+        # matching field1's structured_name "m0.r0.f0" -- not the collision
+        # itself, but needed to reproduce the exact shape below.
+        module2.addRegister("r2")
+        register3 = module2.addRegister("r3")
+        register3.addField("f4", (0, 1))
+        field5 = register3.addField("f5", (2, 3))
+
+        # Confirm the fixture actually exercises the collision this test
+        # guards against, rather than silently passing for an unrelated
+        # reason if the counters/canonical_id format ever change.
+        assert field1.canonical_id == str(field5.structured_name)
+
+        encoded_yaml_data = this_map.to_yaml_data()
+
+        decoded_map = RegisterMap.from_yaml_data(encoded_yaml_data)
+
+        decoded_field1 = decoded_map["modules"]["m1"]["registers"]["r1"][
+            "fields"
+        ]["f1"]
+        decoded_field5 = decoded_map["modules"]["m2"]["registers"]["r3"][
+            "fields"
+        ]["f5"]
+        assert (
+            decoded_field1
+            in decoded_map["modules"]["m1"]["registers"][
+                "r1"
+            ].bit_map.destinations
+        )
+        assert (
+            decoded_field5
+            in decoded_map["modules"]["m2"]["registers"][
+                "r3"
+            ].bit_map.destinations
+        )

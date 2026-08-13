@@ -661,18 +661,34 @@ class Register(
                     destination_range_data = this_interval_data["destination"]
                     destination_id = this_interval_data["destinationId"]
 
-                    # Accept either the destination's structured_name
-                    # (task 19, FR-7) or its canonical_id (pre-cutover
-                    # data), whichever the YAML was actually encoded with
-                    # -- mirrors Field.parent's own fallback (task 18).
-                    found_objects = [
+                    # structured_name (task 19, FR-7) is preferred and
+                    # checked first: it's assigned by a global monotonic
+                    # counter scheme (spec 005 FR-8), so at most one field
+                    # can ever match by structured_name, and that match is
+                    # authoritative whenever present. canonical_id is only
+                    # consulted as a fallback, for data encoded before its
+                    # destination had a structured_name (pre-cutover data,
+                    # task 18/19) -- not as an equally-weighted alternative,
+                    # because canonical_id is a user-chosen, unconstrained
+                    # string that can coincidentally collide with an
+                    # unrelated field's structured_name (e.g. a field named
+                    # "m1.r1.f1" colliding with a different field's
+                    # counter-derived structured_name of the same text). A
+                    # per-field OR of both identifier types, checked with
+                    # equal weight, would surface both matches as
+                    # ambiguous; checking structured_name first and only
+                    # falling back to canonical_id when nothing matched
+                    # resolves that ambiguity correctly.
+                    structured_name_matches = [
                         x
                         for x in self.__set_collection.field_set
-                        if (x.canonical_id == destination_id)
-                        or (
-                            x.structured_name is not None
-                            and str(x.structured_name) == destination_id
-                        )
+                        if x.structured_name is not None
+                        and str(x.structured_name) == destination_id
+                    ]
+                    found_objects = structured_name_matches or [
+                        x
+                        for x in self.__set_collection.field_set
+                        if x.canonical_id == destination_id
                     ]
 
                     if len(found_objects) == 0:
