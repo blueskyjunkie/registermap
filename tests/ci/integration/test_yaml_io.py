@@ -9,7 +9,7 @@ import logging
 
 import pytest
 
-from registermap.core._registermap import ParseError, RegisterMap
+from registermap.core._registermap import ParseError, RegisterMap, load, save
 
 log = logging.getLogger(__name__)
 
@@ -269,6 +269,114 @@ class TestStructuredNameBackfillOnLoad:
         assert str(another_module.structured_name) == "m2"
 
         another_register = decoded_module.addRegister("anotherRegister")
+        assert str(another_register.structured_name) == "m0.r1"
+
+        another_local_field = another_register.addField(
+            "anotherLocalField", [1, 0]
+        )
+        assert str(another_local_field.structured_name) == "m0.r1.f0"
+
+        another_global_field = another_register.addField(
+            "anotherGlobalField", [2, 2], is_global=True
+        )
+        assert str(another_global_field.structured_name) == "m3"
+
+
+_PRE_006_YAML_FIXTURE = """
+registermap:
+  description: ''
+  memory_space:
+    addressBits: null
+    baseAddress: 0
+    memoryUnitBits: 8
+    pageSizeMemoryUnits: null
+  modules:
+  - module:
+      _address: 0
+      _spanMemoryUnits: 1
+      constraints: {}
+      description: ''
+      instances: 1
+      name: myModule
+      registers:
+      - register:
+          _address: 0
+          _size_memory_units: 1
+          bitFields:
+          - field:
+              description: ''
+              name: myLocalField
+              parent: myModule.myRegister
+              resetValue: 0x0
+              size: 4
+              summary: ''
+          - field:
+              description: ''
+              name: myGlobalField
+              resetValue: 0x0
+              size: 4
+              summary: ''
+          bitmap:
+          - destination: '[0:3]'
+            destinationId: myModule.myRegister.myLocalField
+            source: '[0:3]'
+          - destination: '[0:3]'
+            destinationId: myGlobalField
+            source: '[4:7]'
+          constraints: {}
+          description: ''
+          global: false
+          mode: rw
+          name: myRegister
+          public: true
+          summary: ''
+      summary: ''
+  summary: ''
+"""
+
+
+class TestStructuredNameBackwardCompatibleFixture:
+    """Task 16: a genuine hand-written pre-`006` YAML *file* -- text an actual
+    user's on-disk register map could have looked like before this spec, with
+    `parent`/`destinationId` still holding `canonical_id` values (the
+    pre-`018`/`019` shape) and none of the `structuredName`/counter keys
+    anywhere -- loads via `registermap.load` (not `RegisterMap.from_yaml_data`
+    on an in-memory dict, task 15's own test), backfills every element's
+    `structured_name`, and survives a save/reload/extend round trip with no
+    collisions. Mirrors `005` task 12's hand-written legacy-YAML-text fixture
+    (`tests/ci/unit/core/io_model/test_registermap.py`), one layer up through
+    the legacy loader.
+    """
+
+    def test_hand_written_pre_006_fixture_loads_and_backfills(self, tmp_path):
+        fixture_path = tmp_path / "pre_006.yml"
+        fixture_path.write_text(_PRE_006_YAML_FIXTURE)
+
+        loaded_map = load(str(fixture_path))
+
+        loaded_module = loaded_map["modules"]["myModule"]
+        loaded_register = loaded_module["registers"]["myRegister"]
+        loaded_local_field = loaded_register["fields"]["myLocalField"]
+        loaded_global_field = loaded_register["fields"]["myGlobalField"]
+
+        assert str(loaded_module.structured_name) == "m0"
+        assert str(loaded_register.structured_name) == "m0.r0"
+        assert str(loaded_local_field.structured_name) == "m0.r0.f0"
+        assert str(loaded_global_field.structured_name) == "m1"
+
+        resaved_path = tmp_path / "resaved.yml"
+        save(str(resaved_path), loaded_map)
+
+        reloaded_map = load(str(resaved_path))
+        reloaded_module = reloaded_map["modules"]["myModule"]
+
+        # Counters survived the save/reload round trip, not just the
+        # in-memory backfill: further elements added after reloading must
+        # not collide with anything backfilled from the original fixture.
+        another_module = reloaded_map.add_module("anotherModule")
+        assert str(another_module.structured_name) == "m2"
+
+        another_register = reloaded_module.addRegister("anotherRegister")
         assert str(another_register.structured_name) == "m0.r1"
 
         another_local_field = another_register.addField(

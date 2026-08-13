@@ -332,10 +332,45 @@ task 14's revised writeup below once that work lands.
       `pytest --cov=registermap tests/ci/unit tests/ci/integration` — **910 passed** (909 + 1
       new; the 909 baseline reflects 2 commits landed after task 20a — `e9abade`/`774c213` — that
       aren't part of this spec's own task list), 96.87% coverage, still well above the 90% floor.
-- [ ] 16. Backward-compatibility test: hand-written pre-`006` YAML fixture loads via
+- [x] 16. Backward-compatibility test: hand-written pre-`006` YAML fixture loads via
       `registermap.load` successfully; every element gets a valid `structured_name`; save →
       reload → add a new module/register/field afterward and confirm its index doesn't collide
       with anything backfilled (mirrors `005`'s own equivalent test, one layer up).
+
+      New `TestStructuredNameBackwardCompatibleFixture` in `tests/ci/integration/test_yaml_io.py`,
+      distinct from task 15's `TestStructuredNameBackfillOnLoad` (which strips keys from a
+      programmatically-generated dict): `_PRE_006_YAML_FIXTURE` is genuine hand-authored YAML
+      *text* — one module/register/local field/global field, `parent`/`destinationId` still
+      holding `canonical_id` values (`myModule.myRegister`, `myModule.myRegister.myLocalField`,
+      `myGlobalField` — the pre-`018`/`019` shape, not just pre-`006`) and none of the
+      `structuredName`/counter keys anywhere — written to a real file via `tmp_path` and loaded
+      through the actual `registermap.load(file_name)` entry point (`core/_registermap.py:278`),
+      not `RegisterMap.from_yaml_data` on an in-memory dict. Confirmed each key in the fixture
+      against a real `to_yaml_data()` dump before hand-writing it (see verification below) rather
+      than guessing the on-disk shape, since two keys turned out to already differ from
+      `docs/getting-started-using-yaml.rst`'s stale documented example — `memory_space` (not
+      `memorySpace`) as the outer wrapping key (`core/memory/_configuration.py`'s own
+      `__key_name`, changed independently of this spec) is now what `RegisterMap.from_yaml_data`
+      actually expects, and inner fields (`addressBits`, etc.) keep their camelCase aliases per
+      `e9abade`; neither is `006`'s to fix, so the fixture matches current behaviour rather than
+      the doc.
+
+      Confirms load → backfill (`m0`/`m0.r0`/`m0.r0.f0`/`m1`, same shapes as task 15), then a
+      real save-to-file → reload-from-file → add further module/register/local field/global
+      field, confirming each gets the next unclaimed index (`m2`, `m0.r1`, `m0.r1.f0`, `m3`) with
+      no collisions — proving counters survive an actual file round trip, not just the in-memory
+      backfill task 15 already covers.
+
+      **Aside, not part of this task**: while deriving the fixture, found
+      `data/registermap_1.0.0.yml` (committed separately, `774c213`) does not currently load —
+      its top-level key is `registerMap` (camelCase) but `RegisterMap.__key_name` is
+      `"registermap"` (all-lowercase), and it uses the stale `memorySpace` key. Pre-existing,
+      unrelated to `006`'s scope; flagged to the user rather than fixed here.
+
+      Verified: `ruff format`/`ruff check` clean, `mypy registermap` clean (123 files),
+      `pytest tests/ci/integration/test_yaml_io.py` — 7 passed (5 existing + 2 from tasks 15/16),
+      full `pytest --cov=registermap tests/ci/unit tests/ci/integration` — **911 passed** (910 +
+      1 new), 96.87% coverage, still well above the 90% floor.
 - [ ] 17. Integration test: build a register map entirely through the legacy public API
       (`RegisterMap.add_module`, `Module.addRegister`, `Register.addField`/`addField(is_global=True)`),
       save, reload, add further elements, confirm no `structured_name` collisions anywhere in the
