@@ -603,6 +603,12 @@ task 14's revised writeup below once that work lands.
       Docs-only change, no code/tests — matches `005` task 15's own precedent ("Docs-only
       change, no code/tests, so the pre-commit gate wasn't re-run for this task"). Confirmed no
       other file changed: `git diff --stat` shows only `docs/canonical-names.rst`.
-- [ ] 23. Full local gate: `ruff format --check`, `ruff check`, `mypy registermap`,
+- [x] 23. Full local gate: `ruff format --check`, `ruff check`, `mypy registermap`,
       `pytest --cov=registermap --cov-report=term-missing tests/ci/unit tests/ci/integration`
       green, 90% coverage floor maintained (`pyproject.toml` `[tool.coverage.report] fail_under`).
+
+      All four green: `ruff format --check registermap tests` — 286 files already formatted;
+      `ruff check registermap tests` — all checks passed; `mypy registermap` — no issues found in
+      123 source files; `pytest --cov=registermap --cov-report=term-missing tests/ci/unit
+      tests/ci/integration` — **915 passed**, 97.21% coverage, above the 90% floor. This is the
+      spec's final task — every other item in this file (1-22) is now checked off.
