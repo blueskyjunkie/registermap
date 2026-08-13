@@ -454,3 +454,75 @@ class TestBitMapDestinationMatchDoesNotCrossFieldIdentifierTypes:
                 "r3"
             ].bit_map.destinations
         )
+
+
+def _all_structured_names(register_map):
+    """Every module/register/field `structured_name` currently in
+    `register_map`, one string per element (`set_collection`'s three sets
+    cover the whole map -- no separate walk of `modules`/`registers`/
+    `fields` nesting needed).
+    """
+    set_collection = register_map.set_collection
+    return (
+        [str(module.structured_name) for module in set_collection.module_set]
+        + [
+            str(register.structured_name)
+            for register in set_collection.register_set
+        ]
+        + [str(field.structured_name) for field in set_collection.field_set]
+    )
+
+
+class TestStructuredNameNoCollisionsRoundTrip:
+    """Task 17: round-trips `005` FR-8's no-collision guarantee through the
+    legacy layer end to end -- build a register map entirely through the
+    legacy public API (`RegisterMap.add_module`, `Module.addRegister`,
+    `Register.addField`/`addField(is_global=True)`, several of each, both
+    local and global fields, exercising every `structured_name` shape),
+    save, reload, add further modules/registers/fields, and confirm every
+    `structured_name` in the final map is unique -- not just a handful of
+    spot-checked expected values (tasks 15/16's tests each already do
+    that), but every element the map actually holds.
+    """
+
+    def test_no_structured_name_collisions_after_reload_and_extension(self):
+        this_map = RegisterMap()
+
+        module1 = this_map.add_module("module1")
+        register1 = module1.addRegister("register1")
+        register1.addField("localField1", [3, 0])
+        register1.addField("globalField1", [7, 4], is_global=True)
+        register2 = module1.addRegister("register2")
+        register2.addField("localField2", [1, 0])
+
+        module2 = this_map.add_module("module2")
+        register3 = module2.addRegister("register3")
+        register3.addField("localField3", [2, 0])
+        register3.addField("globalField2", [3, 3], is_global=True)
+
+        names_before_round_trip = _all_structured_names(this_map)
+        assert len(names_before_round_trip) == len(set(names_before_round_trip))
+
+        encoded_yaml_data = this_map.to_yaml_data()
+        reloaded_map = RegisterMap.from_yaml_data(encoded_yaml_data)
+
+        module3 = reloaded_map.add_module("module3")
+        register4 = module3.addRegister("register4")
+        register4.addField("localField4", [0, 0])
+        register4.addField("globalField3", [1, 1], is_global=True)
+
+        # A register added to an already-reloaded module, not just a
+        # brand-new one, to exercise that module's own (reloaded)
+        # next_register_index counter too.
+        reloaded_module1 = reloaded_map["modules"]["module1"]
+        register5 = reloaded_module1.addRegister("register5")
+        register5.addField("localField5", [0, 0])
+
+        names_after_round_trip = _all_structured_names(reloaded_map)
+        assert "None" not in names_after_round_trip
+        assert len(names_after_round_trip) == len(set(names_after_round_trip))
+        # The round trip only added elements, never lost any: 1 module + 1
+        # register + 2 fields added via module3/register4, plus 1 register +
+        # 1 field added onto the reloaded module1, on top of everything
+        # already in the map before the round trip.
+        assert len(names_after_round_trip) == len(names_before_round_trip) + 6

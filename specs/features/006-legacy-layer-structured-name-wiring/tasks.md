@@ -418,10 +418,39 @@ task 14's revised writeup below once that work lands.
       to this change and not fixed here. `ruff format`/`ruff check` clean, `mypy registermap`
       clean (123 files), full `pytest --cov=registermap tests/ci/unit tests/ci/integration` —
       **912 passed** (911 + 1 new), 96.87% coverage, still well above the 90% floor.
-- [ ] 17. Integration test: build a register map entirely through the legacy public API
+- [x] 17. Integration test: build a register map entirely through the legacy public API
       (`RegisterMap.add_module`, `Module.addRegister`, `Register.addField`/`addField(is_global=True)`),
       save, reload, add further elements, confirm no `structured_name` collisions anywhere in the
       map (round-trip of `005` FR-8's guarantee, exercised through the legacy layer end to end).
+
+      New `TestStructuredNameNoCollisionsRoundTrip` in `tests/ci/integration/test_yaml_io.py`,
+      distinct from tasks 15/16 (which each check a handful of specific expected
+      `structured_name` values) and from task 12's `TestStructuredNameInterleaving`
+      (`tests/ci/integration/test_register_map.py`, in-memory creation order only, no save/
+      reload): builds a map with 2 modules, 3 registers (2/1 split), and 5 fields (3 local/2
+      global) entirely through the legacy public API — every element already has a
+      `structured_name` from creation, no backfill path involved, exercising the *normal*
+      persisted round trip instead. `to_yaml_data()` → `from_yaml_data()`, then adds a third
+      module (with its own register and local/global fields) and a second register (with a
+      local field) onto the *reloaded* `module1` — exercising a reloaded module's own resumed
+      `next_register_index`, not just a fresh module's counter starting at `0`.
+
+      New module-level `_all_structured_names(register_map)` helper collects every
+      module/register/field `structured_name` via `set_collection`'s three sets (covers the
+      whole map without walking `modules`/`registers`/`fields` nesting by hand). Confirms: no
+      duplicates before the round trip (`len(names) == len(set(names))`, a sanity check on the
+      fixture itself); no duplicates after reload + extension (the actual guarantee under test);
+      no `None` entries (every element actually got a `structured_name`, not just "no
+      collisions" among however many happened to be assigned); and the post-round-trip count is
+      exactly 6 more than pre-round-trip (1 module + 1 register + 2 fields from the new module,
+      plus 1 register + 1 field added onto the reloaded module) — confirming the round trip
+      neither lost elements nor silently skipped assigning any of the new ones a
+      `structured_name`.
+
+      Verified: `ruff format`/`ruff check` clean, `mypy registermap` clean (123 files),
+      `pytest tests/ci/integration/test_yaml_io.py` — 9 passed (8 existing + 1 new), full
+      `pytest --cov=registermap tests/ci/unit tests/ci/integration` — **913 passed** (912 + 1
+      new), 96.87% coverage, still well above the 90% floor.
 - [x] 18. **Pulled forward** (see Reordering note above — was originally scheduled after 15–17).
       Cut over `Field.to_yaml_data`'s `parameter("parent", self.__parent_register.canonical_id)`
       to use the parent register's `structured_name` (FR-7, part 1), with a fallback to
