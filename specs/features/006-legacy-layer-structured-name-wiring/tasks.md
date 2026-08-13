@@ -583,8 +583,26 @@ task 14's revised writeup below once that work lands.
       `pytest tests/ci/integration/test_exporter.py` — 5 passed (3 existing + 2 new), full
       `pytest --cov=registermap tests/ci/unit tests/ci/integration` — **915 passed** (913 + 2
       new), 97.21% coverage, still well above the 90% floor.
-- [ ] 22. Update `docs/canonical-names.rst`'s "structured_name doesn't currently appear in [the
+- [x] 22. Update `docs/canonical-names.rst`'s "structured_name doesn't currently appear in [the
       legacy] format" caveat (added in `005` task 15), since after this spec it does.
+
+      Replaced the stale "doesn't yet appear in the YAML format ... that format still uses
+      name-derived values" wording with the current behaviour: `structuredName` now appears once
+      an element has a `structured_name`, alongside the three counter keys
+      (`nextRegisterIndex`/`nextFieldIndex`/`nextModuleGlobalFieldIndex`), and `parent`/
+      `destinationId` are populated from `structured_name` rather than a name-derived value once
+      their target has one (tasks 18-19). Also broadened the opening sentence — it previously
+      attributed `structured_name` only to "the register map's newer data model
+      (`registermap.core.io_model`)"; since this spec, the legacy element classes constructed via
+      `RegisterMap`/`Module`/`Register`/`Field` carry one directly too, so the sentence no longer
+      singles out `io_model`. Kept (and extended) the existing "treat it as an opaque, permanent
+      identifier, don't hand-edit it" guidance, and added a closing note on backward
+      compatibility: loading a pre-`structured_name` file still works, backfilling one onto every
+      element that's missing it (tasks 15-16).
+
+      Docs-only change, no code/tests — matches `005` task 15's own precedent ("Docs-only
+      change, no code/tests, so the pre-commit gate wasn't re-run for this task"). Confirmed no
+      other file changed: `git diff --stat` shows only `docs/canonical-names.rst`.
 - [ ] 23. Full local gate: `ruff format --check`, `ruff check`, `mypy registermap`,
       `pytest --cov=registermap --cov-report=term-missing tests/ci/unit tests/ci/integration`
       green, 90% coverage floor maintained (`pyproject.toml` `[tool.coverage.report] fail_under`).
