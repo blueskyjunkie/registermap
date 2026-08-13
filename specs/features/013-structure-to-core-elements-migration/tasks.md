@@ -11,9 +11,20 @@ Task order follows `design.md`'s Dependency graph (`field` → `register` → `m
 and its "one commit per class" decision. Task 1 (the leftover `base/` test relocation) has no
 dependency on the three-class chain and can land first as an independent, low-risk warm-up.
 
-- [ ] 1. Relocate the leftover `base/` test gap (`design.md` Goal 2): `git mv` each file under
+- [x] 1. Relocate the leftover `base/` test gap (`design.md` Goal 2): `git mv` each file under
       `tests/ci/unit/structure/elements/base/` to `tests/ci/unit/core/elements/base/`, update
       their imports, confirm they pass. `tests/ci/unit/structure/elements/base/` is now empty.
+
+      **Checkbox correction, no new work**: this had already been done, folded into the final
+      migration commit (`90a2934`, "migrate structure/elements/ to core/elements/, PEP-8
+      modernize Module/Register/Field") rather than landing as its own separate commit —
+      that commit's message notes "merges a leftover base/ test file found along the way
+      (tests/ci/unit/core/elements/base/test_parameter.py)" and its diff deletes
+      `tests/ci/unit/structure/elements/base/{__init__,test_id,test_parameter}.py`. Just never
+      got its checkbox ticked here. Confirmed both files exist at
+      `tests/ci/unit/core/elements/base/` (`test_id.py`, `test_parameter.py`),
+      `tests/ci/unit/structure/elements/base/` no longer exists, and
+      `pytest tests/ci/unit/core/elements/base/` — 14 passed.
 
 ## Step 1: `field`
 
