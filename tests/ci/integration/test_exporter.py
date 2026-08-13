@@ -6,11 +6,16 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 
 import io
+import pathlib
+import re
 
 import pytest
 
 from registermap.core._registermap import RegisterMap
 from registermap.export.arguments import parseArguments
+from registermap.export.c.options import COptions
+from registermap.export.c.registerMap import Output as COutput
+from registermap.export.cpp.options import CppOptions
 from registermap.export.cpp.registerMap import Output
 from registermap.exporter import acquireRegisterMap, main
 
@@ -137,3 +142,85 @@ class TestExporter:
             "registermap"
             == this_context.parser_side_effect.options.registerMapName
         )
+
+
+# A structured_name-shaped token: m<N>, optionally .r<N>, optionally .f<N>.
+# Word-bounded so it doesn't false-positive inside a longer identifier that
+# merely contains this substring.
+_STRUCTURED_NAME_TOKEN_PATTERN = re.compile(r"\bm\d+(\.r\d+)?(\.f\d+)?\b")
+
+
+class TestExportedSourceHasNoStructuredNameTokens:
+    """Task 21 (design.md "Export impact"): the guardrail `005` task 14
+    described but couldn't add yet, since at that point nothing in the
+    export pipeline could reach a `structured_name` at all -- `export/base/
+    *`'s view classes read `self._element["name"]`, the user-given name,
+    never `structured_name` (confirmed unchanged by this spec too: `grep -rn
+    "structured_name" registermap/export/` still returns zero hits). Now
+    that `Module`/`Register`/`Field` each have a reachable `structured_name`
+    (tasks 2-11), this test actually exercises something that could
+    plausibly regress, rather than being untestable-by-construction.
+
+    Deliberately avoids any module/register/field name shaped like the
+    `structured_name` token pattern itself (e.g. `defineSimpleRegisterMap
+    .py`'s `m1`/`m2`/`m3`, which triggered the unrelated task-16a bitmap-
+    matching bug) -- those would make the regex match a real user-chosen
+    name, a false positive unrelated to whether `structured_name` leaked
+    into the output.
+    """
+
+    @pytest.fixture()
+    def small_register_map(self):
+        this_map = RegisterMap()
+
+        module1 = this_map.add_module("firstModule")
+        register1 = module1.addRegister("firstRegister")
+        register1.addField("firstField", (0, 3))
+        register1.addField("firstGlobalField", (4, 5), is_global=True)
+
+        module2 = this_map.add_module("secondModule")
+        register2 = module2.addRegister("secondRegister")
+        register2.addField("secondField", (0, 1))
+
+        return this_map
+
+    @staticmethod
+    def _assert_no_structured_name_tokens(output_directory):
+        generated_files = [
+            path
+            for path in pathlib.Path(output_directory).rglob("*")
+            if path.is_file()
+        ]
+        assert len(generated_files) > 0
+
+        for path in generated_files:
+            generated_source = path.read_text()
+            match = _STRUCTURED_NAME_TOKEN_PATTERN.search(generated_source)
+            assert match is None, (
+                "structured_name-shaped token {0!r} found in generated "
+                "source {1}".format(match.group(0) if match else None, path)
+            )
+
+    def test_c_export_has_no_structured_name_tokens(
+        self, small_register_map, tmp_path
+    ):
+        options = COptions()
+        options.output = str(tmp_path)
+        options.includePrefix = "some/prefix"
+        options.packAlignment = 1
+
+        COutput(options).generate(small_register_map, "myRegisterMap")
+
+        self._assert_no_structured_name_tokens(tmp_path)
+
+    def test_cpp_export_has_no_structured_name_tokens(
+        self, small_register_map, tmp_path
+    ):
+        options = CppOptions()
+        options.output = str(tmp_path)
+        options.includePrefix = "some/prefix"
+        options.packAlignment = 1
+
+        Output(options).generate(small_register_map, "myRegisterMap")
+
+        self._assert_no_structured_name_tokens(tmp_path)

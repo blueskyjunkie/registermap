@@ -549,11 +549,40 @@ task 14's revised writeup below once that work lands.
       Verified: `ruff format`/`ruff check` clean, `mypy registermap` clean (123 files), full
       `pytest --cov=registermap tests/ci/unit tests/ci/integration` — **908 passed** (905 + 3
       new), 96.81% coverage.
-- [ ] 21. Exporter regression test (design.md "Export impact"): render a small register map
+- [x] 21. Exporter regression test (design.md "Export impact"): render a small register map
       through `export/c` and `export/cpp`, assert no `m\d+(\.r\d+)?(\.f\d+)?`-shaped token
       appears anywhere in the generated source — the guardrail `005` task 14 described but
       couldn't add yet, now meaningful since `Module` (and by the time this task runs, `Register`/
       `Field`) have a reachable `structured_name`.
+
+      New `TestExportedSourceHasNoStructuredNameTokens` in `tests/ci/integration/test_exporter.py`:
+      builds a small map (2 modules, 2 registers, 3 fields — 2 local, 1 global) entirely through
+      the legacy public API, deliberately using names like `firstModule`/`firstRegister` rather
+      than `defineSimpleRegisterMap.py`'s `m1`/`m2`/`m3` (the exact naming choice that triggered
+      the unrelated task-16a bitmap-matching bug) — those would make the guard's own regex match
+      a real user-chosen name, a false positive unrelated to whether `structured_name` actually
+      leaked into the output. Renders through both `registermap.export.c.registerMap.Output` and
+      `registermap.export.cpp.registerMap.Output` directly (not through the CLI/YAML round trip
+      — task 21 is about the export pipeline specifically) into a real `tmp_path` directory, then
+      walks every generated file and asserts none contain a `re.compile(r"\bm\d+(\.r\d+)?
+      (\.f\d+)?\b")` match.
+
+      Re-confirmed `005` task 14's own finding still holds unchanged by this spec: `grep -rn
+      "structured_name" registermap/export/` returns zero hits — `export/base/*` view classes
+      still only ever read `self._element["name"]`. Given that, this guard would pass
+      unconditionally without exercising anything live — so, per this project's test-first
+      convention, sabotaged it before trusting it: temporarily changed
+      `export/base/module.py::ModuleBase.name` to return `str(self._element.structured_name)`
+      instead of `self._element["name"]`, reran just this test class, confirmed it fails with
+      `AssertionError: structured_name-shaped token 'm0' found in generated source ...
+      registermap.hpp` (and the C generator's equivalent file), then reverted the sabotage and
+      confirmed the suite is green again — proving the guard would actually catch a real leak,
+      not just pass by construction.
+
+      Verified: `ruff format`/`ruff check` clean, `mypy registermap` clean (123 files),
+      `pytest tests/ci/integration/test_exporter.py` — 5 passed (3 existing + 2 new), full
+      `pytest --cov=registermap tests/ci/unit tests/ci/integration` — **915 passed** (913 + 2
+      new), 97.21% coverage, still well above the 90% floor.
 - [ ] 22. Update `docs/canonical-names.rst`'s "structured_name doesn't currently appear in [the
       legacy] format" caveat (added in `005` task 15), since after this spec it does.
 - [ ] 23. Full local gate: `ruff format --check`, `ruff check`, `mypy registermap`,
