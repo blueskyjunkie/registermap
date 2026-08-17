@@ -58,11 +58,15 @@ explicitly (migration needed? old field silently dropped? new field optional wit
 
 ## 7. Match the surrounding code's convention
 
-`structure/`, `constraints/`, and most of `export/` predate a PEP-8 cleanup and use camelCase
-with sparse type annotations; `core/` uses snake_case, full type annotations, and Google-style
-docstrings. A spec's design should say which convention its implementation will follow, and it
-should be whichever convention already governs the file/directory being changed — not a
-"cleanup" import of the other style into unrelated code.
+As of `016`, the PEP-8 cleanup is complete: `core/`, `constraints/`, and `export/` (which
+replaced the long-removed `structure/`) are all snake_case with full type annotations, and
+there are no legacy camelCase directories left to treat as a different style. The only
+non-snake_case spellings that remain are individual conveniences — mostly the PascalCase
+`RegisterType`/`FieldType`/`ModuleType` class-reference parameters and the camelCase Jinja2
+template-context kwargs (see CLAUDE.md, "Mixed naming/style conventions"). A spec's design
+should say which convention its implementation will follow, and it should be whichever
+convention already governs the file/directory being changed — not a "cleanup" import of the
+other style into unrelated code.
 
 The project is gradually being changed towards PEP-8 compliance. Any new names must comply 
 with PEP-8. Legacy names should only be changed to PEP-8 where there is no impact to users.

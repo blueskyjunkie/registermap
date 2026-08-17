@@ -23,8 +23,8 @@ from .register import Register  # noqa: F401
 
 
 class Module(ModuleBase):
-    def __init__(self, moduleElement, RegisterType, FieldType):
-        super().__init__(moduleElement, RegisterType, FieldType)
+    def __init__(self, module_element, RegisterType, FieldType):
+        super().__init__(module_element, RegisterType, FieldType)
 
     @property
     def address(self):

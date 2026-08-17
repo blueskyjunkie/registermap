@@ -28,17 +28,17 @@ from tests.ci.unit.export.common_cpp_c.output import do_template_test
 
 CREATE_DIRECTORY_MODULE_PATH = (
     "registermap.export.c.output.registerMap.RegisterMapTemplates"
-    ".createDirectory"
+    ".create_directory"
 )
 OPEN_MODULE_PATH = "registermap.export.commonCppC.output.registerMap.open"
 
 HEADER_MODULE_PATH = (
     "registermap.export.c.output.registerMap.RegisterMapTemplatesBase"
-    "._RegisterMapTemplatesBase__createRegisterMapHeader"
+    "._RegisterMapTemplatesBase__create_register_map_header"
 )
 SOURCE_MODULE_PATH = (
     "registermap.export.c.output.registerMap.RegisterMapTemplatesBase"
-    "._RegisterMapTemplatesBase__createRegisterMapSource"
+    "._RegisterMapTemplatesBase__create_register_map_source"
 )
 
 
@@ -58,18 +58,18 @@ class TestCRegisterMapTemplates:
 
         self.m1 = registermap.add_module("m1")
 
-        r1 = self.m1.addRegister("r1")
+        r1 = self.m1.add_register("r1")
 
-        r1.addField("f1", (0, 2))
-        r1.addField("f2", (3, 4))
-        r1.addField("f3", (5, 15))
+        r1.add_field("f1", (0, 2))
+        r1.add_field("f2", (3, 4))
+        r1.add_field("f3", (5, 15))
 
         self.registermap = RegisterMap(self.expected_name, registermap)
 
     def test_initial_created_files(self, elements_context, mocker):
         paths = RegisterMapTemplates.Paths()
-        paths.includeDirectory = self.include_directory
-        paths.sourceDirectory = self.source_directory
+        paths.include_directory = self.include_directory
+        paths.source_directory = self.source_directory
 
         output_under_test = RegisterMapTemplates(paths, self.registermap)
         mock_template = mocker.create_autospec(jinja2.Template)
@@ -87,7 +87,7 @@ class TestCRegisterMapTemplates:
             "source/path/someName.c",
         ]
 
-        assert expected_files == output_under_test.createdFiles
+        assert expected_files == output_under_test.created_files
 
     def test_header(self, elements_context):
         expected_text = """/*
@@ -127,9 +127,9 @@ SOMENAME_CLOSE_EXTERN_C
 #endif
 """
         paths = RegisterMapTemplates.Paths()
-        paths.includeDirectory = self.include_directory
-        paths.includePrefix = "this/prefix"
-        paths.sourceDirectory = self.source_directory
+        paths.include_directory = self.include_directory
+        paths.include_prefix = "this/prefix"
+        paths.source_directory = self.source_directory
 
         self.registermap.memory.alignment = 10
 
@@ -181,9 +181,9 @@ struct someName_t someName = {
 SOMENAME_CLOSE_EXTERN_C
 """
         paths = RegisterMapTemplates.Paths()
-        paths.includeDirectory = self.include_directory
-        paths.includePrefix = "this/prefix"
-        paths.sourceDirectory = self.source_directory
+        paths.include_directory = self.include_directory
+        paths.include_prefix = "this/prefix"
+        paths.source_directory = self.source_directory
 
         output_under_test = RegisterMapTemplates(paths, self.registermap)
         actual_lines = do_template_test(

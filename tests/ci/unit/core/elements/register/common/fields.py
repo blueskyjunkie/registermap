@@ -57,14 +57,14 @@ class CommonFieldTests:
             assert self.test_space.memory_unit_bits == 8
             assert len(self.under_test["fields"]) == 0
 
-            self.under_test.addField("testField1", [0, 3], (0, 3))
-            self.under_test.addField("testField2", [4, 10], (0, 6))
-            self.under_test.addField("testField3", [11, 25], (0, 14))
+            self.under_test.add_field("testField1", [0, 3], (0, 3))
+            self.under_test.add_field("testField2", [4, 10], (0, 6))
+            self.under_test.add_field("testField3", [11, 25], (0, 14))
 
             assert self.under_test.size_memory_units == 4
 
         def test_overlapping_register_interval_raises(self, this_context):
-            self.under_test.addField("field1", [0, 5], (0, 5))
+            self.under_test.add_field("field1", [0, 5], (0, 5))
             assert len(self.under_test["fields"]) == 1
 
             with pytest.raises(
@@ -72,10 +72,10 @@ class CommonFieldTests:
                 match="^Specifed source interval overlaps existing source "
                 "intervals",
             ):
-                self.under_test.addField("field2", [5, 6], (0, 1))
+                self.under_test.add_field("field2", [5, 6], (0, 1))
 
         def test_overlapping_field_interval_raises(self, this_context):
-            self.under_test.addField("field1", [0, 5], (0, 5))
+            self.under_test.add_field("field1", [0, 5], (0, 5))
             assert len(self.under_test["fields"]) == 1
 
             with pytest.raises(
@@ -83,7 +83,7 @@ class CommonFieldTests:
                 match="^Specifed destination interval overlaps existing "
                 "destination intervals",
             ):
-                self.under_test.addField("field1", [6, 7], (5, 6))
+                self.under_test.add_field("field1", [6, 7], (5, 6))
 
     class TestFieldsMultipleRegisters:
         # The tests will fail unless a child class correctly fulfills this
@@ -101,7 +101,7 @@ class CommonFieldTests:
             register1 = self.RegisterType(
                 self.test_space, set_collection=self.set_collection
             )
-            register1.addField("field1", [5, 6], (0, 1))
+            register1.add_field("field1", [5, 6], (0, 1))
 
             assert len(self.set_collection.field_set) == 1
             assert list(self.set_collection.field_set)[0]["name"] == "field1"
@@ -109,7 +109,7 @@ class CommonFieldTests:
             register2 = self.RegisterType(
                 self.test_space, set_collection=self.set_collection
             )
-            register2.addField("field1", [3, 5], (4, 6))
+            register2.add_field("field1", [3, 5], (4, 6))
 
             assert len(self.set_collection.field_set) == 2
             assert list(self.set_collection.field_set)[0]["name"] == "field1"
@@ -121,12 +121,12 @@ class CommonFieldTests:
             register1 = self.RegisterType(
                 self.test_space, set_collection=self.set_collection
             )
-            register1.addField("field1", [5, 6], (0, 1))
+            register1.add_field("field1", [5, 6], (0, 1))
 
             assert len(self.set_collection.field_set) == 1
             assert list(self.set_collection.field_set)[0]["name"] == "field1"
 
-            register1.addField("field1", [2, 4], (4, 6))
+            register1.add_field("field1", [2, 4], (4, 6))
 
             assert len(self.set_collection.field_set) == 1
             assert list(self.set_collection.field_set)[0]["name"] == "field1"
@@ -137,7 +137,7 @@ class CommonFieldTests:
             register1 = self.RegisterType(
                 self.test_space, set_collection=self.set_collection
             )
-            register1.addField("field1", [5, 6], (0, 1), is_global=True)
+            register1.add_field("field1", [5, 6], (0, 1), is_global=True)
 
             assert len(self.set_collection.field_set) == 1
             assert list(self.set_collection.field_set)[0]["name"] == "field1"
@@ -145,7 +145,7 @@ class CommonFieldTests:
             register2 = self.RegisterType(
                 self.test_space, set_collection=self.set_collection
             )
-            register2.addField("field1", [2, 4], (2, 4), is_global=True)
+            register2.add_field("field1", [2, 4], (2, 4), is_global=True)
 
             # The bit field set should not have changed since the initial
             # bitfield was defined as global.

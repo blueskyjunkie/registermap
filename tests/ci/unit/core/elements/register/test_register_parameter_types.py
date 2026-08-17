@@ -107,7 +107,7 @@ class TestModeParameter:
             ModeParameter(bad_value)
 
     def test_good_value_initialization_no_raise(self):
-        for value in ModeParameter.validModes:
+        for value in ModeParameter.valid_modes:
             ModeParameter(value)
 
     def test_validate_bad_value_raises(self):

@@ -32,7 +32,7 @@ from registermap.export.cpp.output.memory import (
 from tests.ci.unit.export.common_cpp_c.output import do_template_test
 
 CREATE_DIRECTORY_MODULE_PATH = (
-    "registermap.export.cpp.output.memory.MemoryTemplates.createDirectory"
+    "registermap.export.cpp.output.memory.MemoryTemplates.create_directory"
 )
 OPEN_MODULE_PATH = "registermap.export.commonCppC.output.memory.open"
 
@@ -47,7 +47,7 @@ class TestMemoryTemplates:
         self.mock_memory = mocker.create_autospec(Memory)
         self.mock_memory.base_address = 1234
         self.mock_memory.size = 345
-        self.mock_memory.sizeType = "uint_least8_t"
+        self.mock_memory.size_type = "uint_least8_t"
 
         self.template_config = copy.deepcopy(MEMORY_TEMPLATE_CONFIGURATION)
 
@@ -58,24 +58,24 @@ class TestMemoryTemplates:
         expected_template_directory = os.path.join("templates", "idiomatic")
 
         paths = MemoryTemplates.Paths()
-        paths.includeDirectory = self.include_directory
-        paths.sourceDirectory = self.source_directory
+        paths.include_directory = self.include_directory
+        paths.source_directory = self.source_directory
 
         output_under_test = MemoryTemplates(
             paths, self.expected_name, self.mock_memory
         )
 
-        assert self.expected_name == output_under_test.registerMapName
+        assert self.expected_name == output_under_test.registermap_name
         assert (
-            expected_template_directory == output_under_test.templateDirectory
+            expected_template_directory == output_under_test.template_directory
         )
-        assert expected_memory_directory == output_under_test.memoryDirectory
-        assert self.mock_memory == output_under_test.encapsulatedMemory
+        assert expected_memory_directory == output_under_test.memory_directory
+        assert self.mock_memory == output_under_test.encapsulated_memory
 
     def test_initial_created_files(self, elements_context, mocker):
         paths = MemoryTemplates.Paths()
-        paths.includeDirectory = self.include_directory
-        paths.sourceDirectory = self.source_directory
+        paths.include_directory = self.include_directory
+        paths.source_directory = self.source_directory
 
         output_under_test = MemoryTemplates(
             paths, self.expected_name, self.mock_memory
@@ -97,20 +97,20 @@ class TestMemoryTemplates:
             "source/path/memory.cpp",
         ]
 
-        assert expected_files == output_under_test.createdFiles
+        assert expected_files == output_under_test.created_files
 
         assert 2 == len(mock_template.render.mock_calls)
 
         mock_create_directory.assert_has_calls(
             [
-                mocker.call(output_under_test.memoryDirectory),
+                mocker.call(output_under_test.memory_directory),
             ]
         )
 
     def test_memory_header(self, elements_context):
         paths = MemoryTemplates.Paths()
-        paths.includeDirectory = self.include_directory
-        paths.sourceDirectory = self.source_directory
+        paths.include_directory = self.include_directory
+        paths.source_directory = self.source_directory
 
         output_under_test = MemoryTemplates(
             paths, self.expected_name, self.mock_memory
@@ -168,9 +168,9 @@ class TestMemoryTemplates:
 
     def test_memory_source(self, elements_context):
         paths = MemoryTemplates.Paths()
-        paths.includeDirectory = self.include_directory
-        paths.includePrefix = "this/prefix"
-        paths.sourceDirectory = self.source_directory
+        paths.include_directory = self.include_directory
+        paths.include_prefix = "this/prefix"
+        paths.source_directory = self.source_directory
 
         output_under_test = MemoryTemplates(
             paths, self.expected_name, self.mock_memory

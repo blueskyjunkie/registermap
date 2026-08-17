@@ -34,19 +34,19 @@ class TestExportTemplateBase:
         expected_template_dir = "templates"
 
         paths = TemplateBase.Paths()
-        paths.includeDirectory = self.include_directory
-        paths.sourceDirectory = self.source_directory
-        paths.templatePackagePath = "registermap.export.c.output"
+        paths.include_directory = self.include_directory
+        paths.source_directory = self.source_directory
+        paths.template_package_path = "registermap.export.c.output"
 
         output_under_test = TemplateBase(paths)
 
-        assert expected_template_dir == output_under_test.templateDirectory
+        assert expected_template_dir == output_under_test.template_directory
         assert (
-            self.include_directory == output_under_test.paths.includeDirectory
+            self.include_directory == output_under_test.paths.include_directory
         )
-        assert self.source_directory == output_under_test.paths.sourceDirectory
-        assert list() == output_under_test.createdDirectories
-        assert list() == output_under_test.createdFiles
+        assert self.source_directory == output_under_test.paths.source_directory
+        assert list() == output_under_test.created_directories
+        assert list() == output_under_test.created_files
 
     def test_template_license_text_lines(self, elements_context):
         lines = [
@@ -55,13 +55,13 @@ class TestExportTemplateBase:
         ]
 
         paths = TemplateBase.Paths()
-        paths.includeDirectory = self.include_directory
-        paths.sourceDirectory = self.source_directory
-        paths.templatePackagePath = "registermap.export.c.output"
+        paths.include_directory = self.include_directory
+        paths.source_directory = self.source_directory
+        paths.template_package_path = "registermap.export.c.output"
 
-        output_under_test = TemplateBase(paths, licenseTextLines=lines)
+        output_under_test = TemplateBase(paths, license_text_lines=lines)
 
-        assert lines == output_under_test.licenseTextLines
+        assert lines == output_under_test.license_text_lines
 
     def test_template_subdir(self, elements_context, mocker):
         subdir = "thisSubdir"
@@ -69,9 +69,9 @@ class TestExportTemplateBase:
         expected_value = os.path.join("templates", subdir)
 
         paths = TemplateBase.Paths()
-        paths.includeDirectory = self.include_directory
-        paths.sourceDirectory = self.source_directory
-        paths.templatePackagePath = "registermap.export.c.output"
+        paths.include_directory = self.include_directory
+        paths.source_directory = self.source_directory
+        paths.template_package_path = "registermap.export.c.output"
 
         pl = mocker.patch(
             "registermap.export.base.template.jinja2.PackageLoader"
@@ -79,7 +79,7 @@ class TestExportTemplateBase:
 
         output_under_test = TemplateBase(paths, subdir=subdir)
 
-        actual_value = output_under_test.templateDirectory
+        actual_value = output_under_test.template_directory
 
         pl.assert_called_once_with(
             mocker.ANY, os.path.join("templates", subdir)
@@ -88,9 +88,9 @@ class TestExportTemplateBase:
 
     def test_create_directory(self, elements_context, mocker):
         paths = TemplateBase.Paths()
-        paths.includeDirectory = self.include_directory
-        paths.sourceDirectory = self.source_directory
-        paths.templatePackagePath = "registermap.export.c.output"
+        paths.include_directory = self.include_directory
+        paths.source_directory = self.source_directory
+        paths.template_package_path = "registermap.export.c.output"
 
         output_under_test = TemplateBase(paths)
 
@@ -99,9 +99,9 @@ class TestExportTemplateBase:
         mock_makedirs = mocker.patch(
             "registermap.export.base.template.os.makedirs"
         )
-        output_under_test.createDirectory(expected_value)
+        output_under_test.create_directory(expected_value)
 
         mock_makedirs.assert_called_once_with(expected_value, exist_ok=True)
 
-        assert 1 == len(output_under_test.createdDirectories)
-        assert expected_value in output_under_test.createdDirectories
+        assert 1 == len(output_under_test.created_directories)
+        assert expected_value in output_under_test.created_directories

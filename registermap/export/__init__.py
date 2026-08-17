@@ -19,4 +19,4 @@
 
 """Define register map exporting behaviours into various languages."""
 
-from .arguments import parseArguments  # noqa: F401
+from .arguments import parse_arguments  # noqa: F401

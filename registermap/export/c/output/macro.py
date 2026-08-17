@@ -37,12 +37,12 @@ MACRO_TEMPLATE_CONFIGURATION = {
 
 class MacroTemplates(MacroTemplatesBase):
     def __init__(
-        self, paths, registermapName, licenseTextLines=None, suffixes=list()
+        self, paths, registermap_name, license_text_lines=None, suffixes=list()
     ):
         super().__init__(
             paths,
             MACRO_TEMPLATE_CONFIGURATION,
-            registermapName,
-            licenseTextLines=licenseTextLines,
+            registermap_name,
+            license_text_lines=license_text_lines,
             suffixes=suffixes,
         )

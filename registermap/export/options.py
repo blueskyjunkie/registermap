@@ -21,7 +21,7 @@
 class ExporterOptions:
     def __init__(self):
         self.language = None
-        self.licenseFile = None
+        self.license_file = None
         self.output = None
-        self.registerMapFile = None
-        self.registerMapName = None
+        self.registermap_file = None
+        self.registermap_name = None

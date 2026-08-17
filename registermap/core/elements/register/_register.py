@@ -41,9 +41,9 @@ from ....exceptions import ConfigurationError, ParseError
 from ....export.io import yaml
 from ....export.io.yaml.parameters.encode import parameter
 from ....export.io.yaml.parameters.parse import (
-    complexParameter,
-    integerParameter,
-    stringParameter,
+    complex_parameter,
+    integer_parameter,
+    string_parameter,
 )
 from ._parameters import (
     BitFieldsParameter,
@@ -100,7 +100,7 @@ class Register(
         # 006-legacy-layer-structured-name-wiring/) is assigned once, by the
         # owning Module, via _assign_structured_name -- never set here at
         # construction time. __next_field_index is this register's own
-        # local-field-scoped counter, consumed by Register.addField.
+        # local-field-scoped counter, consumed by Register.add_field.
         self.__structured_name: typing.Optional[StructuredName] = None
         self.__next_field_index: int = 0
 
@@ -155,7 +155,7 @@ class Register(
         then the result of this function implicitly includes both assigned and
         unassigned bits.
         """
-        all_bits = self.sizeAllocatedFields
+        all_bits = self.size_allocated_fields
 
         size_memory_units = math.ceil(
             float(all_bits) / self.__memory.memory_unit_bits
@@ -200,7 +200,7 @@ class Register(
         """
         Assign this register's structured_name. Should only be called by the
         owning Module, right after construction -- not double-underscore
-        private because Module.addRegister (a different class) needs to
+        private because Module.add_register (a different class) needs to
         call it, matching the BitMap._remove_reciprocal_map precedent for a
         cross-class-but-restricted method. May only be called once per
         register -- structured_name is permanent for the register's lifetime
@@ -216,7 +216,7 @@ class Register(
         self.__structured_name = value
 
     @property
-    def coreParameters(self: _T) -> typing.Dict[str, typing.Any]:
+    def core_parameters(self: _T) -> typing.Dict[str, typing.Any]:
         """
         The dictionary cannot be used to modify the parameters.
 
@@ -229,7 +229,7 @@ class Register(
         return value
 
     @property
-    def userParameters(self: _T) -> typing.Dict[str, typing.Any]:
+    def user_parameters(self: _T) -> typing.Dict[str, typing.Any]:
         """
         The dictionary cannot be used to modify the parameters.
 
@@ -257,7 +257,7 @@ class Register(
         return self.__element_size
 
     @property
-    def sizeAllocatedFields(self: _T) -> int:
+    def size_allocated_fields(self: _T) -> int:
         """
         The total number of bits in the field intervals allocated to this
         register.
@@ -289,7 +289,7 @@ class Register(
             self.__element_size.size_bits / self.__memory.memory_unit_bits
         )
 
-    def addField(
+    def add_field(
         self: _T,
         name: str,
         register_bit_interval: typing.Any,
@@ -339,8 +339,8 @@ class Register(
 
             # Local fields are only assigned a structured_name if this
             # register itself has one (i.e. it was created via
-            # Module.addRegister on a module that has one) -- mirrors
-            # Module.addRegister's own guard for bare Module()/Register()
+            # Module.add_register on a module that has one) -- mirrors
+            # Module.add_register's own guard for bare Module()/Register()
             # construction. Global fields are scoped to the shared
             # module/global-field counter instead, the same one
             # RegisterMap.add_module uses, since they interleave one
@@ -554,7 +554,7 @@ class Register(
 
             existing_field.size_change_notifier.notify_observers()
 
-    def fieldExists(self: _T, name: str) -> bool:
+    def field_exists(self: _T, name: str) -> bool:
         field_in_data = name in self.__core_data["fields"].value
 
         return field_in_data
@@ -755,7 +755,7 @@ class Register(
                 nonlocal self
                 self._assign_structured_name(StructuredName(value))
 
-            stringParameter(
+            string_parameter(
                 this_data, "structuredName", record_value, optional=True
             )
 
@@ -785,7 +785,7 @@ class Register(
                 nonlocal self
                 self.__next_field_index = value
 
-            integerParameter(
+            integer_parameter(
                 this_data, "nextFieldIndex", record_value, optional=True
             )
 
@@ -835,7 +835,7 @@ class Register(
             # Legacy artifact of not using exceptions to signal problems.
             return True
 
-        return complexParameter(
+        return complex_parameter(
             yaml_data, Register.__yaml_name, get_parameters, optional=optional
         )
 
@@ -855,7 +855,7 @@ class Register(
             parameter_yaml_data = parameter_data.to_yaml_data()
             encoded_parameters.append(parameter_yaml_data)
 
-        # structured_name is None until assigned (Module.addRegister, or
+        # structured_name is None until assigned (Module.add_register, or
         # task 15's backfill for pre-006 files); nextFieldIndex is always a
         # plain int, so it always round-trips.
         if self.__structured_name is not None:

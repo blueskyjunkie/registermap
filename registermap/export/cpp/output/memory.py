@@ -41,16 +41,16 @@ class MemoryTemplates(MemoryTemplatesBase):
     def __init__(
         self,
         paths,
-        registermapName,
-        encapsulatedMemory,
-        licenseTextLines=None,
+        registermap_name,
+        encapsulated_memory,
+        license_text_lines=None,
         suffixes=list(),
     ):
         super().__init__(
             paths,
             MEMORY_TEMPLATE_CONFIGURATION,
-            registermapName,
-            encapsulatedMemory,
-            licenseTextLines=licenseTextLines,
+            registermap_name,
+            encapsulated_memory,
+            license_text_lines=license_text_lines,
             suffixes=suffixes,
         )

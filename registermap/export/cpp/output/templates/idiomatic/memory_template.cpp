@@ -15,7 +15,7 @@
 #include "{{ prefixPath }}/memory/memory.hpp"
 
 
-{% set memoryPointerType = memory.sizeType~' volatile* const' -%}
+{% set memoryPointerType = memory.size_type~' volatile* const' -%}
 namespace {{ registermapName }}
 {
 
@@ -29,7 +29,7 @@ namespace {{ registermapName }}
   constexpr std::uint_least32_t
     MemorySpace::allocated_memory_span;
 
-  {{ memory.sizeType }} volatile
+  {{ memory.size_type }} volatile
     MemorySpace::off_target_memory[];
 
   {{ memoryPointerType }}

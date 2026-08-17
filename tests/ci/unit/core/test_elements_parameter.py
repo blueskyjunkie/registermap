@@ -35,13 +35,13 @@ class ElementsContext:
     def setup_set_collection(self) -> None:
         m = self.create_module("module")
 
-        r = m.addRegister("register")
+        r = m.add_register("register")
 
-        lf = r.addField("local-field", [0, 3])
+        lf = r.add_field("local-field", [0, 3])
 
         assert "module.register.local-field" == lf.canonical_id
 
-        gf = r.addField("global-field", [5, 6], is_global=True)
+        gf = r.add_field("global-field", [5, 6], is_global=True)
         assert "global-field" == gf.canonical_id
 
 

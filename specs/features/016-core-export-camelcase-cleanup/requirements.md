@@ -133,12 +133,12 @@ Before/after example (`docs/getting-started-using-python.rst`'s own style):
 
 ```python
 # Before
-myRegister = myMap['modules']['mymodule'].addRegister('myregister')
-myField = myRegister.addField('my-local-field', [2, 4], (4, 6))
+myRegister = myMap["modules"]["mymodule"].addRegister("myregister")
+myField = myRegister.addField("my-local-field", [2, 4], (4, 6))
 
 # After
-myRegister = myMap['modules']['mymodule'].add_register('myregister')
-myField = myRegister.add_field('my-local-field', [2, 4], (4, 6))
+myRegister = myMap["modules"]["mymodule"].add_register("myregister")
+myField = myRegister.add_field("my-local-field", [2, 4], (4, 6))
 ```
 
 ## Functional requirements

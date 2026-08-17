@@ -52,15 +52,15 @@ class TestExportModuleBase(unittest.TestCase):
         )
 
     def test_registers(self):
-        self.register1 = self.module1.addRegister("r1")
-        self.register1.addField("f1", (0, 2))
-        self.register1.addField("f2", (3, 4))
-        self.register1.addField("f3", (5, 7))
+        self.register1 = self.module1.add_register("r1")
+        self.register1.add_field("f1", (0, 2))
+        self.register1.add_field("f2", (3, 4))
+        self.register1.add_field("f3", (5, 7))
 
-        self.register2 = self.module1.addRegister("r2")
-        self.register2.addField("f1", (0, 2))
-        self.register2.addField("f2", (3, 4))
-        self.register2.addField("f3", (5, 7))
+        self.register2 = self.module1.add_register("r2")
+        self.register2.add_field("f1", (0, 2))
+        self.register2.add_field("f2", (3, 4))
+        self.register2.add_field("f3", (5, 7))
 
         for expected_register_name, this_register in zip(
             ["r1", "r2"], self.export_under_test.registers

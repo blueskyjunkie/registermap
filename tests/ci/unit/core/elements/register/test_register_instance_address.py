@@ -142,7 +142,7 @@ class TestRegisterAddressPreviousConcreteAddress:
         assert self.observer.update_count == 1
 
     def test_end_address_multiple_memory_units(self, this_context):
-        self.under_test.addField("f1", (0, 10))
+        self.under_test.add_field("f1", (0, 10))
 
         assert 1 < self.under_test.size_memory_units
 
@@ -164,13 +164,13 @@ class TestRegisterAddressPreviousConcreteAddress:
 
             assert expected_end_address == self.under_test.end_address
 
-        self.under_test.addField("f1", (0, 3))
+        self.under_test.add_field("f1", (0, 3))
         assert 1 == self.under_test.size_memory_units
 
         check_expected_end_address()
 
         # Add a second field that doesn't change the size of the register.
-        self.under_test.addField("f2", (5, 7))
+        self.under_test.add_field("f2", (5, 7))
         assert 1 == self.under_test.size_memory_units
 
         check_expected_end_address()
@@ -187,19 +187,19 @@ class TestRegisterAddressPreviousConcreteAddress:
 
             assert expected_end_address == self.under_test.end_address
 
-        self.under_test.addField("f1", (0, 5))
+        self.under_test.add_field("f1", (0, 5))
         assert 1 == self.under_test.size_memory_units
 
         check_expected_end_address()
 
         # Add an adjacent field that extends to a second memory unit.
-        self.under_test.addField("f2", (6, 10))
+        self.under_test.add_field("f2", (6, 10))
         assert 2 == self.under_test.size_memory_units
 
         check_expected_end_address()
 
         # Add a field with a gap that extends to a third memory unit.
-        self.under_test.addField("f3", (15, 18))
+        self.under_test.add_field("f3", (15, 18))
         assert 3 == self.under_test.size_memory_units
 
         check_expected_end_address()
@@ -372,10 +372,10 @@ class TestRegisterModuleOffset:
         expected_value = 0xDE
         input_value = self.mock_module.base_address + expected_value
 
-        assert expected_value != self.under_test.moduleOffset
+        assert expected_value != self.under_test.module_offset
 
         self.under_test["constraints"]["fixedAddress"] = input_value
 
         assert input_value == self.under_test.start_address
 
-        assert expected_value == self.under_test.moduleOffset
+        assert expected_value == self.under_test.module_offset

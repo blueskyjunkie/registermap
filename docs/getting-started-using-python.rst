@@ -34,7 +34,7 @@ Creating a register
 
 .. code-block:: python
 
-   myRegister = myMap[ 'modules' ][ 'mymodule' ].addRegister( 'myregister' )
+   myRegister = myMap[ 'modules' ][ 'mymodule' ].add_register( 'myregister' )
 
 A register may contain references to local or global fields. See below for details on local or global fields.
 
@@ -50,20 +50,20 @@ the field bit range is (4, 6) a field of 7 bits is created.
 
 .. code-block:: python
 
-   myField = myRegister.addField( 'my-local-field', [2, 4], (4, 6) )
+   myField = myRegister.add_field( 'my-local-field', [2, 4], (4, 6) )
 
 The above expresssion explicitly maps the bits from register to field. It is also possible to only specify the register
 bits. It is not possible to use a default mapping with an existing field and an exception will be raised.
 
 .. code-block:: python
 
-   myField = myRegister.addField( 'my-local-field', [2, 4] )
+   myField = myRegister.add_field( 'my-local-field', [2, 4] )
 
 The default above is implicitly the same as this operation.
 
 .. code-block:: python
 
-   myField = myRegister.addField( 'my-local-field', [2, 4], (0, 2) )
+   myField = myRegister.add_field( 'my-local-field', [2, 4], (0, 2) )
 
 
 Creating a global field
@@ -72,10 +72,10 @@ Creating a global field
 Global fields can be shared by multiple registers and the name must be globally unique within the register map. There can
 be no module, register or field with the same name as the global field.
 
-For a global field, when adding a field to the register use the optional argument ``isGlobal = True``. If the field does
+For a global field, when adding a field to the register use the optional argument ``is_global=True``. If the field does
 not exist then it will be created. If the field already exists, then the specified field bit interval will be tested for
 interference with other intervals and an exception raised as necessary.
 
 .. code-block:: python
 
-   myField = myRegister.addField( 'my-global-field', [3,6], (3,6), isGlobal = True )
+   myField = myRegister.add_field( 'my-global-field', [3,6], (3,6), is_global=True )

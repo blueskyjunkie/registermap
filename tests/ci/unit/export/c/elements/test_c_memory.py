@@ -37,4 +37,4 @@ class TestCMemory:
     def test_memory_size_type(self, elements_context):
         self.memory_space.memory_unit_bits = 32
 
-        assert "uint32_t" == self.memory_under_test.sizeType
+        assert "uint32_t" == self.memory_under_test.size_type

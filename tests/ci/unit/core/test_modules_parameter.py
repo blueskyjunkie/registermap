@@ -32,10 +32,10 @@ class ElementsContext:
 
         module["name"] = name
 
-        register = module.addRegister("r1")
+        register = module.add_register("r1")
 
-        register.addField("f1", [3, 5], (3, 5))
-        register.addField("f2", [7, 7], (7, 7))
+        register.add_field("f1", [3, 5], (3, 5))
+        register.add_field("f2", [7, 7], (7, 7))
 
         return module
 

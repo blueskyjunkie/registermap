@@ -21,6 +21,7 @@
 
 import logging
 import os
+import typing
 
 from .interface import OutputInterface
 
@@ -28,29 +29,33 @@ log = logging.getLogger(__name__)
 
 
 class OutputBase(OutputInterface):
-    def __init__(self, outputOptions, licenseTextLines=list()):
-        self.createdDirectories = list()
-        self.createdFiles = list()
+    def __init__(
+        self,
+        output_options: typing.Any,
+        license_text_lines: typing.List[str] = list(),
+    ) -> None:
+        self.created_directories: typing.List[str] = list()
+        self.created_files: typing.List[str] = list()
 
-        self.licenseTextLines = licenseTextLines
+        self.license_text_lines = license_text_lines
 
-        self.outputOptions = outputOptions
+        self.output_options = output_options
 
-        self.__validateOutputDirectory()
+        self.__validate_output_directory()
 
-    def __validateOutputDirectory(self):
-        if not os.path.isdir(self.outputOptions.output):
+    def __validate_output_directory(self) -> None:
+        if not os.path.isdir(self.output_options.output):
             raise RuntimeError(
                 "Output directory is not a directory, {0}".format(
-                    self.outputOptions.output
+                    self.output_options.output
                 )
             )
 
     @property
-    def outputDirectory(self):
-        return self.outputOptions.output
+    def output_directory(self) -> str:
+        return self.output_options.output
 
-    def createDirectory(self, thisDir):
-        os.makedirs(thisDir, exist_ok=True)
-        self.createdDirectories.append(thisDir)
-        log.debug("Created directory, {0}".format(self.createdDirectories[-1]))
+    def create_directory(self, this_dir: str) -> None:
+        os.makedirs(this_dir, exist_ok=True)
+        self.created_directories.append(this_dir)
+        log.debug("Created directory, {0}".format(self.created_directories[-1]))

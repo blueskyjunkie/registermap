@@ -47,10 +47,10 @@ class CommonSizeBitsTests:
 
             memory_units_size_bits = self.test_space.memory_unit_bits
 
-            self.under_test.addField("f1", [0, 7], (0, 7))
+            self.under_test.add_field("f1", [0, 7], (0, 7))
             assert memory_units_size_bits == self.under_test.size_bits
 
-            self.under_test.addField("f2", [8, 10], (0, 2))
+            self.under_test.add_field("f2", [8, 10], (0, 2))
             assert (2 * memory_units_size_bits) == self.under_test.size_bits
 
     class TestRegisterSize:
@@ -81,13 +81,13 @@ class CommonSizeBitsTests:
             assert 8 == self.test_space.memory_unit_bits
             assert 0 == self.observer.update_count
 
-            self.under_test.addField("f1", [0, 7], (0, 7))
+            self.under_test.add_field("f1", [0, 7], (0, 7))
             assert 1 == self.under_test.size_memory_units
             # No notifications because the field addition didn't change the
             # register size.
             assert 0 == self.observer.update_count
 
-            self.under_test.addField("f2", [8, 10], (0, 2))
+            self.under_test.add_field("f2", [8, 10], (0, 2))
             assert 2 == self.under_test.size_memory_units
             assert 1 == self.observer.update_count
             assert 8 == self.under_test["fields"]["f1"]["size"]
@@ -100,11 +100,11 @@ class CommonSizeBitsTests:
             assert 8 == self.test_space.memory_unit_bits
             assert 0 == self.observer.update_count
 
-            self.under_test.addField("f1", [0, 3], (0, 3))
+            self.under_test.add_field("f1", [0, 3], (0, 3))
             assert 1 == self.under_test.size_memory_units
             assert 0 == self.observer.update_count
 
-            self.under_test.addField("f2", [8, 10], (0, 2))
+            self.under_test.add_field("f2", [8, 10], (0, 2))
             assert 2 == self.under_test.size_memory_units
             assert 1 == self.observer.update_count
             assert 4 == self.under_test["fields"]["f1"]["size"]
@@ -119,13 +119,13 @@ class CommonSizeBitsTests:
             assert 8 == self.test_space.memory_unit_bits
             assert 0 == self.observer.update_count
 
-            self.under_test.addField("f1", [0, 3], (0, 3))
+            self.under_test.add_field("f1", [0, 3], (0, 3))
             assert 1 == self.under_test.size_memory_units
             assert 4 == self.under_test["fields"]["f1"]["size"]
             # No notifications because the field addition didn't change the
             # register size.
             assert 0 == self.observer.update_count
-            self.under_test.addField("f1", [6, 7], (5, 6))
+            self.under_test.add_field("f1", [6, 7], (5, 6))
 
             assert 1 == self.under_test.size_memory_units
             assert 0 == self.observer.update_count
@@ -137,9 +137,9 @@ class CommonSizeBitsTests:
             assert 8 == self.test_space.memory_unit_bits
 
             self.under_test["constraints"]["fixedSizeMemoryUnits"] = 1
-            self.under_test.addField("f1", [0, 6], [0, 6])
+            self.under_test.add_field("f1", [0, 6], [0, 6])
             with pytest.raises(ConstraintError, match="^Fixed size exceeded"):
-                self.under_test.addField("f2", [8, 10], (0, 2))
+                self.under_test.add_field("f2", [8, 10], (0, 2))
 
         def test_fixed_size_constraint_reports_as_size(self, this_context):
             assert 8 == self.test_space.memory_unit_bits
@@ -162,7 +162,7 @@ class CommonSizeBitsTests:
             expected_size = 2
             update_count_before_add_field = self.observer.update_count
 
-            self.under_test.addField("f1", [0, 10])
+            self.under_test.add_field("f1", [0, 10])
 
             assert self.under_test.size_memory_units == expected_size
             assert (

@@ -144,7 +144,7 @@ class TestModuleAddresses:
         assert 1 == len(map_under_test["modules"])
         assert map_under_test.memory.base_address == m1.base_address
 
-        r1 = m1.addRegister("r1")
+        r1 = m1.add_register("r1")
         assert 1 == map_under_test.span_memory_units
         assert 1 == map_under_test.assigned_memory_units
         assert 1 == len(map_under_test["modules"])
@@ -167,14 +167,14 @@ class TestModuleAddresses:
         assert 1 == len(map_under_test["modules"])
         assert map_under_test.memory.base_address == m1.base_address
 
-        r1 = m1.addRegister("r1")
+        r1 = m1.add_register("r1")
         assert 1 == map_under_test.span_memory_units
         assert 1 == map_under_test.assigned_memory_units
         assert 1 == len(map_under_test["modules"])
         assert map_under_test.memory.base_address == r1.start_address
 
         m2 = map_under_test.add_module("m2")
-        r2 = m2.addRegister("r2")
+        r2 = m2.add_register("r2")
 
         map_under_test.memory.base_address = 0x10
 
@@ -191,10 +191,10 @@ class TestModuleAddresses:
         assert 0 == len(map_under_test["modules"])
 
         m1 = map_under_test.add_module("m1")
-        r1 = m1.addRegister("r1")
+        r1 = m1.add_register("r1")
         m2 = map_under_test.add_module("m2")
-        r2 = m2.addRegister("r2")
-        r2.addField("f2", [3, 10], (3, 10))
+        r2 = m2.add_register("r2")
+        r2.add_field("f2", [3, 10], (3, 10))
         r2["constraints"]["fixedAddress"] = 0x15
 
         log.debug("m1 address before base assigment: " + hex(m1.base_address))
@@ -258,8 +258,8 @@ class TestStructuredNameInterleaving:
 
     def test_module_field_module_assigned_in_sequence(self, map_under_test):
         module1 = map_under_test.add_module("module1")
-        register1 = module1.addRegister("register1")
-        field = register1.addField("myGlobalField", [7, 0], is_global=True)
+        register1 = module1.add_register("register1")
+        field = register1.add_field("myGlobalField", [7, 0], is_global=True)
         module2 = map_under_test.add_module("module2")
 
         assert str(module1.structured_name) == "m0"

@@ -20,6 +20,7 @@
 """Define memory configuration properties relating to register map export."""
 
 import abc
+import typing
 
 
 class MemoryBase(metaclass=abc.ABCMeta):
@@ -27,37 +28,37 @@ class MemoryBase(metaclass=abc.ABCMeta):
     Representation of MemorySpace for output using jinja2.
     """
 
-    def __init__(self, memoryElement, memorySize):
+    def __init__(self, memory_element: typing.Any, memory_size: int) -> None:
         super().__init__()
 
-        self._element = memoryElement
+        self._element = memory_element
 
-        self.__memorySize = memorySize
+        self.__memory_size = memory_size
 
     @property
-    def base_address(self):
+    def base_address(self) -> str:
         """
         The base address of the memory space.
         """
         return hex(self._element.base_address)
 
     @property
-    def memory_unit_bits(self):
+    def memory_unit_bits(self) -> int:
         """
         The number of bits per memory unit.
         """
         return self._element.memory_unit_bits
 
     @property
-    def size(self):
+    def size(self) -> int:
         """
         The number of memory units in the memory space.
         """
-        return self.__memorySize
+        return self.__memory_size
 
     @property
     @abc.abstractmethod
-    def sizeType(self):
+    def size_type(self) -> str:
         """
         The language specific type to declare for the memory units.
         """

@@ -51,8 +51,8 @@ class MockRegister(RegisterBase):
 
 
 class MockModule(ModuleBase):
-    def __init__(self, moduleElement, RegisterType, FieldType):
-        super().__init__(moduleElement, RegisterType, FieldType)
+    def __init__(self, module_element, RegisterType, FieldType):
+        super().__init__(module_element, RegisterType, FieldType)
 
         self.expectedAddress = "0x20f0"
         self.expectedOffset = "0xf0"
@@ -67,9 +67,9 @@ class MockModule(ModuleBase):
 
 
 class MockMemory(MemoryBase):
-    def __init__(self, memoryElement, memorySize):
-        super().__init__(memoryElement, memorySize)
+    def __init__(self, memory_element, memory_size):
+        super().__init__(memory_element, memory_size)
 
     @property
-    def sizeType(self):
+    def size_type(self):
         return "someValue"

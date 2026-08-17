@@ -31,7 +31,7 @@ from registermap.core.elements.base._parameter import Parameter
 
 from ..exceptions import ConfigurationError, ParseError
 from ..export.io import yaml
-from ..export.io.yaml.parameters.parse import integerParameter
+from ..export.io.yaml.parameters.parse import integer_parameter
 from ..export.io.yaml.stream import load as load_yaml_data
 from ..export.io.yaml.stream import save as save_yaml_data
 from ._parameters import ElementsParameter, ModulesParameter
@@ -213,7 +213,7 @@ class RegisterMap(yaml.Export, yaml.Import):
                 nonlocal this_map
                 this_map.set_collection.next_module_global_field_index = value
 
-            integerParameter(
+            integer_parameter(
                 this_data,
                 "nextModuleGlobalFieldIndex",
                 record_value,

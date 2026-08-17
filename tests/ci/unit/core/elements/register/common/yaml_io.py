@@ -136,8 +136,8 @@ class CommonYamlIoTests:
             self.under_test["public"] = False
             self.under_test["summary"] = "a summary"
 
-            self.under_test.addField("f1", [3, 5], (0, 2))
-            self.under_test.addField("f2", [7, 7], (0, 0))
+            self.under_test.add_field("f1", [3, 5], (0, 2))
+            self.under_test.add_field("f2", [7, 7], (0, 0))
 
             assert self.under_test.canonical_id == self.under_test["name"]
 
@@ -202,7 +202,7 @@ class CommonYamlIoTests:
 
             self.under_test["name"] = "registerName"
 
-            self.under_test.addField("f1", (0, 11))
+            self.under_test.add_field("f1", (0, 11))
 
             assert expected_register_size_bits == self.under_test.size_bits
 
@@ -226,8 +226,8 @@ class CommonYamlIoTests:
 
             # This field allocation implies a two byte register required to
             # encapsulate them.
-            self.under_test.addField("f1", (3, 5))
-            self.under_test.addField("f2", (10, 11))
+            self.under_test.add_field("f1", (3, 5))
+            self.under_test.add_field("f2", (10, 11))
 
             assert expected_register_size_bits == self.under_test.size_bits
 

@@ -149,7 +149,7 @@ class ResetValueParameter(PositiveIntParameter):
         super().__init__(name=self.__parameter_name, value=value)
 
     @property
-    def maxValue(self: _Z) -> int:
+    def max_value(self: _Z) -> int:
         this_max = pow(2, self.__number_bits) - 1
 
         return this_max
@@ -174,7 +174,7 @@ class ResetValueParameter(PositiveIntParameter):
     def validate(self: _Z, value: typing.Any) -> None:
         super().validate(value)
 
-        max_value = self.maxValue
+        max_value = self.max_value
         if value > max_value:
             raise ConfigurationError(
                 "Reset value cannot exceed number of bits of field, {0} "

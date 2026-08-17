@@ -18,6 +18,7 @@
 #
 
 import os
+import typing
 
 from ....export.base import TemplateBase, TemplateInterface
 
@@ -25,49 +26,53 @@ from ....export.base import TemplateBase, TemplateInterface
 class RegisterMapTemplatesBase(TemplateInterface, TemplateBase):
     def __init__(
         self,
-        paths,
-        configuration,
-        encapsulatedRegisterMap,
-        licenseTextLines=None,
-        suffixes=list(),
-    ):
+        paths: "TemplateBase.Paths",
+        configuration: typing.Dict[str, typing.Any],
+        encapsulated_registermap: typing.Any,
+        license_text_lines: typing.Optional[typing.List[str]] = None,
+        suffixes: typing.List[str] = list(),
+    ) -> None:
         super().__init__(
             paths,
-            licenseTextLines=licenseTextLines,
+            license_text_lines=license_text_lines,
             subdir="idiomatic",
             suffixes=suffixes,
         )
 
         self.configuration = configuration
-        self.encapsulatedRegisterMap = encapsulatedRegisterMap
+        self.encapsulated_registermap = encapsulated_registermap
 
-    def apply(self):
-        self.__createRegisterMapHeader(self.encapsulatedRegisterMap)
-        self.__createRegisterMapSource(
-            self.encapsulatedRegisterMap, self.encapsulatedRegisterMap.memory
+    def apply(self) -> None:
+        self.__create_register_map_header(self.encapsulated_registermap)
+        self.__create_register_map_source(
+            self.encapsulated_registermap,
+            self.encapsulated_registermap.memory,
         )
 
-    def __createRegisterMapHeader(self, registermap):
-        registermapHeader = os.path.join(
-            self.paths.includeDirectory, self.configuration["registermap"]
+    def __create_register_map_header(self, registermap: typing.Any) -> None:
+        registermap_header = os.path.join(
+            typing.cast(str, self.paths.include_directory),
+            self.configuration["registermap"],
         )
 
         template = self.environment.get_template(
             self.configuration["header-template"]
         )
-        with open(registermapHeader, "w") as headerFile:
+        with open(registermap_header, "w") as header_file:
             text = template.render(
-                licenseText=self.licenseTextLines,
-                prefixPath=self.paths.includePrefix,
+                licenseText=self.license_text_lines,
+                prefixPath=self.paths.include_prefix,
                 registermap=registermap,
             )
-            headerFile.write(text)
+            header_file.write(text)
 
-            self.createdFiles.append(registermapHeader)
+            self.created_files.append(registermap_header)
 
-    def __createRegisterMapSource(self, registermap, memory):
-        registermapSource = os.path.join(
-            self.paths.sourceDirectory,
+    def __create_register_map_source(
+        self, registermap: typing.Any, memory: typing.Any
+    ) -> None:
+        registermap_source = os.path.join(
+            typing.cast(str, self.paths.source_directory),
             "{0}.{1}".format(
                 registermap.name, self.configuration["source-suffix"]
             ),
@@ -76,12 +81,12 @@ class RegisterMapTemplatesBase(TemplateInterface, TemplateBase):
         template = self.environment.get_template(
             self.configuration["source-template"]
         )
-        with open(registermapSource, "w") as sourceFile:
+        with open(registermap_source, "w") as source_file:
             text = template.render(
-                licenseText=self.licenseTextLines,
+                licenseText=self.license_text_lines,
                 memory=memory,
-                prefixPath=self.paths.includePrefix,
+                prefixPath=self.paths.include_prefix,
                 registermap=registermap,
             )
-            sourceFile.write(text)
-            self.createdFiles.append(registermapSource)
+            source_file.write(text)
+            self.created_files.append(registermap_source)

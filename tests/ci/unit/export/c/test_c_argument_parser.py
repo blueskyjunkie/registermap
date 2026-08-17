@@ -41,7 +41,7 @@ class TestCppArgumentParser:
         ]
         args = self.argument_parser.parse_args(input_value)
 
-        actual_value = self.parser_under_test.acquireOptions(args)
+        actual_value = self.parser_under_test.acquire_options(args)
 
         assert input_value[1] == actual_value.output
 
@@ -56,9 +56,9 @@ class TestCppArgumentParser:
         input_value = ["c", "some/path", "--pack", "2"]
         args = self.argument_parser.parse_args(input_value)
 
-        actual_value = self.parser_under_test.acquireOptions(args)
+        actual_value = self.parser_under_test.acquire_options(args)
 
-        assert int(input_value[3]) == actual_value.packAlignment
+        assert int(input_value[3]) == actual_value.pack_alignment
 
     def test_default_include_path(self, elements_context):
         input_value = [
@@ -67,9 +67,9 @@ class TestCppArgumentParser:
         ]
         args = self.argument_parser.parse_args(input_value)
 
-        actual_value = self.parser_under_test.acquireOptions(args)
+        actual_value = self.parser_under_test.acquire_options(args)
 
-        assert "" == actual_value.includePrefix
+        assert "" == actual_value.include_prefix
 
     def test_include_path(self, elements_context):
         input_value = [
@@ -80,6 +80,6 @@ class TestCppArgumentParser:
         ]
         args = self.argument_parser.parse_args(input_value)
 
-        actual_value = self.parser_under_test.acquireOptions(args)
+        actual_value = self.parser_under_test.acquire_options(args)
 
-        assert input_value[3] == actual_value.includePrefix
+        assert input_value[3] == actual_value.include_prefix

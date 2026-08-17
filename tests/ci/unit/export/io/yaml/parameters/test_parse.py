@@ -9,10 +9,10 @@ import pytest
 
 from registermap.export.io.yaml.parameters.parse import (
     ParseError,
-    booleanParameter,
-    complexParameter,
-    integerParameter,
-    stringParameter,
+    boolean_parameter,
+    complex_parameter,
+    integer_parameter,
+    string_parameter,
 )
 
 
@@ -27,7 +27,7 @@ class TestBooleanParameter:
         yaml_data = {key_name: expected_value}
 
         actual_value = None
-        good_result = booleanParameter(yaml_data, key_name, record_result)
+        good_result = boolean_parameter(yaml_data, key_name, record_result)
 
         assert good_result
         assert actual_value == expected_value
@@ -45,7 +45,7 @@ class TestStringParameter:
         yaml_data = {key_name: expected_value}
 
         actual_value = None
-        good_result = stringParameter(yaml_data, key_name, record_result)
+        good_result = string_parameter(yaml_data, key_name, record_result)
 
         assert good_result
         assert actual_value == expected_value
@@ -62,7 +62,7 @@ class TestStringParameter:
 
         actual_value = None
         with pytest.raises(ParseError):
-            stringParameter(yaml_data, "parameter", record_result)
+            string_parameter(yaml_data, "parameter", record_result)
 
 
 class TestIntegerParameter:
@@ -77,7 +77,7 @@ class TestIntegerParameter:
         yaml_data = {key_name: expected_value}
 
         actual_value = None
-        good_result = integerParameter(yaml_data, key_name, record_result)
+        good_result = integer_parameter(yaml_data, key_name, record_result)
 
         assert good_result
         assert actual_value == expected_value
@@ -93,7 +93,7 @@ class TestIntegerParameter:
         yaml_data = {key_name: expected_value}
 
         actual_value = None
-        good_result = integerParameter(yaml_data, key_name, record_result)
+        good_result = integer_parameter(yaml_data, key_name, record_result)
 
         assert not good_result
         assert actual_value is None
@@ -109,8 +109,8 @@ class TestIntegerParameter:
         yaml_data = {key_name: expected_value}
 
         actual_value = None
-        good_result = integerParameter(
-            yaml_data, key_name, record_result, noneValid=True
+        good_result = integer_parameter(
+            yaml_data, key_name, record_result, none_valid=True
         )
 
         assert good_result
@@ -127,7 +127,7 @@ class TestIntegerParameter:
         yaml_data = {key_name: expected_value}
 
         actual_value = None
-        good_result = integerParameter(yaml_data, key_name, record_result)
+        good_result = integer_parameter(yaml_data, key_name, record_result)
 
         assert not good_result
         assert actual_value is None
@@ -145,8 +145,8 @@ class TestIntegerParameter:
 
         actual_name = None
         actual_value = None
-        good_result = integerParameter(
-            yaml_data, key_name, record_result, useName=True
+        good_result = integer_parameter(
+            yaml_data, key_name, record_result, use_name=True
         )
 
         assert good_result
@@ -177,7 +177,7 @@ class TestComplexParameter:
         }
 
         actual_data = None
-        good_result = complexParameter(yaml_data, key_name, do_parse_action)
+        good_result = complex_parameter(yaml_data, key_name, do_parse_action)
 
         assert good_result
         assert actual_data == ["one", "two", "three"]
@@ -198,4 +198,4 @@ class TestComplexParameter:
 
         actual_data = None
         with pytest.raises(ParseError):
-            complexParameter(yaml_data, key_name, do_parse_action)
+            complex_parameter(yaml_data, key_name, do_parse_action)

@@ -75,12 +75,12 @@ class TestModuleFixedSizeConstraint:
         ] = module_size
 
         for i in range(0, module_size):
-            elements_under_test.module_under_test.addRegister("r{0}".format(i))
+            elements_under_test.module_under_test.add_register("r{0}".format(i))
 
         # Attempting to add a fourth register to a module constrained to size 3
         # raises an exception.
         with pytest.raises(ConstraintError, match="^Fixed size exceeded"):
-            elements_under_test.module_under_test.addRegister("r3")
+            elements_under_test.module_under_test.add_register("r3")
 
     def test_exceeded_size_constraint_too_small_raises(
         self, elements_under_test
@@ -88,7 +88,7 @@ class TestModuleFixedSizeConstraint:
         module_size = 3
 
         for i in range(0, module_size):
-            elements_under_test.module_under_test.addRegister("r{0}".format(i))
+            elements_under_test.module_under_test.add_register("r{0}".format(i))
 
         assert (
             module_size

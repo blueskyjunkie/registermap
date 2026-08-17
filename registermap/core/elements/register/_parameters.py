@@ -68,7 +68,7 @@ _U = typing.TypeVar("_U", bound="ModeParameter")
 class ModeParameter(Parameter):
     # The default to_yaml_data method implemented in Parameter is adequate for
     # this child.
-    validModes = ["ro", "rw", "wo", "w1c", "w0c"]
+    valid_modes = ["ro", "rw", "wo", "w1c", "w0c"]
 
     __parameter_name = "mode"
 
@@ -77,12 +77,12 @@ class ModeParameter(Parameter):
         self.validate(value)
 
     def validate(self: _U, value: typing.Any) -> None:
-        if value not in self.validModes:
+        if value not in self.valid_modes:
             raise ConfigurationError(
                 "Invalid value, "
                 + repr(value)
                 + " valid value are, "
-                + repr(self.validModes)
+                + repr(self.valid_modes)
             )
 
     @classmethod

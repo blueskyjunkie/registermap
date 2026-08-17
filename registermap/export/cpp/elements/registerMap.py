@@ -32,5 +32,5 @@ CPP_TYPE_CONFIGURATION = {
 
 
 class RegisterMap(RegisterMapBase):
-    def __init__(self, registermapName, registermap):
-        super().__init__(registermapName, registermap, CPP_TYPE_CONFIGURATION)
+    def __init__(self, registermap_name, registermap):
+        super().__init__(registermap_name, registermap, CPP_TYPE_CONFIGURATION)

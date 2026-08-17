@@ -43,15 +43,15 @@ class TestCppRegisterFieldOrdering:
 
         m1 = self.register_map.add_module("m1")
 
-        self.r1 = m1.addRegister("r1")
+        self.r1 = m1.add_register("r1")
 
         self.cpp_register_under_test = Register(self.r1, MockField)
 
     def test_contiguous_local_fields(self, elements_context):
         expected_fields = [
-            self.r1.addField("f1", (0, 3)),
-            self.r1.addField("f2", (4, 6)),
-            self.r1.addField("f3", (7, 7)),
+            self.r1.add_field("f1", (0, 3)),
+            self.r1.add_field("f2", (4, 6)),
+            self.r1.add_field("f3", (7, 7)),
         ]
         assert 8 == self.r1.size_bits
 
@@ -74,11 +74,11 @@ class TestCppRegisterFieldOrdering:
             assert expected_interval == field_intervals[0].value
 
     def test_noncontiguous_local_fields8_bit_register(self, elements_context):
-        self.r1.addField("f1", (0, 1))
+        self.r1.add_field("f1", (0, 1))
         # Unassigned interval (2, 3)
-        self.r1.addField("f2", (4, 5))
+        self.r1.add_field("f2", (4, 5))
         # Unassigned interval (6, 6)
-        self.r1.addField("f3", (7, 7))
+        self.r1.add_field("f3", (7, 7))
 
         assert 8 == self.r1.size_bits
 
@@ -113,11 +113,11 @@ class TestCppRegisterFieldOrdering:
         self, elements_context
     ):
         # Unassigned interval (0, 0)
-        self.r1.addField("f1", (1, 1))
+        self.r1.add_field("f1", (1, 1))
         # Unassigned interval (2, 3)
-        self.r1.addField("f2", (4, 5))
+        self.r1.add_field("f2", (4, 5))
         # Unassigned interval (6, 6)
-        self.r1.addField("f3", (7, 7))
+        self.r1.add_field("f3", (7, 7))
 
         assert 8 == self.r1.size_bits
 
@@ -151,11 +151,11 @@ class TestCppRegisterFieldOrdering:
         assert expected_names == actual_names
 
     def test_noncontiguous_local_fields16_bit_register(self, elements_context):
-        self.r1.addField("f1", (0, 1))
+        self.r1.add_field("f1", (0, 1))
         # Unassigned interval (2, 3)
-        self.r1.addField("f2", (4, 5))
+        self.r1.add_field("f2", (4, 5))
         # Unassigned interval (6, 6)
-        self.r1.addField("f3", (7, 9))
+        self.r1.add_field("f3", (7, 9))
         # Unassigned interval (10, 15)
 
         expected_number_fields = 6

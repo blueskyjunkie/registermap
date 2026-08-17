@@ -47,7 +47,7 @@ class TestModuleAddRegisterNoneAddresses:
 
         assert 0 == len(self.under_test["registers"])
 
-        added_register = self.under_test.addRegister(expected_name)
+        added_register = self.under_test.add_register(expected_name)
 
         assert 1 == len(self.under_test["registers"])
         assert (
@@ -61,19 +61,19 @@ class TestModuleAddRegisterNoneAddresses:
     def test_add_duplicate_register_raises(self, this_context):
         # A register name is unique to its module
         expected_name = "r1"
-        self.under_test.addRegister(expected_name)
+        self.under_test.add_register(expected_name)
         with pytest.raises(
             ConfigurationError,
             match="^Created register names must be unique within a module",
         ):
-            self.under_test.addRegister(expected_name)
+            self.under_test.add_register(expected_name)
 
     def test_add_multiple_registers_with_subsequent_concrete_address(
         self, this_context
     ):
-        r1 = self.under_test.addRegister("r1")
+        r1 = self.under_test.add_register("r1")
         assert r1.start_address is None
-        r2 = self.under_test.addRegister("r2")
+        r2 = self.under_test.add_register("r2")
         assert r2.start_address is None
 
         previous_module = MockPreviousModule(end_address=0x10)
@@ -104,7 +104,7 @@ class TestModuleAddRegisterConcreteAddresses:
 
         assert 0 == len(self.under_test["registers"])
 
-        added_register = self.under_test.addRegister(expected_name)
+        added_register = self.under_test.add_register(expected_name)
 
         assert 1 == len(self.under_test["registers"])
         assert (
@@ -116,14 +116,14 @@ class TestModuleAddRegisterConcreteAddresses:
         assert self.under_test.base_address == added_register.start_address
 
     def test_add_register_after_multibyte(self, this_context):
-        r1 = self.under_test.addRegister("r1")
+        r1 = self.under_test.add_register("r1")
 
-        r1.addField("f1", (0, 10))
+        r1.add_field("f1", (0, 10))
 
         assert self.under_test.base_address == r1.start_address
         assert 2 == r1.size_memory_units
 
-        r2 = self.under_test.addRegister("r2")
+        r2 = self.under_test.add_register("r2")
 
         expected_r2_address = (
             self.under_test.base_address + r1.size_memory_units

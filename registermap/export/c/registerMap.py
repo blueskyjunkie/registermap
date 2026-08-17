@@ -40,77 +40,77 @@ class Output(OutputBase):
     Export a C source code representation of the register map.
     """
 
-    def __init__(self, outputOptions, licenseTextLines=list()):
-        super().__init__(outputOptions, licenseTextLines=licenseTextLines)
+    def __init__(self, output_options, license_text_lines=list()):
+        super().__init__(output_options, license_text_lines=license_text_lines)
 
-        self.includePath = None
-        self.sourceDirectory = None
+        self.include_path = None
+        self.source_directory = None
 
         self.suffixes = [".h", ".c"]
 
-    def __createDirectories(self, registermapName):
-        self.includePath = os.path.join(
-            self.outputDirectory,
+    def __create_directories(self, registermap_name):
+        self.include_path = os.path.join(
+            self.output_directory,
             "include",
-            self.outputOptions.includePrefix,
-            registermapName,
+            self.output_options.include_prefix,
+            registermap_name,
         )
-        self.createDirectory(self.includePath)
+        self.create_directory(self.include_path)
 
-        self.sourceDirectory = os.path.join(
-            self.outputDirectory, "source", registermapName
+        self.source_directory = os.path.join(
+            self.output_directory, "source", registermap_name
         )
-        self.createDirectory(self.sourceDirectory)
+        self.create_directory(self.source_directory)
 
-    def generate(self, registermap, registermapName):
+    def generate(self, registermap, registermap_name):
         """
         Export the register map representation.
 
         :param registermap: A RegisterMap instance for export. :param
-        registermapName: A public name for the register map used in source code
-        file structure and object names.
+        registermap_name: A public name for the register map used in source
+        code file structure and object names.
         """
-        self.__createDirectories(registermapName)
+        self.__create_directories(registermap_name)
 
-        encapsulatedRegisterMap = RegisterMap(registermapName, registermap)
-        encapsulatedRegisterMap.memory.alignment = (
-            self.outputOptions.packAlignment
+        encapsulated_registermap = RegisterMap(registermap_name, registermap)
+        encapsulated_registermap.memory.alignment = (
+            self.output_options.pack_alignment
         )
 
         paths = MacroTemplates.Paths()
-        paths.includeDirectory = self.includePath
-        paths.includePrefix = os.path.join(
-            self.outputOptions.includePrefix, registermapName
+        paths.include_directory = self.include_path
+        paths.include_prefix = os.path.join(
+            self.output_options.include_prefix, registermap_name
         )
-        paths.sourceDirectory = self.sourceDirectory
+        paths.source_directory = self.source_directory
 
-        buildOrder = [
+        build_order = [
             MacroTemplates(
                 paths,
-                registermapName,
-                licenseTextLines=self.licenseTextLines,
+                registermap_name,
+                license_text_lines=self.license_text_lines,
                 suffixes=self.suffixes,
             ),
             MemoryTemplates(
                 paths,
-                registermapName,
-                encapsulatedRegisterMap.memory,
-                licenseTextLines=self.licenseTextLines,
+                registermap_name,
+                encapsulated_registermap.memory,
+                license_text_lines=self.license_text_lines,
                 suffixes=self.suffixes,
             ),
             ModuleTemplates(
                 paths,
-                encapsulatedRegisterMap,
-                licenseTextLines=self.licenseTextLines,
+                encapsulated_registermap,
+                license_text_lines=self.license_text_lines,
                 suffixes=self.suffixes,
             ),
             RegisterMapTemplates(
                 paths,
-                encapsulatedRegisterMap,
-                licenseTextLines=self.licenseTextLines,
+                encapsulated_registermap,
+                license_text_lines=self.license_text_lines,
                 suffixes=self.suffixes,
             ),
         ]
 
-        for build in buildOrder:
+        for build in build_order:
             build.apply()

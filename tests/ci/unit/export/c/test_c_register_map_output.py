@@ -32,9 +32,9 @@ class TestCRegisterMapHeaderSource:
         self.__setup_register_map()
 
         self.mock_options = COptions()
-        self.mock_options.includePrefix = "this/prefix"
+        self.mock_options.include_prefix = "this/prefix"
         self.mock_options.output = self.output_dir
-        self.mock_options.packAlignment = 10
+        self.mock_options.pack_alignment = 10
 
     def __setup_register_map(self):
         self.registermap = RegisterMap()
@@ -42,20 +42,20 @@ class TestCRegisterMapHeaderSource:
         self.registermap.memory.base_address = 0x20F0
 
         m1 = self.registermap.add_module("m1")
-        r1 = m1.addRegister("r1")
-        r1.addField("f1", (0, 11))
+        r1 = m1.add_register("r1")
+        r1.add_field("f1", (0, 11))
 
         m2 = self.registermap.add_module("m2")
-        r2 = m2.addRegister("r2")
-        r2.addField("f2", (0, 4))
+        r2 = m2.add_register("r2")
+        r2.add_field("f2", (0, 4))
 
         m3 = self.registermap.add_module("m3")
-        r3 = m3.addRegister("r3")
-        r3.addField("f3", (4, 6))
+        r3 = m3.add_register("r3")
+        r3.add_field("f3", (4, 6))
 
     def testExecution(self, elements_context, mocker):
         mocker.patch(
-            "registermap.export.c.registerMap.OutputBase._OutputBase__validateOutputDirectory"
+            "registermap.export.c.registerMap.OutputBase._OutputBase__validate_output_directory"
         )
         mock_macro_template = mocker.patch(
             "registermap.export.c.registerMap.MacroTemplates"
@@ -70,12 +70,12 @@ class TestCRegisterMapHeaderSource:
             "registermap.export.c.registerMap.RegisterMapTemplates"
         )
         mocker.patch(
-            "registermap.export.c.registerMap.Output._Output__createDirectories"
+            "registermap.export.c.registerMap.Output._Output__create_directories"
         )
         output_under_test = COutput(self.mock_options)
 
         # Mock created directory paths
-        output_under_test.includePath = "some/include"
+        output_under_test.include_path = "some/include"
         output_under_test.source_directory = "some/source"
 
         output_under_test.generate(self.registermap, "myRegisterMap")

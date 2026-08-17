@@ -12,12 +12,12 @@ import re
 import pytest
 
 from registermap.core._registermap import RegisterMap
-from registermap.export.arguments import parseArguments
+from registermap.export.arguments import parse_arguments
 from registermap.export.c.options import COptions
 from registermap.export.c.registerMap import Output as COutput
 from registermap.export.cpp.options import CppOptions
 from registermap.export.cpp.registerMap import Output
-from registermap.exporter import acquireRegisterMap, main
+from registermap.exporter import acquire_registermap, main
 
 
 class ParseArgumentsSideEffect:
@@ -27,10 +27,10 @@ class ParseArgumentsSideEffect:
         self.options = None
 
     def __call__(self, command_line_arguments):
-        self.options = parseArguments(command_line_arguments)
+        self.options = parse_arguments(command_line_arguments)
 
         self.mock_generator = self.mocker.create_autospec(Output)
-        self.options.languageOptions.generator = self.mock_generator
+        self.options.language_options.generator = self.mock_generator
 
         return self.options
 
@@ -41,7 +41,7 @@ class TestAcquireRegisterMap:
         mocker.patch(
             "registermap.exporter.open", return_value=mock_yaml_content
         )
-        actual_value = acquireRegisterMap("some/path")
+        actual_value = acquire_registermap("some/path")
 
         assert actual_value is None
 
@@ -53,12 +53,12 @@ class TestExporter:
             self.register_map = RegisterMap()
 
             m1 = self.register_map.add_module("m1")
-            r1 = m1.addRegister("r1")
-            r1.addField("f1", (0, 10))
+            r1 = m1.add_register("r1")
+            r1.add_field("f1", (0, 10))
 
-            r2 = m1.addRegister("r2")
-            r2.addField("f1", (0, 2))
-            r2.addField("f2", (5, 7))
+            r2 = m1.add_register("r2")
+            r2.add_field("f1", (0, 2))
+            r2.add_field("f2", (5, 7))
 
     @pytest.fixture()
     def this_context(self, mocker):
@@ -79,7 +79,7 @@ class TestExporter:
         input_license_text = "".join(expected_license_lines)
 
         mocker.patch(
-            "registermap.exporter.parseArguments",
+            "registermap.exporter.parse_arguments",
             side_effect=this_context.parser_side_effect,
         )
         mocker.patch(
@@ -87,19 +87,19 @@ class TestExporter:
             return_value=io.StringIO(input_license_text),
         )
         mock_acquire_register_map = mocker.patch(
-            "registermap.exporter.acquireRegisterMap",
+            "registermap.exporter.acquire_registermap",
             return_value=this_context.register_map,
         )
         main(input_value)
 
         mock_acquire_register_map.assert_called_once_with(
-            this_context.parser_side_effect.options.registerMapFile
+            this_context.parser_side_effect.options.registermap_file
         )
 
         # Check that the generator was instantiated correctly.
         this_context.parser_side_effect.mock_generator.assert_called_once_with(
-            this_context.parser_side_effect.options.languageOptions,
-            licenseTextLines=expected_license_lines,
+            this_context.parser_side_effect.options.language_options,
+            license_text_lines=expected_license_lines,
         )
 
         # Check that the generate method was called correctly.
@@ -108,24 +108,24 @@ class TestExporter:
         )
         generator_instance.generate.assert_called_once_with(
             this_context.register_map,
-            this_context.parser_side_effect.options.registerMapName,
+            this_context.parser_side_effect.options.registermap_name,
         )
 
     def test_license_file_none(self, this_context, mocker):
         input_value = ["registerMap/path", "c++", "output/path"]
 
         mocker.patch(
-            "registermap.exporter.parseArguments",
+            "registermap.exporter.parse_arguments",
             side_effect=this_context.parser_side_effect,
         )
         mock_acquire_register_map = mocker.patch(
-            "registermap.exporter.acquireRegisterMap",
+            "registermap.exporter.acquire_registermap",
             return_value=this_context.register_map,
         )
         main(input_value)
 
         mock_acquire_register_map.assert_called_once_with(
-            this_context.parser_side_effect.options.registerMapFile
+            this_context.parser_side_effect.options.registermap_file
         )
 
         mock_generator_instance = (
@@ -133,14 +133,14 @@ class TestExporter:
         )
         mock_generator_instance.generate.assert_called_once_with(
             this_context.register_map,
-            this_context.parser_side_effect.options.registerMapName,
+            this_context.parser_side_effect.options.registermap_name,
         )
 
         # Check for the default register map name since no license file
         # specified.
         assert (
             "registermap"
-            == this_context.parser_side_effect.options.registerMapName
+            == this_context.parser_side_effect.options.registermap_name
         )
 
 
@@ -174,13 +174,13 @@ class TestExportedSourceHasNoStructuredNameTokens:
         this_map = RegisterMap()
 
         module1 = this_map.add_module("firstModule")
-        register1 = module1.addRegister("firstRegister")
-        register1.addField("firstField", (0, 3))
-        register1.addField("firstGlobalField", (4, 5), is_global=True)
+        register1 = module1.add_register("firstRegister")
+        register1.add_field("firstField", (0, 3))
+        register1.add_field("firstGlobalField", (4, 5), is_global=True)
 
         module2 = this_map.add_module("secondModule")
-        register2 = module2.addRegister("secondRegister")
-        register2.addField("secondField", (0, 1))
+        register2 = module2.add_register("secondRegister")
+        register2.add_field("secondField", (0, 1))
 
         return this_map
 
@@ -206,8 +206,8 @@ class TestExportedSourceHasNoStructuredNameTokens:
     ):
         options = COptions()
         options.output = str(tmp_path)
-        options.includePrefix = "some/prefix"
-        options.packAlignment = 1
+        options.include_prefix = "some/prefix"
+        options.pack_alignment = 1
 
         COutput(options).generate(small_register_map, "myRegisterMap")
 
@@ -218,8 +218,8 @@ class TestExportedSourceHasNoStructuredNameTokens:
     ):
         options = CppOptions()
         options.output = str(tmp_path)
-        options.includePrefix = "some/prefix"
-        options.packAlignment = 1
+        options.include_prefix = "some/prefix"
+        options.pack_alignment = 1
 
         Output(options).generate(small_register_map, "myRegisterMap")
 

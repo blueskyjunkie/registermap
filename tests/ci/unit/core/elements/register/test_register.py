@@ -130,14 +130,14 @@ class TestFieldParametersProperty:
             "summary": "",
         }
 
-        actual_value = self.under_test.coreParameters
+        actual_value = self.under_test.core_parameters
 
         assert expected_value == actual_value
 
     def test_default_user_parameters_property(self, this_context):
         expected_value = dict()
 
-        actual_value = self.under_test.userParameters
+        actual_value = self.under_test.user_parameters
 
         assert expected_value == actual_value
 
@@ -148,6 +148,6 @@ class TestFieldParametersProperty:
 
         self.under_test["someValue"] = 123
 
-        actual_value = self.under_test.userParameters
+        actual_value = self.under_test.user_parameters
 
         assert expected_value == actual_value

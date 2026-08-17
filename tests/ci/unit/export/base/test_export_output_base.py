@@ -26,12 +26,12 @@ from registermap.export.base.output import OutputBase
 class MockOptions:
     def __init__(self):
         self.output = None
-        self.packAlignment = None
+        self.pack_alignment = None
 
 
 class MockOutput(OutputBase):
-    def __init__(self, output_options, licenseTextLines=list()):
-        super().__init__(output_options, licenseTextLines=licenseTextLines)
+    def __init__(self, output_options, license_text_lines=list()):
+        super().__init__(output_options, license_text_lines=license_text_lines)
 
     def generate(self, register_map, register_map_name):
         pass
@@ -51,22 +51,22 @@ class TestOutputBase:
         mock_options.output = self.file_path
 
         mocker.patch(
-            "registermap.export.base.output.OutputBase._OutputBase__validateOutputDirectory"
+            "registermap.export.base.output.OutputBase._OutputBase__validate_output_directory"
         )
         output_under_test = MockOutput(mock_options)
 
-        assert self.file_path == output_under_test.outputDirectory
+        assert self.file_path == output_under_test.output_directory
 
     def test_pack_alignment_option(self, elements_context, mocker):
         mock_options = MockOptions()
-        mock_options.packAlignment = 10
+        mock_options.pack_alignment = 10
 
         mocker.patch(
-            "registermap.export.base.output.OutputBase._OutputBase__validateOutputDirectory"
+            "registermap.export.base.output.OutputBase._OutputBase__validate_output_directory"
         )
         output_under_test = MockOutput(mock_options)
 
         assert (
-            mock_options.packAlignment
-            == output_under_test.outputOptions.packAlignment
+            mock_options.pack_alignment
+            == output_under_test.output_options.pack_alignment
         )

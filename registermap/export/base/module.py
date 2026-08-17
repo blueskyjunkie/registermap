@@ -20,19 +20,25 @@
 """Define module properties relating to register map export."""
 
 import abc
+import typing
 
 
 class ModuleRegistersIndirection:
-    def __init__(self, registerElements, RegisterType, FieldType):
-        self.__elements = registerElements
+    def __init__(
+        self,
+        register_elements: typing.List[typing.Any],
+        RegisterType: type,
+        FieldType: type,
+    ) -> None:
+        self.__elements = register_elements
 
         self.__FieldType = FieldType
         self.__RegisterType = RegisterType
 
-    def __getitem__(self, item):
+    def __getitem__(self, item: int) -> typing.Any:
         return self.__RegisterType(self.__elements[item], self.__FieldType)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return len(self.__elements)
 
 
@@ -41,18 +47,20 @@ class ModuleBase(metaclass=abc.ABCMeta):
     Representation of a Module for output using jinja2.
     """
 
-    def __init__(self, moduleElement, RegisterType, FieldType):
-        self._element = moduleElement
+    def __init__(
+        self, module_element: typing.Any, RegisterType: type, FieldType: type
+    ) -> None:
+        self._element = module_element
 
         self.__FieldType = FieldType
         self.__RegisterType = RegisterType
 
     @property
-    def name(self):
+    def name(self) -> str:
         return self._element["name"]
 
     @property
-    def registers(self):
+    def registers(self) -> ModuleRegistersIndirection:
         return ModuleRegistersIndirection(
             list(self._element["registers"].values()),
             self.__RegisterType,
@@ -61,7 +69,7 @@ class ModuleBase(metaclass=abc.ABCMeta):
 
     @property
     @abc.abstractmethod
-    def address(self):
+    def address(self) -> str:
         """
         The absolute base address of the module formatted for the target
         language.
@@ -70,7 +78,7 @@ class ModuleBase(metaclass=abc.ABCMeta):
 
     @property
     @abc.abstractmethod
-    def offset(self):
+    def offset(self) -> str:
         """
         The offset of the module formatted for the target language, relative to
         the base address of the register map.

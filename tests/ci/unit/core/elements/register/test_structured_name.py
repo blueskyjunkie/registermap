@@ -34,13 +34,13 @@ class TestRegisterStructuredNameAssignedAtCreation:
         self.module = self.register_map.add_module("module1")
 
     def test_first_register_assigned_r0(self, this_context):
-        register = self.module.addRegister("register1")
+        register = self.module.add_register("register1")
 
         assert str(register.structured_name) == "m0.r0"
 
     def test_second_register_assigned_r1(self, this_context):
-        self.module.addRegister("register1")
-        second_register = self.module.addRegister("register2")
+        self.module.add_register("register1")
+        second_register = self.module.add_register("register2")
 
         assert str(second_register.structured_name) == "m0.r1"
 
@@ -50,14 +50,14 @@ class TestRegisterStructuredNameAssignedAtCreation:
         # globally like next_module_global_field_index.
         second_module = self.register_map.add_module("module2")
 
-        first_register = self.module.addRegister("register1")
-        second_register = second_module.addRegister("register1")
+        first_register = self.module.add_register("register1")
+        second_register = second_module.add_register("register1")
 
         assert str(first_register.structured_name) == "m0.r0"
         assert str(second_register.structured_name) == "m1.r0"
 
     def test_delegation_matches_wrapped_register(self, this_context):
-        register = self.module.addRegister("register1")
+        register = self.module.add_register("register1")
 
         wrapped_register = register._RegisterInstance__register
 

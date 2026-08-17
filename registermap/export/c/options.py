@@ -21,6 +21,6 @@
 class COptions:
     def __init__(self):
         self.generator = None
-        self.includePrefix = None
+        self.include_prefix = None
         self.output = None
-        self.packAlignment = None
+        self.pack_alignment = None

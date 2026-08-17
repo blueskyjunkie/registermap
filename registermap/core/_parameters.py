@@ -50,24 +50,24 @@ class ElementsParameter(Parameter):
                 ]
 
                 if len(modules) == 0:
-                    foundItem = None
+                    found_item = None
                 else:
                     assert len(modules) == 1
 
-                    foundItem = modules[0]
+                    found_item = modules[0]
             else:
                 assert len(registers) == 1
 
-                foundItem = registers[0]
+                found_item = registers[0]
 
         else:
             # Canonical ID is supposed to be unique so there should be only one
             # result.
             assert len(fields) == 1
 
-            foundItem = fields[0]
+            found_item = fields[0]
 
-        return foundItem
+        return found_item
 
     def to_yaml_data(self: _T) -> None:
         # ElementParameter should not be stored in YAML. It should be built in
@@ -80,7 +80,7 @@ _UU = typing.TypeVar("_UU", bound="ModulesParameter.FirstModule")
 
 
 class ModulesParameter(Parameter):
-    __parameterName = "modules"
+    __parameter_name = "modules"
 
     class FirstModule(AddressObservedElement, SizeObservedElement):
         def __init__(
@@ -99,7 +99,7 @@ class ModulesParameter(Parameter):
             self.size_change_notifier.notify_observers()
 
     def __init__(self: _U, owner: "RegisterMap") -> None:
-        super().__init__(self.__parameterName, ElementList(self))
+        super().__init__(self.__parameter_name, ElementList(self))
 
         self.__owner = owner
 
@@ -131,10 +131,10 @@ class ModulesParameter(Parameter):
         # base `Parameter.from_yaml_data(cls, yamlData, name, optional)`
         # contract.
         parameter = cls(owner)
-        if (not optional) and (cls.__parameterName not in yamlData.keys()):
+        if (not optional) and (cls.__parameter_name not in yamlData.keys()):
             raise ParseError("Modules not defined in yaml data")
-        elif cls.__parameterName in yamlData.keys():
-            for moduleYamlData in yamlData[cls.__parameterName]:
+        elif cls.__parameter_name in yamlData.keys():
+            for moduleYamlData in yamlData[cls.__parameter_name]:
                 module = Module.from_yaml_data(
                     moduleYamlData, memorySpace, bitFieldSet
                 )
@@ -143,9 +143,9 @@ class ModulesParameter(Parameter):
         return parameter
 
     def to_yaml_data(self: _U) -> dict:
-        yamlData: dict = {self.__parameterName: list()}
+        yamlData: dict = {self.__parameter_name: list()}
 
         for register in self.value.values():
-            yamlData[self.__parameterName].append(register.to_yaml_data())
+            yamlData[self.__parameter_name].append(register.to_yaml_data())
 
         return yamlData

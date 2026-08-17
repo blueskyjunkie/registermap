@@ -34,9 +34,9 @@ class TestCRegisterMapHeaderSource:
         self.__setup_register_map()
 
         self.mock_options = CppOptions()
-        self.mock_options.includePrefix = "this/prefix"
+        self.mock_options.include_prefix = "this/prefix"
         self.mock_options.output = self.outputDir
-        self.mock_options.packAlignment = 10
+        self.mock_options.pack_alignment = 10
 
     def __setup_register_map(self):
         self.registerMap = RegisterMap()
@@ -44,20 +44,20 @@ class TestCRegisterMapHeaderSource:
         self.registerMap.memory.base_address = 0x20F0
 
         m1 = self.registerMap.add_module("m1")
-        r1 = m1.addRegister("r1")
-        r1.addField("f1", (0, 11))
+        r1 = m1.add_register("r1")
+        r1.add_field("f1", (0, 11))
 
         m2 = self.registerMap.add_module("m2")
-        r2 = m2.addRegister("r2")
-        r2.addField("f2", (0, 4))
+        r2 = m2.add_register("r2")
+        r2.add_field("f2", (0, 4))
 
         m3 = self.registerMap.add_module("m3")
-        r3 = m3.addRegister("r3")
-        r3.addField("f3", (4, 6))
+        r3 = m3.add_register("r3")
+        r3.add_field("f3", (4, 6))
 
     def test_execution(self, elements_context, mocker):
         mocker.patch(
-            "{0}.OutputBase._OutputBase__validateOutputDirectory".format(
+            "{0}.OutputBase._OutputBase__validate_output_directory".format(
                 BASE_MODULE_PATH
             )
         )
@@ -74,13 +74,13 @@ class TestCRegisterMapHeaderSource:
             "{0}.RegisterMapTemplates".format(BASE_MODULE_PATH)
         )
         mocker.patch(
-            "{0}.Output._Output__createDirectories".format(BASE_MODULE_PATH)
+            "{0}.Output._Output__create_directories".format(BASE_MODULE_PATH)
         )
         output_under_test = CppOutput(self.mock_options)
 
         # Mock created directory paths
-        output_under_test.includePath = "some/include"
-        output_under_test.sourceDirectory = "some/source"
+        output_under_test.include_path = "some/include"
+        output_under_test.source_directory = "some/source"
 
         output_under_test.generate(self.registerMap, "myRegisterMap")
 

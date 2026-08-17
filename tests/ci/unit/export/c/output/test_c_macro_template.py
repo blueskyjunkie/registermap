@@ -31,7 +31,7 @@ from registermap.export.c.output.macro import (
 from tests.ci.unit.export.common_cpp_c.output import do_template_test
 
 CREATE_DIRECTORY_MODULE_PATH = (
-    "registermap.export.c.output.macro.MacroTemplates.createDirectory"
+    "registermap.export.c.output.macro.MacroTemplates.create_directory"
 )
 OPEN_MODULE_PATH = "registermap.export.commonCppC.output.macro.open"
 
@@ -48,21 +48,21 @@ class TestMacroTemplate:
         expected_template_directory = os.path.join("templates", "macro")
 
         paths = MacroTemplates.Paths()
-        paths.includeDirectory = self.include_directory
-        paths.sourceDirectory = self.source_directory
+        paths.include_directory = self.include_directory
+        paths.source_directory = self.source_directory
 
         output_under_test = MacroTemplates(paths, self.expected_name)
 
-        assert self.expected_name == output_under_test.registerMapName
+        assert self.expected_name == output_under_test.registermap_name
         assert (
-            expected_template_directory == output_under_test.templateDirectory
+            expected_template_directory == output_under_test.template_directory
         )
-        assert expected_macro_directory == output_under_test.macroDirectory
+        assert expected_macro_directory == output_under_test.macro_directory
 
     def test_initial_created_files(self, elements_context, mocker):
         paths = MacroTemplates.Paths()
-        paths.includeDirectory = self.include_directory
-        paths.sourceDirectory = self.source_directory
+        paths.include_directory = self.include_directory
+        paths.source_directory = self.source_directory
 
         output_under_test = MacroTemplates(paths, self.expected_name)
         mock_template = mocker.create_autospec(jinja2.Template)
@@ -82,7 +82,7 @@ class TestMacroTemplate:
             "include/path/macro/extern.h",
         ]
 
-        assert expected_files == output_under_test.createdFiles
+        assert expected_files == output_under_test.created_files
 
         mock_template.render.assert_has_calls(
             [
@@ -97,7 +97,7 @@ class TestMacroTemplate:
 
         mock_create_directory.assert_has_calls(
             [
-                mocker.call(output_under_test.macroDirectory),
+                mocker.call(output_under_test.macro_directory),
             ]
         )
 
@@ -114,8 +114,8 @@ class TestAssertMacroTemplate:
 
     def test_assert_macro_output(self, elements_context):
         paths = MacroTemplates.Paths()
-        paths.includeDirectory = self.include_directory
-        paths.sourceDirectory = self.source_directory
+        paths.include_directory = self.include_directory
+        paths.source_directory = self.source_directory
 
         output_under_test = MacroTemplates(paths, self.expected_name)
         output_under_test.configuration = self.template_config
@@ -179,8 +179,8 @@ class TestExternMacroTemplate:
 
     def test_extern_macro_output(self, elements_context):
         paths = MacroTemplates.Paths()
-        paths.includeDirectory = self.include_directory
-        paths.sourceDirectory = self.source_directory
+        paths.include_directory = self.include_directory
+        paths.source_directory = self.source_directory
 
         output_under_test = MacroTemplates(paths, self.expected_name)
         output_under_test.configuration = self.template_config

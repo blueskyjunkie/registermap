@@ -25,7 +25,7 @@ struct {{ registermap.name }}_MemorySpace_t {{ registermap.name }}_memory = {
 
 #else
 
-{% set memoryPointerType = memory.sizeType~' volatile* const' -%}
+{% set memoryPointerType = memory.size_type~' volatile* const' -%}
 struct {{ registermap.name }}_MemorySpace_t {{ registermap.name }}_memory = {
   .allocated_memory_span = {{ memory.size }},
   .base = ( {{ memoryPointerType }} ) {{ memory.base_address }},

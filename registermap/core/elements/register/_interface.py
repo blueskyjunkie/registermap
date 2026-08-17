@@ -40,7 +40,7 @@ class RegisterInterface(AddressableElementInterface, metaclass=abc.ABCMeta):
         pass
 
     @abc.abstractmethod
-    def addField(
+    def add_field(
         self,
         name: str,
         register_bit_interval: typing.Any,

@@ -31,7 +31,7 @@ class TestExportRegisterBase:
         self.register_map = RegisterMap()
         self.module1 = self.register_map.add_module("m1")
 
-        self.register1 = self.module1.addRegister("r1")
+        self.register1 = self.module1.add_register("r1")
 
         self.export_under_test = MockRegister(self.register1, MockField)
 
@@ -54,9 +54,9 @@ class TestExportRegisterBase:
         )
 
     def test_fields(self, elements_context):
-        self.register1.addField("f1", (0, 2))
-        self.register1.addField("f2", (3, 4))
-        self.register1.addField("f3", (5, 7))
+        self.register1.add_field("f1", (0, 2))
+        self.register1.add_field("f2", (3, 4))
+        self.register1.add_field("f3", (5, 7))
 
         for expectedName, expectedSize, thisField in zip(
             ["f1", "f2", "f3"], [3, 2, 3], self.export_under_test.fields
@@ -71,46 +71,46 @@ class TestRegisterBasePrecedingGapProperty:
         self.register_map = RegisterMap()
         self.module1 = self.register_map.add_module("m1")
 
-        self.register1 = self.module1.addRegister("r1")
+        self.register1 = self.module1.add_register("r1")
 
         assert 0 == self.register1.start_address
 
     def test_type(self, elements_context):
-        r2 = self.module1.addRegister("r2")
+        r2 = self.module1.add_register("r2")
 
         assert 1 == r2.start_address
 
         export_under_test = RegisterBase(r2, MockField)
 
-        assert isinstance(export_under_test.precedingGapBytes, int)
+        assert isinstance(export_under_test.preceding_gap_bytes, int)
 
     def test_zero_gap(self, elements_context):
-        r2 = self.module1.addRegister("r2")
+        r2 = self.module1.add_register("r2")
 
         assert 1 == r2.start_address
 
         export_under_test = RegisterBase(r2, MockField)
 
-        assert 0 == export_under_test.precedingGapBytes
+        assert 0 == export_under_test.preceding_gap_bytes
 
     def test_non_zero_gap(self, elements_context):
-        r2 = self.module1.addRegister("r2")
+        r2 = self.module1.add_register("r2")
         r2["constraints"]["fixedAddress"] = 0x10
 
         assert 0x10 == r2.start_address
 
         export_under_test = RegisterBase(r2, MockField)
 
-        assert (0x10 - 1) == export_under_test.precedingGapBytes
+        assert (0x10 - 1) == export_under_test.preceding_gap_bytes
 
     def test_non_zero_gap16_bit_memory_unit(self, elements_context):
         self.module1.memory.memory_unit_bits = 16
 
-        r2 = self.module1.addRegister("r2")
+        r2 = self.module1.add_register("r2")
         r2["constraints"]["fixedAddress"] = 0x10
 
         assert 0x10 == r2.start_address
 
         export_under_test = RegisterBase(r2, MockField)
 
-        assert ((0x10 - 1) * 2) == export_under_test.precedingGapBytes
+        assert ((0x10 - 1) * 2) == export_under_test.preceding_gap_bytes

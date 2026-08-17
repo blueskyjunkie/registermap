@@ -20,19 +20,22 @@
 """Define register properties relating to register map export."""
 
 import abc
+import typing
 
 from ...core.interval import make_contiguous
 
 
 class RegisterFieldsIndirection:
-    def __init__(self, fieldElements, FieldType):
-        self.__elements = fieldElements
+    def __init__(
+        self, field_elements: typing.List[typing.Any], FieldType: type
+    ) -> None:
+        self.__elements = field_elements
         self.__FieldType = FieldType
 
-    def __getitem__(self, item):
+    def __getitem__(self, item: int) -> typing.Any:
         return self.__FieldType(self.__elements[item])
 
-    def __len__(self):
+    def __len__(self) -> int:
         return len(self.__elements)
 
 
@@ -45,24 +48,24 @@ class RegisterBase(metaclass=abc.ABCMeta):
     and reserved bit intervals.
     """
 
-    def __init__(self, element, FieldType):
+    def __init__(self, element: typing.Any, FieldType: type) -> None:
         super().__init__()
 
         self._element = element
         self._FieldType = FieldType
 
     @property
-    def name(self):
+    def name(self) -> str:
         return self._element["name"]
 
     @property
-    def fields(self):
+    def fields(self) -> RegisterFieldsIndirection:
         return RegisterFieldsIndirection(
             list(self._element["fields"].values()), self._FieldType
         )
 
     @property
-    def address(self):
+    def address(self) -> str:
         """
         The absolute address of the register in the register map, formatted for
         text output in hexadecimal.
@@ -70,7 +73,7 @@ class RegisterBase(metaclass=abc.ABCMeta):
         return hex(self._element.start_address)
 
     @property
-    def offset(self):
+    def offset(self) -> str:
         """
         The offset of the register in the register map, relative to the base
         address of the register map, formatted for text output in hexadecimal.
@@ -78,15 +81,15 @@ class RegisterBase(metaclass=abc.ABCMeta):
         return hex(self._element.offset)
 
     @property
-    def moduleOffset(self):
+    def module_offset(self) -> str:
         """
         The offset of the register in the register map, relative to its parent
         module, formatted for text output in hexadecimal.
         """
-        return hex(self._element.moduleOffset)
+        return hex(self._element.module_offset)
 
     @property
-    def precedingGapBytes(self):
+    def preceding_gap_bytes(self) -> int:
         """
         The size of any gap between the end address of the preceding register
         and the start address of this register.
@@ -94,12 +97,12 @@ class RegisterBase(metaclass=abc.ABCMeta):
         For sequential registers the start address would be one more than the
         end address of the preceding register, resulting in a gap of zero.
         """
-        memoryUnitBytes = int(self._element.memory.memory_unit_bits / 8)
+        memory_unit_bytes = int(self._element.memory.memory_unit_bits / 8)
         return (
             self._element.start_address
             - self._element.previous_element.end_address
             - 1
-        ) * memoryUnitBytes
+        ) * memory_unit_bytes
 
 
 class RegisterContiguousFieldIntervals(RegisterBase):
@@ -108,53 +111,53 @@ class RegisterContiguousFieldIntervals(RegisterBase):
     unassigned or reserved ranges. For C and C++ idiomatic export,.
     """
 
-    def __init__(self, element, FieldType):
+    def __init__(self, element: typing.Any, FieldType: type) -> None:
         super().__init__(element, FieldType)
 
-        self.__fieldItems = element["fields"].items()
+        self.__field_items = element["fields"].items()
 
     @property
-    def fields(self):
-        registerIntervals = make_contiguous(
+    def fields(self) -> RegisterFieldsIndirection:
+        register_intervals = make_contiguous(
             self._element.bit_map.source_intervals,
             (self._element.size_bits - 1),
         )
 
-        contiguousFields = list()
-        for thisInterval in registerIntervals:
+        contiguous_fields = list()
+        for this_interval in register_intervals:
             try:
-                thisField = self.__findFieldFromInterval(thisInterval)
+                this_field = self.__find_field_from_interval(this_interval)
 
-                contiguousFields.append(thisField)
+                contiguous_fields.append(this_field)
             except RuntimeError:
                 # The interval must be an "unassigned" insertion so create a
                 # dummy field to capture the necessary size. Duck typing at
                 # work...
-                contiguousFields.append(
+                contiguous_fields.append(
                     {
                         "name": "",
-                        "size": thisInterval.size,
+                        "size": this_interval.size,
                     }
                 )
 
-        return RegisterFieldsIndirection(contiguousFields, self._FieldType)
+        return RegisterFieldsIndirection(contiguous_fields, self._FieldType)
 
-    def __findFieldFromInterval(self, interval):
-        fieldOwnsInterval = list()
-        for name, field in self.__fieldItems:
-            fieldIntervalValues = list()
+    def __find_field_from_interval(self, interval: typing.Any) -> typing.Any:
+        field_owns_interval = list()
+        for name, field in self.__field_items:
+            field_interval_values = list()
             for (
-                sourceInterval,
-                fieldDestinationInterval,
+                source_interval,
+                field_destination_interval,
             ) in field.bit_map.destination_intervals.items():
-                fieldIntervalValues.append(fieldDestinationInterval.value)
+                field_interval_values.append(field_destination_interval.value)
 
-            assert len(fieldIntervalValues) == 1
+            assert len(field_interval_values) == 1
 
-            if interval.value == fieldIntervalValues[0]:
-                fieldOwnsInterval.append(field)
+            if interval.value == field_interval_values[0]:
+                field_owns_interval.append(field)
 
-        if len(fieldOwnsInterval) != 1:
+        if len(field_owns_interval) != 1:
             raise RuntimeError("Interval not found in field destinations")
 
-        return fieldOwnsInterval[0]
+        return field_owns_interval[0]

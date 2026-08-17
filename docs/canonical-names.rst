@@ -11,15 +11,15 @@ no hiearchy and their canonical name is exactly the same as the element name.
 
    assert myModule.canonicalId == 'myModule'
 
-   myRegister = myModule.addRegister( 'myRegister' )
+   myRegister = myModule.add_register( 'myRegister' )
 
    assert myRegister.canonicalId == 'myModule.myRegister'
 
-   myLocalField = myRegister.addField( 'myField', [0,4] )
+   myLocalField = myRegister.add_field( 'myField', [0,4] )
 
    assert myField.canonicalId == 'myModule.myRegister.myField'
 
-   myGlobalField = myRegister.addField( 'myGlobalField', [6, 9] )
+   myGlobalField = myRegister.add_field( 'myGlobalField', [6, 9] )
 
    assert myGlobalField.canonicalId == 'myGlobalField'
 
@@ -38,7 +38,7 @@ first, then modules, so care must be taken when selecting global names.
 
    newModule = myMap.add_module( 'myGlobalName' )
 
-   newGlobalField = myRegister.addField( 'myGlobalName', [0, 5], isGlobal = True )
+   newGlobalField = myRegister.add_field( 'myGlobalName', [0, 5], is_global=True )
 
    assert myMap[ 'element' ][ 'myGlobalName' ] == newGlobalField
    assert myMap[ 'element' ][ 'myGlobalName' ] != newModule

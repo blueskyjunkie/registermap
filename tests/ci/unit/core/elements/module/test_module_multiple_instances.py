@@ -46,15 +46,15 @@ class TestModuleMultipleInstances:
 
         self.under_test.previous_element = self.previous_module
 
-        r1 = self.under_test.addRegister("r1")
+        r1 = self.under_test.add_register("r1")
 
-        r1.addField("r1f1", (2, 4))
-        r1.addField("r1f2", (5, 7))
+        r1.add_field("r1f1", (2, 4))
+        r1.add_field("r1f2", (5, 7))
 
-        r2 = self.under_test.addRegister("r2")
+        r2 = self.under_test.add_register("r2")
 
-        r2.addField("r2f1", (2, 9))
-        r2.addField("r2f2", (13, 18))
+        r2.add_field("r2f1", (2, 9))
+        r2.add_field("r2f2", (13, 18))
 
     def test_single_instance_span(self, this_context):
         assert 1 == self.under_test["instances"]
@@ -139,14 +139,14 @@ class TestModuleInstancesConstraints:
 
         self.under_test.previous_element = self.mock_previous_module
 
-        r1 = self.under_test.addRegister("r1")
+        r1 = self.under_test.add_register("r1")
 
-        r1.addField("r1f1", (2, 4))
-        r1.addField("r1f2", (5, 7))
+        r1.add_field("r1f1", (2, 4))
+        r1.add_field("r1f2", (5, 7))
 
-        r2 = self.under_test.addRegister("r2")
+        r2 = self.under_test.add_register("r2")
 
-        r2.addField("r2f1", (2, 10))
+        r2.add_field("r2f1", (2, 10))
 
         assert 3 == self.under_test.span_memory_units
 

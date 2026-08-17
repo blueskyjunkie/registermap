@@ -19,7 +19,7 @@
 namespace {{ registermapName }}
 {
 
-{% set memoryPointerType = memory.sizeType~' volatile* const' -%}
+{% set memoryPointerType = memory.size_type~' volatile* const' -%}
   class MemorySpace
   {
   public:
@@ -32,7 +32,7 @@ namespace {{ registermapName }}
     static constexpr std::uint_least32_t
       allocated_memory_span = {{ memory.size }};
 
-    static {{ memory.sizeType }} volatile
+    static {{ memory.size_type }} volatile
       off_target_memory[ allocated_memory_span ];
 
 #endif

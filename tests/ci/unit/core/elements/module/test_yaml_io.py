@@ -73,7 +73,7 @@ class TestModuleYamlLoadSave:
         decoded_module.review_address_change()
 
     def create_register(self, name):
-        self.under_test.addRegister(name)
+        self.under_test.add_register(name)
 
         self.under_test["registers"][name]["constraints"]["fixedAddress"] = 0x10
         self.under_test["registers"][name]["description"] = "some description"
@@ -81,8 +81,8 @@ class TestModuleYamlLoadSave:
         self.under_test["registers"][name]["public"] = False
         self.under_test["registers"][name]["summary"] = "a summary"
 
-        self.under_test["registers"][name].addField("f1", [3, 5], (3, 5))
-        self.under_test["registers"][name].addField("f2", [7, 7], (7, 7))
+        self.under_test["registers"][name].add_field("f1", [3, 5], (3, 5))
+        self.under_test["registers"][name].add_field("f2", [7, 7], (7, 7))
 
     def test_from_bad_yaml_data(self, this_context):
         yaml_data = {"mode": "ro"}
@@ -199,14 +199,14 @@ class TestModuleYamlAddressRestoration:
     def test_encode_decode_addresses_restored(self, this_context):
         self.under_test["constraints"]["fixedAddress"] = 0x10
 
-        r1 = self.under_test.addRegister("r1")
+        r1 = self.under_test.add_register("r1")
 
-        r1.addField("f1", (5, 11))
+        r1.add_field("f1", (5, 11))
 
-        r2 = self.under_test.addRegister("r2")
+        r2 = self.under_test.add_register("r2")
 
-        r2.addField("f2", (3, 5))
-        r2.addField("f3", (6, 7))
+        r2.add_field("f2", (3, 5))
+        r2.add_field("f3", (6, 7))
 
         encoded_yaml_data = self.under_test.to_yaml_data()
         log.debug("Encoded yaml data: " + repr(encoded_yaml_data))

@@ -38,9 +38,9 @@ from ....core.observer import AddressChangeObserver, SizeChangeObserver
 from ....exceptions import ConfigurationError, ParseError
 from ....export.io.yaml.parameters.encode import parameter
 from ....export.io.yaml.parameters.parse import (
-    complexParameter,
-    integerParameter,
-    stringParameter,
+    complex_parameter,
+    integer_parameter,
+    string_parameter,
 )
 from ._interface import ModuleInterface
 from ._parameters import RegistersParameter
@@ -79,7 +79,7 @@ class Module(
         # 006-legacy-layer-structured-name-wiring/) is assigned once, by the
         # owning container, via __assign_structured_name -- never set here at
         # construction time. __next_register_index is this module's own
-        # register-scoped counter, consumed by Module.addRegister.
+        # register-scoped counter, consumed by Module.add_register.
         self.__structured_name: typing.Optional[StructuredName] = None
         self.__next_register_index: int = 0
 
@@ -260,7 +260,7 @@ class Module(
         """
         return self.__calculate_total_span()
 
-    def addRegister(self: _T, name: str) -> RegisterInstance:
+    def add_register(self: _T, name: str) -> RegisterInstance:
         """
         Create a new register of the specified name to be added to the module.
 
@@ -570,7 +570,7 @@ class Module(
                 nonlocal self
                 self._assign_structured_name(StructuredName(value))
 
-            stringParameter(
+            string_parameter(
                 this_data, "structuredName", record_value, optional=True
             )
 
@@ -595,7 +595,7 @@ class Module(
                 nonlocal self
                 self.__next_register_index = value
 
-            integerParameter(
+            integer_parameter(
                 this_data, "nextRegisterIndex", record_value, optional=True
             )
 
@@ -631,7 +631,7 @@ class Module(
             # Legacy artifact of not using exceptions to signal problems.
             return True
 
-        return complexParameter(
+        return complex_parameter(
             yaml_data, Module.__yaml_name, get_parameters, optional=optional
         )
 

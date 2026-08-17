@@ -27,7 +27,7 @@ from registermap.export.c.output.module import ModuleTemplates
 from tests.ci.unit.export.common_cpp_c.output import do_template_test
 
 CREATE_DIRECTORY_MODULE_PATH = (
-    "registermap.export.c.output.module.ModuleTemplates.createDirectory"
+    "registermap.export.c.output.module.ModuleTemplates.create_directory"
 )
 OPEN_MODULE_PATH = "registermap.export.commonCppC.output.module.open"
 
@@ -48,17 +48,17 @@ class TestCModuleTemplates:
 
         self.m1 = registermap.add_module("m1")
 
-        r1 = self.m1.addRegister("r1")
+        r1 = self.m1.add_register("r1")
 
-        r1.addField("f1", (0, 2))
-        r1.addField("f2", (3, 4))
-        r1.addField("f3", (5, 15))
+        r1.add_field("f1", (0, 2))
+        r1.add_field("f2", (3, 4))
+        r1.add_field("f3", (5, 15))
         self.registermap = RegisterMap(self.expected_name, registermap)
 
-    def testInitialCreatedFiles(self, elements_context, mocker):
+    def test_initial_created_files(self, elements_context, mocker):
         paths = ModuleTemplates.Paths()
-        paths.includeDirectory = self.include_directory
-        paths.sourceDirectory = self.include_directory
+        paths.include_directory = self.include_directory
+        paths.source_directory = self.include_directory
 
         output_under_test = ModuleTemplates(paths, self.registermap)
         mock_template = mocker.create_autospec(jinja2.Template)
@@ -75,13 +75,13 @@ class TestCModuleTemplates:
 
         expected_files = ["include/path/modules/m1.h"]
 
-        assert expected_files == output_under_test.createdFiles
+        assert expected_files == output_under_test.created_files
 
         mock_template.render.assert_called_once()
 
         mock_create_directory.assert_has_calls(
             [
-                mocker.call(output_under_test.moduleDirectory),
+                mocker.call(output_under_test.module_directory),
             ]
         )
 
@@ -128,9 +128,9 @@ SOMENAME_CLOSE_EXTERN_C
 #endif
 """
         paths = ModuleTemplates.Paths()
-        paths.includeDirectory = self.include_directory
-        paths.includePrefix = "this/prefix"
-        paths.sourceDirectory = self.include_directory
+        paths.include_directory = self.include_directory
+        paths.include_prefix = "this/prefix"
+        paths.source_directory = self.include_directory
 
         output_under_test = ModuleTemplates(paths, self.registermap)
         actual_lines = do_template_test(
@@ -158,11 +158,11 @@ class TestNoncontiguousRegisterOutput:
     def test_noncontiguous_fields_single_byte_register_data(
         self, elements_context
     ):
-        r1 = self.m1.addRegister("r1")
+        r1 = self.m1.add_register("r1")
 
-        r1.addField("f1", (0, 1))
-        r1.addField("f2", (4, 5))
-        r1.addField("f3", (7, 7))
+        r1.add_field("f1", (0, 1))
+        r1.add_field("f2", (4, 5))
+        r1.add_field("f3", (7, 7))
 
         expected_text = """/*
  *
@@ -208,9 +208,9 @@ SOMENAME_CLOSE_EXTERN_C
 #endif
 """
         paths = ModuleTemplates.Paths()
-        paths.includeDirectory = self.include_directory
-        paths.includePrefix = "this/prefix"
-        paths.sourceDirectory = self.include_directory
+        paths.include_directory = self.include_directory
+        paths.include_prefix = "this/prefix"
+        paths.source_directory = self.include_directory
 
         output_under_test = ModuleTemplates(paths, self.registermap)
         actual_lines = do_template_test(
@@ -220,11 +220,11 @@ SOMENAME_CLOSE_EXTERN_C
         assert expected_text.splitlines(keepends=True) == actual_lines
 
     def test_noncontiguous_fields_starts_register_data(self, elements_context):
-        r1 = self.m1.addRegister("r1")
+        r1 = self.m1.add_register("r1")
 
-        r1.addField("f1", (2, 4))
-        r1.addField("f2", (5, 5))
-        r1.addField("f3", (7, 7))
+        r1.add_field("f1", (2, 4))
+        r1.add_field("f2", (5, 5))
+        r1.add_field("f3", (7, 7))
 
         expected_text = """/*
  *
@@ -270,9 +270,9 @@ SOMENAME_CLOSE_EXTERN_C
 #endif
 """
         paths = ModuleTemplates.Paths()
-        paths.includeDirectory = self.include_directory
-        paths.includePrefix = "this/prefix"
-        paths.sourceDirectory = self.include_directory
+        paths.include_directory = self.include_directory
+        paths.include_prefix = "this/prefix"
+        paths.source_directory = self.include_directory
 
         output_under_test = ModuleTemplates(paths, self.registermap)
         actual_lines = do_template_test(
@@ -284,11 +284,11 @@ SOMENAME_CLOSE_EXTERN_C
     def test_noncontiguous_fields_multi_byte_register_data(
         self, elements_context
     ):
-        r1 = self.m1.addRegister("r1")
+        r1 = self.m1.add_register("r1")
 
-        r1.addField("f1", (0, 1))
-        r1.addField("f2", (4, 5))
-        r1.addField("f3", (7, 9))
+        r1.add_field("f1", (0, 1))
+        r1.add_field("f2", (4, 5))
+        r1.add_field("f3", (7, 9))
 
         expected_text = """/*
  *
@@ -335,9 +335,9 @@ SOMENAME_CLOSE_EXTERN_C
 #endif
 """
         paths = ModuleTemplates.Paths()
-        paths.includeDirectory = self.include_directory
-        paths.includePrefix = "this/prefix"
-        paths.sourceDirectory = self.include_directory
+        paths.include_directory = self.include_directory
+        paths.include_prefix = "this/prefix"
+        paths.source_directory = self.include_directory
 
         output_under_test = ModuleTemplates(paths, self.registermap)
         actual_lines = do_template_test(
@@ -350,18 +350,18 @@ SOMENAME_CLOSE_EXTERN_C
 class TestEmptyModuleOutput:
     @pytest.fixture()
     def elements_context(self):
-        self.expectedName = "someName"
-        self.includeDirectory = "include/path"
-        self.sourceDirectory = "source/path"
+        self.expected_name = "someName"
+        self.include_directory = "include/path"
+        self.source_directory = "source/path"
 
         registermap = ImportedRegisterMap()
         registermap.memory.base_address = 0x20F0
 
         m1 = registermap.add_module("m1")
 
-        self.moduleUnderTest = m1
+        self.module_under_test = m1
 
-        self.registermap = RegisterMap(self.expectedName, registermap)
+        self.registermap = RegisterMap(self.expected_name, registermap)
 
     def test_no_registers_empty_file(self, elements_context):
         expected_text = """/*
@@ -386,9 +386,9 @@ class TestEmptyModuleOutput:
 #endif
 """
         paths = ModuleTemplates.Paths()
-        paths.includeDirectory = self.includeDirectory
-        paths.includePrefix = "this/prefix"
-        paths.sourceDirectory = self.includeDirectory
+        paths.include_directory = self.include_directory
+        paths.include_prefix = "this/prefix"
+        paths.source_directory = self.include_directory
 
         output_under_test = ModuleTemplates(paths, self.registermap)
         actual_lines = do_template_test(
@@ -430,12 +430,12 @@ class TestEmptyModuleOutput:
         ]
 
         paths = ModuleTemplates.Paths()
-        paths.includeDirectory = self.includeDirectory
-        paths.includePrefix = "this/prefix"
-        paths.sourceDirectory = self.includeDirectory
+        paths.include_directory = self.include_directory
+        paths.include_prefix = "this/prefix"
+        paths.source_directory = self.include_directory
 
         output_under_test = ModuleTemplates(
-            paths, self.registermap, licenseTextLines=input_license
+            paths, self.registermap, license_text_lines=input_license
         )
         actual_lines = do_template_test(
             output_under_test, OPEN_MODULE_PATH, CREATE_DIRECTORY_MODULE_PATH

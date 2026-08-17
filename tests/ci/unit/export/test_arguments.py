@@ -19,7 +19,7 @@
 
 import pytest
 
-from registermap.export.arguments import parseArguments
+from registermap.export.arguments import parse_arguments
 
 
 class TestExporterArgumentParser:
@@ -30,9 +30,9 @@ class TestExporterArgumentParser:
             "output/path",
         ]
 
-        options_under_test = parseArguments(input_value)
+        options_under_test = parse_arguments(input_value)
 
-        assert input_value[0] == options_under_test.registerMapFile
+        assert input_value[0] == options_under_test.registermap_file
 
     def test_default_register_map_name(self):
         input_value = [
@@ -41,9 +41,9 @@ class TestExporterArgumentParser:
             "output/path",
         ]
 
-        options_under_test = parseArguments(input_value)
+        options_under_test = parse_arguments(input_value)
 
-        assert "registermap" == options_under_test.registerMapName
+        assert "registermap" == options_under_test.registermap_name
 
     def test_missing_language_raises(self):
         input_value = [
@@ -51,7 +51,7 @@ class TestExporterArgumentParser:
         ]
 
         with pytest.raises(RuntimeError, match="^Language must be specified"):
-            parseArguments(input_value)
+            parse_arguments(input_value)
 
     def test_long_license_file_option(self):
         input_value = [
@@ -62,9 +62,9 @@ class TestExporterArgumentParser:
             "output/path",
         ]
 
-        options_under_test = parseArguments(input_value)
+        options_under_test = parse_arguments(input_value)
 
-        assert input_value[2] == options_under_test.licenseFile
+        assert input_value[2] == options_under_test.license_file
 
     def test_short_license_file_option(self):
         input_value = [
@@ -75,9 +75,9 @@ class TestExporterArgumentParser:
             "output/path",
         ]
 
-        options_under_test = parseArguments(input_value)
+        options_under_test = parse_arguments(input_value)
 
-        assert input_value[2] == options_under_test.licenseFile
+        assert input_value[2] == options_under_test.license_file
 
     def test_long_register_map_name_option(self):
         input_value = [
@@ -88,9 +88,9 @@ class TestExporterArgumentParser:
             "output/path",
         ]
 
-        options_under_test = parseArguments(input_value)
+        options_under_test = parse_arguments(input_value)
 
-        assert input_value[2] == options_under_test.registerMapName
+        assert input_value[2] == options_under_test.registermap_name
 
     def test_short_register_map_name_option(self):
         input_value = [
@@ -101,6 +101,6 @@ class TestExporterArgumentParser:
             "output/path",
         ]
 
-        options_under_test = parseArguments(input_value)
+        options_under_test = parse_arguments(input_value)
 
-        assert input_value[2] == options_under_test.registerMapName
+        assert input_value[2] == options_under_test.registermap_name

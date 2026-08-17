@@ -23,8 +23,8 @@ from .registerMap import Output
 
 
 class CArgumentParser(LanguageParser):
-    def __init__(self, parentParser):
-        self.parser = parentParser.add_parser("c")
+    def __init__(self, parent_parser):
+        self.parser = parent_parser.add_parser("c")
 
         self.parser.add_argument(
             "output",
@@ -46,18 +46,20 @@ class CArgumentParser(LanguageParser):
             type=str,
         )
 
-    def acquireOptions(self, parserProcessedArguments):
+    def acquire_options(self, parser_processed_arguments):
         options = COptions()
 
         options.generator = Output
-        options.output = parserProcessedArguments.output
-        if parserProcessedArguments.pack is not None:
-            options.packAlignment = parserProcessedArguments.pack[0]
+        options.output = parser_processed_arguments.output
+        if parser_processed_arguments.pack is not None:
+            options.pack_alignment = parser_processed_arguments.pack[0]
         else:
-            options.packAlignment = None
-        if parserProcessedArguments.include_prefix is not None:
-            options.includePrefix = parserProcessedArguments.include_prefix[0]
+            options.pack_alignment = None
+        if parser_processed_arguments.include_prefix is not None:
+            options.include_prefix = parser_processed_arguments.include_prefix[
+                0
+            ]
         else:
-            options.includePrefix = None
+            options.include_prefix = None
 
         return options

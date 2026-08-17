@@ -33,16 +33,16 @@ class TestFieldStructuredNameAssignedAtCreation:
     def this_context(self):
         self.register_map = RegisterMap()
         self.module = self.register_map.add_module("module1")
-        self.register = self.module.addRegister("register1")
+        self.register = self.module.add_register("register1")
 
     def test_first_local_field_assigned_f0(self, this_context):
-        field = self.register.addField("field1", [3, 0])
+        field = self.register.add_field("field1", [3, 0])
 
         assert str(field.structured_name) == "m0.r0.f0"
 
     def test_second_local_field_assigned_f1(self, this_context):
-        self.register.addField("field1", [3, 0])
-        second_field = self.register.addField("field2", [7, 4])
+        self.register.add_field("field1", [3, 0])
+        second_field = self.register.add_field("field2", [7, 4])
 
         assert str(second_field.structured_name) == "m0.r0.f1"
 
@@ -50,10 +50,10 @@ class TestFieldStructuredNameAssignedAtCreation:
         # Two different registers can each independently produce an "f0" --
         # the local-field-index counter lives on the owning Register, not
         # shared globally like next_module_global_field_index.
-        second_register = self.module.addRegister("register2")
+        second_register = self.module.add_register("register2")
 
-        first_field = self.register.addField("field1", [3, 0])
-        second_field = second_register.addField("field1", [3, 0])
+        first_field = self.register.add_field("field1", [3, 0])
+        second_field = second_register.add_field("field1", [3, 0])
 
         assert str(first_field.structured_name) == "m0.r0.f0"
         assert str(second_field.structured_name) == "m0.r1.f0"
@@ -62,7 +62,7 @@ class TestFieldStructuredNameAssignedAtCreation:
         # module1 took "m0"; the global field draws from the same
         # module/global-field sequence next, becoming "m1" -- it is not
         # scoped to the register that happened to create it.
-        global_field = self.register.addField(
+        global_field = self.register.add_field(
             "globalField", [3, 0], is_global=True
         )
 
@@ -80,7 +80,7 @@ class TestFieldLocalStructuredNameUnassignedWhenRegisterHasNone:
         # A bare Register() (not created via Module.addRegister on a module
         # that itself has a structured_name) has no structured_name of its
         # own, so a local field added to it has nothing to scope against.
-        field = self.register.addField("field1", [3, 0])
+        field = self.register.add_field("field1", [3, 0])
 
         assert field.structured_name is None
 
@@ -90,24 +90,24 @@ class TestFieldLinkExistingLocalFieldPreservesStructuredName:
     def this_context(self):
         self.register_map = RegisterMap()
         self.module = self.register_map.add_module("module1")
-        self.register = self.module.addRegister("register1")
+        self.register = self.module.add_register("register1")
 
     def test_relinking_returns_same_field_with_unchanged_structured_name(
         self, this_context
     ):
-        original = self.register.addField("field1", [5, 6], (0, 1))
+        original = self.register.add_field("field1", [5, 6], (0, 1))
         original_value = original.structured_name
 
-        relinked = self.register.addField("field1", [2, 4], (4, 6))
+        relinked = self.register.add_field("field1", [2, 4], (4, 6))
 
         assert relinked is original
         assert relinked.structured_name == original_value
 
     def test_relinking_does_not_consume_field_index_counter(self, this_context):
-        self.register.addField("field1", [5, 6], (0, 1))
-        self.register.addField("field1", [2, 4], (4, 6))
+        self.register.add_field("field1", [5, 6], (0, 1))
+        self.register.add_field("field1", [2, 4], (4, 6))
 
-        new_field = self.register.addField("field2", [7, 7], (0, 0))
+        new_field = self.register.add_field("field2", [7, 7], (0, 0))
 
         assert str(new_field.structured_name) == "m0.r0.f1"
 
@@ -117,18 +117,18 @@ class TestFieldLinkExistingGlobalFieldPreservesStructuredName:
     def this_context(self):
         self.register_map = RegisterMap()
         self.module = self.register_map.add_module("module1")
-        self.register1 = self.module.addRegister("register1")
-        self.register2 = self.module.addRegister("register2")
+        self.register1 = self.module.add_register("register1")
+        self.register2 = self.module.add_register("register2")
 
     def test_linking_second_register_returns_same_field_unchanged(
         self, this_context
     ):
-        original = self.register1.addField(
+        original = self.register1.add_field(
             "globalField", [5, 6], (0, 1), is_global=True
         )
         original_value = original.structured_name
 
-        linked = self.register2.addField(
+        linked = self.register2.add_field(
             "globalField", [2, 4], (4, 6), is_global=True
         )
 
@@ -136,8 +136,8 @@ class TestFieldLinkExistingGlobalFieldPreservesStructuredName:
         assert linked.structured_name == original_value
 
     def test_linking_does_not_consume_shared_counter(self, this_context):
-        self.register1.addField("globalField", [5, 6], (0, 1), is_global=True)
-        self.register2.addField("globalField", [2, 4], (4, 6), is_global=True)
+        self.register1.add_field("globalField", [5, 6], (0, 1), is_global=True)
+        self.register2.add_field("globalField", [2, 4], (4, 6), is_global=True)
 
         second_module = self.register_map.add_module("module2")
 

@@ -31,9 +31,9 @@ from ....exceptions import ConfigurationError, ParseError
 from ....export.io import yaml
 from ....export.io.yaml.parameters.encode import HexInt, parameter
 from ....export.io.yaml.parameters.parse import (
-    complexParameter,
-    integerParameter,
-    stringParameter,
+    complex_parameter,
+    integer_parameter,
+    string_parameter,
 )
 from ._parameters import (
     GlobalParameter,
@@ -174,7 +174,7 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
         self.__structured_name = value
 
     @property
-    def coreParameters(self: _T) -> typing.Dict[str, typing.Any]:
+    def core_parameters(self: _T) -> typing.Dict[str, typing.Any]:
         """
         The dictionary cannot be used to modify the parameters.
 
@@ -187,7 +187,7 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
         return p
 
     @property
-    def userParameters(self: _T) -> typing.Dict[str, typing.Any]:
+    def user_parameters(self: _T) -> typing.Dict[str, typing.Any]:
         """
         The dictionary cannot be used to modify the parameters.
 
@@ -314,7 +314,7 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
                 nonlocal self
                 self._assign_structured_name(StructuredName(value))
 
-            stringParameter(
+            string_parameter(
                 this_data, "structuredName", record_value, optional=True
             )
 
@@ -335,21 +335,21 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
 
             # The size record is tightly coupled to the reset value, but it
             # needs a separate parsing implementation.
-            good_result = integerParameter(this_data, "size", record_size)
+            good_result = integer_parameter(this_data, "size", record_size)
 
             acquire_description(this_data)
             acquire_summary(this_data)
             acquire_structured_name(this_data)
 
-            stringParameter(this_data, "parent", record_parent, optional=True)
+            string_parameter(this_data, "parent", record_parent, optional=True)
 
             acquire_user_parameters(this_data)
 
             return good_result
 
-        return complexParameter(yaml_data, Field.__key_name, get_parameters)
+        return complex_parameter(yaml_data, Field.__key_name, get_parameters)
 
-    def convertToLocal(
+    def convert_to_local(
         self: _T,
         parent_register: typing.Any,
         remove_others: bool = False,
@@ -389,7 +389,7 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
 
         self.__parent_register = parent_register
 
-    def convertToGlobal(self: _T) -> None:
+    def convert_to_global(self: _T) -> None:
         """
         Convert field to global, that is, allowing bit maps to multiple
         registers.
@@ -419,7 +419,7 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
                 parameter("summary", self.__core_data["summary"].value)
             )
 
-        # structured_name is None until assigned (Register.addField, or
+        # structured_name is None until assigned (Register.add_field, or
         # task 15's backfill for pre-006 files).
         if self.__structured_name is not None:
             encoded_parameters.append(

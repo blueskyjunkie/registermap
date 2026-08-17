@@ -21,24 +21,31 @@
 
 import abc
 import logging
+import typing
 
 log = logging.getLogger(__name__)
 
 
 class RegisterMapModulesIndirection:
-    def __init__(self, moduleElements, ModuleType, RegisterType, FieldType):
-        self.__elements = moduleElements
+    def __init__(
+        self,
+        module_elements: typing.List[typing.Any],
+        ModuleType: type,
+        RegisterType: type,
+        FieldType: type,
+    ) -> None:
+        self.__elements = module_elements
 
         self.__FieldType = FieldType
         self.__ModuleType = ModuleType
         self.__RegisterType = RegisterType
 
-    def __getitem__(self, item):
+    def __getitem__(self, item: int) -> typing.Any:
         return self.__ModuleType(
             self.__elements[item], self.__RegisterType, self.__FieldType
         )
 
-    def __len__(self):
+    def __len__(self) -> int:
         return len(self.__elements)
 
 
@@ -47,30 +54,35 @@ class RegisterMapBase(metaclass=abc.ABCMeta):
     Representation of a RegisterMap for output using jinja2.
     """
 
-    def __init__(self, name, registermapElement, typeConfiguration):
+    def __init__(
+        self,
+        name: str,
+        registermap_element: typing.Any,
+        type_configuration: typing.Dict[str, type],
+    ) -> None:
         super().__init__()
 
         self.name = name
-        self._element = registermapElement
+        self._element = registermap_element
 
-        self.__typeConfiguration = typeConfiguration
-        self.__memory = self.__typeConfiguration["memory"](
+        self.__type_configuration = type_configuration
+        self.__memory = self.__type_configuration["memory"](
             self._element.memory, self._element.span_memory_units
         )
 
     @property
-    def memory(self):
+    def memory(self) -> typing.Any:
         return self.__memory
 
     @property
-    def modules(self):
+    def modules(self) -> RegisterMapModulesIndirection:
         return RegisterMapModulesIndirection(
             list(self._element["modules"].values()),
-            self.__typeConfiguration["module"],
-            self.__typeConfiguration["register"],
-            self.__typeConfiguration["field"],
+            self.__type_configuration["module"],
+            self.__type_configuration["register"],
+            self.__type_configuration["field"],
         )
 
     @property
-    def span_memory_units(self):
+    def span_memory_units(self) -> int:
         return self._element.span_memory_units

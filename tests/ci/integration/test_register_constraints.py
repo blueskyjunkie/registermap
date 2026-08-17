@@ -18,7 +18,7 @@ class TestRegisterFixedAddressConstraint:
         def __init__(self):
             self.register_map = RegisterMap()
             self.module = self.register_map.add_module("m1")
-            self.r1 = self.module.addRegister("r1")
+            self.r1 = self.module.add_register("r1")
 
     @pytest.fixture()
     def elements_under_test(self) -> ElementsUnderTest:
@@ -45,7 +45,7 @@ class TestRegisterFixedAddressConstraint:
     def test_fixed_address_adjusts_other_registers(self, elements_under_test):
         """Applying a fixed address shuffles other registers appropriately."""
 
-        r2 = elements_under_test.module.addRegister("r2")
+        r2 = elements_under_test.module.add_register("r2")
 
         assert 0x0 == elements_under_test.register_map.memory.base_address
         assert (
@@ -76,9 +76,9 @@ class TestRegisterFixedSizeConstraint:
         def __init__(self):
             self.register_map = RegisterMap()
             self.module = self.register_map.add_module("m1")
-            self.register1 = self.module.addRegister("r1")
+            self.register1 = self.module.add_register("r1")
 
-            self.register_under_test = self.module.addRegister("r2")
+            self.register_under_test = self.module.add_register("r2")
 
     @pytest.fixture()
     def elements_under_test(self) -> ElementsUnderTest:
@@ -120,7 +120,7 @@ class TestRegisterMemoryAlignmentConstraint:
             self.register_map.memory.base_address = 0x1
             self.module = self.register_map.add_module("m1")
 
-            self.under_test = self.module.addRegister("r1")
+            self.under_test = self.module.add_register("r1")
 
     @pytest.fixture()
     def elements_under_test(self) -> ElementsUnderTest():
@@ -155,7 +155,7 @@ class TestRegisterConstraintCombinations:
             self.register_map = RegisterMap()
             self.module = self.register_map.add_module("m1")
 
-            self.register_under_test = self.module.addRegister("r1")
+            self.register_under_test = self.module.add_register("r1")
 
     @pytest.fixture()
     def elements_under_test(self) -> ElementsUnderTest:

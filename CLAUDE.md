@@ -155,19 +155,28 @@ now snake_case with full type annotations, same as the rest of `core/`; the old 
 sparse-annotation style that used to live there (and, before that, under `constraints/`, which
 is likewise now fully snake_case) is gone.
 
-One deliberate, narrow exception, not an oversight: `Module.addRegister`, `Register.addField`,
-and `RegisterInstance.addField` keep their camelCase *public method names* — `013`'s design.md
-explicitly chose not to bundle a breaking Python API rename into what was otherwise a
-behavior-preserving relocation-plus-style pass; renaming these (if ever) is left to a dedicated
-future spec. Everything else about those methods — their internal bodies, locals, and
-parameter names (`register_bit_interval`, `field_bit_interval`, `is_global`, etc.) — is already
-snake_case.
+Since `016`'s PEP-8 cleanup, both `core/` and `export/` are uniformly snake_case with full type
+annotations. The last camelCase holdouts are gone: `Module.addRegister`/`Register.addField`/
+`RegisterInstance.addField` became `add_register`/`add_field`, `RegisterInstance.moduleOffset`
+became `module_offset`, and `export/`'s once-camelCase locals, parameters, and private methods
+(`sizeType`, `acquireOptions`, `parseArguments`, `outputDirectory`/`createDirectory`,
+`licenseTextLines`, ...) were all renamed. A few spellings remain deliberately non-snake_case,
+and are not to be "fixed" wholesale:
+- `RegisterType`/`FieldType`/`ModuleType` constructor parameters and attributes hold class
+  references (types, not values), so they stay PascalCase.
+- The `.render(...)` kwargs in `export/commonCppC/output/*.py` (`registermapName=`,
+  `licenseText=`, `prefixPath=`, `registermapMemoryAlignment=`) and their read sites in the
+  Jinja2 templates under `export/c/output/templates/`/`export/cpp/output/templates/` are
+  template-context *variable* names, part of the generated-output contract — rename only
+  together with the templates, never alone.
+- `export/arguments.py`'s positional keeps `metavar="registermapFile"` so the user-facing CLI
+  text (`--help`, argparse error messages) stays byte-identical even though the dest is
+  `registermap_file`.
+- Two small pre-`016` pockets retain camelCase locals untouched: `export/io/yaml/abstract.py`
+  (`yamlData` parameter) and `export/io/yaml/stream.py` (`yamlFile` locals) — outside `016`'s
+  scope, fine to normalize when next edited.
 
-`export/` (`export/c/`, `export/cpp/`, most of `export/base/`) still predates the PEP-8 cleanup
-and remains camelCase with sparse type annotations — `013` didn't touch it (confirmed via its
-own investigation that `export/` never imported `structure.elements`/`core.elements` directly,
-only duck-types against whatever objects it's handed). Match the convention already used in the
-file/directory you're editing rather than "fixing" it wholesale.
+Match the snake_case style of the file you're editing; new code should not add camelCase.
 
 ### Tests
 

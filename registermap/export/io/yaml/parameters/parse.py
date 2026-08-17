@@ -16,128 +16,144 @@
 #
 
 import logging
+from typing import Any, Callable
 
 from .....exceptions import ParseError
 
 log = logging.getLogger(__name__)
 
 
-def booleanParameter(yamlData, keyName, recordValue, optional=False):
+def boolean_parameter(
+    yaml_data: dict[str, Any],
+    key_name: str,
+    record_value: Callable[[bool], None],
+    optional: bool = False,
+) -> bool:
     value = None
 
-    goodResult = True
-    if keyName in yamlData:
-        value = bool(yamlData[keyName])
-        recordValue(value)
+    good_result = True
+    if key_name in yaml_data:
+        value = bool(yaml_data[key_name])
+        record_value(value)
     elif optional:
-        log.debug("Yaml data does not specify an optional " + keyName)
-        goodResult = False
+        log.debug("Yaml data does not specify an optional " + key_name)
+        good_result = False
     else:
         raise ParseError(
-            "Yaml data does not specify a " + keyName + ". " + repr(yamlData)
+            "Yaml data does not specify a " + key_name + ". " + repr(yaml_data)
         )
 
-    return goodResult
+    return good_result
 
 
-def stringParameter(yamlData, keyName, recordValue, optional=False):
+def string_parameter(
+    yaml_data: dict[str, Any],
+    key_name: str,
+    record_value: Callable[[str], None],
+    optional: bool = False,
+) -> bool:
     value = None
 
-    goodResult = True
-    if keyName in yamlData:
-        value = str(yamlData[keyName])
-        recordValue(value)
+    good_result = True
+    if key_name in yaml_data:
+        value = str(yaml_data[key_name])
+        record_value(value)
     elif optional:
-        log.debug("Yaml data does not specify an optional " + keyName)
-        goodResult = False
+        log.debug("Yaml data does not specify an optional " + key_name)
+        good_result = False
     else:
         raise ParseError(
-            "Yaml data does not specify a " + keyName + ". " + repr(yamlData)
+            "Yaml data does not specify a " + key_name + ". " + repr(yaml_data)
         )
 
-    return goodResult
+    return good_result
 
 
-def integerParameter(
-    yamlData,
-    keyName,
-    recordValue,
-    optional=False,
-    noneValid=False,
-    useName=False,
-):
+def integer_parameter(
+    yaml_data: dict[str, Any],
+    key_name: str,
+    record_value: Callable[..., None],
+    optional: bool = False,
+    none_valid: bool = False,
+    use_name: bool = False,
+) -> bool:
     """
     Parse yaml data for an integer value.
 
-    :param yamlData: Source yaml data. :param keyName: Parameter name. :param
-    recordValue: Function to record the parameter value. :param optional: The
+    :param yaml_data: Source yaml data. :param key_name: Parameter name. :param
+    record_value: Function to record the parameter value. :param optional: The
     parameter is optional, so no error state if parameter is not present. :param
-    noneValid: The parameter value can be None.
+    none_valid: The parameter value can be None.
 
     :return: Error state of parameter parsing.
     """
     value = None
 
-    goodResult = True
-    if keyName in yamlData:
+    good_result = True
+    if key_name in yaml_data:
         try:
-            value = int(yamlData[keyName])
-            if useName:
-                recordValue(keyName, value)
+            value = int(yaml_data[key_name])
+            if use_name:
+                record_value(key_name, value)
             else:
-                recordValue(value)
+                record_value(value)
         except ValueError:
             log.error(
                 "Yaml parameter "
-                + keyName
+                + key_name
                 + " must be an integer. "
-                + repr(yamlData)
+                + repr(yaml_data)
             )
-            goodResult = False
+            good_result = False
         except TypeError as e:
             if "NoneType" not in str(e):
                 log.error(
                     "Yaml parameer "
-                    + keyName
+                    + key_name
                     + " must be an integer. "
-                    + repr(yamlData)
+                    + repr(yaml_data)
                 )
-                goodResult = False
-            elif not noneValid:
+                good_result = False
+            elif not none_valid:
                 # Report an error for None value.
                 log.error(
                     "Yaml parameer "
-                    + keyName
+                    + key_name
                     + " must be an integer. "
-                    + repr(yamlData)
+                    + repr(yaml_data)
                 )
-                goodResult = False
+                good_result = False
     elif optional:
-        log.debug(" Yaml data does not specify an optional " + keyName)
+        log.debug(" Yaml data does not specify an optional " + key_name)
     else:
         log.error(
-            "Yaml data does not specify a " + keyName + ". " + repr(yamlData)
+            "Yaml data does not specify a " + key_name + ". " + repr(yaml_data)
         )
-        goodResult = False
+        good_result = False
 
-    return goodResult
+    return good_result
 
 
-def complexParameter(yamlData, keyName, doParsingAction, optional=False):
-    goodResult = True
-    if keyName in yamlData:
-        goodResult = doParsingAction(yamlData[keyName])
+def complex_parameter(
+    yaml_data: dict[str, Any],
+    key_name: str,
+    do_parsing_action: Callable[[Any], bool],
+    optional: bool = False,
+) -> bool:
+    good_result = True
+    if key_name in yaml_data:
+        good_result = do_parsing_action(yaml_data[key_name])
 
-        if not goodResult:
+        if not good_result:
             raise ParseError(
-                "Incorrectly specified " + keyName + ". " + repr(yamlData)
+                "Incorrectly specified " + key_name + ". " + repr(yaml_data)
             )
     elif optional:
-        log.debug("Yaml data does not specify an optional " + keyName)
-        goodResult = False
+        log.debug("Yaml data does not specify an optional " + key_name)
+        good_result = False
     else:
         raise ParseError(
-            "Yaml data does not specify " + keyName + "." + repr(yamlData)
+            "Yaml data does not specify " + key_name + "." + repr(yaml_data)
         )
 
-    return goodResult
+    return good_result

@@ -84,8 +84,8 @@ class TestModuleRegistersParameter:
         register["public"] = False
         register["summary"] = "a summary"
 
-        register.addField("f1", [3, 5], (0, 2))
-        register.addField("f2", [7, 7], (0, 0))
+        register.add_field("f1", [3, 5], (0, 2))
+        register.add_field("f2", [7, 7], (0, 0))
 
         return register
 

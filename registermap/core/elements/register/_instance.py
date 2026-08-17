@@ -147,7 +147,7 @@ class RegisterInstance(
         return self.__register.memory
 
     @property
-    def moduleOffset(self: _T) -> typing.Optional[typing.Any]:
+    def module_offset(self: _T) -> typing.Optional[typing.Any]:
         """
         The offset of the register instance relative to its parent module.
         """
@@ -242,14 +242,14 @@ class RegisterInstance(
     def size_change_notifier(self: _T) -> typing.Any:
         return self.__register.size_change_notifier
 
-    def addField(
+    def add_field(
         self: _T,
         name: str,
         register_bit_interval: typing.Any,
         field_bit_interval: typing.Optional[typing.Any] = None,
         is_global: bool = False,
     ) -> typing.Any:
-        new_register = self.__register.addField(
+        new_register = self.__register.add_field(
             name,
             register_bit_interval,
             field_bit_interval=field_bit_interval,

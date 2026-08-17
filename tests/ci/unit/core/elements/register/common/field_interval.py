@@ -43,7 +43,7 @@ class CommonFieldIntervalTests:
             # assume the field is the size of the register.
             assert len(self.set_collection.field_set) == 0
 
-            self.register_under_test.addField("new_field", [5, 8])
+            self.register_under_test.add_field("new_field", [5, 8])
 
             new_fields = self.set_collection.field_set.find("new_field")
             assert len(new_fields) == 1
@@ -55,8 +55,8 @@ class CommonFieldIntervalTests:
             # Not specifying the field interval when changing an existing field
             # asserts
 
-            self.register_under_test.addField("newField", [5, 8])
+            self.register_under_test.add_field("newField", [5, 8])
             assert len(self.set_collection.field_set) == 1
 
             with pytest.raises(AssertionError):
-                self.register_under_test.addField("newField", [9, 10])
+                self.register_under_test.add_field("newField", [9, 10])

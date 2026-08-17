@@ -36,7 +36,7 @@ class TestResetValueParameter(TestPositiveIntParameter):
     def test_default_max_value(self, this_context):
         expected_value = 0
 
-        actual_value = self.parameter.maxValue
+        actual_value = self.parameter.max_value
         assert actual_value == expected_value
 
 
@@ -87,4 +87,4 @@ class TestResetValueParameterMaxValue:
     def test_max_value(self):
         p = ResetValueParameter(size=2)
 
-        assert p.maxValue == 3
+        assert p.max_value == 3

@@ -88,7 +88,7 @@ class TestYamlLoadSave:
         sample_module = this_map.add_module(module_name)
 
         register_name = "r1"
-        sample_module.addRegister(register_name)
+        sample_module.add_register(register_name)
 
         sample_module["registers"][register_name]["constraints"][
             "fixedAddress"
@@ -100,8 +100,12 @@ class TestYamlLoadSave:
         sample_module["registers"][register_name]["public"] = False
         sample_module["registers"][register_name]["summary"] = "a summary"
 
-        sample_module["registers"][register_name].addField("f1", [3, 5], (3, 5))
-        sample_module["registers"][register_name].addField("f2", [7, 7], (7, 7))
+        sample_module["registers"][register_name].add_field(
+            "f1", [3, 5], (3, 5)
+        )
+        sample_module["registers"][register_name].add_field(
+            "f2", [7, 7], (7, 7)
+        )
 
     def test_from_bad_yaml_data_raises(self):
         yaml_data = {"mode": "ro"}
@@ -131,10 +135,10 @@ class TestYamlLoadSave:
         this_map.memory.page_size_memory_units = None
 
         m1 = this_map.add_module("m1")
-        r1 = m1.addRegister("r1")
+        r1 = m1.add_register("r1")
         m2 = this_map.add_module("m2")
-        r2 = m2.addRegister("r2")
-        r2.addField("f2", [3, 10], (3, 10))
+        r2 = m2.add_register("r2")
+        r2.add_field("f2", [3, 10], (3, 10))
         r2["constraints"]["fixedAddress"] = 0x15
 
         encoded_yaml_data = this_map.to_yaml_data()
@@ -171,9 +175,9 @@ class TestStructuredNameCutoverTokens:
     def test_parent_and_destination_id_are_structured_name_tokens(self):
         this_map = RegisterMap()
         module1 = this_map.add_module("myModule")
-        register1 = module1.addRegister("myRegister")
-        register1.addField("myLocalField", [3, 0])
-        register1.addField("myGlobalField", [7, 4], is_global=True)
+        register1 = module1.add_register("myRegister")
+        register1.add_field("myLocalField", [3, 0])
+        register1.add_field("myGlobalField", [7, 4], is_global=True)
 
         encoded_yaml_data = this_map.to_yaml_data()
         log.debug("Encoded yaml data: " + repr(encoded_yaml_data))
@@ -232,9 +236,9 @@ class TestStructuredNameBackfillOnLoad:
     ):
         this_map = RegisterMap()
         module1 = this_map.add_module("myModule")
-        register1 = module1.addRegister("myRegister")
-        register1.addField("myLocalField", [3, 0])
-        register1.addField("myGlobalField", [7, 4], is_global=True)
+        register1 = module1.add_register("myRegister")
+        register1.add_field("myLocalField", [3, 0])
+        register1.add_field("myGlobalField", [7, 4], is_global=True)
 
         encoded_yaml_data = this_map.to_yaml_data()
         legacy_yaml_data = strip_structured_name_keys(encoded_yaml_data)
@@ -268,15 +272,15 @@ class TestStructuredNameBackfillOnLoad:
         another_module = decoded_map.add_module("anotherModule")
         assert str(another_module.structured_name) == "m2"
 
-        another_register = decoded_module.addRegister("anotherRegister")
+        another_register = decoded_module.add_register("anotherRegister")
         assert str(another_register.structured_name) == "m0.r1"
 
-        another_local_field = another_register.addField(
+        another_local_field = another_register.add_field(
             "anotherLocalField", [1, 0]
         )
         assert str(another_local_field.structured_name) == "m0.r1.f0"
 
-        another_global_field = another_register.addField(
+        another_global_field = another_register.add_field(
             "anotherGlobalField", [2, 2], is_global=True
         )
         assert str(another_global_field.structured_name) == "m3"
@@ -376,15 +380,15 @@ class TestStructuredNameBackwardCompatibleFixture:
         another_module = reloaded_map.add_module("anotherModule")
         assert str(another_module.structured_name) == "m2"
 
-        another_register = reloaded_module.addRegister("anotherRegister")
+        another_register = reloaded_module.add_register("anotherRegister")
         assert str(another_register.structured_name) == "m0.r1"
 
-        another_local_field = another_register.addField(
+        another_local_field = another_register.add_field(
             "anotherLocalField", [1, 0]
         )
         assert str(another_local_field.structured_name) == "m0.r1.f0"
 
-        another_global_field = another_register.addField(
+        another_global_field = another_register.add_field(
             "anotherGlobalField", [2, 2], is_global=True
         )
         assert str(another_global_field.structured_name) == "m3"
@@ -415,17 +419,17 @@ class TestBitMapDestinationMatchDoesNotCrossFieldIdentifierTypes:
         this_map = RegisterMap()
 
         module1 = this_map.add_module("m1")
-        register1 = module1.addRegister("r1")
-        field1 = register1.addField("f1", (0, 3))
+        register1 = module1.add_register("r1")
+        field1 = register1.add_field("f1", (0, 3))
 
         module2 = this_map.add_module("m2")
         # A throwaway first register so r3 lands at register index 1,
         # matching field1's structured_name "m0.r0.f0" -- not the collision
         # itself, but needed to reproduce the exact shape below.
-        module2.addRegister("r2")
-        register3 = module2.addRegister("r3")
-        register3.addField("f4", (0, 1))
-        field5 = register3.addField("f5", (2, 3))
+        module2.add_register("r2")
+        register3 = module2.add_register("r3")
+        register3.add_field("f4", (0, 1))
+        field5 = register3.add_field("f5", (2, 3))
 
         # Confirm the fixture actually exercises the collision this test
         # guards against, rather than silently passing for an unrelated
@@ -489,16 +493,16 @@ class TestStructuredNameNoCollisionsRoundTrip:
         this_map = RegisterMap()
 
         module1 = this_map.add_module("module1")
-        register1 = module1.addRegister("register1")
-        register1.addField("localField1", [3, 0])
-        register1.addField("globalField1", [7, 4], is_global=True)
-        register2 = module1.addRegister("register2")
-        register2.addField("localField2", [1, 0])
+        register1 = module1.add_register("register1")
+        register1.add_field("localField1", [3, 0])
+        register1.add_field("globalField1", [7, 4], is_global=True)
+        register2 = module1.add_register("register2")
+        register2.add_field("localField2", [1, 0])
 
         module2 = this_map.add_module("module2")
-        register3 = module2.addRegister("register3")
-        register3.addField("localField3", [2, 0])
-        register3.addField("globalField2", [3, 3], is_global=True)
+        register3 = module2.add_register("register3")
+        register3.add_field("localField3", [2, 0])
+        register3.add_field("globalField2", [3, 3], is_global=True)
 
         names_before_round_trip = _all_structured_names(this_map)
         assert len(names_before_round_trip) == len(set(names_before_round_trip))
@@ -507,16 +511,16 @@ class TestStructuredNameNoCollisionsRoundTrip:
         reloaded_map = RegisterMap.from_yaml_data(encoded_yaml_data)
 
         module3 = reloaded_map.add_module("module3")
-        register4 = module3.addRegister("register4")
-        register4.addField("localField4", [0, 0])
-        register4.addField("globalField3", [1, 1], is_global=True)
+        register4 = module3.add_register("register4")
+        register4.add_field("localField4", [0, 0])
+        register4.add_field("globalField3", [1, 1], is_global=True)
 
         # A register added to an already-reloaded module, not just a
         # brand-new one, to exercise that module's own (reloaded)
         # next_register_index counter too.
         reloaded_module1 = reloaded_map["modules"]["module1"]
-        register5 = reloaded_module1.addRegister("register5")
-        register5.addField("localField5", [0, 0])
+        register5 = reloaded_module1.add_register("register5")
+        register5.add_field("localField5", [0, 0])
 
         names_after_round_trip = _all_structured_names(reloaded_map)
         assert "None" not in names_after_round_trip

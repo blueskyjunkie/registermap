@@ -21,7 +21,7 @@ by register map YAML import.
    m1['bool-parameter'] = True
    m1['float-parameter'] = 3.14
 
-   r1 = m1.addRegister( 'register1' )
+   r1 = m1.add_register( 'register1' )
 
    r1['int-parameter'] = 31
    r1['string-parameter'] = 'some value'

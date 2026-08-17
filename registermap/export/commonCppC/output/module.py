@@ -18,6 +18,7 @@
 #
 
 import os
+import typing
 
 from ....export.base import TemplateBase, TemplateInterface
 
@@ -25,59 +26,64 @@ from ....export.base import TemplateBase, TemplateInterface
 class ModuleTemplatesBase(TemplateInterface, TemplateBase):
     def __init__(
         self,
-        paths,
-        configuration,
-        encapsulatedRegisterMap,
-        licenseTextLines=None,
-        suffixes=list(),
-    ):
-        paths.templatePackagePath = configuration["template-package"]
+        paths: "TemplateBase.Paths",
+        configuration: typing.Dict[str, typing.Any],
+        encapsulated_registermap: typing.Any,
+        license_text_lines: typing.Optional[typing.List[str]] = None,
+        suffixes: typing.List[str] = list(),
+    ) -> None:
+        paths.template_package_path = configuration["template-package"]
 
         self.configuration = configuration
         super().__init__(
             paths,
-            licenseTextLines=licenseTextLines,
+            license_text_lines=license_text_lines,
             subdir="idiomatic",
             suffixes=suffixes,
         )
 
-        self.moduleDirectory = None
-        self.encapsulatedRegisterMap = encapsulatedRegisterMap
+        self.module_directory: typing.Optional[str] = None
+        self.encapsulated_registermap = encapsulated_registermap
 
-    def apply(self):
-        self.moduleDirectory = os.path.join(
-            self.paths.includeDirectory, "modules"
+    def apply(self) -> None:
+        self.module_directory = os.path.join(
+            typing.cast(str, self.paths.include_directory), "modules"
         )
-        self.createDirectory(self.moduleDirectory)
+        self.create_directory(self.module_directory)
 
-        moduleElements = self.encapsulatedRegisterMap.modules
-        self.__createModuleFiles(
-            self.encapsulatedRegisterMap.name,
-            self.encapsulatedRegisterMap.memory,
-            moduleElements,
+        module_elements = self.encapsulated_registermap.modules
+        self.__create_module_files(
+            self.encapsulated_registermap.name,
+            self.encapsulated_registermap.memory,
+            module_elements,
         )
 
-    def __createModuleFiles(self, registermapName, memory, moduleElements):
+    def __create_module_files(
+        self,
+        registermap_name: str,
+        memory: typing.Any,
+        module_elements: typing.Any,
+    ) -> None:
         template = self.environment.get_template(
             self.configuration["module-template"]
         )
-        for thisModule in moduleElements:
-            thisModuleFile = os.path.join(
-                self.moduleDirectory,
+        for this_module in module_elements:
+            this_module_file = os.path.join(
+                typing.cast(str, self.module_directory),
                 "{0}.{1}".format(
-                    thisModule.name, self.configuration["header-suffix"]
+                    this_module.name, self.configuration["header-suffix"]
                 ),
             )
 
-            with open(thisModuleFile, "w") as sourceFile:
+            with open(this_module_file, "w") as source_file:
                 text = template.render(
-                    licenseText=self.licenseTextLines,
+                    licenseText=self.license_text_lines,
                     memory=memory,
-                    module=thisModule,
-                    prefixPath=self.paths.includePrefix,
-                    registermapMemoryAlignment=self.encapsulatedRegisterMap.memory.alignment,
-                    registermapName=registermapName,
+                    module=this_module,
+                    prefixPath=self.paths.include_prefix,
+                    registermapMemoryAlignment=self.encapsulated_registermap.memory.alignment,
+                    registermapName=registermap_name,
                 )
-                sourceFile.write(text)
+                source_file.write(text)
 
-            self.createdFiles.append(thisModuleFile)
+            self.created_files.append(this_module_file)

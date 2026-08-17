@@ -30,7 +30,7 @@ class MockMemory(MemoryBase):
         self.mock_size_type = "std::uint_least8_t"
 
     @property
-    def sizeType(self):
+    def size_type(self):
         return self.mock_size_type
 
 

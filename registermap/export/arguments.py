@@ -40,22 +40,23 @@ Supported languages include:
 """.format("\n    ".join(languages)),
         )
 
-        self.__applyTopLevelArguments()
+        self.__apply_top_level_arguments()
 
-        languageParsers = self.parser.add_subparsers(
+        language_parsers = self.parser.add_subparsers(
             dest="language", help="Output language selection.", title="language"
         )
 
         # All the language parser instances need to be instantiated at this
         # point because the command line parsing hasn't occured yet so we don't
         # know what language is being selected.
-        self.languageParserInstances = {
-            x: y(languageParsers) for x, y in exporters.items()
+        self.language_parser_instances = {
+            x: y(language_parsers) for x, y in exporters.items()
         }
 
-    def __applyTopLevelArguments(self):
+    def __apply_top_level_arguments(self):
         self.parser.add_argument(
-            "registermapFile",
+            "registermap_file",
+            metavar="registermapFile",
             help="Append to an existing distribution package, if it exists. "
             "Created otherwise. (default disabled)",
         )
@@ -75,31 +76,31 @@ Supported languages include:
             "incorporated into exporter generated output boilerplate.",
         )
 
-    def parse_args(self, commandLineArguments):
-        args = self.parser.parse_args(commandLineArguments)
+    def parse_args(self, command_line_arguments):
+        args = self.parser.parse_args(command_line_arguments)
 
         return args
 
 
-def parseArguments(arguments):
-    thisParser = MainParser()
+def parse_arguments(arguments):
+    this_parser = MainParser()
 
-    parsedArguments = thisParser.parse_args(arguments)
+    parsed_arguments = this_parser.parse_args(arguments)
 
     options = ExporterOptions()
-    options.language = parsedArguments.language
-    options.licenseFile = parsedArguments.license_file
-    options.registerMapFile = parsedArguments.registermapFile
-    options.registerMapName = parsedArguments.registermap_name
+    options.language = parsed_arguments.language
+    options.license_file = parsed_arguments.license_file
+    options.registermap_file = parsed_arguments.registermap_file
+    options.registermap_name = parsed_arguments.registermap_name
 
     if options.language is None:
         raise RuntimeError("Language must be specified")
 
     # Acquire language specific options
-    options.languageOptions = thisParser.languageParserInstances[
+    options.language_options = this_parser.language_parser_instances[
         options.language
-    ].acquireOptions(parsedArguments)
+    ].acquire_options(parsed_arguments)
 
-    options.output = parsedArguments.output
+    options.output = parsed_arguments.output
 
     return options
