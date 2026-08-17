@@ -691,10 +691,44 @@ call-site risk.
       by the docs-only Step 4 edits, exactly as expected and consistent with FR-7 holding on
       CI's x86 GNU toolchain.
 
-      **Feature 016 complete.** Steps 1-2 (`core/` renames, tasks 1-9), Step 3 (`export/`
-      PEP-8 pass, tasks 10-18), and Step 4 (docs wrap-up, tasks 19-21) are all done. Every
-      requirement is satisfied or explicitly documented: FR-1/FR-2/FR-3/FR-5/FR-6 verified by
-      their own tasks' greps and full-suite runs; FR-4 verified across tasks 10-18 (grep +
-      gate); FR-7 verified via task 17's byte-identical generated-output comparison against
-      pre-016 HEAD (local compile/run blocked only by pre-existing Apple-clang/ARM
-      environmental errors reproduced identically at baseline, not by this spec).
+       **Feature 016 complete.** Steps 1-2 (`core/` renames, tasks 1-9), Step 3 (`export/`
+       PEP-8 pass, tasks 10-18), and Step 4 (docs wrap-up, tasks 19-21) are all done. Every
+       requirement is satisfied or explicitly documented: FR-1/FR-2/FR-3/FR-5/FR-6 verified by
+       their own tasks' greps and full-suite runs; FR-4 verified across tasks 10-18 (grep +
+       gate); FR-7 verified via task 17's byte-identical generated-output comparison against
+       pre-016 HEAD (local compile/run blocked only by pre-existing Apple-clang/ARM
+       environmental errors reproduced identically at baseline, not by this spec).
+
+## Post-016 follow-up: `export/` file/directory-name rename (done after 016 shipped)
+
+Not a task at the time 016 was written, but a natural completion of FR-4's "no camelCase"
+goal: 016 renamed every Python *identifier* in `export/` yet deliberately kept the module and
+package *file/directory names* `registerMap.py` (×8) and `commonCppC/`. A follow-up pass
+(ad hoc, user-requested after 016's completion) renamed them:
+
+- 8 × `registerMap.py` → `register_map.py` (`export/base/`, `export/c/`,
+  `export/c/elements/`, `export/c/output/`, `export/cpp/`, `export/cpp/elements/`,
+  `export/cpp/output/`, `export/common_cpp_c/output/`)
+- `export/commonCppC/` → `export/common_cpp_c/` (the package itself plus its 4
+  `output/*.py` path-prefix references)
+
+Cascaded: every relative `from .registerMap import ...` / `from ....export.commonCppC.output
+import ...` in the 8 production files and 5 `__init__.py` re-export modules, the full-path
+module strings in `tests/ci/{unit/export/**,integration}/` (imports and `mocker.patch`
+targets like `"registermap.export.c.registerMap.Output._Output__create_directories"`), and
+the live docs referencing the package path (`CLAUDE.md`, `specs/constitution.md`, and
+`specs/system/003-export-pipeline/{design,requirements}.md`). `specs/features/016-*/` itself
+left untouched as the historical record, matching `013`'s own precedent (its specs still say
+`structure/`). Deliberately NOT renamed: `self.registerMap` test-fixture attributes in
+`test_export_module_base.py`/`test_c_register_map_output.py`/`test_cpp_register_map_output.py`
+(local variable names, not file/dir names — out of this pass's scope), and the license-header
+"registerMap" brand strings.
+
+Verified: `find registermap -not -path '*/__pycache__/*' | rg '[a-z][A-Z]'` — zero hits
+(no camelCase file or directory names remain in the source tree); all imports resolve;
+`ruff format --check`/`ruff check` clean; `mypy registermap` — no issues (123 source files);
+`pytest tests/ci/unit tests/ci/integration` — 915 passed. Note the Jinja2 template-context
+kwargs (`registermapName=`, `licenseText=`, `prefixPath=`, `registermapMemoryAlignment=`), the
+PascalCase `RegisterType`/`FieldType`/`ModuleType` params, `metavar="registermapFile"`, and
+the `yamlData`/`yamlFile` pockets in `export/io/yaml/{abstract,stream}.py` remain exactly as
+task 19 documented — identifiers, not file/dir names, still deliberately out of scope.

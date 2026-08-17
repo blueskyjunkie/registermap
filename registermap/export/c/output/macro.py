@@ -17,7 +17,7 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from ....export.commonCppC.output import MacroTemplatesBase
+from ....export.common_cpp_c.output import MacroTemplatesBase
 from .base import C_TEMPLATE_PACKAGE
 
 MACRO_TEMPLATE_CONFIGURATION = {

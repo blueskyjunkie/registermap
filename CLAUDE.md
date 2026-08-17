@@ -117,7 +117,7 @@ The generator wraps the `RegisterMap`/`Module`/`Register`/`Field` objects in `ex
 classes (`RegisterMapBase`, etc.) that adapt the internal `__core_data` representation into what
 the Jinja2 templates need, and renders per-language templates via `TemplateBase`
 (`export/base/template.py`, a `jinja2.Environment` + `PackageLoader`). `export/c/` and `export/cpp/`
-hold the C- and C++-specific element/output classes and templates; `export/commonCppC/` holds output
+hold the C- and C++-specific element/output classes and templates; `export/common_cpp_c/` holds output
 logic shared by both (macros, memory, module rendering) since C++ export is a superset of C export.
 
 ### Ongoing migration to pydantic (`core/io_model/`)
@@ -164,7 +164,7 @@ became `module_offset`, and `export/`'s once-camelCase locals, parameters, and p
 and are not to be "fixed" wholesale:
 - `RegisterType`/`FieldType`/`ModuleType` constructor parameters and attributes hold class
   references (types, not values), so they stay PascalCase.
-- The `.render(...)` kwargs in `export/commonCppC/output/*.py` (`registermapName=`,
+- The `.render(...)` kwargs in `export/common_cpp_c/output/*.py` (`registermapName=`,
   `licenseText=`, `prefixPath=`, `registermapMemoryAlignment=`) and their read sites in the
   Jinja2 templates under `export/c/output/templates/`/`export/cpp/output/templates/` are
   template-context *variable* names, part of the generated-output contract — rename only

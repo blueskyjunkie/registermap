@@ -17,17 +17,17 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from ....export.commonCppC.output import RegisterMapTemplatesBase
+from ....export.common_cpp_c.output import RegisterMapTemplatesBase
 from ..elements import RegisterMap
-from .base import C_TEMPLATE_PACKAGE
+from .base import CPP_TEMPLATE_PACKAGE
 
 REGISTERMAP_TEMPLATE_CONFIGURATION = {
-    "registermap": "registermap.h",
-    "header-template": "registermap_template.h",
-    "source-template": "registermap_template.c",
-    "source-suffix": "c",
+    "registermap": "registermap.hpp",
+    "header-template": "registermap_template.hpp",
+    "source-template": "registermap_template.cpp",
+    "source-suffix": "cpp",
     "registermap-type": RegisterMap,
-    "template-package": C_TEMPLATE_PACKAGE,
+    "template-package": CPP_TEMPLATE_PACKAGE,
 }
 
 

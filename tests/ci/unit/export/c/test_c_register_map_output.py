@@ -21,7 +21,7 @@ import pytest
 
 from registermap import RegisterMap
 from registermap.export.c.options import COptions
-from registermap.export.c.registerMap import Output as COutput
+from registermap.export.c.register_map import Output as COutput
 
 
 class TestCRegisterMapHeaderSource:
@@ -55,22 +55,22 @@ class TestCRegisterMapHeaderSource:
 
     def testExecution(self, elements_context, mocker):
         mocker.patch(
-            "registermap.export.c.registerMap.OutputBase._OutputBase__validate_output_directory"
+            "registermap.export.c.register_map.OutputBase._OutputBase__validate_output_directory"
         )
         mock_macro_template = mocker.patch(
-            "registermap.export.c.registerMap.MacroTemplates"
+            "registermap.export.c.register_map.MacroTemplates"
         )
         mock_memory_template = mocker.patch(
-            "registermap.export.c.registerMap.MemoryTemplates"
+            "registermap.export.c.register_map.MemoryTemplates"
         )
         mock_module_template = mocker.patch(
-            "registermap.export.c.registerMap.ModuleTemplates"
+            "registermap.export.c.register_map.ModuleTemplates"
         )
         mock_register_map_template = mocker.patch(
-            "registermap.export.c.registerMap.RegisterMapTemplates"
+            "registermap.export.c.register_map.RegisterMapTemplates"
         )
         mocker.patch(
-            "registermap.export.c.registerMap.Output._Output__create_directories"
+            "registermap.export.c.register_map.Output._Output__create_directories"
         )
         output_under_test = COutput(self.mock_options)
 

@@ -14,9 +14,9 @@ import pytest
 from registermap.core._registermap import RegisterMap
 from registermap.export.arguments import parse_arguments
 from registermap.export.c.options import COptions
-from registermap.export.c.registerMap import Output as COutput
+from registermap.export.c.register_map import Output as COutput
 from registermap.export.cpp.options import CppOptions
-from registermap.export.cpp.registerMap import Output
+from registermap.export.cpp.register_map import Output
 from registermap.exporter import acquire_registermap, main
 
 

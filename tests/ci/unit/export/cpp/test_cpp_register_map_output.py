@@ -21,9 +21,9 @@ import pytest
 
 from registermap import RegisterMap
 from registermap.export.cpp.options import CppOptions
-from registermap.export.cpp.registerMap import Output as CppOutput
+from registermap.export.cpp.register_map import Output as CppOutput
 
-BASE_MODULE_PATH = "registermap.export.cpp.registerMap"
+BASE_MODULE_PATH = "registermap.export.cpp.register_map"
 
 
 class TestCRegisterMapHeaderSource:
@@ -62,7 +62,7 @@ class TestCRegisterMapHeaderSource:
             )
         )
         mock_macro_template = mocker.patch(
-            "registermap.export.cpp.registerMap.MacroTemplates"
+            "registermap.export.cpp.register_map.MacroTemplates"
         )
         mock_memory_template = mocker.patch(
             "{0}.MemoryTemplates".format(BASE_MODULE_PATH)

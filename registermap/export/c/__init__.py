@@ -20,4 +20,4 @@
 """Register map C export."""
 
 from .arguments import CArgumentParser  # noqa: F401
-from .registerMap import Output  # noqa: F401
+from .register_map import Output  # noqa: F401

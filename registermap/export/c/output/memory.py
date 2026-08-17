@@ -17,7 +17,7 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-from ....export.commonCppC.output import MemoryTemplatesBase
+from ....export.common_cpp_c.output import MemoryTemplatesBase
 from .base import C_TEMPLATE_PACKAGE
 
 MEMORY_TEMPLATE_CONFIGURATION = {

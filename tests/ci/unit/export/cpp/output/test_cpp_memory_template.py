@@ -34,7 +34,7 @@ from tests.ci.unit.export.common_cpp_c.output import do_template_test
 CREATE_DIRECTORY_MODULE_PATH = (
     "registermap.export.cpp.output.memory.MemoryTemplates.create_directory"
 )
-OPEN_MODULE_PATH = "registermap.export.commonCppC.output.memory.open"
+OPEN_MODULE_PATH = "registermap.export.common_cpp_c.output.memory.open"
 
 
 class TestMemoryTemplates:

@@ -33,7 +33,7 @@ from tests.ci.unit.export.common_cpp_c.output import do_template_test
 CREATE_DIRECTORY_MODULE_PATH = (
     "registermap.export.cpp.output.macro.MacroTemplates.create_directory"
 )
-OPEN_MODULE_PATH = "registermap.export.commonCppC.output.macro.open"
+OPEN_MODULE_PATH = "registermap.export.common_cpp_c.output.macro.open"
 
 
 class TestMacroTemplate:

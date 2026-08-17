@@ -22,22 +22,22 @@ import pytest
 
 import registermap.export.base.template
 from registermap import RegisterMap as ImportedRegisterMap
-from registermap.export.c.elements.registerMap import RegisterMap
-from registermap.export.c.output.registerMap import RegisterMapTemplates
+from registermap.export.c.elements.register_map import RegisterMap
+from registermap.export.c.output.register_map import RegisterMapTemplates
 from tests.ci.unit.export.common_cpp_c.output import do_template_test
 
 CREATE_DIRECTORY_MODULE_PATH = (
-    "registermap.export.c.output.registerMap.RegisterMapTemplates"
+    "registermap.export.c.output.register_map.RegisterMapTemplates"
     ".create_directory"
 )
-OPEN_MODULE_PATH = "registermap.export.commonCppC.output.registerMap.open"
+OPEN_MODULE_PATH = "registermap.export.common_cpp_c.output.register_map.open"
 
 HEADER_MODULE_PATH = (
-    "registermap.export.c.output.registerMap.RegisterMapTemplatesBase"
+    "registermap.export.c.output.register_map.RegisterMapTemplatesBase"
     "._RegisterMapTemplatesBase__create_register_map_header"
 )
 SOURCE_MODULE_PATH = (
-    "registermap.export.c.output.registerMap.RegisterMapTemplatesBase"
+    "registermap.export.c.output.register_map.RegisterMapTemplatesBase"
     "._RegisterMapTemplatesBase__create_register_map_source"
 )
 

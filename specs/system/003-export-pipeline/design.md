@@ -20,7 +20,7 @@ strict superset.
 | `registermap/export/exporters.py` | `exporters` dict — language name → `CArgumentParser`/`CppArgumentParser` |
 | `registermap/export/base/*` | `RegisterMapBase`, `ModuleBase` (`module.py`), `RegisterBase` (`register.py`), `FieldBase` (`field.py`), `MemoryBase` (`memory.py`), `TemplateBase` (`template.py`) — language-agnostic view/render layer |
 | `registermap/export/c/`, `registermap/export/cpp/` | Language-specific `elements/`, `output/`, and Jinja2 templates |
-| `registermap/export/commonCppC/` | Shared output logic between C and C++ (macros, memory, module rendering) |
+| `registermap/export/common_cpp_c/` | Shared output logic between C and C++ (macros, memory, module rendering) |
 | `registermap/export/io/yaml/` | YAML load/save/parameter parsing used both for map loading and constraint YAML import/export |
 | `tests/ci/export/c/`, `tests/ci/export/cpp/` | Reference compilation/test harnesses exercising generated output |
 
@@ -47,7 +47,7 @@ None — the exporter only reads resolved state; see constitution.md §9.
    the output directory, following the default (or `--include-prefix`-adjusted) tree
    documented in `docs/exporter.rst`.
 
-C++ output classes/templates in `export/cpp/` reuse `export/commonCppC/` for logic shared with
+C++ output classes/templates in `export/cpp/` reuse `export/common_cpp_c/` for logic shared with
 C (memory rendering, macro generation, module structure) rather than re-implementing it, per
 FR-7.
 

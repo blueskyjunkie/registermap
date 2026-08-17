@@ -64,7 +64,7 @@ mapping.
 - FR-6: Off-target builds (`OFF_TARGET_MEMORY` defined) treat the memory space as a
   contiguous span from base address to the last used address.
 - FR-7: C++ export is a superset of C export — any structural/rendering logic that applies to
-  both is shared rather than duplicated (`export/commonCppC/`).
+  both is shared rather than duplicated (`export/common_cpp_c/`).
 
 ## Non-functional requirements
 

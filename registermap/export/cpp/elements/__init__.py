@@ -23,4 +23,4 @@ from .field import Field  # noqa: F401
 from .memory import Memory  # noqa: F401
 from .module import Module  # noqa: F401
 from .register import Register  # noqa: F401
-from .registerMap import RegisterMap  # noqa: F401
+from .register_map import RegisterMap  # noqa: F401

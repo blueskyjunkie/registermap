@@ -19,7 +19,7 @@
 
 from ..base.interface import LanguageParser
 from .options import COptions
-from .registerMap import Output
+from .register_map import Output
 
 
 class CArgumentParser(LanguageParser):

@@ -28,5 +28,5 @@ from .register import (  # noqa: F401
     RegisterBase,
     RegisterContiguousFieldIntervals,
 )
-from .registerMap import RegisterMapBase  # noqa: F401
+from .register_map import RegisterMapBase  # noqa: F401
 from .template import TemplateBase  # noqa: F401

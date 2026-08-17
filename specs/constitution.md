@@ -83,6 +83,6 @@ tests under `tests/ci/integration/`.
 
 `export/` renders `RegisterMap`/`Module`/`Register`/`Field` state to C/C++ via view classes
 (`export/base/*`) and Jinja2 templates (`export/c/`, `export/cpp/`, shared logic in
-`export/commonCppC/`). It must not duplicate address/size computation — it reads the values the
+`export/common_cpp_c/`). It must not duplicate address/size computation — it reads the values the
 propagation mechanism already produced. A spec that needs new exported information should add
 it to the domain model / view classes, not compute it freshly in a template.

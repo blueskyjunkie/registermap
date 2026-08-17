@@ -21,7 +21,7 @@ import pytest
 
 from registermap import RegisterMap
 from registermap.export.base.memory import MemoryBase
-from registermap.export.base.registerMap import RegisterMapBase
+from registermap.export.base.register_map import RegisterMapBase
 
 from .mocks import MockField, MockMemory, MockModule, MockRegister
 
