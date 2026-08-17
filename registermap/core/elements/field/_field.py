@@ -26,6 +26,8 @@ from registermap.core.elements.base import IdentityElement
 from ....core._observable import Observable
 from ....core.bits import BitMap, BitStoreInterface
 from ....core.io_model import StructuredName
+from ....core.io_model.field import FieldData
+from ....core.memory import BitSize
 from ....core.observer import SizeChangeObserver
 from ....exceptions import ConfigurationError, ParseError
 from ....export.io import yaml
@@ -67,6 +69,8 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
     __default_name = "unassigned"
     __key_name = "field"
 
+    __base: FieldData
+
     def __init__(self: _T, parent: typing.Optional[typing.Any] = None) -> None:
         super().__init__()
 
@@ -90,6 +94,18 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
             "summary": StringParameter(name="summary", value=""),
         }
         self.__core_data["size"] = SizeParameter(self.__core_data["resetValue"])
+
+        # specs/system/004-io-model-migration/ B1: description/summary are
+        # backed by __base; structured_name stays None (the element's own
+        # __structured_name too) until the owning Register/RegisterMap
+        # calls _assign_structured_name, which also fills __base.
+        self.__base = FieldData(
+            name=self.__default_name,
+            structured_name=None,
+            parent=None,
+            reset_value=0,
+            size=typing.cast(BitSize, 0),
+        )
 
         self.__user_data: typing.Dict[str, Parameter] = (
             collections.OrderedDict()
@@ -118,6 +134,11 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
             # Assume user data
             self.__user_data[key] = Parameter(name=key, value=value)
 
+        if key in ("description", "summary"):
+            # value was validated as a str by StringParameter above; write
+            # it through to the pydantic FieldData model.
+            setattr(self.__base, key, self.__core_data[key].value)
+
         if key == "size":
             log.debug(
                 "Notifying on field size change, {0}: {1}".format(
@@ -125,6 +146,13 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
                 )
             )
             self.size_change_notifier.notify_observers()
+
+    def __write_through_to_base(self: _T, key: str) -> None:
+        # Mirror onto the pydantic FieldData model. Legacy StringParameter
+        # can't hold None / pre-Spec-004 non-str, so only write genuine str.
+        value = self.__core_data[key].value
+        if isinstance(value, str):
+            setattr(self.__base, key, value)
 
     @property
     def bit_map(self: _T) -> BitMap:
@@ -172,6 +200,7 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
             )
 
         self.__structured_name = value
+        self.__base.structured_name = value
 
     @property
     def core_parameters(self: _T) -> typing.Dict[str, typing.Any]:
@@ -242,6 +271,7 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
             self.__core_data["description"] = StringParameter.from_yaml_data(
                 this_data, "description", optional=True
             )
+            self.__write_through_to_base("description")
 
         def record_parent(value: str) -> None:
             nonlocal parent_register
@@ -306,6 +336,7 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
             self.__core_data["summary"] = StringParameter.from_yaml_data(
                 this_data, "summary", optional=True
             )
+            self.__write_through_to_base("summary")
 
         def acquire_structured_name(this_data: dict) -> None:
             nonlocal self

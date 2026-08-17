@@ -72,6 +72,15 @@ The wrapper class:
 As of this writing:
 
 - **Migrated (wraps `io_model`)**: `core/memory/_configuration.py`'s `MemoryConfiguration`.
+- **Partially migrated**: `core/elements/field/_field.py`'s `Field` now constructs a private
+  `FieldData` as `__base` (first slice, B1) and its `description`/`summary` parameters write
+  through to it via `__setitem__` + `__write_through_to_base` + the YAML decode paths; YAML
+  output stays byte-identical and error types preserved. `__base`'s `structured_name` is
+  `None` until the owning Register/RegisterMap calls `_assign_structured_name`, which fills it
+  (the caller assigns the real name — never baked in at construction). `name`/`resetValue`/
+  `size`/`parent` (and `global`/the size↔reset coupling, and local/global conversion) still
+  live in the legacy `Parameter` dict — later slices migrate them, keeping the
+  `memory/_configuration.py` reference pattern.
 - **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
   `Register`, `Field`, `BitMap` — but not every corresponding `core/elements/` class has
   been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for

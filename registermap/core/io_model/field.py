@@ -40,7 +40,7 @@ class FieldData(pydantic.BaseModel):
     summary: str = DEFAULT_EMPTY_TEXT
 
     name: str
-    structured_name: StructuredName
+    structured_name: OptionalStructuredName = None
 
     parent: typing.Annotated[
         OptionalStructuredName, pydantic.AfterValidator(field_parent)
