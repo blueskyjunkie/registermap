@@ -7,8 +7,8 @@
 
 import pydantic
 
+from registermap.core.io_model import RegisterCollection
 from registermap.core.io_model.module import ModuleData, ModuleEncapsulation
-from registermap.core.io_model.register import RegisterCollection
 
 
 class TestModuleData:

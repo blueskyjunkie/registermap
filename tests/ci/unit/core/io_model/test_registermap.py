@@ -14,13 +14,11 @@ from registermap.core.io_model import (
     ConstraintCollection,
     FieldData,
     FieldEncapsulation,
-)
-from registermap.core.io_model._bitmap import BitMapData
-from registermap.core.io_model.module import ModuleData, ModuleEncapsulation
-from registermap.core.io_model.register import (
     RegisterData,
     RegisterEncapsulation,
 )
+from registermap.core.io_model._bitmap import BitMapData
+from registermap.core.io_model.module import ModuleData, ModuleEncapsulation
 from registermap.core.io_model.registermap import ModuleCollection, RegisterMap
 
 

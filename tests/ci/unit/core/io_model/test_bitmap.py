@@ -7,9 +7,8 @@
 
 import pydantic
 
-from registermap.core.io_model import BitRangeData, StructuredName
+from registermap.core.io_model import BitRangeData, RegisterData, StructuredName
 from registermap.core.io_model._bitmap import BitMapCollection, BitMapData
-from registermap.core.io_model.register import RegisterData
 
 
 class TestBitMapData:

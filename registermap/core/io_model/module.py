@@ -14,7 +14,7 @@ import pydantic
 from ._constraints import ConstraintCollection
 from ._default_values import DEFAULT_EMPTY_TEXT
 from ._names import StructuredName
-from .register import RegisterCollection
+from ._register import RegisterCollection
 
 
 class ModuleData(pydantic.BaseModel):

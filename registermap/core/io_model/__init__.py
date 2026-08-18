@@ -12,3 +12,8 @@ from ._constraints import ConstraintCollection  # noqa: F401
 from ._field import FieldCollection, FieldData, FieldEncapsulation  # noqa: F401
 from ._memory import MemoryConfiguration  # noqa: F401
 from ._names import StructuredName  # noqa: F401
+from ._register import (  # noqa: F401
+    RegisterCollection,
+    RegisterData,
+    RegisterEncapsulation,
+)
