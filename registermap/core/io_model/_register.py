@@ -21,9 +21,14 @@ from ._names import OptionalStructuredName, StructuredName
 
 
 class Modes(str, enum.Enum):
-    R = "r"
-    W = "w"
+    # specs/system/004-io-model-migration/ RN3: aligned to the legacy
+    # ModeParameter valid set (registermap/core/elements/register/
+    # _parameters.py) so the model accepts/serializes every real mode.
+    RO = "ro"
     RW = "rw"
+    WO = "wo"
+    W1C = "w1c"
+    W0C = "w0c"
 
 
 class RegisterData(pydantic.BaseModel):

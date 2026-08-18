@@ -35,6 +35,7 @@ from ....core._observable import Observable
 from ....core.bits import BitMap, BitRange, BitStoreInterface
 from ....core.elements.field import Field
 from ....core.io_model import ConstraintCollection, RegisterData, StructuredName
+from ....core.io_model._register import Modes
 from ....core.memory import BitsMemoryElement
 from ....core.observer import SizeChangeObserver
 from ....exceptions import ConfigurationError, ParseError
@@ -613,14 +614,20 @@ class Register(
         # Assume that any change events in bit fields or constraints will be
         # taken care of using registered observers of the relevant objects.
 
-        # specs/system/004-io-model-migration/ RN1/RN2: mirror description/
-        # summary/name onto the pydantic model when the value is a str
-        # (legacy permissive decode keeps working); strict typing is a later
+        # specs/system/004-io-model-migration/ RN1/RN2/RN3: mirror description/
+        # summary/name/mode onto the pydantic model when the value is the
+        # right type (str for description/summary/name/mode, bool for
+        # public); legacy permissive decode keeps working until a strict
         # slice.
-        if (key in ("description", "summary", "name")) and isinstance(
+        if (key in ("description", "summary", "name", "mode")) and isinstance(
             value, str
         ):
-            setattr(self.__base, key, value)
+            if key == "mode":
+                self.__base.mode = Modes(value)
+            else:
+                setattr(self.__base, key, value)
+        elif (key == "public") and isinstance(value, bool):
+            self.__base.is_public = value
 
     @classmethod
     def from_yaml_data(  # type: ignore[override]
@@ -769,6 +776,12 @@ class Register(
             self.__core_data["mode"] = ModeParameter.from_yaml_data(
                 this_data, optional=True
             )
+            # specs/system/004-io-model-migration/ RN3
+            mode_value = self.__core_data["mode"].value
+            if isinstance(mode_value, str) and (
+                mode_value in Modes._value2member_map_
+            ):
+                self.__base.mode = Modes(mode_value)
 
         def acquire_name(this_data: dict) -> None:
             nonlocal self
@@ -784,6 +797,9 @@ class Register(
             self.__core_data["public"] = PublicParameter.from_yaml_data(
                 this_data, optional=True
             )
+            # specs/system/004-io-model-migration/ RN3
+            if isinstance(self.__core_data["public"].value, bool):
+                self.__base.is_public = self.__core_data["public"].value
 
         def acquire_structured_name(this_data: dict) -> None:
             nonlocal self

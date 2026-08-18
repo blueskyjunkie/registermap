@@ -25,9 +25,13 @@ from registermap.core.io_model._register import (
 
 class TestModes:
     def test_values(self):
-        assert Modes.R == "r"
-        assert Modes.W == "w"
+        # specs/system/004-io-model-migration/ RN3: aligned to the legacy
+        # ModeParameter valid set.
+        assert Modes.RO == "ro"
         assert Modes.RW == "rw"
+        assert Modes.WO == "wo"
+        assert Modes.W1C == "w1c"
+        assert Modes.W0C == "w0c"
 
 
 class TestRegisterData:
@@ -117,7 +121,7 @@ class TestRegisterData:
             bit_map=[bit_map_data],
             is_global=True,
             is_public=False,
-            mode="r",
+            mode="ro",
         )
 
         assert under_test.description == "a register"
@@ -132,7 +136,7 @@ class TestRegisterData:
         )
         assert under_test.is_global is True
         assert under_test.is_public is False
-        assert under_test.mode == Modes.R
+        assert under_test.mode == Modes.RO
 
     def test_from_dict(self):
         this_input = {
@@ -141,13 +145,13 @@ class TestRegisterData:
             "constraints": {},
             "bit_fields": [],
             "bit_map": [],
-            "mode": "w",
+            "mode": "wo",
         }
 
         under_test = RegisterData.model_validate(this_input)
 
         assert under_test.name == "r0"
-        assert under_test.mode == Modes.W
+        assert under_test.mode == Modes.WO
 
     def test_invalid_mode_rejected(self):
         with pytest.raises(pydantic.ValidationError):

@@ -82,3 +82,31 @@ class TestRegisterDelegatesToRegisterData:
         # placeholder -- distinct from the legacy Parameter default of None.
         # specs/system/004-io-model-migration/ RN2
         assert self.register.data.name == "unassigned"
+
+    def test_mode_writes_through_to_base(self, this_context):
+        # RN3: the legacy `mode` dict write mirrors onto the pydantic model
+        # (a legacy-valid mode; io_model Modes aligned to that vocabulary).
+        # specs/system/004-io-model-migration/ RN3
+        self.register["mode"] = "ro"
+
+        assert self.register.data.mode == "ro"
+
+    def test_public_writes_through_to_base(self, this_context):
+        # RN3: the legacy `public` dict write mirrors onto the pydantic model,
+        # with a bool (not str) value.
+        # specs/system/004-io-model-migration/ RN3
+        self.register["public"] = False
+
+        assert self.register.data.is_public is False
+
+    def test_mode_default_is_rw(self, this_context):
+        # RN3: until a mode is written, data.mode holds Modes.RW -- the value
+        # seeded into __base at construction.
+        # specs/system/004-io-model-migration/ RN3
+        assert self.register.data.mode == "rw"
+
+    def test_public_default_is_true(self, this_context):
+        # RN3: until public is written, data.is_public is True -- the value
+        # seeded into __base at construction.
+        # specs/system/004-io-model-migration/ RN3
+        assert self.register.data.is_public is True

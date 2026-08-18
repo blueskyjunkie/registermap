@@ -116,6 +116,13 @@ As of this writing:
   committed as `test_register_data_py` (no `.py` extension, so pytest never collected its 4 tests);
   renamed to `test_register_data.py` so RN1+RN2 are all exercised. RN3 next (typed guards for
   `mode`/`public`/`is_global`: enum/bool, not str).
+- **Register slice RN3** (user-approved Modes alignment): `io_model.Modes` redefined from `r/w/rw` to
+  the legacy `ModeParameter` vocabulary (`ro/rw/wo/w1c/w0c`) so the model accepts/serializes every
+  real register mode; `Register` mirrors `mode` (coerced via `Modes(...)`, membership-guarded on
+  decode so legacy-tolerated junk keeps round-tripping) and `public` (`bool` guard → `__base.
+  is_public`). `global`/`is_global` is deliberately NOT mirrored (legacy `GlobalParameter` is
+  derived/read-only — its setter asserts). RN4 next: scalar read-flip of mode/public/name/etc.
+  (watch the derived-vs-stored `is_global` split; may re-normalize YAML like Field B6 — flag per §6).
 - **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
   `Register`, `Field`, `BitMap` — but not every corresponding `core/elements/` class has
   been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for
