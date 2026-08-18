@@ -30,23 +30,28 @@ class RegisterData(pydantic.BaseModel):
     # specs/features/012-io-model-user-defined-parameters/: legacy Register
     # supports arbitrary user-defined YAML parameters that must round-trip
     # verbatim; pydantic's default extra="ignore" would silently drop them.
-    model_config = pydantic.ConfigDict(extra="allow")
+    model_config = pydantic.ConfigDict(
+        extra="allow",
+        populate_by_name=True,
+    )
 
     description: str = DEFAULT_EMPTY_TEXT
     summary: str = DEFAULT_EMPTY_TEXT
 
     name: str
-    structured_name: OptionalStructuredName = None
+    structured_name: OptionalStructuredName = pydantic.Field(
+        default=None, alias="structuredName"
+    )
 
     constraints: ConstraintCollection
 
-    bit_fields: FieldCollection
-    bit_map: BitMapCollection
-    is_global: bool = False
-    is_public: bool = True
-    mode: Modes = Modes.RW
+    bit_fields: FieldCollection = pydantic.Field(alias="bitFields")
+    bit_map: BitMapCollection = pydantic.Field(alias="bitmap")
+    is_global: bool = pydantic.Field(default=False, alias="global")
+    is_public: bool = pydantic.Field(default=True, alias="public")
+    mode: Modes = pydantic.Field(default=Modes.RW, alias="mode")
 
-    next_field_index: int = 0
+    next_field_index: int = pydantic.Field(default=0, alias="nextFieldIndex")
 
     @classmethod
     def create(

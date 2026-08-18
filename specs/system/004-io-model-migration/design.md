@@ -110,6 +110,12 @@ As of this writing:
   slices. Recommended next order (architecture reviewer): RN2 `name`, RN3 `mode`/`public`/`is_global`,
   RN4 scalar read-flip (may re-normalize some YAML like Field B6 — flag per §6), RN5 constraints,
   RN6 bit_fields/bit_map.
+- **Register slice RN2**: `name` joins `description`/`summary` in the Register write-through
+  (`register["name"] = ...` and the YAML `acquire_name` decode both mirror str-guarded onto
+  `__base.name`; reads/`canonical_id` stay legacy). Also fixed: RN1's test file was accidentally
+  committed as `test_register_data_py` (no `.py` extension, so pytest never collected its 4 tests);
+  renamed to `test_register_data.py` so RN1+RN2 are all exercised. RN3 next (typed guards for
+  `mode`/`public`/`is_global`: enum/bool, not str).
 - **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
   `Register`, `Field`, `BitMap` — but not every corresponding `core/elements/` class has
   been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for

@@ -613,10 +613,13 @@ class Register(
         # Assume that any change events in bit fields or constraints will be
         # taken care of using registered observers of the relevant objects.
 
-        # specs/system/004-io-model-migration/ RN1: mirror description/summary
-        # onto the pydantic model when the value is a str (legacy permissive
-        # decode keeps working); strict typing is a later slice.
-        if (key in ("description", "summary")) and isinstance(value, str):
+        # specs/system/004-io-model-migration/ RN1/RN2: mirror description/
+        # summary/name onto the pydantic model when the value is a str
+        # (legacy permissive decode keeps working); strict typing is a later
+        # slice.
+        if (key in ("description", "summary", "name")) and isinstance(
+            value, str
+        ):
             setattr(self.__base, key, value)
 
     @classmethod
@@ -772,6 +775,9 @@ class Register(
             self.__core_data["name"] = Parameter.from_yaml_data(
                 this_data, "name", optional=False
             )
+            # specs/system/004-io-model-migration/ RN2
+            if isinstance(self.__core_data["name"].value, str):
+                self.__base.name = self.__core_data["name"].value
 
         def acquire_public(this_data: dict) -> None:
             nonlocal self

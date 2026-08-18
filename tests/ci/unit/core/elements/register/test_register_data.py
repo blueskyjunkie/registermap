@@ -68,3 +68,17 @@ class TestRegisterDelegatesToRegisterData:
 
         assert self.register.data.structured_name == StructuredName("m0.r0")
         assert self.register.structured_name == StructuredName("m0.r0")
+
+    def test_name_writes_through_to_base(self, this_context):
+        # RN2: the legacy `name` dict write mirrors onto the pydantic model,
+        # like RN1's description/summary.
+        # specs/system/004-io-model-migration/ RN2
+        self.register["name"] = "myreg"
+
+        assert self.register.data.name == "myreg"
+
+    def test_default_name_is_unassigned_placeholder(self, this_context):
+        # RN2: until a name is written, data.name holds the "unassigned"
+        # placeholder -- distinct from the legacy Parameter default of None.
+        # specs/system/004-io-model-migration/ RN2
+        assert self.register.data.name == "unassigned"

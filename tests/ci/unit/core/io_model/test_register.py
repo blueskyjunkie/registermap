@@ -47,6 +47,50 @@ class TestRegisterData:
         assert under_test.mode == Modes.RW
         assert under_test.next_field_index == 0
 
+    def test_accepts_legacy_camel_case_yaml_keys(self):
+        # populate_by_name + alias: the on-disk legacy register YAML uses
+        # camelCase keys; the model must accept them (mirrors
+        # ConstraintCollection/FieldData aliasing, specs/system/004 spec).
+        under_test = RegisterData.model_validate(
+            {
+                "name": "r0",
+                "structuredName": "m0.r0",
+                "constraints": {},
+                "bitFields": [],
+                "bitmap": [],
+                "global": True,
+                "public": False,
+                "mode": "rw",
+                "nextFieldIndex": 3,
+            }
+        )
+
+        assert under_test.name == "r0"
+        assert str(under_test.structured_name) == "m0.r0"
+        assert under_test.is_global is True
+        assert under_test.is_public is False
+        assert under_test.mode == Modes.RW
+        assert under_test.next_field_index == 3
+
+    def test_dumps_legacy_alias_keys(self):
+        under_test = RegisterData(
+            name="r0",
+            structured_name="m0.r0",
+            constraints={},
+            bit_fields=[],
+            bit_map=[],
+            is_global=True,
+            is_public=False,
+            next_field_index=3,
+        )
+
+        dumped = under_test.model_dump(by_alias=True)
+
+        assert str(dumped["structuredName"]) == "m0.r0"
+        assert dumped["global"] is True
+        assert dumped["public"] is False
+        assert dumped["nextFieldIndex"] == 3
+
     def test_values(self):
         field_data = {
             "field": {
