@@ -162,3 +162,51 @@ class TestFieldDelegatesToFieldData:
             Field.from_yaml_data(
                 {"field": {"name": "f", "size": 2, "resetValue": 5}}
             )
+
+    def test_yaml_decode_non_string_description_rejected(self):
+        # specs/system/004-io-model-migration/ B5: a YAML description that
+        # is not a string is rejected at decode time (legacy silently
+        # accepted it).
+        with pytest.raises(ConfigurationError):
+            Field.from_yaml_data(
+                {
+                    "field": {
+                        "name": "f",
+                        "size": 1,
+                        "resetValue": 0,
+                        "description": 42,
+                    }
+                }
+            )
+
+    def test_yaml_decode_non_string_summary_rejected(self):
+        # specs/system/004-io-model-migration/ B5: a YAML summary that is
+        # not a string is rejected at decode time (legacy silently accepted
+        # it).
+        with pytest.raises(ConfigurationError):
+            Field.from_yaml_data(
+                {
+                    "field": {
+                        "name": "f",
+                        "size": 1,
+                        "resetValue": 0,
+                        "summary": 42,
+                    }
+                }
+            )
+
+    def test_yaml_decode_string_description_accepted(self):
+        # specs/system/004-io-model-migration/ B5: a string description
+        # still decodes fine (guard against over-rejection).
+        field = Field.from_yaml_data(
+            {
+                "field": {
+                    "name": "f",
+                    "size": 1,
+                    "resetValue": 0,
+                    "description": "hi",
+                }
+            }
+        )
+
+        assert field["description"] == "hi"

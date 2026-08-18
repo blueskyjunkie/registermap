@@ -89,6 +89,10 @@ As of this writing:
   over-capacity `resetValue` (legacy issued no error in either case). `parent`, `global`, and
   local/global conversion still live in the legacy `Parameter` dict / element state — later
   slices migrate them, keeping the `memory/_configuration.py` reference pattern.
+- **strict legacy YAML decode (`description`/`summary` non-str)** — **B5, user-approved**: the legacy
+  decode silently round-tripped a non-string `description`/`summary` (e.g. `description: 42`); it now raises
+  `ConfigurationError` at the `Field` boundary (guards added in `acquire_description`/`acquire_summary`),
+  mirroring B3's approved tightening.
 - **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
   `Register`, `Field`, `BitMap` — but not every corresponding `core/elements/` class has
   been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for

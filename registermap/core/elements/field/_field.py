@@ -348,6 +348,18 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
             self.__core_data["description"] = StringParameter.from_yaml_data(
                 this_data, "description", optional=True
             )
+            # specs/system/004-io-model-migration/ B3: description must be a
+            # string.
+            if self.__core_data[
+                "description"
+            ].value is not None and not isinstance(
+                self.__core_data["description"].value, str
+            ):
+                raise ConfigurationError(
+                    "Field description must be a string, not {0}".format(
+                        type(self.__core_data["description"].value).__name__
+                    )
+                )
             self.__write_through_to_base("description")
 
         def record_parent(value: str) -> None:
@@ -427,6 +439,15 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
             self.__core_data["summary"] = StringParameter.from_yaml_data(
                 this_data, "summary", optional=True
             )
+            # specs/system/004-io-model-migration/ B3: summary must be a string.
+            if self.__core_data["summary"].value is not None and not isinstance(
+                self.__core_data["summary"].value, str
+            ):
+                raise ConfigurationError(
+                    "Field summary must be a string, not {0}".format(
+                        type(self.__core_data["summary"].value).__name__
+                    )
+                )
             self.__write_through_to_base("summary")
 
         def acquire_structured_name(this_data: dict) -> None:
