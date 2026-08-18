@@ -8,8 +8,7 @@
 import pydantic
 import pytest
 
-from registermap.core.io_model._names import StructuredName
-from registermap.core.io_model.field import FieldCollection, FieldData
+from registermap.core.io_model import FieldCollection, FieldData, StructuredName
 from registermap.core.io_model.module import ModuleData
 
 

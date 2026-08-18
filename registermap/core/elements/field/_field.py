@@ -27,8 +27,7 @@ from registermap.core.elements.base import IdentityElement
 
 from ....core._observable import Observable
 from ....core.bits import BitMap, BitStoreInterface
-from ....core.io_model import StructuredName
-from ....core.io_model.field import FieldData
+from ....core.io_model import FieldData, StructuredName
 from ....core.memory import BitSize
 from ....core.observer import SizeChangeObserver
 from ....exceptions import ConfigurationError, ParseError

@@ -25,8 +25,7 @@ import pytest
 
 from registermap.core.elements.field import Field
 from registermap.core.elements.register import RegisterInstance
-from registermap.core.io_model import StructuredName
-from registermap.core.io_model.field import FieldData
+from registermap.core.io_model import FieldData, StructuredName
 from registermap.core.memory import MemoryConfiguration
 from registermap.core.set import SetCollection
 from registermap.exceptions import ConfigurationError

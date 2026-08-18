@@ -15,9 +15,9 @@ import pydantic
 
 from ._constraints import ConstraintCollection
 from ._default_values import DEFAULT_EMPTY_TEXT
+from ._field import FieldCollection
 from ._names import StructuredName
 from .bitmap import BitMapCollection
-from .field import FieldCollection
 
 
 class Modes(str, enum.Enum):
