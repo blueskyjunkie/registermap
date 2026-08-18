@@ -10,7 +10,8 @@ import re
 import pydantic
 import pytest
 
-from registermap.core.io_model.bitrange import BIT_RANGE_PATTERN, BitRangeData
+from registermap.core.io_model import BitRangeData
+from registermap.core.io_model._bitrange import BIT_RANGE_PATTERN
 
 
 @pytest.fixture()

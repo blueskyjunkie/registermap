@@ -11,8 +11,8 @@ import typing
 
 import pydantic
 
+from ._bitrange import BitRangeData
 from ._names import StructuredName
-from .bitrange import BitRangeData
 
 
 class BitMapData(pydantic.BaseModel):

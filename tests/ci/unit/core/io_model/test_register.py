@@ -12,8 +12,7 @@ import pydantic
 import pytest
 
 import registermap.core.io_model.register as register_module
-from registermap.core.io_model._names import StructuredName
-from registermap.core.io_model.bitrange import BitRangeData
+from registermap.core.io_model import BitRangeData, StructuredName
 from registermap.core.io_model.register import (
     Modes,
     RegisterData,

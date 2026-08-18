@@ -21,7 +21,7 @@ import pydantic
 from ...exceptions import IntervalError
 from ...export.io import yaml
 from .._core import SizeObservedElement
-from ..io_model.bitrange import BitRangeData, OptionalBitRangeData
+from ..io_model import BitRangeData, OptionalBitRangeData
 
 log = logging.getLogger(__name__)
 
