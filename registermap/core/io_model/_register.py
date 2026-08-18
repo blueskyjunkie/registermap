@@ -17,7 +17,7 @@ from ._bitmap import BitMapCollection
 from ._constraints import ConstraintCollection
 from ._default_values import DEFAULT_EMPTY_TEXT
 from ._field import FieldCollection
-from ._names import StructuredName
+from ._names import OptionalStructuredName, StructuredName
 
 
 class Modes(str, enum.Enum):
@@ -36,7 +36,7 @@ class RegisterData(pydantic.BaseModel):
     summary: str = DEFAULT_EMPTY_TEXT
 
     name: str
-    structured_name: StructuredName
+    structured_name: OptionalStructuredName = None
 
     constraints: ConstraintCollection
 

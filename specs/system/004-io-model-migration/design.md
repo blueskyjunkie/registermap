@@ -100,6 +100,16 @@ As of this writing:
   `""` (the FieldData default), since `__base` is a typed `str`. This is a deliberate compat-surface
   tightening in the same approved B3/B5 family — flagged here per constitution §6. `parent`/`global`/
   user params/bit_map reads remain legacy.
+- **Register slice RN1**: `Register` builds a private pydantic `RegisterData` as `__base` (public
+  read-only `register.data`), mirrors `description`/`summary` write-through (str-guarded, no strict
+  hardening — mirroring Field's B1), and syncs the caller-assigned `structured_name` via
+  `_assign_structured_name` (`RegisterData.structured_name` is now `OptionalStructuredName`, default
+  `None`, matching the Field correction). `name` is seeded as the placeholder `"unassigned"` (legacy
+  `Register`'s `name` starts `None`; that split is intended until a later name write-through +
+  read-flip slice) and `constraints`/`bit_fields`/`bit_map` are inert snapshots until their own
+  slices. Recommended next order (architecture reviewer): RN2 `name`, RN3 `mode`/`public`/`is_global`,
+  RN4 scalar read-flip (may re-normalize some YAML like Field B6 — flag per §6), RN5 constraints,
+  RN6 bit_fields/bit_map.
 - **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
   `Register`, `Field`, `BitMap` — but not every corresponding `core/elements/` class has
   been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for

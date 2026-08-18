@@ -34,7 +34,7 @@ from registermap.core.elements.base._parameter import (
 from ....core._observable import Observable
 from ....core.bits import BitMap, BitRange, BitStoreInterface
 from ....core.elements.field import Field
-from ....core.io_model import StructuredName
+from ....core.io_model import ConstraintCollection, RegisterData, StructuredName
 from ....core.memory import BitsMemoryElement
 from ....core.observer import SizeChangeObserver
 from ....exceptions import ConfigurationError, ParseError
@@ -120,6 +120,20 @@ class Register(
         )
 
         self.__register_constraint_notifiers()
+
+        # specs/system/004-io-model-migration/ RN1: description/summary are
+        # backed by __base; structured_name stays None (the element's own
+        # __structured_name too) until the owning Module calls
+        # _assign_structured_name, which also fills __base.
+        self.__base = RegisterData(
+            name="unassigned",
+            structured_name=None,
+            constraints=ConstraintCollection(),
+            bit_fields=[],
+            bit_map=[],
+            description="",
+            summary="",
+        )
 
     def __register_constraint_notifiers(self: _T) -> None:
         """
@@ -214,6 +228,14 @@ class Register(
             )
 
         self.__structured_name = value
+        self.__base.structured_name = value
+
+    @property
+    def data(self: _T) -> RegisterData:
+        """The pydantic io_model backing this register (specs/system/
+        004-io-model-migration/ RN1). Read-only, for introspection/testing.
+        """
+        return self.__base
 
     @property
     def core_parameters(self: _T) -> typing.Dict[str, typing.Any]:
@@ -591,6 +613,12 @@ class Register(
         # Assume that any change events in bit fields or constraints will be
         # taken care of using registered observers of the relevant objects.
 
+        # specs/system/004-io-model-migration/ RN1: mirror description/summary
+        # onto the pydantic model when the value is a str (legacy permissive
+        # decode keeps working); strict typing is a later slice.
+        if (key in ("description", "summary")) and isinstance(value, str):
+            setattr(self.__base, key, value)
+
     @classmethod
     def from_yaml_data(  # type: ignore[override]
         cls: typing.Type[_T],
@@ -729,6 +757,9 @@ class Register(
             self.__core_data["description"] = Parameter.from_yaml_data(
                 this_data, "description", optional=True
             )
+            # specs/system/004-io-model-migration/ RN1
+            if isinstance(self.__core_data["description"].value, str):
+                self.__base.description = self.__core_data["description"].value
 
         def acquire_mode(this_data: dict) -> None:
             nonlocal self
@@ -794,6 +825,9 @@ class Register(
             self.__core_data["summary"] = Parameter.from_yaml_data(
                 this_data, "summary", optional=True
             )
+            # specs/system/004-io-model-migration/ RN1
+            if isinstance(self.__core_data["summary"].value, str):
+                self.__base.summary = self.__core_data["summary"].value
 
         def acquire_user_defined_parameters(this_data: dict) -> None:
             nonlocal self
