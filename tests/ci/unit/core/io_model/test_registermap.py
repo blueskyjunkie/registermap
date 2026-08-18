@@ -15,7 +15,7 @@ from registermap.core.io_model import (
     FieldData,
     FieldEncapsulation,
 )
-from registermap.core.io_model.bitmap import BitMapData
+from registermap.core.io_model._bitmap import BitMapData
 from registermap.core.io_model.module import ModuleData, ModuleEncapsulation
 from registermap.core.io_model.register import (
     RegisterData,
