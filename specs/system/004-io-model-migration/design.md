@@ -114,15 +114,23 @@ As of this writing:
   (`register["name"] = ...` and the YAML `acquire_name` decode both mirror str-guarded onto
   `__base.name`; reads/`canonical_id` stay legacy). Also fixed: RN1's test file was accidentally
   committed as `test_register_data_py` (no `.py` extension, so pytest never collected its 4 tests);
-  renamed to `test_register_data.py` so RN1+RN2 are all exercised. RN3 next (typed guards for
-  `mode`/`public`/`is_global`: enum/bool, not str).
+  renamed to `test_register_data.py` so RN1+RN2 are all exercised.
 - **Register slice RN3** (user-approved Modes alignment): `io_model.Modes` redefined from `r/w/rw` to
   the legacy `ModeParameter` vocabulary (`ro/rw/wo/w1c/w0c`) so the model accepts/serializes every
   real register mode; `Register` mirrors `mode` (coerced via `Modes(...)`, membership-guarded on
-  decode so legacy-tolerated junk keeps round-tripping) and `public` (`bool` guard → `__base.
-  is_public`). `global`/`is_global` is deliberately NOT mirrored (legacy `GlobalParameter` is
-  derived/read-only — its setter asserts). RN4 next: scalar read-flip of mode/public/name/etc.
-  (watch the derived-vs-stored `is_global` split; may re-normalize YAML like Field B6 — flag per §6).
+  decode) and `public` (`bool` guard → `__base.is_public`). `global`/`is_global` is deliberately
+  NOT mirrored (legacy `GlobalParameter` is derived/read-only — its setter asserts).
+- **Register slice RN4** (scalar read-flip): `description`/`summary`/`mode`/`public` now READ from
+  `RegisterData.__base` at `__getitem__`, `core_parameters`, and `__encode_core_parameters`
+  (serialized in place; `Modes` emitted as `.value` so yaml doesn't hit the object representer).
+  `name` is deliberately NOT flipped (legacy default `None` vs required `RegisterData.name` —
+  split from RN1 persists), and `global`/`constraints`/`fields`/user params stay legacy.
+  **YAML-shape note, RN4 (§6, B6-family tightening):** a decoded register whose optional
+  `description`/`summary` were omitted previously serialized `null`; now normalizes to `""`.
+  Likewise a legacy-tolerated junk `mode` value (outside the vocabulary) previously round-tripped
+  verbatim; it now reads/emits the `""`-family default `"rw"`. Valid maps are unaffected.
+  RN5 constraints / RN6 bit_fields/bit_map next (their `__base` snapshots are inert until then —
+  write-through must land BEFORE flipping those reads).
 - **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
   `Register`, `Field`, `BitMap` — but not every corresponding `core/elements/` class has
   been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for

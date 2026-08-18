@@ -57,6 +57,18 @@ log = logging.getLogger(__name__)
 
 _T = typing.TypeVar("_T", bound="Register")
 
+# specs/system/004-io-model-migration/ RN4: core parameters that READ from
+# the pydantic RegisterData.__base (key -> base attribute). name is
+# deliberately absent: its legacy default is None while RegisterData.name
+# is required, so name/canonical_id stay on the legacy storage until that
+# split is decided.
+_BASE_READ_KEYS: typing.Dict[str, str] = {
+    "description": "description",
+    "summary": "summary",
+    "mode": "mode",
+    "public": "is_public",
+}
+
 
 class Register(
     IdentityElement,
@@ -247,7 +259,10 @@ class Register(
         """
         value = dict()
         for key, parameter_value in self.__core_data.items():
-            value[key] = parameter_value.value
+            if key in _BASE_READ_KEYS:
+                value[key] = getattr(self.__base, _BASE_READ_KEYS[key])
+            else:
+                value[key] = parameter_value.value
 
         return value
 
@@ -583,7 +598,12 @@ class Register(
         return field_in_data
 
     def __getitem__(self: _T, item: str) -> typing.Any:
-        if item in self.__core_data:
+        if item in _BASE_READ_KEYS:
+            # specs/system/004-io-model-migration/ RN4: read through the
+            # pydantic model (mirrored on every write; mode returns a Modes,
+            # a str subclass, so equality with the legacy "ro" etc. holds).
+            value = getattr(self.__base, _BASE_READ_KEYS[item])
+        elif item in self.__core_data:
             value = self.__core_data[item].value
         elif item in self.__user_data:
             value = self.__user_data[item].value
@@ -907,8 +927,18 @@ class Register(
             parameter("_size_memory_units", self.size_memory_units)
         )
 
-        for parameter_data in self.__core_data.values():
-            parameter_yaml_data = parameter_data.to_yaml_data()
+        for key, parameter_data in self.__core_data.items():
+            if key in _BASE_READ_KEYS:
+                # specs/system/004-io-model-migration/ RN4: serialize from
+                # the pydantic model (same insertion order as before). Modes
+                # is a str Enum, so emit .value -- a raw Enum would hit
+                # yaml's object representer instead of a plain string.
+                base_value = getattr(self.__base, _BASE_READ_KEYS[key])
+                if isinstance(base_value, Modes):
+                    base_value = base_value.value
+                parameter_yaml_data = parameter(key, base_value)
+            else:
+                parameter_yaml_data = parameter_data.to_yaml_data()
             encoded_parameters.append(parameter_yaml_data)
 
         # structured_name is None until assigned (Module.add_register, or
