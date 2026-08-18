@@ -45,6 +45,82 @@ class TestFieldData:
         assert under_test.reset_value == 3
         assert under_test.size == 8
 
+    def test_reset_value_exceeding_size_rejected(self):
+        # specs/system/004-io-model-migration/ B3: a reset_value that
+        # exceeds the field's capacity (2**size - 1) is out of range.
+        with pytest.raises(pydantic.ValidationError):
+            FieldData(
+                name="f",
+                structured_name="m0.r0.f0",
+                parent="m0.r0",
+                reset_value=5,
+                size=2,
+            )
+
+    def test_reset_value_at_max_size_accepted(self):
+        under_test = FieldData(
+            name="f",
+            structured_name="m0.r0.f0",
+            parent="m0.r0",
+            reset_value=3,
+            size=2,
+        )
+
+        assert under_test.reset_value == 3
+
+    def test_negative_reset_value_rejected(self):
+        with pytest.raises(pydantic.ValidationError):
+            FieldData(
+                name="f",
+                structured_name="m0.r0.f0",
+                parent="m0.r0",
+                reset_value=-1,
+                size=2,
+            )
+
+    def test_negative_size_rejected(self):
+        with pytest.raises(pydantic.ValidationError):
+            FieldData(
+                name="f",
+                structured_name="m0.r0.f0",
+                parent="m0.r0",
+                reset_value=0,
+                size=-1,
+            )
+
+    def test_accepts_legacy_camel_case_yaml_keys(self):
+        # populate_by_name + alias: the on-disk legacy YAML uses camelCase
+        # resetValue/structuredName; the model must accept them (mirrors
+        # ConstraintCollection's aliasing, specs/system/004 spec).
+        under_test = FieldData.model_validate(
+            {
+                "name": "f0",
+                "structuredName": "m0.r0.f0",
+                "parent": "m0.r0",
+                "resetValue": 3,
+                "size": 8,
+            }
+        )
+
+        assert under_test.name == "f0"
+        assert str(under_test.structured_name) == "m0.r0.f0"
+        assert under_test.reset_value == 3
+
+    def test_dumps_legacy_alias_keys(self):
+        under_test = FieldData(
+            name="f0",
+            structured_name="m0.r0.f0",
+            parent="m0.r0",
+            reset_value=3,
+            size=8,
+        )
+
+        dumped = under_test.model_dump(by_alias=True)
+
+        assert dumped["resetValue"] == 3
+        assert str(dumped["structuredName"]) == "m0.r0.f0"
+        assert dumped["name"] == "f0"
+
     def test_from_dict(self):
         this_input = {
             "name": "f0",

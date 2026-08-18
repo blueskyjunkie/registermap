@@ -34,19 +34,45 @@ class FieldData(pydantic.BaseModel):
     # specs/features/012-io-model-user-defined-parameters/: legacy Field
     # supports arbitrary user-defined YAML parameters that must round-trip
     # verbatim; pydantic's default extra="ignore" would silently drop them.
-    model_config = pydantic.ConfigDict(extra="allow")
+    model_config = pydantic.ConfigDict(
+        extra="allow",
+        populate_by_name=True,
+    )
 
     description: str = DEFAULT_EMPTY_TEXT
     summary: str = DEFAULT_EMPTY_TEXT
 
     name: str
-    structured_name: OptionalStructuredName = None
+    structured_name: OptionalStructuredName = pydantic.Field(
+        default=None, alias="structuredName"
+    )
 
     parent: typing.Annotated[
         OptionalStructuredName, pydantic.AfterValidator(field_parent)
     ]
-    reset_value: int
+    reset_value: int = pydantic.Field(alias="resetValue")
     size: BitSize
+
+    # specs/system/004-io-model-migration/ B3: mirror the legacy coupling
+    # (ResetValueParameter.validate / SizeParameter.__validate_size) so the
+    # pydantic model is as strict: positive int reset within the field's
+    # capacity, non-negative size. pydantic wraps the ValueError as a
+    # ValidationError.
+    @pydantic.model_validator(mode="after")
+    def _validate_reset_value_and_size(self: "FieldData") -> "FieldData":
+        if self.size < 0:
+            raise ValueError("size must be non-negative")
+        if self.reset_value < 0:
+            raise ValueError("reset value must be non-negative")
+        max_value = (2**self.size) - 1
+        if self.reset_value > max_value:
+            raise ValueError(
+                "reset value cannot exceed field capacity ({0})".format(
+                    max_value
+                )
+            )
+
+        return self
 
     @classmethod
     def create_global(

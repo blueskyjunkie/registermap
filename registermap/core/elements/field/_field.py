@@ -21,6 +21,8 @@ import collections
 import logging
 import typing
 
+import pydantic
+
 from registermap.core.elements.base import IdentityElement
 
 from ....core._observable import Observable
@@ -49,6 +51,20 @@ from ._parameters import (
 log = logging.getLogger(__name__)
 
 _T = typing.TypeVar("_T", bound="Field")
+
+# specs/system/004-io-model-migration/ B3: legacy Field key -> attribute on
+# the pydantic FieldData (__base) for write-through migration.
+_KEY_TO_BASE_ATTRIBUTE: typing.Dict[str, str] = {
+    "description": "description",
+    "summary": "summary",
+    "name": "name",
+    "resetValue": "reset_value",
+    "size": "size",
+}
+_STR_BASE_ATTRIBUTES = frozenset({"description", "summary", "name"})
+_BASE_ATTRIBUTE_TO_KEY: typing.Dict[str, str] = {
+    attr: key for key, attr in _KEY_TO_BASE_ATTRIBUTE.items()
+}
 
 
 class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
@@ -134,10 +150,14 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
             # Assume user data
             self.__user_data[key] = Parameter(name=key, value=value)
 
-        if key in ("description", "summary"):
-            # value was validated as a str by StringParameter above; write
-            # it through to the pydantic FieldData model.
-            setattr(self.__base, key, self.__core_data[key].value)
+        if key in _KEY_TO_BASE_ATTRIBUTE:
+            # value was validated by the legacy Parameter above; mirror it
+            # onto the pydantic FieldData model, then re-validate the
+            # cross-field bound (reset_value vs size). A pydantic
+            # ValidationError (e.g. size shrunk below an existing
+            # resetValue) hardens to ConfigurationError at the element
+            # boundary.
+            self.__set_base_attribute(_KEY_TO_BASE_ATTRIBUTE[key])
 
         if key == "size":
             log.debug(
@@ -148,15 +168,73 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
             self.size_change_notifier.notify_observers()
 
     def __write_through_to_base(self: _T, key: str) -> None:
-        # Mirror onto the pydantic FieldData model. Legacy StringParameter
-        # can't hold None / pre-Spec-004 non-str, so only write genuine str.
+        # Mirror onto the pydantic FieldData model. Legacy Params here hold
+        # pre-Spec-004 values in __core_data; only mirror when the stored
+        # value has the type the attribute really takes (str for
+        # description/summary/name, int for resetValue/size) so legacy
+        # permissive decode (e.g. description: 42) keeps working. Validation
+        # failures harden to ConfigurationError at the element boundary.
+        # (specs/system/004-io-model-migration/ B3)
+        attr = _KEY_TO_BASE_ATTRIBUTE[key]
         value = self.__core_data[key].value
-        if isinstance(value, str):
-            setattr(self.__base, key, value)
+        is_str = isinstance(value, str) and attr in _STR_BASE_ATTRIBUTES
+        is_int = isinstance(value, int) and attr in ("reset_value", "size")
+        if is_str or is_int:
+            self.__set_base_attribute(attr)
+
+    def __set_base_attribute(self: _T, attr: str) -> None:
+        # Mirror one attribute onto __base, reading the just-updated value
+        # from the legacy parameter, and revalidate once so the cross-field
+        # bound (reset_value vs size) is enforced even when the legacy Params
+        # tolerated the combination. pydantic validation errors harden to
+        # ConfigurationError here.
+        try:
+            setattr(
+                self.__base,
+                attr,
+                self.__core_data[_BASE_ATTRIBUTE_TO_KEY[attr]].value,
+            )
+            if attr in ("reset_value", "size"):
+                self._commit_base()
+        except pydantic.ValidationError as e:
+            raise ConfigurationError(str(e)) from e
+
+    def _commit_base(self: _T) -> None:
+        # Rebuild the mirrored FieldData from its current values so pydantic
+        # re-runs the model_validator (construction-time validation), keeping
+        # the reset_value-vs-size invariant on the model. Rebuilding avoids
+        # validate_assignment (which would coerce hosted StructuredName
+        # values on assignment); the legacy Params already guard size/reset
+        # on their own paths.
+        base = self.__base
+        try:
+            self.__base = FieldData(
+                description=base.description,
+                summary=base.summary,
+                name=base.name,
+                structured_name=(
+                    str(base.structured_name)
+                    if base.structured_name is not None
+                    else None
+                ),
+                parent=str(base.parent) if base.parent is not None else None,
+                reset_value=base.reset_value,
+                size=base.size,
+            )
+        except pydantic.ValidationError as e:
+            raise ConfigurationError(str(e)) from e
 
     @property
     def bit_map(self: _T) -> BitMap:
         return self.__bit_map
+
+    @property
+    def data(self: _T) -> FieldData:
+        """The pydantic io_model backing this field (specs/system/
+        004-io-model-migration/). Read-only, for introspection/testing of the
+        migration; mutating it would bypass the legacy Parameter storage.
+        """
+        return self.__base
 
     @property
     def canonical_id(self: _T) -> str:
@@ -306,11 +384,19 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
 
             self.__parent_register = parent_register
 
+            # specs/system/004-io-model-migration/ B4: mirror the parent onto
+            # the pydantic FieldData when representable (the register has a
+            # structured_name); a canonical_id-only parent (no structured
+            # name) leaves data.parent unchanged, matching convert_to_local.
+            if matches_structured_name:
+                self.__base.parent = parent_structured_name
+
         def acquire_name(this_data: dict) -> None:
             nonlocal self
             self.__core_data["name"] = NameParameter.from_yaml_data(
                 this_data, "name"
             )
+            self.__write_through_to_base("name")
 
         def acquire_reset_value(this_data: dict) -> None:
             nonlocal self
@@ -330,6 +416,12 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
             self.__core_data["size"].size_change_notifier.add_observer(
                 self.__size_change_observer
             )
+
+            self.__write_through_to_base("size")
+            # resetValue mirrors after size (acquisition runs first and the
+            # field's size is unknown until record_size), so the cross-field
+            # bound is checked against the real capacity.
+            self.__write_through_to_base("resetValue")
 
         def acquire_summary(this_data: dict) -> None:
             nonlocal self
@@ -420,12 +512,21 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
 
         self.__parent_register = parent_register
 
+        # specs/system/004-io-model-migration/ B4: mirror the parent onto the
+        # pydantic FieldData when representable (the register has a
+        # structured_name); anonymous registers leave data.parent unchanged.
+        if parent_register.structured_name is not None:
+            self.__base.parent = parent_register.structured_name
+
     def convert_to_global(self: _T) -> None:
         """
         Convert field to global, that is, allowing bit maps to multiple
         registers.
         """
         self.__parent_register = None
+        # specs/system/004-io-model-migration/ B4: global fields have no
+        # parent, mirror that onto the pydantic FieldData.
+        self.__base.parent = None
 
     def __encode_core_parameters(self: _T) -> typing.List[dict]:
         """

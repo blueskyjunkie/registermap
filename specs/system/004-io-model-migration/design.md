@@ -58,8 +58,12 @@ The wrapper class:
    `yaml.Export`/`yaml.Import`) so it still participates in the Observer/Observable
    propagation mechanism ([[001-domain-model-and-propagation]]) and legacy YAML mixins exactly
    as before.
-2. Holds the pydantic model as a private attribute (`__base`), never exposed directly to
-   callers — callers only ever see the wrapper's own property API.
+2. Holds the pydantic model as a private attribute (`__base`); callers use
+   the wrapper's own property API. For the `Field` migration a read-only
+   accessor (`Field.data`, returning `__base`) is additionally exposed so
+   the delegation is observable and testable through a public interface
+   rather than private-name poking; it is read-only — mutating it would
+   bypass the legacy storage.
 3. Computes any derived/cached values (e.g. `__maximum_memory_address`) in the wrapper based
    on the pydantic model's validated fields, rather than duplicating validation logic.
 4. Leaves the wrapper's own `from_yaml_data`/`to_yaml_data` in place but comments them as
@@ -73,14 +77,18 @@ As of this writing:
 
 - **Migrated (wraps `io_model`)**: `core/memory/_configuration.py`'s `MemoryConfiguration`.
 - **Partially migrated**: `core/elements/field/_field.py`'s `Field` now constructs a private
-  `FieldData` as `__base` (first slice, B1) and its `description`/`summary` parameters write
+  `FieldData` as `__base` (slice B1) and its `description`/`summary`/`name` parameters write
   through to it via `__setitem__` + `__write_through_to_base` + the YAML decode paths; YAML
   output stays byte-identical and error types preserved. `__base`'s `structured_name` is
   `None` until the owning Register/RegisterMap calls `_assign_structured_name`, which fills it
-  (the caller assigns the real name — never baked in at construction). `name`/`resetValue`/
-  `size`/`parent` (and `global`/the size↔reset coupling, and local/global conversion) still
-  live in the legacy `Parameter` dict — later slices migrate them, keeping the
-  `memory/_configuration.py` reference pattern.
+  (the caller assigns the real name — never baked in at construction). `resetValue`/`size`
+  write through `__base` too, and `FieldData` now carries a `model_validator` enforcing
+  `reset_value <= 2**size - 1` (non-negative both). **Intentional compat tightening (user-approved,
+  B3):** two maps the legacy path silently tolerated now reject with `ConfigurationError` at the
+  `Field` boundary — shrinking `size` below an existing `resetValue`, and YAML-decode of an
+  over-capacity `resetValue` (legacy issued no error in either case). `parent`, `global`, and
+  local/global conversion still live in the legacy `Parameter` dict / element state — later
+  slices migrate them, keeping the `memory/_configuration.py` reference pattern.
 - **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
   `Register`, `Field`, `BitMap` — but not every corresponding `core/elements/` class has
   been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for

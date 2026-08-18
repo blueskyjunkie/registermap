@@ -1,6 +1,6 @@
 """
-Test that Field delegates its description/summary parameters to the
-io_model FieldData model.
+Test that Field delegates its core parameters to the io_model FieldData
+model, observable through the public `data` property.
 """
 #
 # Copyright 2024 Russell Smiley
@@ -24,8 +24,12 @@ io_model FieldData model.
 import pytest
 
 from registermap.core.elements.field import Field
+from registermap.core.elements.register import RegisterInstance
 from registermap.core.io_model import StructuredName
 from registermap.core.io_model.field import FieldData
+from registermap.core.memory import MemoryConfiguration
+from registermap.core.set import SetCollection
+from registermap.exceptions import ConfigurationError
 
 
 class TestFieldDelegatesToFieldData:
@@ -33,29 +37,129 @@ class TestFieldDelegatesToFieldData:
     def this_context(self):
         self.field = Field()
 
-    def test_constructs_private_field_data_model(self, this_context):
-        base = self.field._Field__base
+    @pytest.fixture()
+    def structured_register_context(self):
+        self.set_collection = SetCollection()
+        self.memory = MemoryConfiguration()
+        self.register = RegisterInstance(
+            self.memory, set_collection=self.set_collection
+        )
+        self.register._assign_structured_name(StructuredName("m0.r0"))
 
-        assert isinstance(base, FieldData)
-        assert base.description == ""
-        assert base.summary == ""
-        assert base.structured_name is None
+    def test_default_field_data_parent_is_none(self, this_context):
+        # specs/system/004-io-model-migration/ B4: a fresh Field is global
+        # (no parent register) so data.parent defaults to None.
+        assert self.field.data.parent is None
+        assert self.field.parent is None
+
+    def test_convert_to_global_leaves_parent_none(
+        self, structured_register_context
+    ):
+        # specs/system/004-io-model-migration/ B4: converting a global field
+        # keeps data.parent as None (already global).
+        test_field = self.register.add_field(
+            "fieldName", [0, 4], (0, 4), is_global=True
+        )
+
+        assert test_field["global"]
+        assert test_field.data.parent is None
+
+        test_field.convert_to_global()
+
+        assert test_field.data.parent is None
+        assert test_field.parent is None
+
+    def test_convert_to_local_mirrors_structured_parent(
+        self, structured_register_context
+    ):
+        # specs/system/004-io-model-migration/ B4: converting a global field
+        # to a register that has a structured_name must mirror that
+        # structured_name onto data.parent. [RED: data.parent stays None
+        # because nothing mirrors __parent_register -> __base.parent.]
+        field = self.register.add_field(
+            "fieldName", [0, 4], (0, 4), is_global=True
+        )
+
+        assert field["global"]
+        assert field.data.parent is None
+
+        field.convert_to_local(self.register)
+
+        assert field.data.parent is not None
+        assert str(field.data.parent) == "m0.r0"
+
+    def test_constructs_private_field_data_model(self, this_context):
+        # The public `data` property exposes the pydantic model so the
+        # delegation is observable without private access.
+        data = self.field.data
+
+        assert isinstance(data, FieldData)
+        assert data.description == ""
+        assert data.summary == ""
+        assert data.structured_name is None
 
     def test_assigns_structured_name_to_base(self, this_context):
-        # structured_name is assigned by the caller (owning Register or
-        # RegisterMap) via _assign_structured_name, never baked in at
-        # construction, so the model must track the caller's value.
+        # structured_name is caller-assigned (owning Register or RegisterMap)
+        # via _assign_structured_name, the cross-class owner contract; it is
+        # not settable through any Field public API. The public `data` /
+        # `structured_name` surfaces observe what the caller assigned.
         self.field._assign_structured_name(StructuredName("m1"))
 
-        assert self.field._Field__base.structured_name == StructuredName("m1")
+        assert self.field.data.structured_name == StructuredName("m1")
+        assert self.field.structured_name == StructuredName("m1")
+
+    def test_name_writes_through_private_base(self, this_context):
+        # specs/system/004-io-model-migration/ B2: name mirrors onto the
+        # pydantic FieldData model like description/summary do, while every
+        # read path (canonical_id, to_yaml_data) stays on __core_data.
+        assert self.field.data.name == "unassigned"
+
+        self.field["name"] = "myfield"
+
+        assert self.field.data.name == "myfield"
 
     def test_description_writes_through_private_base(self, this_context):
         self.field["description"] = "a description"
 
-        assert self.field._Field__base.description == "a description"
-        assert self.field._Field__base.summary == ""
+        assert self.field.data.description == "a description"
+        assert self.field.data.summary == ""
 
     def test_summary_writes_through_private_base(self, this_context):
         self.field["summary"] = "a summary"
 
-        assert self.field._Field__base.summary == "a summary"
+        assert self.field.data.summary == "a summary"
+
+    def test_reset_value_writes_through_to_base(self, this_context):
+        # specs/system/004-io-model-migration/ B3: resetValue mirrors onto
+        # the pydantic FieldData model like description/summary/name do.
+        self.field["size"] = 8
+        self.field["resetValue"] = 0xFF
+
+        assert self.field.data.reset_value == 0xFF
+        assert self.field.data.size == 8
+
+    def test_size_writes_through_to_base(self, this_context):
+        # specs/system/004-io-model-migration/ B3: size mirrors onto the
+        # pydantic FieldData model.
+        self.field["size"] = 4
+
+        assert self.field.data.size == 4
+
+    def test_shrinking_size_below_reset_value_rejected(self, this_context):
+        # specs/system/004-io-model-migration/ B3: shrinking a field's size
+        # below its resetValue's capacity is now a configuration error
+        # (legacy silently allowed it).
+        self.field["size"] = 4
+        self.field["resetValue"] = 7
+
+        with pytest.raises(ConfigurationError):
+            self.field["size"] = 2
+
+    def test_yaml_decode_over_max_reset_value_rejected(self):
+        # specs/system/004-io-model-migration/ B3: a YAML reset value that
+        # exceeds the field's capacity is rejected at decode time (legacy
+        # silently accepted it).
+        with pytest.raises(ConfigurationError):
+            Field.from_yaml_data(
+                {"field": {"name": "f", "size": 2, "resetValue": 5}}
+            )
