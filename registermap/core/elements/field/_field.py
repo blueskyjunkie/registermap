@@ -127,7 +127,12 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
         )
 
     def __getitem__(self: _T, item: str) -> typing.Any:
-        if item in self.__core_data:
+        if item in _KEY_TO_BASE_ATTRIBUTE:
+            # specs/system/004-io-model-migration/ B6: the five scalar core
+            # parameters read from the pydantic model (always in sync with
+            # the legacy storage after B5 made decode strict).
+            value = getattr(self.__base, _KEY_TO_BASE_ATTRIBUTE[item])
+        elif item in self.__core_data:
             value = self.__core_data[item].value
         elif item in self.__user_data:
             value = self.__user_data[item].value
@@ -240,10 +245,10 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
         if self.__parent_register is not None:
             canonical_name = "{0}.{1}".format(
                 self.__parent_register.canonical_id,
-                self.__core_data["name"].value,
+                self.__base.name,
             )
         else:
-            canonical_name = "{0}".format(self.__core_data["name"].value)
+            canonical_name = "{0}".format(self.__base.name)
 
         return canonical_name
 
@@ -288,7 +293,10 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
         """
         p = dict()
         for key, v in self.__core_data.items():
-            p[key] = v.value
+            if key in _KEY_TO_BASE_ATTRIBUTE:
+                p[key] = getattr(self.__base, _KEY_TO_BASE_ATTRIBUTE[key])
+            else:
+                p[key] = v.value
 
         return p
 
@@ -315,7 +323,9 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
 
     @property
     def size_bits(self: _T) -> int:
-        return self.__core_data["size"].value
+        # specs/system/004-io-model-migration/ B6: reads the pydantic model
+        # (mirrored on every size write).
+        return self.__base.size
 
     def review_size_change(self: _T) -> None:
         # Cascade the size change
@@ -555,21 +565,13 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
         :return: List of encoded parameters.
         """
         encoded_parameters = [
-            parameter("size", self.__core_data["size"].value),
-            parameter("name", self.__core_data["name"].value),
-            parameter(
-                "resetValue", HexInt(self.__core_data["resetValue"].value)
-            ),
+            parameter("size", self.__base.size),
+            parameter("name", self.__base.name),
+            parameter("resetValue", HexInt(self.__base.reset_value)),
+            # Legacy output always carries description/summary (even empty).
+            parameter("description", self.__base.description),
+            parameter("summary", self.__base.summary),
         ]
-
-        if self.__core_data["description"] != "":
-            encoded_parameters.append(
-                parameter("description", self.__core_data["description"].value)
-            )
-        if self.__core_data["summary"] != "":
-            encoded_parameters.append(
-                parameter("summary", self.__core_data["summary"].value)
-            )
 
         # structured_name is None until assigned (Register.add_field, or
         # task 15's backfill for pre-006 files).

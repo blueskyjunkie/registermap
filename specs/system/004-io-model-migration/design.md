@@ -93,6 +93,13 @@ As of this writing:
   decode silently round-tripped a non-string `description`/`summary` (e.g. `description: 42`); it now raises
   `ConfigurationError` at the `Field` boundary (guards added in `acquire_description`/`acquire_summary`),
   mirroring B3's approved tightening.
+- **scalar read-flip (B6)** — `Field`'s five scalar core parameters (`name`/`description`/`summary`/
+  `reset_value`/`size`) now read from `FieldData` everywhere (at `__getitem__`, `core_parameters`,
+  `canonical_id`, `size_bits`, `to_yaml_data`). **YAML-shape note, B6 (user-facing):** a decoded field that
+  OMITS the optional `description`/`summary` key previously serialized `null` for it; it now normalizes to
+  `""` (the FieldData default), since `__base` is a typed `str`. This is a deliberate compat-surface
+  tightening in the same approved B3/B5 family — flagged here per constitution §6. `parent`/`global`/
+  user params/bit_map reads remain legacy.
 - **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
   `Register`, `Field`, `BitMap` — but not every corresponding `core/elements/` class has
   been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for
