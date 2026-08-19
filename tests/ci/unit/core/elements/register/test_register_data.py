@@ -110,3 +110,20 @@ class TestRegisterDelegatesToRegisterData:
         # seeded into __base at construction.
         # specs/system/004-io-model-migration/ RN3
         assert self.register.data.is_public is True
+
+    def test_constraints_write_through_to_base(self, this_context):
+        # RN5: mutating a register's live constraint table mirrors onto the
+        # pydantic model's ConstraintCollection (a ConstraintTable notifier
+        # fires the mirror; the table bypasses Register.__setitem__).
+        # specs/system/004-io-model-migration/ RN5
+        self.register["constraints"]["fixedAddress"] = 0x100
+
+        assert self.register.data.constraints.fixed_address == 0x100
+
+    def test_constraint_removal_mirrors_to_base(self, this_context):
+        # RN5: deleting a constraint also re-mirrors the collection.
+        # specs/system/004-io-model-migration/ RN5
+        self.register["constraints"]["fixedAddress"] = 0x100
+        del self.register["constraints"]["fixedAddress"]
+
+        assert self.register.data.constraints.fixed_address is None

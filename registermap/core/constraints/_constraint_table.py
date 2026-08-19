@@ -28,6 +28,7 @@ import pydantic
 from ...exceptions import ConstraintError, ParseError
 from ...export.io import yaml
 from .. import AddressObservedElement, SizeObservedElement
+from .._observable import Observable
 from ..io_model import ConstraintCollection as ConstraintCollectionBase
 from ._constraints import (
     AbstractConstraint,
@@ -99,6 +100,11 @@ class ConstraintTable(
             "fixedSizeMemoryUnits": self.size_change_notifier.notify_observers,
         }
 
+        # specs/system/004-io-model-migration/ RN5: generic "the set of
+        # constraints changed" notifier (set/delete/load), distinct from the
+        # per-key address/size notifiers above.
+        self.constraints_change_notifier = Observable()
+
         self.currently_valid_constraints: typing.Collection[str]
         if valid_constraints is None:
             self.currently_valid_constraints = self.VALID_CONSTRAINTS.keys()
@@ -120,6 +126,7 @@ class ConstraintTable(
         self.__validate_get_item(key)
         del self.__constraints[key]
         self.__notifiers[key](self)
+        self.constraints_change_notifier.notify_observers()
 
     def __getitem__(self: _T, item: str) -> typing.Optional[int]:
         self.__validate_get_item(item)
@@ -145,6 +152,7 @@ class ConstraintTable(
         )
         self.__validate_address_constraint_consistency()
         self.__notifiers[key](key)
+        self.constraints_change_notifier.notify_observers()
 
     def __validate_constraint_name(self: _T, name: str) -> None:
         if name not in self.VALID_CONSTRAINTS.keys():
@@ -242,6 +250,7 @@ class ConstraintTable(
                 self.__constraints[key] = self.VALID_CONSTRAINTS[key](
                     memory_space, value
                 )
+        self.constraints_change_notifier.notify_observers()
 
     def to_yaml_data(self: _T) -> dict:
         field_values = {

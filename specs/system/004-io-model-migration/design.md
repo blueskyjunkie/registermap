@@ -131,6 +131,17 @@ As of this writing:
   verbatim; it now reads/emits the `""`-family default `"rw"`. Valid maps are unaffected.
   RN5 constraints / RN6 bit_fields/bit_map next (their `__base` snapshots are inert until then —
   write-through must land BEFORE flipping those reads).
+- **Register slice RN5** (constraints write-through): `ConstraintTable` gains a generic
+  `constraints_change_notifier` `Observable` (fired on `__setitem__`/`__delitem__`/load, distinct
+  from the per-key address/size notifiers); a new `ConstraintsChangeObserver`
+  (`core/observer/_constraints.py`) lets `Register` re-mirror its live constraint table onto
+  `RegisterData.__base.constraints` (`review_constraints_change`, built from
+  `table.to_yaml_data()["constraints"]` → `ConstraintCollection.model_validate`, pydantic
+  `ValidationError`→`ConfigurationError`); `acquire_constraints` mirrors the initial load. This
+  closes the "mutations bypass `Register.__setitem__`" gap the live-table path created. RN6
+  advisory (architecture reviewer): wire the same notifier+mirror into `Module`/`Field` as their
+  pydantic backings land, and consider a `to_constraint_collection()` helper to avoid the YAML
+  round-trip as the conversion surface.
 - **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
   `Register`, `Field`, `BitMap` — but not every corresponding `core/elements/` class has
   been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for

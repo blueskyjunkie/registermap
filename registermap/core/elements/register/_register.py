@@ -22,6 +22,8 @@ import logging
 import math
 import typing
 
+import pydantic
+
 from registermap.core.elements.base import (
     IdentityElement,
     SizeObservableInterface,
@@ -37,7 +39,7 @@ from ....core.elements.field import Field
 from ....core.io_model import ConstraintCollection, RegisterData, StructuredName
 from ....core.io_model._register import Modes
 from ....core.memory import BitsMemoryElement
-from ....core.observer import SizeChangeObserver
+from ....core.observer import ConstraintsChangeObserver, SizeChangeObserver
 from ....exceptions import ConfigurationError, ParseError
 from ....export.io import yaml
 from ....export.io.yaml.parameters.encode import parameter
@@ -155,6 +157,26 @@ class Register(
         self.__core_data["constraints"].value.size_change_notifier.add_observer(
             self.__size_observer
         )
+        # specs/system/004-io-model-migration/ RN5: re-mirror the live
+        # ConstraintTable onto RegisterData.__base whenever the set of
+        # constraints changes (table mutations bypass Register.__setitem__).
+        self.__core_data[
+            "constraints"
+        ].value.constraints_change_notifier.add_observer(
+            ConstraintsChangeObserver(self)
+        )
+
+    def review_constraints_change(self: _T) -> None:
+        # specs/system/004-io-model-migration/ RN5: notify the pydantic model
+        # of the current constraint state (invoked via the table's
+        # constraints_change_notifier).
+        table = self.__core_data["constraints"].value
+        try:
+            self.__base.constraints = ConstraintCollection.model_validate(
+                table.to_yaml_data()["constraints"]
+            )
+        except pydantic.ValidationError as e:
+            raise ConfigurationError(str(e)) from e
 
     def review_size_change(self: _T) -> None:
         """
@@ -781,6 +803,9 @@ class Register(
                 )
             )
             self.__register_constraint_notifiers()
+            # specs/system/004-io-model-migration/ RN5: the load path bypasses
+            # __setitem__, so mirror the just-parsed table explicitly.
+            self.review_constraints_change()
 
         def acquire_description(this_data: dict) -> None:
             nonlocal self
