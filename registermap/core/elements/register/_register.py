@@ -37,6 +37,7 @@ from ....core._observable import Observable
 from ....core.bits import BitMap, BitRange, BitStoreInterface
 from ....core.elements.field import Field
 from ....core.io_model import ConstraintCollection, RegisterData, StructuredName
+from ....core.io_model._bitmap import BitMapData
 from ....core.io_model._field import FieldEncapsulation
 from ....core.io_model._register import Modes
 from ....core.memory import BitsMemoryElement
@@ -187,6 +188,33 @@ class Register(
             FieldEncapsulation(field=field.data)
             for field in self.__core_data["fields"].value.values()
         ]
+
+    def __mirror_bit_map_to_base(self: _T) -> None:
+        # specs/system/004-io-model-migration/ RN7: mirror this register's
+        # live BitMap (register-bit-range <-> field-bit-range mappings)
+        # onto RegisterData.bit_map. Only destinations that already have a
+        # structured_name are included -- entries whose destination only
+        # has a canonical_id fallback are skipped, a partial snapshot
+        # mirroring __mirror_bit_fields_to_base's (RN6) precedent.
+        mirrored_bit_map: typing.List[BitMapData] = []
+        for (
+            source_range,
+            destination_data,
+        ) in self.__bit_map.interval_map.items():
+            destination = destination_data["destination"]
+            if destination.structured_name is None:
+                continue
+
+            destination_interval = destination_data["interval"]
+            mirrored_bit_map.append(
+                BitMapData.create(
+                    target=destination.structured_name,
+                    destination=destination_interval.to_yaml_data()["range"],
+                    source=source_range.to_yaml_data()["range"],
+                )
+            )
+
+        self.__base.bit_map = mirrored_bit_map
 
     def review_size_change(self: _T) -> None:
         """
@@ -450,6 +478,8 @@ class Register(
             self.__core_data["fields"].value[new_field["name"]] = new_field
             # specs/system/004-io-model-migration/ RN6
             self.__mirror_bit_fields_to_base()
+            # specs/system/004-io-model-migration/ RN7
+            self.__mirror_bit_map_to_base()
 
             return new_field
 
@@ -564,6 +594,8 @@ class Register(
             BitRange(field_bit_interval),
             this_field,
         )
+        # specs/system/004-io-model-migration/ RN7
+        self.__mirror_bit_map_to_base()
 
         return this_field
 

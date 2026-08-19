@@ -16,9 +16,12 @@ from ._names import StructuredName
 
 
 class BitMapData(pydantic.BaseModel):
-    model_config = {"use_attribute_docstrings": True}
+    model_config = pydantic.ConfigDict(
+        use_attribute_docstrings=True,
+        populate_by_name=True,
+    )
 
-    destination_id: StructuredName
+    destination_id: StructuredName = pydantic.Field(alias="destinationId")
     """Structured name of the destination element."""
 
     destination: BitRangeData

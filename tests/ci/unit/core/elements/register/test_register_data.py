@@ -21,6 +21,8 @@ model, observable through the public `data` property.
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+import logging
+
 import pytest
 
 from registermap.core.elements.register import Register
@@ -28,6 +30,8 @@ from registermap.core.io_model import StructuredName
 from registermap.core.io_model._register import RegisterData
 from registermap.core.memory import MemoryConfiguration
 from registermap.core.set import SetCollection
+
+log = logging.getLogger(__name__)
 
 
 class TestRegisterDelegatesToRegisterData:
@@ -138,3 +142,90 @@ class TestRegisterDelegatesToRegisterData:
 
         assert len(bit_fields) == 1
         assert bit_fields[0].field.name == "myField"
+
+    def test_bit_map_write_through_to_base(self, this_context):
+        # RN7: adding a field mirrors the register's live BitMap onto
+        # RegisterData.bit_map, for destinations that already have a
+        # structured_name.
+        # specs/system/004-io-model-migration/ RN7
+        self.register._assign_structured_name(StructuredName("m0.r0"))
+
+        self.register.add_field("myField", [0, 4], (4, 8))
+
+        bit_map = self.register.data.bit_map
+
+        assert len(bit_map) == 1
+        assert str(bit_map[0].destination_id) == "m0.r0.f0"
+
+    def test_bit_map_skips_destination_without_structured_name(
+        self, this_context
+    ):
+        # RN7: a bit_map entry is only mirrored once its destination has a
+        # structured_name; this register (and therefore its field) never
+        # gets one, since it has no parent module -- the entry is silently
+        # skipped, not raised for, leaving RegisterData.bit_map a partial
+        # snapshot.
+        # specs/system/004-io-model-migration/ RN7
+        self.register.add_field("myField", [0, 4], (4, 8))
+
+        assert self.register.data.bit_map == []
+
+
+class TestBitMapMirroredToRegisterDataOnDecode:
+    """RN7 (specs/system/004-io-model-migration/): decoding a register from
+    YAML (`Register.from_yaml_data`, `__decode_register`'s `acquire_bit_map`
+    calling `__create_field_to_register_mapping`) must mirror the loaded
+    bit-range mapping onto the pydantic `RegisterData.bit_map`
+    (`register.data.bit_map`), not just the legacy `Register.bit_map`
+    (`core/bits/_bitmap.py`'s live `BitMap`, which already worked before
+    RN7). Entered directly at the `Register` class boundary -- not via
+    `RegisterMap`/`Module` -- because `RegisterInstance` (what
+    `Module.add_register` returns) doesn't forward a `.data` accessor; this
+    still exercises the real `acquire_fields` ->
+    `backfill_field_structured_names` -> `acquire_bit_map` ->
+    `__create_field_to_register_mapping` decode sequence a whole-map load
+    goes through, just via `Register.from_yaml_data` directly, matching how
+    register-level YAML behaviour is tested elsewhere in
+    `tests/ci/unit/core/elements/register/`.
+    """
+
+    def test_decoded_register_mirrors_bit_map_to_register_data(self):
+        source_register = Register(MemoryConfiguration(), SetCollection())
+        source_register._assign_structured_name(StructuredName("m0.r0"))
+
+        source_register.add_field("f1", [3, 5], (3, 5))
+        source_register.add_field("f2", [7, 7], (7, 7))
+
+        encoded_yaml_data = source_register.to_yaml_data()
+        log.debug("Encoded yaml data: " + repr(encoded_yaml_data))
+
+        decoded_register = Register.from_yaml_data(
+            encoded_yaml_data, MemoryConfiguration(), SetCollection()
+        )
+
+        # RN7: the new pydantic-mirrored bit map.
+        bit_map = decoded_register.data.bit_map
+        assert len(bit_map) == 2
+
+        mirrored_by_destination = {
+            str(entry.destination_id): entry for entry in bit_map
+        }
+        assert set(mirrored_by_destination) == {"m0.r0.f0", "m0.r0.f1"}
+
+        f0_entry = mirrored_by_destination["m0.r0.f0"]
+        assert str(f0_entry.source) == "[3:5]"
+        assert str(f0_entry.destination) == "[3:5]"
+
+        f1_entry = mirrored_by_destination["m0.r0.f1"]
+        assert str(f1_entry.source) == "[7:7]"
+        assert str(f1_entry.destination) == "[7:7]"
+
+        # The pre-existing legacy path still works too, so this test
+        # demonstrates the old and new (RN7) mirrored data are consistent
+        # after a real YAML decode, guarding against the mirror silently
+        # drifting from the legacy source of truth.
+        assert len(decoded_register.bit_map.destinations) == 2
+        decoded_field_names = {
+            field["name"] for field in decoded_register.bit_map.destinations
+        }
+        assert decoded_field_names == {"f1", "f2"}

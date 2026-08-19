@@ -148,6 +148,29 @@ As of this writing:
   `data` (a `FieldData`) wrapped in a `FieldEncapsulation`. No read-path change yet
   (`register["fields"]`/encode still legacy). `bit_map` mirroring is not part of this slice — until
   it lands, `RegisterData.bit_map` stays an inert snapshot.
+- **Register slice RN7** (bit_map write-through, partial): `Register` gains
+  `__mirror_bit_map_to_base`, rebuilding `RegisterData.__base.bit_map` (a `BitMapCollection`) from
+  the live `BitMap` (`self.__bit_map.interval_map`), wired at both `map_bits` call sites:
+  `create_new_field` (direct `add_field`) and `__create_field_to_register_mapping` (covers
+  `link_to_existing_global_field`/`link_to_existing_local_field` and the YAML-load
+  `acquire_bit_map` path). `io_model/_bitmap.py`'s `BitMapData.destination_id` gained a
+  `pydantic.Field(alias="destinationId")` + `populate_by_name=True` (merged onto the existing
+  `use_attribute_docstrings=True`), matching the `ConstraintCollection` aliasing precedent so
+  `BitMapData` can validate the legacy YAML dict shape — no on-disk YAML shape change
+  (`model_dump()` default stays `by_alias=False`). **Known limitation (partial snapshot, same
+  pattern as RN6's `bit_fields`, not a B3/B5/B6-style compat tightening):** only bit_map entries
+  whose destination already has a `structured_name` are mirrored; entries whose destination still
+  falls back to `canonical_id` (pre-structured-name legacy data, or any field on a register/module
+  lacking a `structured_name` — e.g. a bare `Register(MemoryConfiguration(), SetCollection())` with
+  no parent module, a pattern this test suite uses widely) are silently skipped, not raised for.
+  `RegisterData.bit_map` therefore stays incomplete for any register/field predating full
+  `structured_name` assignment until a future slice closes the gap. RN7 follow-up gap
+  (architecture reviewer, not addressed this slice): `RegisterInstance`
+  (`core/elements/register/_instance.py`, what `Module.add_register` returns) has no `.data`
+  forwarding accessor, so `RegisterData.bit_map` (and the rest of `RegisterData`) is currently
+  unreachable from a `RegisterMap`/`Module`-level consumer — only reachable via the internal,
+  unwrapped `Register` — worth tracking before a future slice builds a feature that expects to
+  read the mirror through the public `RegisterInstance` API.
 - **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
   `Register`, `Field`, `BitMap` — but not every corresponding `core/elements/` class has
   been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for

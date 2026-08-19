@@ -53,6 +53,17 @@ class TestBitMapData:
         assert under_test.destination == BitRangeData.from_indices(0, 3)
         assert under_test.source == BitRangeData.from_indices(4, 7)
 
+    def test_from_dict_with_legacy_camel_case_key(self):
+        this_input = {
+            "destinationId": "m0.r0.f0",
+            "destination": "[0:3]",
+            "source": "[4:7]",
+        }
+
+        under_test = BitMapData.model_validate(this_input)
+
+        assert str(under_test.destination_id) == "m0.r0.f0"
+
 
 class TestBitMapDataCreate:
     def test_target_is_taken_from_the_referenced_elements_structured_name(
