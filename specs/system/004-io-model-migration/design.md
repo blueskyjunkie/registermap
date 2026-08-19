@@ -171,6 +171,38 @@ As of this writing:
   unreachable from a `RegisterMap`/`Module`-level consumer — only reachable via the internal,
   unwrapped `Register` — worth tracking before a future slice builds a feature that expects to
   read the mirror through the public `RegisterInstance` API.
+- **Register slice RN8** (constraints read-flip + `RegisterInstance.data`): `Register.core_parameters`/
+  `__encode_core_parameters` now read `"constraints"` from `RegisterData.__base.constraints` (kept
+  accurate by RN5's write-through), via a NEW, separate `_BASE_SERIALIZE_ONLY_KEYS` dict deliberately
+  NOT merged into `_BASE_READ_KEYS`. `__getitem__("constraints")` is deliberately left legacy — it
+  still returns the live `ConstraintTable` object, because `RegisterInstance`'s constraint notifiers
+  call `.address_change_notifier.add_observer(...)`/`.apply_address_constraints(...)` on it and tests
+  do `register["constraints"]["fixedAddress"] = x` item-assignment, neither of which a static pydantic
+  snapshot supports. General rule this establishes: a key backing a live, Observer-participating
+  collaborator object stays on the legacy `__getitem__` path; only the serialize/introspect surface
+  moves. YAML output verified byte-identical — `ConstraintCollection`'s aliases match
+  `ConstraintTable.to_yaml_data()`'s legacy keys by construction, and both now dump via the same
+  `model_dump(by_alias=True, exclude_none=True)` call, confirmed by the full `tests/ci/integration`
+  suite staying green. **`bit_fields`/"fields" reads investigated and explicitly NOT flipped**
+  (deferred, same posture as RN6/RN7's bit_map): `FieldEncapsulation`/`FieldData` has a real YAML-shape
+  incompatibility with legacy `Field.to_yaml_data()`, not a B3/B5/B6-style normalization — (1)
+  `FieldData.reset_value` is a plain `int`, legacy always wraps it `HexInt(...)` for hex output; (2)
+  `FieldData.parent` is a full `OptionalStructuredName` object with no equivalent of legacy's fallback
+  to a plain `canonical_id` string for a parent register lacking a `structured_name`; (3) legacy omits
+  the `"parent"` key entirely for global fields, which a naive `model_dump()` wouldn't replicate without
+  `exclude_none=True` matching exactly. Stays fully legacy (`__getitem__`, `core_parameters`, YAML)
+  until a future slice reconciles `FieldData`'s serialization with the legacy shape. **`bit_map` reads
+  also remain NOT flipped**, per RN7's still-open partial-snapshot limitation (entries falling back to
+  `canonical_id` are silently skipped from the mirror) — unsafe to flip until that gap closes or every
+  field is guaranteed a `structured_name` before mirroring is consulted. **Part B:** `RegisterInstance`
+  (`core/elements/register/_instance.py`) gains a `data` property forwarding to the wrapped
+  `Register.data`, matching the file's existing `bit_map`/`canonical_id`/`structured_name` delegation
+  style (docstring repeats the read-only/bypasses-write-through caveat) — closes RN7's own follow-up
+  gap: `RegisterInstance`, what `Module.add_register` actually returns, previously had no way to reach
+  `RegisterData` at all. Forward-looking note for `Module`'s eventual migration: generalize the
+  "live-collaborator-object key stays on `__getitem__`; only serialize/introspect moves" split into the
+  "Wrapping pattern" section above — `Module` will likely hit the same shape wrapping a `ConstraintTable`/
+  `BitMap`/similar object.
 - **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
   `Register`, `Field`, `BitMap` — but not every corresponding `core/elements/` class has
   been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for

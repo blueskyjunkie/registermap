@@ -26,7 +26,7 @@ import logging
 import pytest
 
 from registermap.core.elements.register import Register
-from registermap.core.io_model import StructuredName
+from registermap.core.io_model import ConstraintCollection, StructuredName
 from registermap.core.io_model._register import RegisterData
 from registermap.core.memory import MemoryConfiguration
 from registermap.core.set import SetCollection
@@ -123,6 +123,20 @@ class TestRegisterDelegatesToRegisterData:
         self.register["constraints"]["fixedAddress"] = 0x100
 
         assert self.register.data.constraints.fixed_address == 0x100
+
+    def test_core_parameters_constraints_reads_from_base(self, this_context):
+        # RN8: `core_parameters["constraints"]` reads the pydantic
+        # ConstraintCollection snapshot off `data.constraints`, not the live
+        # ConstraintTable -- RN5 already proved the mirror is accurate, so
+        # core_parameters can read the snapshot instead.
+        # specs/system/004-io-model-migration/ RN8
+        self.register["constraints"]["fixedAddress"] = 0x100
+
+        constraints = self.register.core_parameters["constraints"]
+
+        assert constraints == self.register.data.constraints
+        assert isinstance(constraints, ConstraintCollection)
+        assert constraints.fixed_address == 0x100
 
     def test_constraint_removal_mirrors_to_base(self, this_context):
         # RN5: deleting a constraint also re-mirrors the collection.

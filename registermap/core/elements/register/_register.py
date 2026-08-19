@@ -73,6 +73,23 @@ _BASE_READ_KEYS: typing.Dict[str, str] = {
     "public": "is_public",
 }
 
+# specs/system/004-io-model-migration/ RN8: keys whose core_parameters/
+# YAML-encoded representation reads from RegisterData, but whose
+# __getitem__ (live-object) access must stay on the legacy path because
+# other code depends on the live collaborator object itself, not a
+# snapshot -- RegisterInstance's constraint address-change-notifier wiring
+# (core/elements/register/_instance.py) calls
+# register["constraints"].address_change_notifier/.apply_address_constraints,
+# and this project's test suite does
+# register["constraints"]["fixedAddress"] = ... item-assignment, both of
+# which only the live ConstraintTable supports. Unlike _BASE_READ_KEYS'
+# scalar keys, "constraints" identifies a live collaborator object, so
+# only the serialized/introspected representation can move to the
+# pydantic snapshot this slice -- not __getitem__ itself.
+_BASE_SERIALIZE_ONLY_KEYS: typing.Dict[str, str] = {
+    "constraints": "constraints",
+}
+
 
 class Register(
     IdentityElement,
@@ -321,6 +338,10 @@ class Register(
         for key, parameter_value in self.__core_data.items():
             if key in _BASE_READ_KEYS:
                 value[key] = getattr(self.__base, _BASE_READ_KEYS[key])
+            elif key in _BASE_SERIALIZE_ONLY_KEYS:
+                value[key] = getattr(
+                    self.__base, _BASE_SERIALIZE_ONLY_KEYS[key]
+                )
             else:
                 value[key] = parameter_value.value
 
@@ -1009,6 +1030,17 @@ class Register(
                 if isinstance(base_value, Modes):
                     base_value = base_value.value
                 parameter_yaml_data = parameter(key, base_value)
+            elif key in _BASE_SERIALIZE_ONLY_KEYS:
+                # specs/system/004-io-model-migration/ RN8: serialize the
+                # pydantic ConstraintCollection snapshot the same way
+                # ConstraintTable.to_yaml_data() does, so the encoded YAML
+                # stays byte-identical.
+                base_value = getattr(
+                    self.__base, _BASE_SERIALIZE_ONLY_KEYS[key]
+                )
+                parameter_yaml_data = parameter(
+                    key, base_value.model_dump(by_alias=True, exclude_none=True)
+                )
             else:
                 parameter_yaml_data = parameter_data.to_yaml_data()
             encoded_parameters.append(parameter_yaml_data)

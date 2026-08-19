@@ -120,7 +120,12 @@ class TestFieldParametersProperty:
 
     def test_default_core_parameters_property(self, this_context):
         expected_value = {
-            "constraints": self.under_test["constraints"],
+            # specs/system/004-io-model-migration/ RN8: core_parameters
+            # reads "constraints" from the pydantic RegisterData
+            # snapshot, not the live ConstraintTable (see
+            # test_register_data.py::
+            # test_core_parameters_constraints_reads_from_base).
+            "constraints": self.under_test.data.constraints,
             "description": "",
             "fields": self.under_test["fields"],
             "global": True,

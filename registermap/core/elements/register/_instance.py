@@ -25,7 +25,7 @@ from registermap.core.elements.base import (
 )
 
 from ....core._observable import Observable
-from ....core.io_model import StructuredName
+from ....core.io_model import RegisterData, StructuredName
 from ....core.memory import AddressableMemoryElement
 from ....core.observer import AddressChangeObserver, SizeChangeObserver
 from ....export.io import yaml
@@ -169,6 +169,18 @@ class RegisterInstance(
         Offset address relative to the memory space base address.
         """
         return self.__element.offset
+
+    @property
+    def data(self: _T) -> RegisterData:
+        """
+        Forwards to the wrapped Register's own `data` -- the pydantic
+        RegisterData backing (see specs/system/004-io-model-migration/),
+        reachable without reaching into the private, wrapped Register
+        directly. Read-only, for introspection/testing -- mutating the
+        returned RegisterData directly would bypass the legacy write-through
+        mirroring and silently desync it from the real register state.
+        """
+        return self.__register.data
 
     @property
     def bit_map(self: _T) -> typing.Any:

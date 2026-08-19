@@ -17,7 +17,12 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+import pytest
+
 from registermap.core.elements.register import RegisterInstance
+from registermap.core.io_model._register import RegisterData
+from registermap.core.memory import MemoryConfiguration
+from registermap.core.set import SetCollection
 
 from .common import (
     CommonDescriptionParameterTests,
@@ -101,3 +106,24 @@ class TestLoadSaveUserDefinedParameter(
     CommonYamlIoTests.TestLoadSaveUserDefinedParameter
 ):
     RegisterType = RegisterInstance
+
+
+class TestRegisterInstanceData:
+    @pytest.fixture()
+    def this_context(self):
+        self.register_instance = RegisterInstance(
+            MemoryConfiguration(), set_collection=SetCollection()
+        )
+
+    def test_data_reflects_wrapped_register_data(self, this_context):
+        # RN8: RegisterInstance (what Module.add_register actually returns)
+        # forwards a public `data` accessor to the wrapped Register's own
+        # `data`, so RegisterData (mirrored by RN1-RN7) is reachable without
+        # reaching into the private, wrapped Register directly.
+        # specs/system/004-io-model-migration/ RN8
+        self.register_instance["description"] = "hi"
+
+        data = self.register_instance.data
+
+        assert isinstance(data, RegisterData)
+        assert data.description == "hi"
