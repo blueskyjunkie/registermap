@@ -127,3 +127,14 @@ class TestRegisterDelegatesToRegisterData:
         del self.register["constraints"]["fixedAddress"]
 
         assert self.register.data.constraints.fixed_address is None
+
+    def test_bit_fields_write_through_to_base(self, this_context):
+        # RN6: adding a field mirrors it onto RegisterData.bit_fields (built
+        # from each field's public `data`, a FieldData).
+        # specs/system/004-io-model-migration/ RN6
+        self.register.add_field("myField", [0, 4], (4, 8))
+
+        bit_fields = self.register.data.bit_fields
+
+        assert len(bit_fields) == 1
+        assert bit_fields[0].field.name == "myField"

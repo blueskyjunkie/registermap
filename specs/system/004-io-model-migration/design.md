@@ -142,6 +142,12 @@ As of this writing:
   advisory (architecture reviewer): wire the same notifier+mirror into `Module`/`Field` as their
   pydantic backings land, and consider a `to_constraint_collection()` helper to avoid the YAML
   round-trip as the conversion surface.
+- **Register slice RN6** (bit_fields write-through, partial): `Register` gains
+  `__mirror_bit_fields_to_base`, called after `add_field` and after the YAML `acquire_fields` load
+  path, rebuilding `RegisterData.__base.bit_fields` from the live field set — each `Field`'s public
+  `data` (a `FieldData`) wrapped in a `FieldEncapsulation`. No read-path change yet
+  (`register["fields"]`/encode still legacy). `bit_map` mirroring is not part of this slice — until
+  it lands, `RegisterData.bit_map` stays an inert snapshot.
 - **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
   `Register`, `Field`, `BitMap` — but not every corresponding `core/elements/` class has
   been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for

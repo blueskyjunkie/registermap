@@ -37,6 +37,7 @@ from ....core._observable import Observable
 from ....core.bits import BitMap, BitRange, BitStoreInterface
 from ....core.elements.field import Field
 from ....core.io_model import ConstraintCollection, RegisterData, StructuredName
+from ....core.io_model._field import FieldEncapsulation
 from ....core.io_model._register import Modes
 from ....core.memory import BitsMemoryElement
 from ....core.observer import ConstraintsChangeObserver, SizeChangeObserver
@@ -177,6 +178,15 @@ class Register(
             )
         except pydantic.ValidationError as e:
             raise ConfigurationError(str(e)) from e
+
+    def __mirror_bit_fields_to_base(self: _T) -> None:
+        # specs/system/004-io-model-migration/ RN6: mirror this register's
+        # live field set onto RegisterData.bit_fields, built from each
+        # field's public `data` (a FieldData).
+        self.__base.bit_fields = [
+            FieldEncapsulation(field=field.data)
+            for field in self.__core_data["fields"].value.values()
+        ]
 
     def review_size_change(self: _T) -> None:
         """
@@ -438,6 +448,8 @@ class Register(
 
             self.__set_collection.field_set.add(new_field)
             self.__core_data["fields"].value[new_field["name"]] = new_field
+            # specs/system/004-io-model-migration/ RN6
+            self.__mirror_bit_fields_to_base()
 
             return new_field
 
@@ -700,6 +712,9 @@ class Register(
 
             for field in self.__core_data["fields"].value.values():
                 self.__set_collection.field_set.add(field)
+
+            # specs/system/004-io-model-migration/ RN6
+            self.__mirror_bit_fields_to_base()
 
         def backfill_field_structured_names(this_data: dict) -> None:
             nonlocal self
