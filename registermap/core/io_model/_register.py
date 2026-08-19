@@ -43,7 +43,7 @@ class RegisterData(pydantic.BaseModel):
     description: str = DEFAULT_EMPTY_TEXT
     summary: str = DEFAULT_EMPTY_TEXT
 
-    name: str
+    name: typing.Optional[str] = None
     structured_name: OptionalStructuredName = pydantic.Field(
         default=None, alias="structuredName"
     )

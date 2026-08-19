@@ -62,15 +62,16 @@ log = logging.getLogger(__name__)
 _T = typing.TypeVar("_T", bound="Register")
 
 # specs/system/004-io-model-migration/ RN4: core parameters that READ from
-# the pydantic RegisterData.__base (key -> base attribute). name is
-# deliberately absent: its legacy default is None while RegisterData.name
-# is required, so name/canonical_id stay on the legacy storage until that
-# split is decided.
+# the pydantic RegisterData.__base (key -> base attribute). RN9 made
+# RegisterData.name Optional[str] = None, matching legacy's real default,
+# closing the gap that previously kept name/canonical_id on the legacy
+# storage -- name now joins the read-flip here too.
 _BASE_READ_KEYS: typing.Dict[str, str] = {
     "description": "description",
     "summary": "summary",
     "mode": "mode",
     "public": "is_public",
+    "name": "name",
 }
 
 # specs/system/004-io-model-migration/ RN8: keys whose core_parameters/
@@ -158,9 +159,12 @@ class Register(
         # specs/system/004-io-model-migration/ RN1: description/summary are
         # backed by __base; structured_name stays None (the element's own
         # __structured_name too) until the owning Module calls
-        # _assign_structured_name, which also fills __base.
+        # _assign_structured_name, which also fills __base. RN9: name
+        # now defaults to None on RegisterData, matching legacy Register's
+        # own Parameter("name", None) default -- no more "unassigned"
+        # placeholder split between the two.
         self.__base = RegisterData(
-            name="unassigned",
+            name=None,
             structured_name=None,
             constraints=ConstraintCollection(),
             bit_fields=[],
@@ -285,10 +289,10 @@ class Register(
     def canonical_id(self: _T) -> str:
         if self.__parent_module is not None:
             canonical_name = "{0}.{1}".format(
-                self.__parent_module["name"], self.__core_data["name"].value
+                self.__parent_module["name"], self.__base.name
             )
         else:
-            canonical_name = "{0}".format(self.__core_data["name"].value)
+            canonical_name = "{0}".format(self.__base.name)
         return canonical_name
 
     @property

@@ -124,7 +124,8 @@ As of this writing:
   `RegisterData.__base` at `__getitem__`, `core_parameters`, and `__encode_core_parameters`
   (serialized in place; `Modes` emitted as `.value` so yaml doesn't hit the object representer).
   `name` is deliberately NOT flipped (legacy default `None` vs required `RegisterData.name` —
-  split from RN1 persists), and `global`/`constraints`/`fields`/user params stay legacy.
+  split from RN1 persists; closed later by RN9), and `global`/`constraints`/`fields`/user params
+  stay legacy.
   **YAML-shape note, RN4 (§6, B6-family tightening):** a decoded register whose optional
   `description`/`summary` were omitted previously serialized `null`; now normalizes to `""`.
   Likewise a legacy-tolerated junk `mode` value (outside the vocabulary) previously round-tripped
@@ -203,6 +204,22 @@ As of this writing:
   "live-collaborator-object key stays on `__getitem__`; only serialize/introspect moves" split into the
   "Wrapping pattern" section above — `Module` will likely hit the same shape wrapping a `ConstraintTable`/
   `BitMap`/similar object.
+- **Register slice RN9** (`name` model fix + read-flip, closing RN1's gap): `RegisterData.name`
+  changed from a required `str` with placeholder default `"unassigned"` to `typing.Optional[str] =
+  None`, matching legacy `Register`'s own `None` default (`Register.__init__` now constructs
+  `RegisterData(name=None, ...)`); `Field`'s equivalent (`FieldData.name: str = "unassigned"`) was
+  checked as a possible reusable pattern but doesn't apply — Field's own legacy default really is
+  `"unassigned"`, so only `RegisterData` had the mismatch. This is a pure model-semantics correction,
+  not a compat tightening (legacy default was already `None`), so no user approval was needed unlike
+  the B3/B5/B6 precedent. `name` then joins `_BASE_READ_KEYS`, so `__getitem__`, `core_parameters`,
+  and `__encode_core_parameters`/`to_yaml_data` read it from `__base`; `canonical_id` (which reads
+  `__base.name` directly, not via `_BASE_READ_KEYS`) is flipped too, in both its parent-module and
+  no-parent-module branches. `__setitem__` write-through and the YAML `acquire_name` decode mirror
+  (both from RN2) are unchanged. YAML output verified byte-identical — `acquire_name` already requires
+  the key, so there's no RN4-style omitted-key normalization — confirmed by the full
+  `tests/ci/integration` suite staying green. Closes RN1's `name` gap entirely: write-through (RN2) +
+  correct model default + read-flip (both RN9) put `name` on the same fully-migrated footing as
+  `description`/`summary`/`mode`/`public`.
 - **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
   `Register`, `Field`, `BitMap` — but not every corresponding `core/elements/` class has
   been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for

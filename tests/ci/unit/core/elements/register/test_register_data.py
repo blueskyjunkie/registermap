@@ -81,11 +81,48 @@ class TestRegisterDelegatesToRegisterData:
 
         assert self.register.data.name == "myreg"
 
-    def test_default_name_is_unassigned_placeholder(self, this_context):
-        # RN2: until a name is written, data.name holds the "unassigned"
-        # placeholder -- distinct from the legacy Parameter default of None.
-        # specs/system/004-io-model-migration/ RN2
-        assert self.register.data.name == "unassigned"
+    def test_default_name_is_none(self, this_context):
+        # RN9: the "unassigned" placeholder is dropped -- RegisterData.name
+        # is now Optional[str] = None, matching legacy Register's own
+        # Parameter("name", None) default exactly, so this is a pure
+        # model-semantics alignment, not a behavior change.
+        # specs/system/004-io-model-migration/ RN9
+        assert self.register.data.name is None
+
+    def test_getitem_name_reads_from_base(self, this_context):
+        # RN9: __getitem__("name") now reads through RegisterData.__base,
+        # like description/summary/mode/public (RN4's read-flip). Writing
+        # directly to data.name (bypassing __setitem__, which mirrors to
+        # both stores) proves the read source is RegisterData, not the
+        # legacy Parameter.
+        # specs/system/004-io-model-migration/ RN9
+        self.register.data.name = "direct"
+
+        assert self.register["name"] == "direct"
+
+    def test_core_parameters_name_reads_from_base(self, this_context):
+        # specs/system/004-io-model-migration/ RN9
+        self.register.data.name = "direct"
+
+        assert self.register.core_parameters["name"] == "direct"
+
+    def test_canonical_id_reads_name_from_base(self, this_context):
+        # RN9: canonical_id (no parent module here, so it's just the name)
+        # now reads RegisterData.name instead of the legacy Parameter.
+        # specs/system/004-io-model-migration/ RN9
+        self.register.data.name = "direct"
+
+        assert self.register.canonical_id == "direct"
+
+    def test_yaml_encode_name_reads_from_base(self, this_context):
+        # RN9: to_yaml_data()'s encoded "name" also reads through
+        # RegisterData.__base, matching __getitem__/core_parameters.
+        # specs/system/004-io-model-migration/ RN9
+        self.register.data.name = "direct"
+
+        encoded_yaml_data = self.register.to_yaml_data()
+
+        assert encoded_yaml_data["register"]["name"] == "direct"
 
     def test_mode_writes_through_to_base(self, this_context):
         # RN3: the legacy `mode` dict write mirrors onto the pydantic model
