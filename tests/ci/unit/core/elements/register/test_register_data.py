@@ -208,18 +208,22 @@ class TestRegisterDelegatesToRegisterData:
         assert len(bit_map) == 1
         assert str(bit_map[0].destination_id) == "m0.r0.f0"
 
-    def test_bit_map_skips_destination_without_structured_name(
+    def test_bit_map_falls_back_to_canonical_id_without_structured_name(
         self, this_context
     ):
-        # RN7: a bit_map entry is only mirrored once its destination has a
-        # structured_name; this register (and therefore its field) never
-        # gets one, since it has no parent module -- the entry is silently
-        # skipped, not raised for, leaving RegisterData.bit_map a partial
-        # snapshot.
-        # specs/system/004-io-model-migration/ RN7
+        # RN10: a bit_map entry whose destination has no structured_name yet
+        # (this register has no parent module, so it never gets one) is no
+        # longer skipped -- it's mirrored using the destination's
+        # canonical_id instead, closing RN7's partial-snapshot gap.
+        # specs/system/004-io-model-migration/ RN10
+        self.register["name"] = "reg0"
+
         self.register.add_field("myField", [0, 4], (4, 8))
 
-        assert self.register.data.bit_map == []
+        bit_map = self.register.data.bit_map
+
+        assert len(bit_map) == 1
+        assert bit_map[0].destination_id == "reg0.myField"
 
 
 class TestBitMapMirroredToRegisterDataOnDecode:

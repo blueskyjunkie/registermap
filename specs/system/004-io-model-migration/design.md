@@ -220,6 +220,23 @@ As of this writing:
   `tests/ci/integration` suite staying green. Closes RN1's `name` gap entirely: write-through (RN2) +
   correct model default + read-flip (both RN9) put `name` on the same fully-migrated footing as
   `description`/`summary`/`mode`/`public`.
+- **Register slice RN10** (bit_map structured_name gap closed): `BitMapData.destination_id`
+  (`core/io_model/_bitmap.py`) widened from a required `StructuredName` to `typing.Union[StructuredName,
+  str]`, validated by a `pydantic.PlainValidator` (`_coerce_destination_id`) rather than relying on
+  pydantic's smart-union member-fallback — `StructuredName.__init__` raises a bare `RuntimeError` (not
+  `ValueError`) for a non-matching string, which aborts smart-union dispatch instead of trying the next
+  member, so the fallback is done explicitly (try `StructuredName(value)`, catch `RuntimeError`, else
+  keep the plain string). `BitMapData.create()`'s `target` parameter is now typed
+  `typing.Union[StructuredName, str]` to match. `Register.__mirror_bit_map_to_base` (RN7) no longer
+  skips a destination lacking a `structured_name`; it now falls back to `destination.canonical_id`
+  (always available via the `MapElement` protocol), so `RegisterData.bit_map` is a complete snapshot
+  regardless of whether the owning module/register/field chain has been assigned structured names yet.
+  This closes RN7's own follow-up gap and unblocks a future `bit_map` read-flip slice — `register["bit_map"]`/
+  `to_yaml_data` are still legacy this slice, matching RN6/RN8's precedent of separating write-through
+  from read-flip. `FieldData.parent`'s equivalent gap (`core/io_model/_field.py`, flagged in RN8) is
+  narrower in scope (a single `Optional[StructuredName]` field, not a collection) and was intentionally
+  left untouched — the same `PlainValidator` pattern applies there directly if a future slice needs it,
+  but doing so wasn't necessary to close RN10.
 - **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
   `Register`, `Field`, `BitMap` — but not every corresponding `core/elements/` class has
   been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for

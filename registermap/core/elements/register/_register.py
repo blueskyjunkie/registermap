@@ -213,23 +213,26 @@ class Register(
     def __mirror_bit_map_to_base(self: _T) -> None:
         # specs/system/004-io-model-migration/ RN7: mirror this register's
         # live BitMap (register-bit-range <-> field-bit-range mappings)
-        # onto RegisterData.bit_map. Only destinations that already have a
-        # structured_name are included -- entries whose destination only
-        # has a canonical_id fallback are skipped, a partial snapshot
-        # mirroring __mirror_bit_fields_to_base's (RN6) precedent.
+        # onto RegisterData.bit_map. RN10: every destination is included --
+        # one with a structured_name is targeted by it, one without falls
+        # back to its canonical_id (BitMapData.destination_id accepts
+        # either), closing RN7's partial-snapshot gap.
         mirrored_bit_map: typing.List[BitMapData] = []
         for (
             source_range,
             destination_data,
         ) in self.__bit_map.interval_map.items():
             destination = destination_data["destination"]
-            if destination.structured_name is None:
-                continue
+            target = (
+                destination.structured_name
+                if destination.structured_name is not None
+                else destination.canonical_id
+            )
 
             destination_interval = destination_data["interval"]
             mirrored_bit_map.append(
                 BitMapData.create(
-                    target=destination.structured_name,
+                    target=target,
                     destination=destination_interval.to_yaml_data()["range"],
                     source=source_range.to_yaml_data()["range"],
                 )

@@ -15,14 +15,37 @@ from ._bitrange import BitRangeData
 from ._names import StructuredName
 
 
+def _coerce_destination_id(
+    value: typing.Union[StructuredName, str],
+) -> typing.Union[StructuredName, str]:
+    # RN10 (specs/system/004-io-model-migration/): a destination that
+    # hasn't been assigned a structured_name yet (e.g. no parent module) is
+    # identified by its legacy canonical_id instead -- a plain string that
+    # doesn't match StructuredName's pattern. StructuredName's own
+    # constructor raises RuntimeError (not ValueError) for those, which
+    # would abort pydantic's usual union-member fallback, so the fallback is
+    # done explicitly here via a PlainValidator instead of relying on
+    # pydantic's smart-union dispatch.
+    if isinstance(value, StructuredName):
+        return value
+    try:
+        return StructuredName(value)
+    except RuntimeError:
+        return value
+
+
 class BitMapData(pydantic.BaseModel):
     model_config = pydantic.ConfigDict(
         use_attribute_docstrings=True,
         populate_by_name=True,
     )
 
-    destination_id: StructuredName = pydantic.Field(alias="destinationId")
-    """Structured name of the destination element."""
+    destination_id: typing.Annotated[
+        typing.Union[StructuredName, str],
+        pydantic.PlainValidator(_coerce_destination_id),
+    ] = pydantic.Field(alias="destinationId")
+    """Structured name of the destination element, or its canonical_id if a
+    structured_name hasn't been assigned yet."""
 
     destination: BitRangeData
     """Bit index map for the destination element."""
@@ -32,7 +55,7 @@ class BitMapData(pydantic.BaseModel):
     @classmethod
     def create(
         cls: typing.Type["BitMapData"],
-        target: StructuredName,
+        target: typing.Union[StructuredName, str],
         destination: BitRangeData,
         source: BitRangeData,
     ) -> "BitMapData":
@@ -41,10 +64,14 @@ class BitMapData(pydantic.BaseModel):
         `BitMapData` never has a `structured_name` of its own (it's an
         unnamed mapping record, not a module/register/field) -- `target`
         is the `structured_name` of the module/register/field it points
-        *at*, the same reference role `FieldData.parent` plays.
+        *at*, the same reference role `FieldData.parent` plays. RN10
+        (specs/system/004-io-model-migration/): `target` may also be a plain
+        canonical_id string, for a destination that hasn't been assigned a
+        structured_name yet.
 
         Args:
-            target: the referenced element's `StructuredName`.
+            target: the referenced element's `StructuredName`, or its
+                canonical_id if it doesn't have one yet.
             destination: bit index range within the target element.
             source: bit index range within the containing register.
         """

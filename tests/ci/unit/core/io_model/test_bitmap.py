@@ -64,6 +64,23 @@ class TestBitMapData:
 
         assert str(under_test.destination_id) == "m0.r0.f0"
 
+    def test_destination_id_falls_back_to_plain_string_when_not_structured(
+        self,
+    ):
+        # RN10 (specs/system/004-io-model-migration/): a destination that
+        # hasn't been assigned a structured_name yet is identified by its
+        # legacy canonical_id instead, e.g. "module1.register1" -- a plain
+        # string that doesn't match STRUCTURED_NAME_PATTERN. destination_id
+        # must accept it rather than raising.
+        under_test = BitMapData(
+            destination_id="module1.register1",
+            destination="[0:3]",
+            source="[4:7]",
+        )
+
+        assert under_test.destination_id == "module1.register1"
+        assert not isinstance(under_test.destination_id, StructuredName)
+
 
 class TestBitMapDataCreate:
     def test_target_is_taken_from_the_referenced_elements_structured_name(
@@ -80,6 +97,17 @@ class TestBitMapDataCreate:
         assert under_test.destination_id == target
         assert under_test.destination == BitRangeData.from_indices(0, 3)
         assert under_test.source == BitRangeData.from_indices(4, 7)
+
+    def test_target_accepts_a_plain_canonical_id_string(self):
+        # RN10: falling back to a canonical_id (not a real StructuredName)
+        # for a destination that hasn't been assigned one yet.
+        under_test = BitMapData.create(
+            target="module1.register1",
+            destination="[0:3]",
+            source="[4:7]",
+        )
+
+        assert under_test.destination_id == "module1.register1"
 
 
 class TestBitMapCollection:
