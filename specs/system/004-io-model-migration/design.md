@@ -237,6 +237,30 @@ As of this writing:
   narrower in scope (a single `Optional[StructuredName]` field, not a collection) and was intentionally
   left untouched — the same `PlainValidator` pattern applies there directly if a future slice needs it,
   but doing so wasn't necessary to close RN10.
+- **Field slice B7** (`FieldData` serialization reconciliation, closing RN8's `bit_fields`/`fields`
+  blocker): two of the three gaps RN8 flagged as blocking a `bit_fields`/`fields` read-flip are closed.
+  (1) `FieldData.parent` (`core/io_model/_field.py`) widened from `OptionalStructuredName` to
+  `typing.Union[StructuredName, str, None]`, reusing RN10's `PlainValidator` pattern exactly
+  (`_coerce_parent`, wrapping the existing `field_parent` invariant check for real `StructuredName`
+  values, falling back to the plain canonical_id string on `StructuredName`'s `RuntimeError`) — so a
+  local field's parent whose register hasn't been assigned a `structured_name` yet no longer has no
+  representation at all. (2) `FieldData.reset_value` gained a `@pydantic.field_serializer` wrapping the
+  value in `HexInt` (imported from `export/io/yaml/parameters/encode.py`, the same module
+  `core/elements/field/_field.py` already imports it from — `core/` importing from `export/` for this
+  purpose is established precedent, not a new layering violation) on every `model_dump()`, matching
+  legacy `Field.__encode_core_parameters`'s always-hex-wrapped `resetValue` so a future read-flip
+  doesn't silently renormalize hex output to decimal (a B6-family YAML-shape concern, but this one has
+  no matching legacy YAML string to begin with — hex was already the only shape). The serializer's
+  Python-level return type is annotated `int`, not `HexInt`, only because pydantic can't build a core
+  schema for a bare `int` subclass lacking `__get_pydantic_core_schema__`; the runtime-returned object
+  is still a real `HexInt`, so a subsequent `yaml.dump` still hits its custom representer. (3) The third
+  RN8-flagged gap — legacy omits the `"parent"` key entirely for global fields, `model_dump()` doesn't
+  by default — needed no model change: `parent`/`structured_name` already default/fall through to
+  `None`, so any call site doing `model_dump(exclude_none=True)` already matches (verified by a new
+  regression test; no production change). `bit_fields`/`fields` reads are still legacy this slice — B7
+  is model-capability work only, the same "capability slice before read-flip slice" split RN6/RN7
+  established for `Register`; a future slice can now flip `Register`'s `bit_fields`/`"fields"` read path
+  the way RN8 flipped `constraints`.
 - **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
   `Register`, `Field`, `BitMap` — but not every corresponding `core/elements/` class has
   been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for

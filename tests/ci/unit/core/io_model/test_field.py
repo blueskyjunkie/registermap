@@ -7,9 +7,11 @@
 
 import pydantic
 import pytest
+import yaml
 
 from registermap.core.io_model import FieldCollection, FieldData, StructuredName
 from registermap.core.io_model.module import ModuleData
+from registermap.export.io.yaml.parameters.encode import HexInt
 
 
 class TestFieldData:
@@ -162,6 +164,59 @@ class TestFieldData:
         )
 
         assert under_test.parent is None
+
+    def test_parent_falls_back_to_plain_canonical_id_string(self):
+        # B7 (specs/system/004-io-model-migration/): a local field's parent
+        # register hasn't necessarily been assigned a structured_name yet
+        # (no parent module) -- parent then falls back to the register's
+        # legacy canonical_id, e.g. "register1", a plain string that
+        # doesn't match STRUCTURED_NAME_PATTERN.
+        under_test = FieldData(
+            name="f0",
+            structured_name=None,
+            parent="register1",
+            reset_value=0,
+            size=8,
+        )
+
+        assert under_test.parent == "register1"
+        assert not isinstance(under_test.parent, StructuredName)
+
+    def test_reset_value_serializes_as_hex_int(self):
+        # B7: legacy Field.__encode_core_parameters always wraps
+        # resetValue in HexInt so it dumps to YAML as hex ("0x3", not
+        # "3") -- FieldData.model_dump() must produce the same HexInt
+        # wrapping so a future read-flip stays byte-identical.
+        under_test = FieldData(
+            name="f0",
+            structured_name="m0.r0.f0",
+            parent="m0.r0",
+            reset_value=3,
+            size=8,
+        )
+
+        dumped = under_test.model_dump(by_alias=True)
+
+        assert isinstance(dumped["resetValue"], HexInt)
+        assert dumped["resetValue"] == 3
+        assert "0x3" in yaml.dump({"resetValue": dumped["resetValue"]})
+
+    def test_dump_omits_parent_and_structured_name_when_none(self):
+        # B7: legacy Field.__encode_core_parameters omits the "parent" key
+        # entirely for a global field, and omits "structuredName" until
+        # one has been assigned -- exclude_none=True must match that shape.
+        under_test = FieldData(
+            name="my-global-field",
+            structured_name=None,
+            parent=None,
+            reset_value=0,
+            size=8,
+        )
+
+        dumped = under_test.model_dump(by_alias=True, exclude_none=True)
+
+        assert "parent" not in dumped
+        assert "structuredName" not in dumped
 
 
 class TestFieldDataUserDefinedParameters:

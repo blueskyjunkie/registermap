@@ -11,6 +11,7 @@ import typing
 
 import pydantic
 
+from ...export.io.yaml.parameters.encode import HexInt
 from ..memory import BitSize
 from ._default_values import DEFAULT_EMPTY_TEXT
 from ._names import OptionalStructuredName, StructuredName
@@ -28,6 +29,27 @@ def field_parent(value: OptionalStructuredName) -> OptionalStructuredName:
         )
 
     return value
+
+
+def _coerce_parent(
+    value: typing.Union[StructuredName, str, None],
+) -> typing.Union[StructuredName, str, None]:
+    # B7 (specs/system/004-io-model-migration/): a local field's parent
+    # register may not have a structured_name yet, so falls back to its
+    # plain legacy canonical_id string instead -- the same gap RN10 closed
+    # for BitMapData.destination_id. StructuredName.__init__ raises a bare
+    # RuntimeError (not ValueError) for a non-matching string, which would
+    # abort pydantic's usual union-member fallback, so the fallback is done
+    # explicitly here via a PlainValidator rather than relying on it.
+    if value is None:
+        return None
+    if isinstance(value, StructuredName):
+        return field_parent(value)
+    try:
+        structured = StructuredName(value)
+    except RuntimeError:
+        return value
+    return field_parent(structured)
 
 
 class FieldData(pydantic.BaseModel):
@@ -48,10 +70,23 @@ class FieldData(pydantic.BaseModel):
     )
 
     parent: typing.Annotated[
-        OptionalStructuredName, pydantic.AfterValidator(field_parent)
+        typing.Union[StructuredName, str, None],
+        pydantic.PlainValidator(_coerce_parent),
     ]
     reset_value: int = pydantic.Field(alias="resetValue")
     size: BitSize
+
+    # B7 (specs/system/004-io-model-migration/): legacy Field always wraps
+    # resetValue in HexInt (export/io/yaml/parameters/encode.py) so it dumps
+    # to YAML as hex, not decimal -- mirror that here so a future read-flip
+    # of Register's bit_fields onto FieldData stays byte-identical.
+    @pydantic.field_serializer("reset_value")
+    def _serialize_reset_value(self, value: int) -> int:
+        # Return type is annotated `int`, not `HexInt`, only because
+        # pydantic can't build a core schema for a plain `int` subclass with
+        # no `__get_pydantic_core_schema__`; HexInt *is* an int at runtime,
+        # so the returned value is still a real HexInt instance.
+        return HexInt(value)
 
     # specs/system/004-io-model-migration/ B3: mirror the legacy coupling
     # (ResetValueParameter.validate / SizeParameter.__validate_size) so the
