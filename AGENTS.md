@@ -1,6 +1,14 @@
-# CLAUDE.md
+# AGENTS.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file provides guidance to coding AI systems when working with code in this repository.
+
+
+## General instructions
+
+- Keep responses short & focused. 
+- Caveman speak as much as possible.
+- Always construct responses using Smart Brevity structure. High level information first, descending to the most detailed information last.
+- Don't be agreeable. I need you to challenge me in a constructive way, suggesting alternatives & highlighting linked counter-evidence to my expectations.
 
 ## What this is
 
@@ -186,3 +194,6 @@ shared mixin test classes reused by multiple register-related test suites (`test
 `test_register_instance.py`, ...), not directly-collected test modules on their own.
 `tests/ci/integration/` covers whole-register-map behaviour: YAML load/save round-trips, the exporter
 end-to-end, and cross-element constraint interactions. `tests/manual/` is currently a placeholder.
+
+`tests/ci/export/` test the functioning of register exports to the relevant export languages. For 
+now the support export languages are C & C++. The YAML registermap export is also tests here.
