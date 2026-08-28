@@ -84,6 +84,39 @@ changes — must land with a regression test that fails before the fix and passe
 same change. This applies regardless of whether the fix came out of a formal TDD session or an ad hoc
 investigation (e.g. a bug noticed while doing unrelated work).
 
+### TDD agent/skill system
+
+Feature/bugfix work is driven by a set of specialist agents. **`opencode` is the primary
+runtime; Claude Code is a secondary consumer.** One source of truth, two thin wrappers:
+
+- `.agents/skills/<name>/SKILL.md` — the real instructions for every specialist. Runtime-neutral
+  prose ("run in the shell", "delegate a sub-agent"), no tool names hard-coded. Edit behaviour
+  here and nowhere else.
+- `.opencode/agent/<name>.md` — opencode wrapper: frontmatter (`mode`, `permission` — reviewers
+  get `edit: deny`/`write: deny`) + one line pointing at the skill. opencode also auto-discovers
+  the skills directly from `.agents/skills/` as `skill`-tool entries.
+- `.claude/agents/<name>.md` — Claude Code wrapper: frontmatter (`model`, restricted `tools:`)
+  + the same pointer. `.claude/skills` is a symlink to `../.agents/skills` so Claude Code also
+  sees them as skills.
+
+The specialists: `spec-driven-development` (entry point for non-trivial feature work — turns a
+request into an agreed `requirements.md` → `design.md` → `tasks.md` under
+`specs/features/<NNN>-<slug>/`, each gated by `spec-reviewer` + user approval, then hands off
+to `tdd-orchestrator`), `spec-reviewer` (prose review of one planning document against its
+template + `constitution.md`), `tdd-orchestrator` (implementation entry point — plans, runs
+the red-green-review loop, delegates everything), `unit-test-writer`,
+`integration-test-writer`, `export-test-writer`, `implementer`, and the three per-step
+reviewers `change-reviewer`, `architecture-reviewer`, `cleanliness-reviewer`.
+`doc-consistency-adversary` audits prose-vs-code drift after a pass.
+
+For anything more than a trivial change, start at `spec-driven-development`; it hands the
+approved `tasks.md` to `tdd-orchestrator`. A small bugfix or type-only change skips straight
+to `tdd-orchestrator`. See `specs/README.md` for the spec workflow itself.
+
+Adding/renaming a specialist = edit the `SKILL.md` **plus both wrappers**. A wrapper must stay
+near-content-free; if runtime behaviour diverges, push the difference into the wrapper's
+"This runtime:" note, never fork the skill.
+
 ## Architecture
 
 ### Domain model and the address/size propagation mechanism
