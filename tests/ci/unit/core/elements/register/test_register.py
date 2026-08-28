@@ -127,7 +127,10 @@ class TestFieldParametersProperty:
             # test_core_parameters_constraints_reads_from_base).
             "constraints": self.under_test.data.constraints,
             "description": "",
-            "fields": self.under_test["fields"],
+            # RN11: likewise "fields" reads the pydantic bit_fields
+            # snapshot, not the live Field dict (see test_register_data.py::
+            # test_core_parameters_fields_reads_from_base).
+            "fields": self.under_test.data.bit_fields,
             "global": True,
             "mode": "rw",
             "name": None,

@@ -76,6 +76,25 @@ class FieldData(pydantic.BaseModel):
     reset_value: int = pydantic.Field(alias="resetValue")
     size: BitSize
 
+    # RN11 (specs/system/004-io-model-migration/): legacy always stores
+    # parent/structuredName as a plain string, never a live StructuredName
+    # object, in its yaml_data dict (Field.__encode_core_parameters does
+    # `str(parent_structured_name)` itself). model_dump()'s default "python"
+    # mode leaves a StructuredName value as the object (needed to keep
+    # reset_value's HexInt wrapping -- "json" mode strips subclasses), so it
+    # needs its own serializer for the same reason reset_value does.
+    @pydantic.field_serializer("parent")
+    def _serialize_parent(
+        self, value: typing.Union[StructuredName, str, None]
+    ) -> typing.Optional[str]:
+        return str(value) if value is not None else None
+
+    @pydantic.field_serializer("structured_name")
+    def _serialize_structured_name(
+        self, value: OptionalStructuredName
+    ) -> typing.Optional[str]:
+        return str(value) if value is not None else None
+
     # B7 (specs/system/004-io-model-migration/): legacy Field always wraps
     # resetValue in HexInt (export/io/yaml/parameters/encode.py) so it dumps
     # to YAML as hex, not decimal -- mirror that here so a future read-flip

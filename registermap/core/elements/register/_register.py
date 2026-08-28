@@ -87,8 +87,18 @@ _BASE_READ_KEYS: typing.Dict[str, str] = {
 # scalar keys, "constraints" identifies a live collaborator object, so
 # only the serialized/introspected representation can move to the
 # pydantic snapshot this slice -- not __getitem__ itself.
+#
+# RN11: "fields" joins this dict for core_parameters (a plain getattr,
+# same as "constraints") -- export/base/register.py's __getitem__("fields")
+# usage (live Field objects, .values()/.items()) means __getitem__ itself
+# must stay legacy here too. __encode_core_parameters' YAML shape is NOT
+# driven generically off this dict, though: the on-disk top-level key is
+# "bitFields", not "fields" (BitFieldsParameter.__parameter_name), and the
+# base value is a list, not a single pydantic model with .model_dump() --
+# see __encode_core_parameters' dedicated "fields" branch.
 _BASE_SERIALIZE_ONLY_KEYS: typing.Dict[str, str] = {
     "constraints": "constraints",
+    "fields": "bit_fields",
 }
 
 
@@ -204,11 +214,29 @@ class Register(
     def __mirror_bit_fields_to_base(self: _T) -> None:
         # specs/system/004-io-model-migration/ RN6: mirror this register's
         # live field set onto RegisterData.bit_fields, built from each
-        # field's public `data` (a FieldData).
-        self.__base.bit_fields = [
-            FieldEncapsulation(field=field.data)
-            for field in self.__core_data["fields"].value.values()
-        ]
+        # field's public `data` (a FieldData). RN11: a local field's own
+        # FieldData.parent write-through only fires from Field's YAML-decode/
+        # convert_to_local paths, not from plain add_field -- so it's
+        # recomputed fresh here from the live register instead (structured_
+        # name if assigned, else canonical_id), matching legacy
+        # Field.__encode_core_parameters' own live computation, the same
+        # "recompute at mirror time" fix RN10 applied to bit_map.
+        mirrored_bit_fields: typing.List[FieldEncapsulation] = []
+        for field in self.__core_data["fields"].value.values():
+            field_data = field.data
+            if not field["global"]:
+                parent_register = field.parent
+                parent_value = (
+                    parent_register.structured_name
+                    if parent_register.structured_name is not None
+                    else parent_register.canonical_id
+                )
+                field_data = field_data.model_copy(
+                    update={"parent": parent_value}
+                )
+            mirrored_bit_fields.append(FieldEncapsulation(field=field_data))
+
+        self.__base.bit_fields = mirrored_bit_fields
 
     def __mirror_bit_map_to_base(self: _T) -> None:
         # specs/system/004-io-model-migration/ RN7: mirror this register's
@@ -1037,6 +1065,23 @@ class Register(
                 if isinstance(base_value, Modes):
                     base_value = base_value.value
                 parameter_yaml_data = parameter(key, base_value)
+            elif key == "fields":
+                # specs/system/004-io-model-migration/ RN11: serialize the
+                # pydantic bit_fields snapshot the same way
+                # BitFieldsParameter.to_yaml_data() did, so the encoded YAML
+                # stays byte-identical -- a dedicated branch (not the
+                # _BASE_SERIALIZE_ONLY_KEYS one below) because the on-disk
+                # top-level key is "bitFields", not "fields", and the base
+                # value is a list of FieldEncapsulation, each dumped
+                # individually rather than a single model with .model_dump().
+                parameter_yaml_data = {
+                    "bitFields": [
+                        encapsulation.model_dump(
+                            by_alias=True, exclude_none=True
+                        )
+                        for encapsulation in self.__base.bit_fields
+                    ]
+                }
             elif key in _BASE_SERIALIZE_ONLY_KEYS:
                 # specs/system/004-io-model-migration/ RN8: serialize the
                 # pydantic ConstraintCollection snapshot the same way

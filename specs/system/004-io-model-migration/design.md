@@ -261,6 +261,46 @@ As of this writing:
   is model-capability work only, the same "capability slice before read-flip slice" split RN6/RN7
   established for `Register`; a future slice can now flip `Register`'s `bit_fields`/`"fields"` read path
   the way RN8 flipped `constraints`.
+- **Register slice RN11** (`bit_fields`/`"fields"` read-flip, closing RN8's blocker): `core_parameters`
+  and `__encode_core_parameters`/`to_yaml_data()` now read a register's fields from
+  `RegisterData.bit_fields`, not the legacy `BitFieldsParameter`/live `Field` dict — the last of the
+  three `Register` collection keys (`constraints` RN8, `bit_map` capability-only RN7/RN10, now `fields`)
+  to get a read-flip. `__getitem__("fields")` deliberately stays legacy, joining `"constraints"`
+  in `_BASE_SERIALIZE_ONLY_KEYS` (a `core_parameters`-only flip) rather than `_BASE_READ_KEYS`:
+  `export/base/register.py` calls `register["fields"]` expecting the live `Field`-object dict
+  (`.values()`/`.items()`), the same "live collaborator object" reasoning RN8 established for
+  `constraints`. `__encode_core_parameters`'s YAML-shape handling needed a dedicated branch rather than
+  reusing `_BASE_SERIALIZE_ONLY_KEYS`'s generic one: the on-disk top-level key is `"bitFields"`
+  (`BitFieldsParameter.__parameter_name`), not `"fields"` (the internal `__core_data` key), and the base
+  value is `typing.List[FieldEncapsulation]`, not a single pydantic model with a `.model_dump()` to call
+  — each item is dumped individually instead (`{"bitFields": [encapsulation.model_dump(by_alias=True,
+  exclude_none=True) for encapsulation in self.__base.bit_fields]}`), reproducing
+  `BitFieldsParameter.to_yaml_data()`'s exact shape (a list of `{"field": {...}}` dicts).
+  **Correctness fix required to make the flip safe, discovered while implementing this slice (not
+  itself a compat tightening):** `Register.__mirror_bit_fields_to_base` (RN6) used to wrap each field's
+  `.data` verbatim, but `FieldData.parent`'s own write-through (`core/elements/field/_field.py`'s
+  `record_parent`/`convert_to_local`) only fires from the YAML-decode/`convert_to_local` paths, and only
+  when the parent register already has a `structured_name` at that moment — plain `add_field` (the
+  common construction path) never touches it at all, leaving `field.data.parent` `None` indefinitely.
+  Legacy `Field.__encode_core_parameters` was never affected by this because it computes `parent`
+  fresh at encode time straight from the live `self.__parent_register` (structured_name if assigned,
+  else canonical_id), entirely decoupled from `FieldData.parent`'s own mirror state. `__mirror_bit_fields_to_base`
+  now does the same recomputation (`field.parent.structured_name` if not `None` else
+  `field.parent.canonical_id`, skipped for global fields via `field["global"]`) via
+  `field.data.model_copy(update={"parent": ...})` before wrapping in `FieldEncapsulation` — the same
+  "recompute fresh at mirror time, don't trust a possibly-stale write-through" fix RN10 applied to
+  `bit_map`. **Residual B7 gap fixed in the same slice:** `FieldData.model_dump()`'s default `"python"`
+  mode left `parent`/`structured_name` as raw `StructuredName` objects (needed to keep `reset_value`'s
+  `HexInt` wrapping intact — `"json"` mode strips both the `HexInt` subclass and the `StructuredName`
+  object, so neither mode alone reproduces legacy's plain-string-always shape); both fields gained their
+  own `@pydantic.field_serializer` (`_serialize_parent`/`_serialize_structured_name`, both `str(value) if
+  value is not None else None`) so `"python"`-mode `model_dump()` now matches legacy's own explicit
+  `str(...)` calls at encode time. YAML output verified byte-identical by the full `tests/ci/integration`
+  suite staying green, including `TestStructuredNameCutoverTokens`'s literal `"m0.r0"`/`destinationId`
+  assertions. `Register`'s three collection-shaped keys (`constraints`, `bit_map`, `fields`) are now all
+  either fully read-flipped (`constraints` RN8, `fields` RN11) or capability-complete pending a future
+  read-flip (`bit_map`, blocked only by needing the same care with `__getitem__`'s live-object split
+  RN8/RN11 established, not by any remaining model gap after RN10).
 - **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
   `Register`, `Field`, `BitMap` — but not every corresponding `core/elements/` class has
   been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for

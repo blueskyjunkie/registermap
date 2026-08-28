@@ -194,6 +194,80 @@ class TestRegisterDelegatesToRegisterData:
         assert len(bit_fields) == 1
         assert bit_fields[0].field.name == "myField"
 
+    def test_bit_fields_parent_falls_back_to_canonical_id(self, this_context):
+        # RN11: a local field's own FieldData.parent write-through only
+        # updates when Field's YAML-decode/convert_to_local path runs with
+        # an already-structured_name'd parent -- add_field alone (the
+        # common path) never touches it, so it would stay None forever.
+        # The mirror recomputes parent fresh from the live register instead
+        # (structured_name if assigned, else canonical_id, matching legacy
+        # Field.__encode_core_parameters' own live computation), so the
+        # snapshot is accurate regardless. This register has no parent
+        # module, so it never gets a structured_name.
+        # specs/system/004-io-model-migration/ RN11
+        self.register["name"] = "reg0"
+
+        self.register.add_field("myField", [0, 4], (4, 8))
+
+        bit_fields = self.register.data.bit_fields
+
+        assert bit_fields[0].field.parent == "reg0"
+
+    def test_bit_fields_global_field_parent_stays_none(self, this_context):
+        # RN11: a global field never has a parent -- the freshness fix must
+        # not invent one.
+        # specs/system/004-io-model-migration/ RN11
+        self.register.add_field("myGlobalField", [0, 4], (4, 8), is_global=True)
+
+        bit_fields = self.register.data.bit_fields
+
+        assert bit_fields[0].field.parent is None
+
+    def test_core_parameters_fields_reads_from_base(self, this_context):
+        # RN11: core_parameters["fields"] reads the pydantic bit_fields
+        # snapshot off data.bit_fields, not the live Field dict -- mirrors
+        # RN8's "constraints" flip.
+        # specs/system/004-io-model-migration/ RN11
+        self.register.add_field("myField", [0, 4], (4, 8))
+
+        fields = self.register.core_parameters["fields"]
+
+        assert fields == self.register.data.bit_fields
+        assert len(fields) == 1
+        assert fields[0].field.name == "myField"
+
+    def test_yaml_encode_bit_fields_reads_from_base(self, this_context):
+        # RN11: to_yaml_data()'s "bitFields" list is built from
+        # RegisterData.bit_fields (each FieldEncapsulation.model_dump), not
+        # the legacy BitFieldsParameter.to_yaml_data() -- shape stays
+        # byte-identical (same "bitFields" key, same {"field": {...}} item
+        # shape, resetValue still hex via B7).
+        # specs/system/004-io-model-migration/ RN11
+        self.register._assign_structured_name(StructuredName("m0.r0"))
+        self.register.add_field("myField", [0, 4], (4, 8))
+
+        encoded = self.register.to_yaml_data()
+
+        bit_fields = encoded["register"]["bitFields"]
+        assert len(bit_fields) == 1
+        field_data = bit_fields[0]["field"]
+        assert field_data["name"] == "myField"
+        assert field_data["parent"] == "m0.r0"
+        assert field_data["resetValue"] == 0
+
+    def test_yaml_encode_bit_fields_omits_parent_for_global_field(
+        self, this_context
+    ):
+        # RN11: legacy Field.__encode_core_parameters omits "parent"
+        # entirely for a global field; the read-flip must match.
+        # specs/system/004-io-model-migration/ RN11
+        self.register.add_field("myGlobalField", [0, 4], (4, 8), is_global=True)
+
+        encoded = self.register.to_yaml_data()
+
+        field_data = encoded["register"]["bitFields"][0]["field"]
+        assert "parent" not in field_data
+
     def test_bit_map_write_through_to_base(self, this_context):
         # RN7: adding a field mirrors the register's live BitMap onto
         # RegisterData.bit_map, for destinations that already have a
