@@ -101,6 +101,25 @@ _BASE_SERIALIZE_ONLY_KEYS: typing.Dict[str, str] = {
     "fields": "bit_fields",
 }
 
+# On-disk (camelCase) YAML keys that __encode_core_parameters /
+# __bit_map.to_yaml_data() emit AND that an acquire_* helper does consume on
+# decode -- but the parsed value is stored somewhere other than __core_data
+# under this key name, so acquire_user_defined_parameters' "name not in
+# __core_data" guard sees the key as unclaimed and phantom-captures it:
+#   "bitFields"      -> acquire_fields lands the value in __core_data["fields"]
+#                       (a different key)
+#   "bitmap"         -> acquire_bit_map lands it on self.__bit_map
+#   "structuredName" -> acquire_structured_name lands it on
+#                       self.__structured_name
+#   "nextFieldIndex" -> acquire_next_field_index lands it on
+#                       self.__next_field_index
+# Without this exclusion the phantom user param is re-emitted as a stale
+# load-time copy over the freshly-mirrored core value. Distinct from
+# _BASE_*_KEYS above, whose keys are internal __core_data names.
+_PHANTOM_USER_PARAM_ON_DISK_KEYS: typing.FrozenSet[str] = frozenset(
+    {"bitFields", "bitmap", "structuredName", "nextFieldIndex"}
+)
+
 
 class Register(
     IdentityElement,
@@ -1012,8 +1031,10 @@ class Register(
                 # Only add user defined parameters if the YAML item is not in
                 # core data and doesn't begin with '_' '_' are ready only data
                 # that should always be ignored on import.
-                if (name not in self.__core_data) and (
-                    not name.startswith("_")
+                if (
+                    (name not in self.__core_data)
+                    and (not name.startswith("_"))
+                    and (name not in _PHANTOM_USER_PARAM_ON_DISK_KEYS)
                 ):
                     self.__user_data[name] = Parameter(name=name, value=value)
 

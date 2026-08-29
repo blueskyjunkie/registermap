@@ -594,35 +594,34 @@ class TestFieldSizeMutationAfterSaveRoundTrip:
         )
 
 
-_PHANTOM_USER_PARAM_XFAIL_REASON = (
-    "Register.__decode_register's acquire_user_defined_parameters "
-    "phantom-captures the serialize-only on-disk keys (bitFields, bitmap, "
-    "structuredName, nextFieldIndex) as user parameters -- none are in "
-    "__core_data, none start with '_', and no acquire_* consumes them. "
-    "__encode_user_parameters then re-emits those stale load-time dicts and "
-    "to_yaml_data's .update() lets the stale bitFields overwrite the "
-    "freshly-mirrored core one, so a field['size'] mutation made after "
-    "from_yaml_data is not serialized on the next save. Tracked as a B7.5 "
-    "follow-up: decode must exclude serialize-only keys from user-param "
-    "capture."
-)
-
-
 class TestFieldSizeMutationAfterReloadRoundTrip:
-    """Slice B7.5 (sub-task 1.3), literal scenario: build a map, save it,
-    reload it via `RegisterMap.from_yaml_data`, mutate a reloaded field's
-    `size`, save again -- the re-saved YAML must show the new size. Still
-    broken after the B7.5 mirror-freshness fix because of a separate,
-    pre-existing decode bug (see `_PHANTOM_USER_PARAM_XFAIL_REASON`); this
-    is the `save -> mutate -> save` sibling
+    """Slice 1b (B7.5-followup) owns this test. Literal scenario: build a
+    map, save it, reload it via `RegisterMap.from_yaml_data`, mutate a
+    reloaded field's `size`, save again -- the re-saved YAML must show the
+    new size. This is the `save -> mutate -> save` sibling
     `TestFieldSizeMutationAfterSaveRoundTrip` with a real reload inserted
     before the mutation.
+
+    Historically this was broken by a decode bug, separate from the B7.5
+    mirror-freshness fix: `Register.__decode_register`'s
+    `acquire_user_defined_parameters` phantom-captured the serialize-only
+    on-disk keys `bitFields`, `bitmap`, `structuredName`, `nextFieldIndex`
+    as user parameters. Each key *is* consumed by an `acquire_*` handler,
+    but the handler stores the decoded value elsewhere than `__core_data`
+    under that key name -- `bitFields` lands in `__core_data["fields"]` (a
+    different key); `bitmap`/`structuredName`/`nextFieldIndex` land on
+    dedicated instance attributes (`__bit_map`/`__structured_name`/
+    `__next_field_index`), not `__core_data` at all -- so
+    `acquire_user_defined_parameters`'s `name not in self.__core_data`
+    guard saw the on-disk key as unclaimed and captured it.
+    `__encode_user_parameters` plus `to_yaml_data`'s `.update()` then
+    re-emitted those stale load-time dicts, letting the stale `bitFields`
+    overwrite the freshly-mirrored core one, so a `field['size']` mutation
+    made after `from_yaml_data` was not serialized on the next save. The
+    fix excluded those keys (`_PHANTOM_USER_PARAM_ON_DISK_KEYS` in
+    `_register.py`) from user-param capture.
     """
 
-    @pytest.mark.xfail(
-        reason=_PHANTOM_USER_PARAM_XFAIL_REASON,
-        strict=True,
-    )
     def test_resave_after_reload_reflects_field_size_mutation(self):
         this_map = RegisterMap()
         this_map.memory.address_bits = 32
@@ -657,3 +656,91 @@ class TestFieldSizeMutationAfterReloadRoundTrip:
             _field_yaml(resave_after_mutation, "f1")["size"]
             != _field_yaml(resave_baseline, "f1")["size"]
         )
+
+
+class TestReloadedRegisterHasNoPhantomUserParameters:
+    """Slice 1b drift guard for `_PHANTOM_USER_PARAM_ON_DISK_KEYS` in
+    `registermap/core/elements/register/_register.py`.
+
+    `Register.__decode_register`'s `acquire_user_defined_parameters` walks
+    every on-disk key and captures as a user-defined parameter anything it
+    doesn't recognise as core (`name not in self.__core_data`). Four keys
+    the encoder emits -- `bitFields`, `bitmap`, `structuredName`,
+    `nextFieldIndex` -- ARE each consumed by a dedicated `acquire_*`
+    handler, but each handler stashes the decoded value somewhere other
+    than `__core_data` under that key name (`bitFields` -> `__core_data
+    ["fields"]`, a different key; `bitmap`/`structuredName`/`nextFieldIndex`
+    -> the `__bit_map`/`__structured_name`/`__next_field_index` instance
+    attributes), so the guard sees them as unclaimed and phantom-captures
+    them. `to_yaml_data` then re-emits those stale load-time copies over
+    the freshly mirrored core values. The fix excludes the four via
+    `_PHANTOM_USER_PARAM_ON_DISK_KEYS`.
+
+    `TestFieldSizeMutationAfterReloadRoundTrip` already exercises the
+    `bitFields` case (through a field-size mutation). This test is the
+    cheap all-four pin: those four key names are also written as bare
+    string literals at ~4 encode sites (`__encode_core_parameters`'s
+    `"bitFields"` branch and its `structuredName`/`nextFieldIndex`
+    appends, plus `BitMap.to_yaml_data`'s `bitmap`), with nothing tying
+    those literals back to the frozenset. A future serialize-only on-disk
+    key added to the encoder without also being added to
+    `_PHANTOM_USER_PARAM_ON_DISK_KEYS` would silently reintroduce
+    phantom-capture; this test fails the moment any of the current four
+    regresses.
+    """
+
+    def test_reloaded_register_captured_no_phantom_user_parameters(self):
+        this_map = RegisterMap()
+        this_map.memory.address_bits = 32
+        this_map.memory.base_address = 0
+        this_map.memory.memory_unit_bits = 8
+
+        # Added via add_module/add_register so the register is assigned a
+        # structured_name (=> encoded YAML carries `structuredName`); a
+        # local AND a global field so it carries `bitFields`, `bitmap` and
+        # a non-trivial `nextFieldIndex`.
+        module1 = this_map.add_module("m1")
+        register1 = module1.add_register("r1")
+        register1.add_field("localField", [3, 0], (3, 0))
+        register1.add_field("globalField", [7, 4], (3, 0), is_global=True)
+
+        encoded_yaml_data = this_map.to_yaml_data()
+
+        # Fixture sanity: the encoded register really does carry all four
+        # on-disk keys the frozenset guards, so a pass here means the
+        # exclusion worked and not that the keys were simply absent.
+        register_yaml = encoded_yaml_data["registermap"]["modules"][0][
+            "module"
+        ]["registers"][0]["register"]
+        for phantom_key in (
+            "bitFields",
+            "bitmap",
+            "structuredName",
+            "nextFieldIndex",
+        ):
+            assert phantom_key in register_yaml
+
+        reloaded_map = RegisterMap.from_yaml_data(encoded_yaml_data)
+        reloaded_register = reloaded_map["modules"]["m1"]["registers"]["r1"]
+
+        # `user_parameters` is a public property on `Register` but the
+        # `RegisterInstance` wrapper `map["modules"][m]["registers"][r]`
+        # returns does not forward it (nor expose a `.register` accessor),
+        # so reach the wrapped `Register` through its one private hop --
+        # still the real public `user_parameters` property, not raw
+        # `__user_data`.
+        wrapped_register = reloaded_register._RegisterInstance__register
+        assert wrapped_register.user_parameters == {}
+
+        # Public-surface cross-check: none of the four keys is reachable as
+        # a register parameter via `__getitem__` (it raises `KeyError` for
+        # anything not in core or user data, and none of the four is a
+        # core key).
+        for phantom_key in (
+            "bitFields",
+            "bitmap",
+            "structuredName",
+            "nextFieldIndex",
+        ):
+            with pytest.raises(KeyError):
+                reloaded_register[phantom_key]

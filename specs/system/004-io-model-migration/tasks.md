@@ -48,21 +48,26 @@ Standing rules for every slice below (not repeated per task):
 
 Surfaced by B7.5 review (architecture-reviewer, High). Not in the original plan; **do before task 3 (B8)**.
 
-- [ ] 1b.1 RED: `tests/ci/integration/test_yaml_io.py` already has the pinned `strict=True` xfail
+- [x] 1b.1 RED: `tests/ci/integration/test_yaml_io.py` already has the pinned `strict=True` xfail
       `TestFieldSizeMutationAfterReloadRoundTrip::test_resave_after_reload_reflects_field_size_mutation`
       — a genuine `load → mutate field size → save` that still serializes the stale size after B7.5.
       Promote it to a normal (non-xfail) test as the RED marker, or add a sibling that asserts the
       current broken behaviour explicitly.
-- [ ] 1b.2 GREEN: `Register.__decode_register`'s `acquire_user_defined_parameters` must exclude the
+- [x] 1b.2 GREEN: `Register.__decode_register`'s `acquire_user_defined_parameters` must exclude the
       serialize-only on-disk keys (`bitFields`, `bitmap`, `structuredName`, `nextFieldIndex`, plus the
       `_BASE_SERIALIZE_ONLY_KEYS` / `_BASE_READ_KEYS` names) from user-param capture — they are not
       user parameters. Currently they pass the "not in `__core_data` and not `_`-prefixed" filter and
       get re-emitted stale by `__encode_user_parameters`, overwriting the freshly-mirrored core values.
-- [ ] 1b.3 Audit `Module` (`core/elements/module/_module.py`) and the top-level `RegisterMap`
+      (the `_BASE_SERIALIZE_ONLY_KEYS`/`_BASE_READ_KEYS` names are already `__core_data` keys, so the
+      existing "not in `__core_data`" check covers them; only the 4 genuinely-leaking on-disk keys
+      needed adding)
+- [x] 1b.3 Audit `Module` (`core/elements/module/_module.py`) and the top-level `RegisterMap`
       (`core/_registermap.py`) `acquire_user_defined_parameters` for the same over-capture — fix now
-      or record why deferred to MN7/MN8/RM2.
-- [ ] 1b.4 Full unit + integration suite green (the promoted test now passes, not xfails).
-- [ ] 1b.5 `design.md` migration-status bullet; commit. (Bugfix slice — regression test in the same
+      or record why deferred to MN7/MN8/RM2. (done: audited — Module has the identical bug, deferred
+      to MN9/MN7-MN8 with rationale in design.md; RegisterMap has no acquire_user_defined_parameters,
+      nothing to fix)
+- [x] 1b.4 Full unit + integration suite green (the promoted test now passes, not xfails).
+- [x] 1b.5 `design.md` migration-status bullet; commit. (Bugfix slice — regression test in the same
       commit, AGENTS.md "Development workflow".)
 
 ### 2. Slice B7.6 — sub-model required-field audit (prerequisite)
@@ -270,6 +275,24 @@ Test locations for every RED sub-task in this group (mirroring package layout):
       map; full suite green; `design.md` bullet; commit.
 
 ### 20. Slice MN9 — `Module` `next_register_index` counter persistence
+
+Also close the `acquire_user_defined_parameters` phantom-capture of `structuredName`/
+`nextRegisterIndex` here — `Module` has the identical bug fixed for `Register` in slice
+B7.5-followup (1b); deferred to this slice because MN9 + MN7-MN8 rework Module's exact
+decode/encode path and add the encode-time re-mirror + round-trip tests that cover it. See the
+B7.5-followup bullet in `design.md`.
+
+Two properties of the `Module` bug that shape the RED test here:
+
+- The `nextRegisterIndex` stale-overwrite only MANIFESTS on a *second* load→`add_register`→save
+  cycle — the first save→load→`add_register`→save round-trips a still-correct counter. So MN9's
+  RED test for this must be a *double* round-trip (load → `add_register` → save → reload → assert
+  `nextRegisterIndex` not regressed / no structured-name collision), not a single cycle; a
+  single-cycle assertion would likely pass even with the bug present.
+- The `structuredName` phantom-capture has NO trigger in any current flow — a module's
+  `structured_name` is immutable post-assignment, so no round-trip test will catch it until/unless
+  a future slice adds structured-name mutability (rename support etc.). That mutability is the
+  precondition that turns it into a live bug; fixing it now is defensive only.
 
 - [ ] 20.1 RED: round-trip — save/load a module, `add_register`, assert no structured-name
       index collision. Confirm fails.

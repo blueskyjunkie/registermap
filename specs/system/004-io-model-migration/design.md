@@ -325,20 +325,43 @@ As of this writing:
   until RN12, which adds its own encode-time re-run. Regression tests: `test_register_data.py`'s
   `TestRegisterDelegatesToRegisterData::test_bit_fields_refresh_when_field_size_mutated_after_add`
   and `tests/ci/integration/test_yaml_io.py::TestFieldSizeMutationAfterSaveRoundTrip`.
-  **Known residual gap, NOT closed by B7.5 (needs its own follow-up slice, before B8):** a genuine
-  `load → mutate field size → save` still serializes the stale size. Separate pre-existing
-  decode bug: `Register.__decode_register`'s `acquire_user_defined_parameters` phantom-captures the
-  serialize-only on-disk keys (`bitFields`, `bitmap`, `structuredName`, `nextFieldIndex`) as user
-  parameters — none are in `__core_data`, none start with `_`, no `acquire_*` consumes them — and
-  `__encode_user_parameters` re-emits those stale load-time dicts, which `to_yaml_data`'s `.update()`
-  lets overwrite the freshly-mirrored core `bitFields`. Fix is decode-side: exclude the
-  serialize-only key set from user-param capture. `Module` (`core/elements/module/_module.py`) and
-  the top-level `RegisterMap` (`core/_registermap.py`) have the same `acquire_user_defined_parameters`
-  shape and need the identical audit when MN7/MN8/RM2 do their collection serialize-flips. Tracked
-  in-suite by the `strict=True` xfail `tests/ci/integration/test_yaml_io.py::TestFieldSizeMutationAfterReloadRoundTrip::test_resave_after_reload_reflects_field_size_mutation`.
+  **Known residual gap, NOT closed by B7.5** (a genuine `load → mutate field size → save` still
+  serializes the stale size): a separate pre-existing decode bug in `Register.__decode_register`'s
+  `acquire_user_defined_parameters`. Closed by slice **B7.5-followup (1b)** — see its bullet below
+  for the mechanism, fix, and the `Module`/`RegisterMap` audit outcome.
   Architecture review also noted the B7.5 hook makes `Register.core_parameters` (a documented pure
   view) reassign `self.__base.bit_fields` as a side effect of every access — acceptable at current
   scale (only tests call it; RM6 supersedes both hooks with a whole-tree recursive re-mirror).
+- **Field slice B7.5-followup (1b)** (decode phantom-capture fix): `Register.__decode_register`'s
+  `acquire_user_defined_parameters` phantom-captured the serialize-only on-disk keys
+  `bitFields`/`bitmap`/`structuredName`/`nextFieldIndex` as user-defined parameters — each IS
+  consumed by an `acquire_*` helper, but the parsed value lands outside `__core_data` under the
+  on-disk key (in `__core_data["fields"]`, or on `__bit_map`/`__structured_name`/`__next_field_index`),
+  so the `name not in self.__core_data` guard missed it. `__encode_user_parameters` +
+  `to_yaml_data`'s `.update()` then re-emitted the stale load-time `bitFields` dict over the
+  freshly-mirrored core one — so `from_yaml_data` → `field["size"] = N` → `to_yaml_data()`
+  serialized the old size. This is the residual gap B7.5's bullet flagged. Fix: new module-level
+  `_PHANTOM_USER_PARAM_ON_DISK_KEYS` frozenset in `_register.py`; `acquire_user_defined_parameters`
+  excludes those keys. Coupling note (for future slice authors): the 4 key names are also emitted
+  as bare literals at the encode sites (`__encode_core_parameters`'s `bitFields` branch, the
+  `structuredName`/`nextFieldIndex` append block, `BitMap.to_yaml_data`). RN12 (`bit_map`
+  serialize-flip) / RN13 (`next_field_index` persistence) / B8 (`parent`) route their key through
+  `__base` but do not change the on-disk key names, so the frozenset stays valid; any NEW
+  serialize-only on-disk key a later slice adds must be added to this frozenset too. §6 note: a
+  saved map with a user parameter literally named `bitFields`/`bitmap`/`structuredName`/
+  `nextFieldIndex` will now have it silently dropped on decode — such a map was already broken
+  (phantom-capture → stale-overwrite collision) and these are effectively reserved serialization
+  keys, so this is acceptable. 1b.3 audit outcome: `Module`
+  (`core/elements/module/_module.py:608`) has the byte-identical `acquire_user_defined_parameters`
+  shape and phantom-captures `structuredName`/`nextRegisterIndex` the same way — DEFERRED to slice
+  MN9 (`next_register_index` persistence) / MN7-MN8 (registers-collection serialize-flip), which
+  rework Module's exact decode/encode path and add the encode-time re-mirror + round-trip tests
+  that would cover it; fixing it in isolation now would need a Module-specific regression test for
+  a bug with no trigger in any current flow (a module's `structured_name` is immutable
+  post-assignment and nothing does load→add_register→re-save today). The top-level `RegisterMap`
+  (`core/_registermap.py`) has NO `acquire_user_defined_parameters` at all — only targeted
+  `acquire_*` closures — so there is nothing to audit or fix there; earlier design/tasks
+  references to doing this "in RM2" are moot.
 - **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
   `Register`, `Field`, `BitMap` — but not every corresponding `core/elements/` class has
   been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for
