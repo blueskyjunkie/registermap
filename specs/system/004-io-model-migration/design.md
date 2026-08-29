@@ -4,6 +4,13 @@ Status: Approved (retroactive, describes an ongoing migration — update "migrat
 below as it progresses)
 Implements: `requirements.md` in this directory
 
+Migration status current as of commit `1932fc0` (2026-08-28): `MemoryConfiguration` fully
+migrated; `Field` scalars through slice **B7**; `Register` through slice **RN11**; `Module`
+and the top-level `RegisterMap` not started. The forward plan for the rest is in
+"## Remaining migration slices" below — added and reviewed (`spec-reviewer` +
+`architecture-reviewer`, two rounds) and user-approved 2026-08-29; `tasks.md` in this
+directory implements it.
+
 ## Summary
 
 `core/io_model/` defines the target pydantic data model. Migration proceeds class-by-class: a
@@ -255,9 +262,14 @@ As of this writing:
   schema for a bare `int` subclass lacking `__get_pydantic_core_schema__`; the runtime-returned object
   is still a real `HexInt`, so a subsequent `yaml.dump` still hits its custom representer. (3) The third
   RN8-flagged gap — legacy omits the `"parent"` key entirely for global fields, `model_dump()` doesn't
-  by default — needed no model change: `parent`/`structured_name` already default/fall through to
-  `None`, so any call site doing `model_dump(exclude_none=True)` already matches (verified by a new
-  regression test; no production change). `bit_fields`/`fields` reads are still legacy this slice — B7
+  by default — needed no *serialization* change: `model_dump(exclude_none=True)` drops a `None`
+  `parent`. **Correction (architecture review of the forward plan, 2026-08):** this bullet
+  originally also claimed `parent` "already defaults to `None`". It does not — `FieldData.parent`
+  is a required field with no `= None` (unlike `structured_name`), so `FieldData(...)` without
+  `parent` and `model_validate` of a legacy global-field dict both raise `ValidationError`. This
+  is harmless while field construction goes through `Field.__init__` (which always passes
+  `parent=None`), but it blocks RM0/RM5's `model_validate`-first approach — see Group F slice
+  **B7.6**. `bit_fields`/`fields` reads are still legacy this slice — B7
   is model-capability work only, the same "capability slice before read-flip slice" split RN6/RN7
   established for `Register`; a future slice can now flip `Register`'s `bit_fields`/`"fields"` read path
   the way RN8 flipped `constraints`.
@@ -306,6 +318,289 @@ As of this writing:
   been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for
   whether a given class still owns its data directly in a `Parameter` dict (not yet migrated)
   or holds a private `io_model`-derived `__base` (migrated) before assuming either state.
+
+## Constraint interactions
+
+N/A for the migration mechanism itself — a slice only mirrors the *serialized* constraint
+representation (`ConstraintTable.to_yaml_data()` → `ConstraintCollection`) onto a pydantic
+snapshot. The live `ConstraintTable` / `AlignmentMemoryUnits` / `FixedAddress` /
+`FixedSizeMemoryUnits` objects and their `ConstraintObserver` self-validation against the memory
+space (constitution §3) are untouched, and `module["constraints"]` / `register["constraints"]`
+keep returning the live table (live-collaborator rule). The write-through direction reuses the
+generic `constraints_change_notifier` + `ConstraintsChangeObserver` that RN5 added to
+`core/observer/_constraints.py` — MN5 wires the same into `Module`; no new observer type.
+
+## Remaining migration slices
+
+The forward plan to finish the migration. Same discipline as the slices already shipped: one
+class-and-concern per slice, one commit, each slice keeps every existing test green and adds
+tests directly against the `io_model` model plus a `tests/ci/integration/` round-trip check
+for any serialization-shape risk. `tasks.md` in this directory breaks these into red-green
+steps.
+
+Four patterns govern every slice below and are not re-litigated per slice:
+
+- **Capability-slice before read-flip.** A slice that teaches the `io_model` model to *hold* a
+  value (write-through mirror, model field, serializer) lands and is verified before any later
+  slice *reads* that value on the serialize path. RN6/RN7 (mirror) → RN8/RN11 (flip) is the
+  template.
+- **Live-collaborator keys keep `__getitem__` legacy.** A key whose value is a live object other
+  code calls methods on (a `ConstraintTable`, a `BitMap`, the live `Field`/`RegisterInstance`
+  dict) moves only its *serialized/introspected* representation to the pydantic snapshot; the
+  `__getitem__`/property access stays on the legacy object. Established by RN8, reaffirmed RN11.
+- **Mirror recomputes fresh, never trusts a stale write-through.** RN10/RN11 both had to
+  recompute a derived value (`parent`, `bit_map` destination) at mirror time rather than copy
+  whatever the model happened to hold. Any new mirror does the same.
+- **Mirror freshness at serialize time is the mirror's responsibility, not the caller's**
+  (added after architecture review of this plan). A mirror that runs only at mutation sites
+  (`add_field`, decode) goes stale when a child mutates later — e.g. `f["size"] = 8` after
+  `add_field`, because `Field._commit_base` *reassigns* `self.__base` and the parent captured
+  the old object. RN11's `fields` serialize-flip already reads a snapshot that can be stale this
+  way. **The fix — the only one this plan adopts — is: a serialize-flipped collection key
+  re-runs its mirror at encode time** (in `core_parameters` / `__encode_*` today; see RM6 for
+  the `model_dump` era). The observer-driven alternative is rejected, not deferred: `Field`
+  exposes only `size_change_notifier` + address notifiers, so an observer-driven `bit_fields`
+  mirror would miss `description`/`name`/`reset_value`/`parent` edits, and closing that would
+  mean first adding a generic "field-data-changed" notifier on the RN5
+  `constraints_change_notifier` precedent — more work, more surface, for no gain over the
+  encode-time re-run. Slice **B7.5** lands the encode-time re-run for the one collection key
+  already flipped (`bit_fields`, RN11) + a regression test for its stale-snapshot case, before
+  Group M builds deeper collection mirrors; each later flip (RN12, MN7, MN8, RM2) adds its own
+  key's encode-time re-run as part of that slice.
+
+### Group F — finish `Field` (`core/elements/field/_field.py`)
+
+- **B7.5 — mirror-freshness fix (prerequisite for the collection slices).** Add a failing
+  regression test: build a register, `add_field("f", size=4)`, then `f["size"] = 8`, and assert
+  `register.to_yaml_data()` reflects size 8 (today it can serialize the stale mirror). Fix by
+  re-running `Register.__mirror_bit_fields_to_base` (and, once they exist, the `Module` /
+  `RegisterMap` collection mirrors) at encode time, or by observer-driving the mirror off the
+  child's `size_change_notifier`. This establishes the fourth governing pattern above in code.
+- **B7.6 — sub-model required-field audit for the legacy-omit case (prerequisite for RM0/RM5).**
+  `FieldData.parent` (`io_model/_field.py:72`) is a required field with no `= None` default, so
+  `model_validate` of a genuine legacy global-field dict (which omits `parent`) raises
+  `ValidationError` — verified by execution during architecture review; also corrects the stale
+  B7 status note above. Give `FieldData.parent` a `None` default. Then audit every other
+  sub-model required field against what the legacy encoder actually omits: `RegisterData.constraints`
+  / `bit_fields` / `bit_map` are safe (legacy always emits `constraints: {}` / `bitFields: []` /
+  `bitmap: []`), but re-confirm for `MemoryConfiguration`, `ConstraintCollection`, `BitMapData`,
+  `ModuleData` (after MN0), and `io_model.RegisterMap`. Any field the legacy encoder can omit
+  needs a default or `Optional`. Feeds RM5 prereq 5.
+- **B8 — `parent` serialize-flip.** `Field.__encode_core_parameters` currently computes the
+  `parent` YAML value fresh from the live `self.__parent_register` and ignores `FieldData.parent`.
+  Move the serialized representation to read `FieldData.parent` (kept accurate by a
+  recompute-fresh mirror at every `__parent_register` reassignment — `record_parent`,
+  `convert_to_local`, `convert_to_global` — mirroring RN11's `__mirror_bit_fields_to_base`
+  fix, and re-run at encode time per B7.5). `Field.parent` the property still returns the live
+  register object (live-collaborator rule). `_coerce_parent`/`_serialize_parent` already accept
+  structured-name-or-canonical-id and emit a plain string, and legacy omits `parent` entirely
+  for globals — verify byte-identical YAML including the global-field omission.
+- **B9 — `global` stays derived, documented.** `GlobalParameter` is a read-only derived view
+  (`Field` is global iff it has no parent register); `FieldData` has no `global` field and
+  should not get one — a global field is identified by `parent is None` + a
+  `module_global_field` structured name. Slice B9 only adds the explicit "intentionally not
+  migrated, same as `Register.is_global` (RN3)" note to this design and a test pinning that
+  `field["global"]` tracks parent linkage. No model change.
+- **B10 — user-defined parameters: NOT a `004` slice.** `specs/features/012-io-model-user-defined-parameters/`
+  owns this (its `requirements.md` names `004` as "the wrapping pattern this gap blocks the
+  completion of", and it has its own `tasks.md`). `Field.__user_data` stays on the legacy
+  `Parameter` dict until `012` completes. This design cross-links `012`; `004` adds no
+  user-param slice. RM5's decode-inversion prerequisites (below) list `012` completion
+  explicitly, because inverting decode before `012` lands would silently drop field user params.
+- **B11 — mark `Field.from_yaml_data`/`to_yaml_data` obsolete.** Gated: only once
+  `RegisterData`/`ModuleData`/`io_model.RegisterMap` decode fully drives field construction
+  (RM5). Until then the legacy field decode is still the real path. This slice is a comment +
+  test-coverage-of-equivalence change only, no behaviour change.
+
+`Field`'s own `BitMap` object is not serialized at field level (the register owns the
+`bitmap` YAML key), so there is no Field-`bit_map` slice.
+
+### Group R — finish `Register` (`core/elements/register/_register.py`)
+
+- **RN12 — `bit_map` serialize-flip.** RN10 made `__mirror_bit_map_to_base` capability-complete
+  (canonical-id fallback, no skipped entries). Flip `__encode_core_parameters` /
+  `core_parameters` for the `bitmap`/`bit_map` key to read `RegisterData.bit_map`, adding it to
+  `_BASE_SERIALIZE_ONLY_KEYS` (not `_BASE_READ_KEYS` — `Register.bit_map` the property keeps
+  returning the live `BitMap` for `map_bits`, live-collaborator rule). Re-run the mirror at
+  encode time per B7.5. Byte-identical YAML check against `TestStructuredNameCutoverTokens` and
+  the full integration suite, same as RN8/RN11.
+- **RN13 — `next_field_index` counter persistence.** `RegisterData.next_field_index` (alias
+  `nextFieldIndex`, exists) is not kept in sync with the register's real next-field counter.
+  Mirror it — read the counter value from wherever `Register` tracks its next-field index at
+  mirror time — so it survives a save/load round-trip. One of the three counters RM5 depends on
+  (with MN9, RM4).
+- **RN14 — mark `Register.from_yaml_data`/`to_yaml_data` obsolete.** Gated on RM5, same as B11.
+
+### Group M — migrate `Module` (`core/elements/module/_module.py`), slices MN0…
+
+Mirrors the `Register` RN1→RN11 arc. `io_model.ModuleData`/`ModuleEncapsulation` already exist.
+**Learn from the `Register` rework — MN0 makes all three of these model corrections up front, so
+there is no RN1→RN9-style placeholder-then-fix detour and no `ValidationError` on a legacy map
+that omits an optional key:**
+- `ModuleData.name` → `Optional[str] = None` (legacy `Module.name` starts `None`,
+  `_module.py:95`).
+- `ModuleData.structured_name` → `OptionalStructuredName = None` (legacy
+  `Module.__structured_name` starts `None`, filled later by the owning `RegisterMap` via
+  `_assign_structured_name`, `_module.py:166` — exactly `Register`'s RN1 correction).
+- `ModuleData.instances` → keep required only if legacy always sets it; legacy defaults it
+  (`_module.py:92`), so give `ModuleData.instances` the same default (legacy default is `1`).
+- The top-level model keeps the bare name `RegisterMap` (not `RegisterMapData`) — it is
+  referenced as `io_model.RegisterMap` throughout this design, by `load()`, and by RM1/RM5.
+  The `*Data`-suffix convention is deliberately not extended to it; the `io_model.` qualifier
+  disambiguates it from `core.RegisterMap` / `core._registermap.RegisterMap`.
+
+- **MN0 — `io_model` model prep (no wrapper change). Splits into two commits** — a pure-move
+  step (renames + re-exports, no red-green, matching the one-rename-per-commit `io_model`
+  precedent) and a model-semantics step (aliases + default corrections, test-first):
+  - *Move step:* rename `io_model/module.py` → `io_model/_module.py` and
+    `io_model/registermap.py` → `io_model/_registermap.py`; re-export `ModuleData`/
+    `ModuleEncapsulation`/`RegisterMap` from `io_model/__init__.py`, matching the `f8ea96b`
+    register rename and the rest of `io_model/`.
+  - *Model-semantics step:* add the camelCase legacy-key `pydantic.Field(alias=...)` +
+    `populate_by_name=True` treatment
+    to `ModuleData` (`structuredName`, `nextRegisterIndex`) and to `io_model.RegisterMap`
+    (`nextModuleGlobalFieldIndex`), matching the `ConstraintCollection` / `RegisterData`
+    precedent (CLAUDE.md, "aliasing technique … to preserve an existing on-disk format").
+    Without this, `model_validate` of a real saved document silently drops those keys, and
+    `RegisterMap.load`'s backfill (RM0) can't see them.
+  - Apply the three `ModuleData` default/optional corrections listed above.
+  - Tests: `io_model` unit tests that `ModuleData` / `io_model.RegisterMap` validate a
+    camelCase dict and round-trip it `by_alias=True` unchanged.
+- **MN1 — construct private `ModuleData` `__base`, expose read-only `module.data`.** Mirror
+  `description`/`summary` write-through (str-guarded, no strict hardening — Field B1 / Register
+  RN1 precedent). Sync caller-assigned `structured_name` via `_assign_structured_name`
+  (works because MN0 made it optional). `constraints`/`registers`/`instances` are inert
+  snapshots this slice.
+- **MN2 — `name` write-through** (`module["name"] = …` and the YAML `acquire_name` decode),
+  str-guarded onto `__base.name`; reads stay legacy. Same shape as Register RN2.
+- **MN3 — `instances` write-through.** Legacy `Parameter("instances", …)` → `ModuleData.instances`.
+  Mirror only when the stored value is an `int` (Field B3's permissive `__write_through_to_base`
+  precedent, not RN3's `mode` which raises) — `instances` has no enum vocabulary to validate
+  against, so a non-int legacy value stays on the legacy path and round-trips untouched, it is
+  NOT hardened to `ConfigurationError`. MN4's read-flip for `instances` is likewise skipped for a
+  non-int (falls back to legacy storage), same as Field B6's scalar read guard.
+- **MN4 — scalar read-flip** (`description`/`summary`/`name`/`instances`) at `__getitem__`,
+  `core_parameters`, YAML encode — same key-by-key `_BASE_READ_KEYS`-style treatment as RN4.
+  **§6:** a decoded module that omits optional `description`/`summary` previously serialized
+  `null`; after the flip it normalizes to `""` (the `DEFAULT_EMPTY_TEXT` default) — the B6/RN4
+  family tightening, flag it here and get sign-off like RN4.
+- **MN5 — constraints write-through** via the generic `constraints_change_notifier` +
+  `ConstraintsChangeObserver` RN5 already built (RN5's own advisory says to wire it into
+  `Module`). No new observer type.
+- **MN6 — constraints serialize-flip** (live-collaborator rule: `module["constraints"]` stays
+  the live `ConstraintTable`; only the encoded representation reads `ModuleData.constraints`) —
+  `_BASE_SERIALIZE_ONLY_KEYS`-style, same as RN8.
+- **MN7 — registers-collection write-through.** Mirror the live `RegistersParameter` →
+  `ModuleData.registers` (`RegisterCollection`), rebuilding from each `RegisterInstance.data`
+  (available since RN8 part B), recompute-fresh AND re-run at encode time per B7.5.
+- **MN8 — registers-collection serialize-flip** (live-collaborator: `module["registers"]` stays
+  the live dict `export/base/` iterates; only the encoded list reads `ModuleData.registers`).
+- **MN9 — `next_register_index` counter persistence**, wired to
+  `_next_register_structured_name` — read the counter value at mirror time, same as RN13. One
+  of RM5's three counter prerequisites.
+- **MN10 — mark `Module.from_yaml_data`/`to_yaml_data` obsolete** (gated on RM5).
+
+### Group RM — migrate the top-level `RegisterMap` (`core/_registermap.py`), slices RM0…
+
+- **RM0 — reconcile `io_model.RegisterMap.load()` with the real on-disk format (prerequisite
+  for RM5).** `load()` today hand-walks the raw dict with **snake_case** keys
+  (`structured_name`, `next_register_index`, `bit_fields`, `next_module_global_field_index`),
+  but the legacy encoder emits **camelCase** (`structuredName`, `nextRegisterIndex`, `bitFields`,
+  `nextModuleGlobalFieldIndex`). Against a genuine saved map the structured-name backfill loop
+  never runs (`register_dict.get("bit_fields", [])` → `[]`) and the counter resets to 0 —
+  silently defeating the FR-8 / §6 legacy-upgrade path `load()` exists for. `load()` is called
+  from zero production code today and is unit-tested only against snake_case fixtures.
+  Fix: run backfill against alias-normalized keys (e.g. an initial `model_validate` pass — now
+  possible after MN0's aliases — then backfill on / re-dump from the validated model, or look up
+  both the alias and the field name in the hand-walk). Tests: an integration round-trip of a
+  real `_PRE_006_YAML_FIXTURE` (`tests/ci/integration/test_yaml_io.py`) and a post-006 fixture
+  through `load()`, asserting structured names are backfilled and counters are consistent —
+  not just new-map dumps.
+- **RM1 — construct private `io_model.RegisterMap` `__base`, expose `.data`.** Mirror
+  `description`/`summary`. Wire `memory_space`: `core/memory/_configuration.py`'s
+  `MemoryConfiguration` is already migrated and holds its own `io_model.MemoryConfiguration` as
+  `__base` — `RegisterMap.__base.memory_space` shares *that* instance, not a second
+  `io_model.MemoryConfiguration` copy (a second copy would be a fresh source-of-truth split, the
+  opposite of the migration's point). If pydantic's model-field assignment makes sharing the
+  live instance awkward, RM1 records the exact mechanism chosen (e.g. `model_construct`, or a
+  property that reads through to the wrapped class).
+- **RM2 — modules-collection write-through.** Mirror the live `ModulesParameter` →
+  `RegisterMap.modules` from each `Module.data` (needs MN1+), recompute-fresh AND re-run at
+  encode time per B7.5.
+- **RM3 — scalar + modules serialize-flip.** `description`/`summary` via `_BASE_READ_KEYS`-style
+  treatment; `modules` via `_BASE_SERIALIZE_ONLY_KEYS`-style (live-collaborator — `["modules"]`
+  stays the live dict). **§6:** `RegisterMap`'s own optional `description`/`summary`
+  (`io_model/_registermap.py`, default `DEFAULT_EMPTY_TEXT`) hit the same omitted-key null→""
+  normalization as RN4/MN4 — flag and get sign-off.
+- **RM4 — `next_module_global_field_index` counter persistence** — read at mirror time, same as
+  RN13/MN9. The third of RM5's counter prerequisites.
+- **RM5 — decode inversion (highest-risk slice; review hardest).** Replace
+  `RegisterMap.from_yaml_data`'s hand-rolled `acquire_*` closures with a call to
+  `io_model.RegisterMap.load(yaml_data)` and build the wrapper object graph from the validated
+  model. This makes `io_model` the single validation source of truth (FR-1) and retires the
+  per-element `from_yaml_data` chain. **Prerequisites (all must be done and verified first):**
+  1. RM0 — `load()` actually round-trips the real camelCase format, proven against legacy
+     fixtures.
+  2. Every sub-model round-trips byte-identically: B8 (`Field.parent`), RN12 (`Register.bit_map`),
+     MN4 + MN8 (`Module` scalars + registers).
+  3. All three counters persist: RN13, MN9, RM4.
+  4. `specs/features/012` (user-defined parameters) has completed — otherwise decode inversion
+     drops `Field`/`Register`/`Module` user params.
+  5. Required-field / default corrections landed for every legacy-omit case: B7.6
+     (`FieldData.parent` default + sub-model audit) and MN0's `ModuleData` corrections
+     (`instances`, `structured_name`) — a legacy map omitting any of these must validate, not
+     raise.
+  6. The legacy decoders' error types/messages are reproduced, or each divergence is explicitly
+     accepted per §6 with user sign-off — the B3/B5/B6/RN4 approved-tightening precedent.
+  Split further in `tasks.md` if it does not fit one reviewable slice (it likely does not).
+- **RM6 — encode via `model_dump`.** Replace `RegisterMap.to_yaml_data` and the per-element
+  `__encode_*` chain with `__base.model_dump(by_alias=True, exclude_none=True)` once RM5 has
+  landed and every serializer is byte-identical-verified.
+  - **Mirror freshness moves too.** B7.5's "re-run the mirror at encode time" hooks live in
+    `core_parameters` / `__encode_*`, which this slice deletes. RM6 must add an explicit
+    *recursive* re-mirror of the whole tree (map → modules → registers → fields) as the first
+    step of the encode call, immediately before `model_dump()` — otherwise every collection
+    snapshot can be stale exactly when `model_dump` becomes the only serialization path.
+  - **§6 — aliases:** `model_dump(by_alias=True)` emits a field's alias, so every `io_model`
+    field legacy serialized under a camelCase key MUST carry that alias (MN0 covers `ModuleData`
+    / `io_model.RegisterMap`; re-audit `FieldData` / `RegisterData` / `MemoryConfiguration` /
+    `ConstraintCollection` / `BitMapData` here). A field missing an alias is a silent on-disk
+    key rename.
+  - **§6 — known divergence to resolve:** legacy `Module.to_yaml_data` / `Register.to_yaml_data`
+    emit freshly-computed informational keys (`_address`, `_spanMemoryUnits`,
+    `_size_memory_units`) on every save. `ModuleData`/`RegisterData` have `extra="allow"`, so
+    `model_dump()` re-emits whatever those keys held at load (stale) or omits them for
+    freshly-built objects. RM6 decides explicitly: recompute-and-inject them at encode time, or
+    drop them from output as non-load-bearing — not a generic "audit byte-identical".
+- **RM7 — retire the legacy layer, and set the end state for the dual `__getitem__` split.**
+  Inventory what is now dead: per-element `from_yaml_data`/`to_yaml_data`, the
+  `yaml.Export`/`yaml.Import` mixins, and the `_parameters.py` `Parameter` subclasses nothing
+  still constructs. Remove in reviewable batches; anything still referenced (e.g. by `export/`)
+  stays and is noted. **End state for the live-collaborator keys** (`constraints`, `bit_map`,
+  `fields`, `registers`, `modules`): after RM5 the live object is built *from* `__base` on
+  load and rebuilt from `__base` on demand — it is not maintained as parallel independent
+  storage. `_BASE_SERIALIZE_ONLY_KEYS` and the legacy `__getitem__` path for these keys stay
+  (the live object is still the thing `export/` and the observer wiring need), but there is one
+  source of truth (`__base`) behind them, not two. State this explicitly in the "Wrapping
+  pattern" section as part of this slice.
+
+### Ordering and why
+
+Bottom-up: `Field` → `Register` → `Module` → `RegisterMap`. Each leaf slice is verified against
+the still-legacy top-level encode/decode before the level above it moves, so a shape regression
+is caught one class at a time. B7.5 (mirror freshness) comes before Group M because MN7/RM2
+stack collection mirrors two more levels deep. `RegisterMap` decode/encode inversion (RM5/RM6)
+is deliberately last — it can only be safe once RM0 proves `load()` works, every sub-model
+round-trips exactly, and `012` has landed.
+
+**Alternative rejected — top-down (invert `RegisterMap` decode first).** Would force every
+sub-model to be simultaneously round-trip-perfect to avoid breaking the whole load path in one
+change, i.e. the "big bang" the original design already rejected (Goal 2, "Alternatives
+considered"). Bottom-up keeps each slice independently reviewable and shippable.
+
+**Alternative rejected — one "finish `Module` + `RegisterMap`" slice.** Same reasoning as the
+original design's rejection of a wholesale rewrite: too large to review, and it would bundle the
+low-risk scalar mirrors with the high-risk decode inversion.
 
 ## API surface
 

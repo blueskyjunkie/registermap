@@ -1,0 +1,395 @@
+# Tasks: `io_model` Pydantic Migration — remaining slices
+
+Implements: `design.md` in this directory ("## Remaining migration slices").
+
+One slice = one red-green cycle = one commit, same as the shipped B1–B7 / RN1–RN11 slices.
+Every slice ends by appending a bullet to `design.md`'s "## Migration status" log and checking
+its box here. Order is fixed by the design's bottom-up rationale: **Group F → Group R →
+Group M → Group RM**, with the two prerequisite slices (B7.5, B7.6) first and the two
+top-level inversions (RM5, RM6) last.
+
+Standing rules for every slice below (not repeated per task):
+- **Test-first.** Write the failing test, confirm it fails for the right reason, then the
+  minimal code to pass it. Bugfix slices (B7.5, RM0) must have a regression test that fails
+  before and passes after, in the same commit (AGENTS.md "Development workflow").
+- **No regression.** `pytest tests/ci/unit tests/ci/integration` green before the slice is
+  done.
+- **Byte-identical YAML** unless the slice's design bullet explicitly flags a §6 shape change;
+  those need user sign-off before the slice lands (B3/B5/B6/RN4 precedent).
+- **Match file style** — snake_case, full annotations, mirror the nearest shipped slice's
+  structure.
+- Export harness (`make -C tests/ci/export/{c,cpp} all`) is only run for a slice that could
+  change generated C/C++ — per design "Export impact", none of these should, so running it is
+  a final-gate check (task 90), not per-slice.
+
+---
+
+## Group F — finish `Field`
+
+### 1. Slice B7.5 — mirror-freshness fix (prerequisite)
+
+- [ ] 1.1 RED: add a failing regression test in
+      `tests/ci/unit/core/elements/register/test_register_data.py` (or a sibling): build a
+      register, `add_field("f", size=4)`, then `f["size"] = 8`, assert
+      `register.to_yaml_data()` (and `register.data.bit_fields[…]`) reflect size 8. Confirm it
+      fails today (stale mirror from RN11).
+- [ ] 1.2 GREEN: make the one already-flipped collection key (`bit_fields`, RN11) re-run its
+      mirror at encode time — `Register.core_parameters` / `__encode_core_parameters` call
+      `__mirror_bit_fields_to_base` before reading `self.__base`. Do NOT also add
+      `__mirror_bit_map_to_base` here — `bit_map` isn't serialize-flipped until RN12 (task 7),
+      which adds its own encode-time re-run. Do NOT take the observer-driven route (design
+      B7.5: rejected — `Field` has no field-data-changed notifier).
+- [ ] 1.3 Add a `tests/ci/integration/` round-trip: load a map, mutate a field's `size` after
+      load, save, assert the saved YAML changed.
+- [ ] 1.4 Full unit + integration suite green.
+- [ ] 1.5 `design.md` migration-status bullet ("**Field slice B7.5** …"); commit.
+
+### 2. Slice B7.6 — sub-model required-field audit (prerequisite)
+
+- [ ] 2.1 RED: unit test in `tests/ci/unit/core/io_model/test_field.py` —
+      `FieldData(name="g", reset_value=0, size=4)` (no `parent`) and
+      `FieldData.model_validate({...global field dict without "parent"...})` must both succeed.
+      Confirm they raise `ValidationError` today.
+- [ ] 2.2 GREEN: give `FieldData.parent` a `= None` default in `core/io_model/_field.py`
+      (keep the `PlainValidator(_coerce_parent)`).
+- [ ] 2.3 Audit the other sub-models against what the legacy encoder can omit: write a unit
+      test per model (`MemoryConfiguration`, `ConstraintCollection`, `BitMapData`,
+      `RegisterData`) that `model_validate`s a minimal legacy-shaped dict. `RegisterData`'s
+      `constraints`/`bit_fields`/`bit_map` are expected to already pass (legacy always emits
+      `{}`/`[]`); add a default/`Optional` for any field that doesn't.
+- [ ] 2.4 Fix the stale B7 status-log note in `design.md` (the "parent already defaults to
+      None" claim — it doesn't) — already corrected in the design refresh; confirm it reads
+      right after this slice.
+- [ ] 2.5 Full suite green; `design.md` bullet ("**Field slice B7.6** …"); commit.
+
+### 3. Slice B8 — `Field.parent` serialize-flip
+
+- [ ] 3.1 RED: unit test — after `add_field` / `convert_to_local` / `convert_to_global` /
+      YAML decode, `field.data.parent` matches what `__encode_core_parameters` would emit
+      (structured_name if the parent register has one, else canonical_id; absent for globals).
+      Confirm the current code (which computes `parent` fresh from the live register and
+      ignores `data.parent`) fails at least the "reflected in `data.parent`" assertion.
+- [ ] 3.2 GREEN: add `Field.__mirror_parent_to_base` (recompute-fresh: structured_name or
+      canonical_id or None-for-global), call it from `record_parent`, `convert_to_local`,
+      `convert_to_global`, and re-run it at encode time (B7.5 pattern). `__encode_core_parameters`
+      reads the `parent` value from `self.__base.parent` via `_serialize_parent`.
+- [ ] 3.3 `Field.parent` the property is unchanged — still returns the live `__parent_register`
+      (live-collaborator rule); add a test pinning that.
+- [ ] 3.4 `tests/ci/integration/` round-trip: a map with a local field on a structured-named
+      register, a local field on a bare register, and a global field — all three `parent`
+      encodings byte-identical before/after.
+- [ ] 3.5 Full suite green; `design.md` bullet; commit.
+
+### 4. Slice B9 — `global` stays derived (doc + test only)
+
+- [ ] 4.1 Test in `tests/ci/unit/core/elements/field/` pinning that `field["global"]` tracks
+      `__parent_register` linkage through `convert_to_local` / `convert_to_global`, and that
+      `FieldData` has no `global` field.
+- [ ] 4.2 `design.md` bullet stating `global` is intentionally not migrated (same as
+      `Register.is_global`, RN3); commit. No production change.
+
+### 5. Slice B10 — user params: cross-link only
+
+- [ ] 5.1 No code. Add a `design.md` migration-status bullet: `Field` user-defined parameters
+      stay on the legacy `Parameter` dict; `specs/features/012-io-model-user-defined-parameters/`
+      owns wiring them onto `FieldData` extras; this is an RM5 prerequisite. Commit (doc-only).
+
+### 6. Slice B11 — mark `Field` legacy (de)serialization obsolete
+
+**Execute only after task 27 (RM5).** Listed here to keep it with its group.
+
+- [ ] 6.1 **Gated on RM5.** When RM5 has landed: add obsolete-marker comments to
+      `Field.from_yaml_data` / `to_yaml_data` (`_configuration.py:311,321` style), plus a test
+      asserting `io_model`-driven decode/encode of a field is equivalent to the legacy path.
+      Commit.
+
+---
+
+## Group R — finish `Register`
+
+### 7. Slice RN12 — `Register.bit_map` serialize-flip
+
+- [ ] 7.1 RED: unit test — `register.core_parameters["bitmap"]` / `to_yaml_data()`'s `bitmap`
+      key reads from `RegisterData.bit_map`, and stays correct after a post-`map_bits` mutation
+      (B7.5 encode-time re-run). Confirm it currently reads the legacy `BitMap`.
+- [ ] 7.2 GREEN: add `"bit_map"` → `"bit_map"` to `_BASE_SERIALIZE_ONLY_KEYS`; route the
+      `bitmap` key's encoded representation through `RegisterData.bit_map`; re-run
+      `__mirror_bit_map_to_base` at encode time. `Register.bit_map` the property is unchanged
+      (live `BitMap` for `map_bits`).
+- [ ] 7.3 Byte-identical check against `tests/ci/integration/` incl.
+      `TestStructuredNameCutoverTokens` (`m0.r0` / `destinationId` literals).
+- [ ] 7.4 Full suite green; `design.md` bullet; commit.
+
+### 8. Slice RN13 — `next_field_index` counter persistence
+
+- [ ] 8.1 RED: `tests/ci/integration/` round-trip — create a register, add fields, save, load,
+      add another field; assert its structured-name index does not collide with a
+      previously-assigned one (i.e. the counter survived the round-trip). Confirm it fails
+      today.
+- [ ] 8.2 GREEN: mirror the register's real next-field counter onto
+      `RegisterData.next_field_index` at mirror time; encode it under `nextFieldIndex`.
+- [ ] 8.3 Full suite green; `design.md` bullet; commit.
+
+### 9. Slice RN14 — mark `Register` legacy (de)serialization obsolete
+
+**Execute only after task 27 (RM5).** Listed here to keep it with its group.
+
+- [ ] 9.1 **Gated on RM5.** Same shape as B11: obsolete-marker comments + equivalence test.
+      Commit.
+
+---
+
+## Group M — migrate `Module` (`core/elements/module/_module.py`)
+
+Test locations for every RED sub-task in this group (mirroring package layout):
+- `io_model` model tests → `tests/ci/unit/core/io_model/test_module.py`,
+  `tests/ci/unit/core/io_model/test_registermap.py`
+- `Module` wrapper tests → `tests/ci/unit/core/elements/module/` (extend `test_module.py`,
+  `test_module_parameters.py`, `test_structured_name.py`, `test_yaml_io.py` as fits the slice)
+- round-trip / whole-map → `tests/ci/integration/` (`test_yaml_io.py`, `test_register_map*.py`)
+
+### 10. Slice MN0a — `io_model` module/registermap file rename (pure move)
+
+- [ ] 10.1 `git mv registermap/core/io_model/module.py registermap/core/io_model/_module.py`
+      and `.../registermap.py` → `.../_registermap.py`.
+- [ ] 10.2 Re-export `ModuleData`, `ModuleEncapsulation`, `RegisterMap` (keep the bare name —
+      design MN0 note) from `core/io_model/__init__.py`; fix all imports.
+- [ ] 10.3 `pytest tests/ci/unit tests/ci/integration` green (no behaviour change);
+      `ruff`/`mypy` clean; `design.md` bullet; commit.
+
+### 11. Slice MN0b — `ModuleData` / `io_model.RegisterMap` model-semantics
+
+- [ ] 11.1 RED: unit tests in `tests/ci/unit/core/io_model/` — (a) `ModuleData.model_validate`
+      of a camelCase dict (`structuredName`, `nextRegisterIndex`) round-trips `by_alias=True`
+      unchanged; (b) `ModuleData(name=None)` / omitted `structured_name` / omitted `instances`
+      all succeed; (c) same alias check for `io_model.RegisterMap` (`nextModuleGlobalFieldIndex`).
+      Confirm they fail today.
+- [ ] 11.2 GREEN: add `pydantic.Field(alias=...)` + `populate_by_name=True` to `ModuleData`
+      (`structuredName`, `nextRegisterIndex`) and `io_model.RegisterMap`
+      (`nextModuleGlobalFieldIndex`); `ModuleData.name: Optional[str] = None`;
+      `ModuleData.structured_name: OptionalStructuredName = None`;
+      `ModuleData.instances: int = 1`.
+- [ ] 11.3 Full suite green; `design.md` bullet; commit.
+
+### 12. Slice MN1 — construct `ModuleData` `__base`, expose `module.data`
+
+- [ ] 12.1 RED: unit test — `Module(...).data` is a `ModuleData`; `module["description"] = "x"`
+      is reflected in `module.data.description`; `_assign_structured_name` fills
+      `module.data.structured_name`. Confirm no `.data` today.
+- [ ] 12.2 GREEN: build a private `__base: ModuleData` in `Module.__init__`; add the read-only
+      `data` property; str-guarded write-through for `description`/`summary` (Field B1 / RN1
+      shape); sync `structured_name` in `_assign_structured_name`.
+      `constraints`/`registers`/`instances` remain inert snapshots.
+- [ ] 12.3 Full suite green; `design.md` bullet; commit.
+
+### 13. Slice MN2 — `Module` `name` write-through
+
+- [ ] 13.1 RED: `module["name"] = "m"` and the YAML `acquire_name` decode both reflected on
+      `module.data.name` (str-guarded); reads still legacy. Confirm fails.
+- [ ] 13.2 GREEN: mirror `name` onto `__base` in `__setitem__` and `acquire_name` (RN2 shape).
+- [ ] 13.3 Full suite green; `design.md` bullet; commit.
+
+### 14. Slice MN3 — `Module` `instances` write-through
+
+- [ ] 14.1 RED: `module["instances"] = 4` reflected on `module.data.instances`; a non-int
+      legacy value is left un-mirrored and round-trips untouched (NOT hardened — design MN3).
+      Confirm fails.
+- [ ] 14.2 GREEN: int-guarded mirror in `__setitem__` / decode.
+- [ ] 14.3 Full suite green; `design.md` bullet; commit.
+
+### 15. Slice MN4 — `Module` scalar read-flip
+
+- [ ] 15.1 RED: `module["description"]` / `["summary"]` / `["name"]` / `["instances"]`,
+      `core_parameters`, and YAML encode all read from `__base`. Include a §6 test: a decoded
+      module that omits `description`/`summary` now serializes `""` not `null`.
+- [ ] 15.2 **§6 sign-off** on the `null` → `""` normalization (RN4 precedent) before landing.
+- [ ] 15.3 GREEN: `_BASE_READ_KEYS`-style flip for the four scalar keys (non-int `instances`
+      falls back to legacy, per MN3).
+- [ ] 15.4 `tests/ci/integration/` round-trip incl. the omitted-key case; full suite green;
+      `design.md` bullet; commit.
+
+### 16. Slice MN5 — `Module` constraints write-through
+
+- [ ] 16.1 RED: mutating `module["constraints"]` (add/remove/load) is reflected on
+      `module.data.constraints`. Confirm fails.
+- [ ] 16.2 GREEN: attach a `ConstraintsChangeObserver` (RN5's `core/observer/_constraints.py`,
+      no new type) to the module's constraint table's `constraints_change_notifier`;
+      `review_constraints_change` re-mirrors `table.to_yaml_data()["constraints"]` →
+      `ConstraintCollection.model_validate` (pydantic `ValidationError` → `ConfigurationError`);
+      `acquire_constraints` mirrors the initial load.
+- [ ] 16.3 Full suite green; `design.md` bullet; commit.
+
+### 17. Slice MN6 — `Module` constraints serialize-flip
+
+- [ ] 17.1 RED: `module` core_parameters / YAML encode reads `constraints` from `__base`;
+      `module["constraints"]` still returns the live `ConstraintTable`. Confirm the encode path
+      is still legacy.
+- [ ] 17.2 GREEN: `_BASE_SERIALIZE_ONLY_KEYS`-style flip (RN8 shape).
+- [ ] 17.3 Byte-identical `tests/ci/integration/` check; full suite green; `design.md` bullet;
+      commit.
+
+### 18. Slice MN7 — `Module` registers-collection write-through
+
+- [ ] 18.1 RED: after `add_register` and after the YAML `acquire_registers` load path,
+      `module.data.registers` rebuilds from each `RegisterInstance.data`; stays fresh after a
+      later mutation to a contained register (B7.5). Confirm fails.
+- [ ] 18.2 GREEN: `Module.__mirror_registers_to_base`, called at both sites and re-run at
+      encode time; recompute-fresh from `RegisterInstance.data` wrapped in
+      `RegisterEncapsulation`.
+- [ ] 18.3 Full suite green; `design.md` bullet; commit.
+
+### 19. Slice MN8 — `Module` registers-collection serialize-flip
+
+- [ ] 19.1 RED: `module` core_parameters / YAML encode reads the `registers` list from
+      `__base`; `module["registers"]` still returns the live dict `export/base/` iterates.
+- [ ] 19.2 GREEN: `_BASE_SERIALIZE_ONLY_KEYS`-style flip with a dedicated encode branch for the
+      on-disk `registers` key shape (RN11's `bitFields` branch is the precedent for a
+      list-of-encapsulations key).
+- [ ] 19.3 Byte-identical `tests/ci/integration/` check incl. a multi-register multi-module
+      map; full suite green; `design.md` bullet; commit.
+
+### 20. Slice MN9 — `Module` `next_register_index` counter persistence
+
+- [ ] 20.1 RED: round-trip — save/load a module, `add_register`, assert no structured-name
+      index collision. Confirm fails.
+- [ ] 20.2 GREEN: mirror the counter onto `ModuleData.next_register_index` (alias
+      `nextRegisterIndex`) at mirror time, wired to `_next_register_structured_name`.
+- [ ] 20.3 Full suite green; `design.md` bullet; commit.
+
+### 21. Slice MN10 — mark `Module` legacy (de)serialization obsolete
+
+**Execute only after task 27 (RM5).** Listed here to keep it with its group.
+
+- [ ] 21.1 **Gated on RM5.** Obsolete-marker comments + equivalence test. Commit.
+
+---
+
+## Group RM — migrate the top-level `RegisterMap` (`core/_registermap.py`)
+
+Test locations for every RED sub-task in this group (mirroring package layout):
+- `io_model` model tests → `tests/ci/unit/core/io_model/test_registermap.py`
+- `RegisterMap` wrapper tests → `tests/ci/unit/core/test_registermap.py` (new file, sibling of
+  the existing `tests/ci/unit/core/test_modules_parameter.py`)
+- round-trip / whole-map / legacy-fixture → `tests/ci/integration/test_yaml_io.py`,
+  `tests/ci/integration/test_register_map*.py`
+
+### 22. Slice RM0 — reconcile `io_model.RegisterMap.load()` with the on-disk format
+
+- [ ] 22.1 RED: `tests/ci/integration/` — round-trip a real `_PRE_006_YAML_FIXTURE`
+      (`tests/ci/integration/test_yaml_io.py`) and a post-006 fixture through
+      `io_model.RegisterMap.load(yaml.safe_load(...))`; assert missing `structuredName`s are
+      backfilled and `nextModuleGlobalFieldIndex` / `nextRegisterIndex` / `nextFieldIndex` are
+      consistent afterward. Confirm the backfill loop is currently a no-op (camelCase keys not
+      seen).
+- [ ] 22.2 GREEN: rework `RegisterMap.load` in `core/io_model/_registermap.py` to run against
+      alias-normalized keys — do an initial `model_validate` pass (possible after MN0b's
+      aliases), backfill structured names on the validated model (or re-dump and walk), then
+      re-validate. Keep the docstring's counter-consistency guarantee.
+- [ ] 22.3 Full suite green; `design.md` bullet; commit. (Bugfix slice — regression test in
+      the same commit.)
+
+### 23. Slice RM1 — construct `io_model.RegisterMap` `__base`, expose `.data`
+
+- [ ] 23.1 RED: `RegisterMap().data` is an `io_model.RegisterMap`; `["description"]`
+      write-through reflected; `data.memory_space` **is the same instance** as the wrapped
+      `core` `MemoryConfiguration`'s own `__base` (not a copy). Confirm no `.data` today.
+- [ ] 23.2 GREEN: build `__base` in `RegisterMap.__init__`; `data` property; str-guarded
+      `description`/`summary` write-through; wire `memory_space` to share the migrated
+      `MemoryConfiguration`'s inner model (design RM1 — record the exact mechanism used:
+      `model_construct`, a read-through property, etc.).
+- [ ] 23.3 Full suite green; `design.md` bullet; commit.
+
+### 24. Slice RM2 — modules-collection write-through
+
+- [ ] 24.1 RED: after `add_module` and the YAML load path, `map.data.modules` rebuilds from
+      each `Module.data`; stays fresh after a later mutation inside a module (B7.5). Confirm
+      fails.
+- [ ] 24.2 GREEN: `RegisterMap.__mirror_modules_to_base`, called at both sites and re-run at
+      encode time.
+- [ ] 24.3 Full suite green; `design.md` bullet; commit.
+
+### 25. Slice RM3 — scalar + modules serialize-flip
+
+- [ ] 25.1 RED: `description`/`summary` read from `__base` (`_BASE_READ_KEYS`-style); `modules`
+      list encoded from `__base` (`_BASE_SERIALIZE_ONLY_KEYS`-style, `["modules"]` still the
+      live dict). §6 test: omitted `description`/`summary` → `""` not `null`.
+- [ ] 25.2 **§6 sign-off** on the normalization (RN4/MN4 precedent).
+- [ ] 25.3 GREEN: the two flips.
+- [ ] 25.4 Byte-identical `tests/ci/integration/` check; full suite green; `design.md` bullet;
+      commit.
+
+### 26. Slice RM4 — `next_module_global_field_index` counter persistence
+
+- [ ] 26.1 RED: round-trip — save/load a map with global fields, add a module or global field,
+      assert no module/global-field index collision. Confirm fails.
+- [ ] 26.2 GREEN: mirror the counter onto `io_model.RegisterMap.next_module_global_field_index`
+      (alias `nextModuleGlobalFieldIndex`) at mirror time.
+- [ ] 26.3 Full suite green; `design.md` bullet; commit.
+
+### 27. Slice RM5 — decode inversion
+
+- [ ] 27.1 **Verify every prerequisite is done**: RM0, B8, RN12, MN4, MN8, RN13, MN9, RM4,
+      B7.6, MN0b, and `specs/features/012` complete. If `012` is not done, STOP — raise it
+      with the user; RM5 cannot land without it.
+- [ ] 27.2 Decide the slice split (design RM5 says it likely needs more than one reviewable
+      commit). Candidate split: (a) replace `from_yaml_data` for a map with no modules; (b) add
+      modules; (c) add constraints/bit_maps; (d) legacy-backfill path. Add sub-tasks here once
+      chosen.
+- [ ] 27.3 RED per sub-slice: an integration test that the inverted decode produces an
+      object graph equivalent to the legacy decode for a representative fixture (start with
+      `_PRE_006_YAML_FIXTURE`, then a post-006 fixture, then a constraint-heavy fixture).
+- [ ] 27.4 GREEN: `RegisterMap.from_yaml_data` calls `io_model.RegisterMap.load(yaml_data)` and
+      builds the wrapper graph from the validated model; retire the per-element
+      `acquire_*` / `from_yaml_data` calls it replaces.
+- [ ] 27.5 **§6 sign-off** on every error-type/message divergence from the legacy decoders
+      (enumerate them in the slice's `design.md` bullet).
+- [ ] 27.6 Full unit + integration suite green after each sub-slice; `design.md` bullet per
+      sub-slice; commit per sub-slice.
+
+### 28. Slice RM6 — encode via `model_dump`
+
+- [ ] 28.1 RED: `RegisterMap.to_yaml_data()` output is byte-identical to the pre-slice output
+      for every `tests/ci/integration/` fixture, with encode now going through
+      `__base.model_dump(by_alias=True, exclude_none=True)`.
+- [ ] 28.2 GREEN: add a recursive re-mirror of the whole tree (map → modules → registers →
+      fields) as the first step of `to_yaml_data`, then `model_dump`. Delete the per-element
+      `__encode_*` chain it replaces.
+- [ ] 28.3 §6 alias audit: assert every `io_model` field that legacy serialized under a
+      camelCase key carries that alias (`FieldData` / `RegisterData` / `MemoryConfiguration` /
+      `ConstraintCollection` / `BitMapData` / `ModuleData` / `io_model.RegisterMap`). Fix any
+      gap.
+- [ ] 28.4 Regression assertion: `model_dump` output for every fixture contains **no**
+      `_`-prefixed keys. (Legacy `to_yaml_data` already emits none — leading-`_` keys are
+      input-only, ignored on load, `docs/user-defined-parameters.rst` — so this pins the
+      status quo, it is not new behaviour. If informational-key *output* is ever wanted it
+      needs its own spec.)
+- [ ] 28.5 Full unit + integration suite green; **run the export harness**
+      (`make -C tests/ci/export/c all`, `make -C tests/ci/export/cpp all`) — the exporter reads
+      resolved properties, not YAML, so this should pass untouched; confirm.
+- [ ] 28.6 `design.md` bullet; commit.
+
+### 29. Slice RM7 — retire the legacy layer + set the dual-`__getitem__` end state
+
+- [ ] 29.1 Inventory dead code: per-element `from_yaml_data`/`to_yaml_data`, `yaml.Export` /
+      `yaml.Import` mixins, `_parameters.py` `Parameter` subclasses with no remaining
+      constructor. Grep-verify each is unreferenced (outside tests that only test it).
+- [ ] 29.2 Remove in reviewable batches, one commit per coherent batch; anything still used by
+      `export/` stays and is noted in the commit message.
+- [ ] 29.3 Update `design.md`'s "## Wrapping pattern" section to state the end state for the
+      live-collaborator keys (`constraints`, `bit_map`, `fields`, `registers`, `modules`): one
+      source of truth (`__base`) behind the legacy `__getitem__` object, not parallel storage.
+- [ ] 29.4 Update `AGENTS.md`'s "Ongoing migration to pydantic" section — the migration is
+      substantially complete; adjust the guidance accordingly.
+- [ ] 29.5 Full suite green; `design.md` bullet marking the migration complete; commit.
+
+---
+
+## Final gate
+
+- [ ] 90. `pre-commit run --all-files` clean (ruff format check, ruff check, mypy, unit tests,
+      coverage ≥ 90% floor).
+- [ ] 91. `pytest tests/ci/integration` green; `make -C tests/ci/export/c all` and
+      `make -C tests/ci/export/cpp all` green.
+- [ ] 92. `doc-consistency-adversary` pass over `AGENTS.md`, `specs/system/004-io-model-migration/`,
+      and `registermap/core/` docstrings/comments — catch stale `io_model` references,
+      `structure/` mentions, and dead file:line citations left by the migration.
