@@ -369,6 +369,12 @@ class Register(
 
         :return: A dictionary of the core parameters.
         """
+        # specs/system/004-io-model-migration/ B7.5: __mirror_bit_fields_to_base
+        # only runs at add_field / YAML-decode time, but Field._commit_base
+        # reassigns a fresh FieldData on every size/reset_value write, leaving
+        # the "fields" -> bit_fields snapshot stale. RN11 flipped the "fields"
+        # read here to that snapshot, so re-run the mirror before reading it.
+        self.__mirror_bit_fields_to_base()
         value = dict()
         for key, parameter_value in self.__core_data.items():
             if key in _BASE_READ_KEYS:
@@ -1049,6 +1055,11 @@ class Register(
 
         :return: List of encoded parameters.
         """
+
+        # specs/system/004-io-model-migration/ B7.5: re-run the bit_fields
+        # mirror before the `fields` branch below reads `self.__base`
+        # (rationale in `core_parameters`).
+        self.__mirror_bit_fields_to_base()
 
         encoded_parameters = list()
         encoded_parameters.append(

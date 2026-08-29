@@ -530,3 +530,130 @@ class TestStructuredNameNoCollisionsRoundTrip:
         # 1 field added onto the reloaded module1, on top of everything
         # already in the map before the round trip.
         assert len(names_after_round_trip) == len(names_before_round_trip) + 6
+
+
+def _field_yaml(register_map_yaml_data, field_name):
+    """The encoded `field` sub-dict for `field_name` in the first
+    register of the first module of an encoded whole-map YAML structure.
+    """
+    register_yaml = register_map_yaml_data["registermap"]["modules"][0][
+        "module"
+    ]["registers"][0]["register"]
+    for encapsulation in register_yaml["bitFields"]:
+        if encapsulation["field"]["name"] == field_name:
+            return encapsulation["field"]
+    raise AssertionError("field {0} not in encoded YAML".format(field_name))
+
+
+class TestFieldSizeMutationAfterSaveRoundTrip:
+    """Slice B7.5 (sub-task 1.3): a field whose `size` is mutated *after*
+    the map was last serialized must serialize its NEW size on the next
+    save. `Field._commit_base` reassigns the field's pydantic `__base` on
+    every `size` write, and `Register`'s bit_fields pydantic mirror used
+    to run only at add_field / YAML-decode time -- so a save that
+    happened, then a field mutation, then a second save re-emitted the
+    STALE pre-mutation size from the snapshot captured at the first save.
+    Whole-map save -> mutate -> save, one layer up from the
+    Register-level unit regression test in
+    tests/ci/unit/core/elements/register/test_register_data.py.
+    """
+
+    def test_second_save_reflects_field_size_mutated_after_first_save(self):
+        this_map = RegisterMap()
+        this_map.memory.address_bits = 32
+        this_map.memory.base_address = 0
+        this_map.memory.memory_unit_bits = 8
+
+        module1 = this_map.add_module("m1")
+        register1 = module1.add_register("r1")
+        the_field = register1.add_field("f1", [0, 3], (0, 3))
+        assert the_field["size"] == 4
+
+        yaml_before_mutation = this_map.to_yaml_data()
+        assert _field_yaml(yaml_before_mutation, "f1")["size"] == 4
+
+        # Mutate to a clearly different, larger, register-valid size after
+        # the map has already been serialized once.
+        the_field["size"] = 16
+
+        yaml_after_mutation = this_map.to_yaml_data()
+
+        assert _field_yaml(yaml_after_mutation, "f1")["size"] == 16
+        assert (
+            _field_yaml(yaml_after_mutation, "f1")["size"]
+            != _field_yaml(yaml_before_mutation, "f1")["size"]
+        )
+
+        # And the save is genuinely round-trippable at the new size.
+        reloaded_map = RegisterMap.from_yaml_data(yaml_after_mutation)
+        assert (
+            reloaded_map["modules"]["m1"]["registers"]["r1"]["fields"]["f1"][
+                "size"
+            ]
+            == 16
+        )
+
+
+_PHANTOM_USER_PARAM_XFAIL_REASON = (
+    "Register.__decode_register's acquire_user_defined_parameters "
+    "phantom-captures the serialize-only on-disk keys (bitFields, bitmap, "
+    "structuredName, nextFieldIndex) as user parameters -- none are in "
+    "__core_data, none start with '_', and no acquire_* consumes them. "
+    "__encode_user_parameters then re-emits those stale load-time dicts and "
+    "to_yaml_data's .update() lets the stale bitFields overwrite the "
+    "freshly-mirrored core one, so a field['size'] mutation made after "
+    "from_yaml_data is not serialized on the next save. Tracked as a B7.5 "
+    "follow-up: decode must exclude serialize-only keys from user-param "
+    "capture."
+)
+
+
+class TestFieldSizeMutationAfterReloadRoundTrip:
+    """Slice B7.5 (sub-task 1.3), literal scenario: build a map, save it,
+    reload it via `RegisterMap.from_yaml_data`, mutate a reloaded field's
+    `size`, save again -- the re-saved YAML must show the new size. Still
+    broken after the B7.5 mirror-freshness fix because of a separate,
+    pre-existing decode bug (see `_PHANTOM_USER_PARAM_XFAIL_REASON`); this
+    is the `save -> mutate -> save` sibling
+    `TestFieldSizeMutationAfterSaveRoundTrip` with a real reload inserted
+    before the mutation.
+    """
+
+    @pytest.mark.xfail(
+        reason=_PHANTOM_USER_PARAM_XFAIL_REASON,
+        strict=True,
+    )
+    def test_resave_after_reload_reflects_field_size_mutation(self):
+        this_map = RegisterMap()
+        this_map.memory.address_bits = 32
+        this_map.memory.base_address = 0
+        this_map.memory.memory_unit_bits = 8
+
+        module1 = this_map.add_module("m1")
+        register1 = module1.add_register("r1")
+        original_field = register1.add_field("f1", [0, 3], (0, 3))
+        assert original_field["size"] == 4
+
+        first_save = this_map.to_yaml_data()
+
+        reloaded_map = RegisterMap.from_yaml_data(first_save)
+        reloaded_field = reloaded_map["modules"]["m1"]["registers"]["r1"][
+            "fields"
+        ]["f1"]
+        assert reloaded_field["size"] == 4
+
+        # Baseline: reload, then immediately re-save without mutating.
+        resave_baseline = reloaded_map.to_yaml_data()
+        assert _field_yaml(resave_baseline, "f1")["size"] == 4
+
+        # Mutate the reloaded field to a clearly different, register-valid
+        # size, then save again.
+        reloaded_field["size"] = 16
+
+        resave_after_mutation = reloaded_map.to_yaml_data()
+
+        assert _field_yaml(resave_after_mutation, "f1")["size"] == 16
+        assert (
+            _field_yaml(resave_after_mutation, "f1")["size"]
+            != _field_yaml(resave_baseline, "f1")["size"]
+        )

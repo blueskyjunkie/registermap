@@ -313,6 +313,32 @@ As of this writing:
   either fully read-flipped (`constraints` RN8, `fields` RN11) or capability-complete pending a future
   read-flip (`bit_map`, blocked only by needing the same care with `__getitem__`'s live-object split
   RN8/RN11 established, not by any remaining model gap after RN10).
+- **Field slice B7.5** (mirror-freshness fix — first application of the 4th governing pattern in
+  "## Remaining migration slices"): `Register.core_parameters` and `Register.__encode_core_parameters`
+  now call `__mirror_bit_fields_to_base()` before reading `self.__base` for the `fields` key.
+  `__mirror_bit_fields_to_base` (RN6) previously ran only at `add_field` / YAML-decode time, but
+  `Field._commit_base` reassigns a fresh `FieldData` on every `size`/`reset_value` write, so RN11's
+  `fields` serialize-flip could emit the stale pre-mutation snapshot (e.g. `add_field("f", …)` then
+  `f["size"] = …` then `register.to_yaml_data()` served the old size). The observer-driven
+  alternative is rejected in the design (`Field` exposes no field-data-changed notifier).
+  `__mirror_bit_map_to_base` is deliberately NOT re-run here — `bit_map` isn't serialize-flipped
+  until RN12, which adds its own encode-time re-run. Regression tests: `test_register_data.py`'s
+  `TestRegisterDelegatesToRegisterData::test_bit_fields_refresh_when_field_size_mutated_after_add`
+  and `tests/ci/integration/test_yaml_io.py::TestFieldSizeMutationAfterSaveRoundTrip`.
+  **Known residual gap, NOT closed by B7.5 (needs its own follow-up slice, before B8):** a genuine
+  `load → mutate field size → save` still serializes the stale size. Separate pre-existing
+  decode bug: `Register.__decode_register`'s `acquire_user_defined_parameters` phantom-captures the
+  serialize-only on-disk keys (`bitFields`, `bitmap`, `structuredName`, `nextFieldIndex`) as user
+  parameters — none are in `__core_data`, none start with `_`, no `acquire_*` consumes them — and
+  `__encode_user_parameters` re-emits those stale load-time dicts, which `to_yaml_data`'s `.update()`
+  lets overwrite the freshly-mirrored core `bitFields`. Fix is decode-side: exclude the
+  serialize-only key set from user-param capture. `Module` (`core/elements/module/_module.py`) and
+  the top-level `RegisterMap` (`core/_registermap.py`) have the same `acquire_user_defined_parameters`
+  shape and need the identical audit when MN7/MN8/RM2 do their collection serialize-flips. Tracked
+  in-suite by the `strict=True` xfail `tests/ci/integration/test_yaml_io.py::TestFieldSizeMutationAfterReloadRoundTrip::test_resave_after_reload_reflects_field_size_mutation`.
+  Architecture review also noted the B7.5 hook makes `Register.core_parameters` (a documented pure
+  view) reassign `self.__base.bit_fields` as a side effect of every access — acceptable at current
+  scale (only tests call it; RM6 supersedes both hooks with a whole-tree recursive re-mirror).
 - **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
   `Register`, `Field`, `BitMap` — but not every corresponding `core/elements/` class has
   been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for

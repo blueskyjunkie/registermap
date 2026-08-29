@@ -194,6 +194,27 @@ class TestRegisterDelegatesToRegisterData:
         assert len(bit_fields) == 1
         assert bit_fields[0].field.name == "myField"
 
+    def test_bit_fields_refresh_when_field_size_mutated_after_add(
+        self, this_context
+    ):
+        # B7.5: __mirror_bit_fields_to_base captures a FieldData snapshot at
+        # add_field time only. Field._commit_base reassigns a brand-new
+        # FieldData on every size write, so the snapshot in
+        # register.data.bit_fields goes stale the moment the field is
+        # mutated afterwards. RN11 made both to_yaml_data()'s "bitFields"
+        # and core_parameters["fields"] read that stale snapshot. The encode
+        # path must re-run the mirror so it reflects the live field size.
+        # specs/system/004-io-model-migration/ B7.5
+        field = self.register.add_field("myField", [0, 3], (0, 3))
+        assert field["size"] == 4
+
+        field["size"] = 32
+
+        encoded = self.register.to_yaml_data()
+
+        assert encoded["register"]["bitFields"][0]["field"]["size"] == 32
+        assert self.register.data.bit_fields[0].field.size == 32
+
     def test_bit_fields_parent_falls_back_to_canonical_id(self, this_context):
         # RN11: a local field's own FieldData.parent write-through only
         # updates when Field's YAML-decode/convert_to_local path runs with

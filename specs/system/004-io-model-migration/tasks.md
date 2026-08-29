@@ -28,21 +28,42 @@ Standing rules for every slice below (not repeated per task):
 
 ### 1. Slice B7.5 — mirror-freshness fix (prerequisite)
 
-- [ ] 1.1 RED: add a failing regression test in
+- [x] 1.1 RED: add a failing regression test in
       `tests/ci/unit/core/elements/register/test_register_data.py` (or a sibling): build a
       register, `add_field("f", size=4)`, then `f["size"] = 8`, assert
       `register.to_yaml_data()` (and `register.data.bit_fields[…]`) reflect size 8. Confirm it
       fails today (stale mirror from RN11).
-- [ ] 1.2 GREEN: make the one already-flipped collection key (`bit_fields`, RN11) re-run its
+- [x] 1.2 GREEN: make the one already-flipped collection key (`bit_fields`, RN11) re-run its
       mirror at encode time — `Register.core_parameters` / `__encode_core_parameters` call
       `__mirror_bit_fields_to_base` before reading `self.__base`. Do NOT also add
       `__mirror_bit_map_to_base` here — `bit_map` isn't serialize-flipped until RN12 (task 7),
       which adds its own encode-time re-run. Do NOT take the observer-driven route (design
       B7.5: rejected — `Field` has no field-data-changed notifier).
-- [ ] 1.3 Add a `tests/ci/integration/` round-trip: load a map, mutate a field's `size` after
+- [x] 1.3 Add a `tests/ci/integration/` round-trip: load a map, mutate a field's `size` after
       load, save, assert the saved YAML changed.
-- [ ] 1.4 Full unit + integration suite green.
-- [ ] 1.5 `design.md` migration-status bullet ("**Field slice B7.5** …"); commit.
+- [x] 1.4 Full unit + integration suite green.
+- [x] 1.5 `design.md` migration-status bullet ("**Field slice B7.5** …"); commit.
+
+### 1b. Slice B7.5-followup — decode must not phantom-capture serialize-only keys
+
+Surfaced by B7.5 review (architecture-reviewer, High). Not in the original plan; **do before task 3 (B8)**.
+
+- [ ] 1b.1 RED: `tests/ci/integration/test_yaml_io.py` already has the pinned `strict=True` xfail
+      `TestFieldSizeMutationAfterReloadRoundTrip::test_resave_after_reload_reflects_field_size_mutation`
+      — a genuine `load → mutate field size → save` that still serializes the stale size after B7.5.
+      Promote it to a normal (non-xfail) test as the RED marker, or add a sibling that asserts the
+      current broken behaviour explicitly.
+- [ ] 1b.2 GREEN: `Register.__decode_register`'s `acquire_user_defined_parameters` must exclude the
+      serialize-only on-disk keys (`bitFields`, `bitmap`, `structuredName`, `nextFieldIndex`, plus the
+      `_BASE_SERIALIZE_ONLY_KEYS` / `_BASE_READ_KEYS` names) from user-param capture — they are not
+      user parameters. Currently they pass the "not in `__core_data` and not `_`-prefixed" filter and
+      get re-emitted stale by `__encode_user_parameters`, overwriting the freshly-mirrored core values.
+- [ ] 1b.3 Audit `Module` (`core/elements/module/_module.py`) and the top-level `RegisterMap`
+      (`core/_registermap.py`) `acquire_user_defined_parameters` for the same over-capture — fix now
+      or record why deferred to MN7/MN8/RM2.
+- [ ] 1b.4 Full unit + integration suite green (the promoted test now passes, not xfails).
+- [ ] 1b.5 `design.md` migration-status bullet; commit. (Bugfix slice — regression test in the same
+      commit, AGENTS.md "Development workflow".)
 
 ### 2. Slice B7.6 — sub-model required-field audit (prerequisite)
 
@@ -358,11 +379,16 @@ Test locations for every RED sub-task in this group (mirroring package layout):
       camelCase key carries that alias (`FieldData` / `RegisterData` / `MemoryConfiguration` /
       `ConstraintCollection` / `BitMapData` / `ModuleData` / `io_model.RegisterMap`). Fix any
       gap.
-- [ ] 28.4 Regression assertion: `model_dump` output for every fixture contains **no**
-      `_`-prefixed keys. (Legacy `to_yaml_data` already emits none — leading-`_` keys are
-      input-only, ignored on load, `docs/user-defined-parameters.rst` — so this pins the
-      status quo, it is not new behaviour. If informational-key *output* is ever wanted it
-      needs its own spec.)
+- [ ] 28.4 Computed informational keys — legacy DOES emit these on every save (verified
+      2026-08-29): `_module.py` emits `_address` + `_spanMemoryUnits`, `_register.py` emits
+      `_size_memory_units`, `_instance.py` emits `_address`. `ModuleData`/`RegisterData` have
+      `extra="allow"`, so a plain `model_dump()` re-emits whatever those keys held at load
+      (stale) or omits them for freshly-built objects — a §6 byte-identical break either way.
+      RM6 decides and implements: recompute-and-inject them at encode time (matching legacy),
+      or drop them from output and get §6 sign-off for the removal. Test the chosen behaviour
+      against every `tests/ci/integration/` fixture; record the decision in the `design.md`
+      bullet. (This corrects an earlier draft of this task that wrongly claimed legacy emits
+      no `_`-prefixed keys.)
 - [ ] 28.5 Full unit + integration suite green; **run the export harness**
       (`make -C tests/ci/export/c all`, `make -C tests/ci/export/cpp all`) — the exporter reads
       resolved properties, not YAML, so this should pass untouched; confirm.
