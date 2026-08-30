@@ -20,7 +20,14 @@
 UV_RUN := uv run --no-sync
 YAML_DIR := yaml
 
-export-yaml:
+all: clean
 	$(UV_RUN) python3 \
-	  $(YAML_DIR)/defineSimpleRegisterMap.py \
-	  $(YAML_DIR)
+	  "./define_simple_register_map.py" \
+	  "."
+	@diff -q "./test-export.yml" "./expected-export.yml" || \
+	  (echo "FAILED: YAML files are not identical"; exit 1)
+	@rm -f ./test-export.yml
+
+.PHONY: clean
+clean:
+	@rm -f "./test-export.yml"

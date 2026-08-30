@@ -1,0 +1,191 @@
+registermap:
+  description: ''
+  memory_space:
+    addressBits: null
+    baseAddress: 0
+    memoryUnitBits: 8
+    pageSizeMemoryUnits: null
+  modules:
+  - module:
+      _address: 0
+      _spanMemoryUnits: 2
+      constraints: {}
+      description: ''
+      instances: 1
+      name: m1
+      nextRegisterIndex: 1
+      registers:
+      - register:
+          _address: 0
+          _size_memory_units: 2
+          bitFields:
+          - field:
+              description: ''
+              name: f1
+              parent: m0.r0
+              resetValue: 0x0
+              size: 11
+              structuredName: m0.r0.f0
+              summary: ''
+          bitmap:
+          - destination: '[0:10]'
+            destinationId: m0.r0.f0
+            source: '[0:10]'
+          constraints: {}
+          description: ''
+          global: false
+          mode: rw
+          name: r1
+          nextFieldIndex: 1
+          public: true
+          structuredName: m0.r0
+          summary: ''
+      structuredName: m0
+      summary: ''
+  - module:
+      _address: 2
+      _spanMemoryUnits: 2
+      constraints: {}
+      description: ''
+      instances: 1
+      name: m2
+      nextRegisterIndex: 2
+      registers:
+      - register:
+          _address: 2
+          _size_memory_units: 1
+          bitFields:
+          - field:
+              description: ''
+              name: f2
+              parent: m1.r0
+              resetValue: 0x0
+              size: 4
+              structuredName: m1.r0.f0
+              summary: ''
+          - field:
+              description: ''
+              name: f3
+              parent: m1.r0
+              resetValue: 0x0
+              size: 3
+              structuredName: m1.r0.f1
+              summary: ''
+          bitmap:
+          - destination: '[0:3]'
+            destinationId: m1.r0.f0
+            source: '[0:3]'
+          - destination: '[0:2]'
+            destinationId: m1.r0.f1
+            source: '[4:6]'
+          constraints: {}
+          description: ''
+          global: false
+          mode: rw
+          name: r2
+          nextFieldIndex: 2
+          public: true
+          structuredName: m1.r0
+          summary: ''
+      - register:
+          _address: 3
+          _size_memory_units: 1
+          bitFields:
+          - field:
+              description: ''
+              name: f4
+              parent: m1.r1
+              resetValue: 0x0
+              size: 2
+              structuredName: m1.r1.f0
+              summary: ''
+          - field:
+              description: ''
+              name: f5
+              parent: m1.r1
+              resetValue: 0x0
+              size: 3
+              structuredName: m1.r1.f1
+              summary: ''
+          bitmap:
+          - destination: '[0:1]'
+            destinationId: m1.r1.f0
+            source: '[2:3]'
+          - destination: '[0:2]'
+            destinationId: m1.r1.f1
+            source: '[5:7]'
+          constraints: {}
+          description: ''
+          global: false
+          mode: rw
+          name: r3
+          nextFieldIndex: 2
+          public: true
+          structuredName: m1.r1
+          summary: ''
+      structuredName: m1
+      summary: ''
+  - module:
+      _address: 4
+      _spanMemoryUnits: 33
+      constraints: {}
+      description: ''
+      instances: 1
+      name: m3
+      nextRegisterIndex: 2
+      registers:
+      - register:
+          _address: 4
+          _size_memory_units: 1
+          bitFields:
+          - field:
+              description: ''
+              name: f6
+              parent: m2.r0
+              resetValue: 0x0
+              size: 4
+              structuredName: m2.r0.f0
+              summary: ''
+          bitmap:
+          - destination: '[0:3]'
+            destinationId: m2.r0.f0
+            source: '[0:3]'
+          constraints: {}
+          description: ''
+          global: false
+          mode: rw
+          name: r2
+          nextFieldIndex: 1
+          public: true
+          structuredName: m2.r0
+          summary: ''
+      - register:
+          _address: 33
+          _size_memory_units: 4
+          bitFields:
+          - field:
+              description: ''
+              name: f7
+              parent: m2.r1
+              resetValue: 0x0
+              size: 32
+              structuredName: m2.r1.f0
+              summary: ''
+          bitmap:
+          - destination: '[0:31]'
+            destinationId: m2.r1.f0
+            source: '[0:31]'
+          constraints:
+            fixedAddress: 33
+          description: ''
+          global: false
+          mode: rw
+          name: r4
+          nextFieldIndex: 1
+          public: true
+          structuredName: m2.r1
+          summary: ''
+      structuredName: m2
+      summary: ''
+  nextModuleGlobalFieldIndex: 3
+  summary: ''

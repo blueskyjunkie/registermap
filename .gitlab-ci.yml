@@ -222,6 +222,21 @@ c-exporter-tests:
   <<: [ *feature-restricted, *prepare-exporter ]
 
 
+yaml-exporter-tests:
+  # The C++ image does C as well and can be reused here.
+  image: ${CPP_IMAGE_PATH}
+  stage: test
+  dependencies:
+    - build-wheel-package
+  parallel:
+    matrix: *exporter-python-versions
+
+  script:
+    - 'make -C tests/ci/export/yaml all'
+
+  <<: [ *feature-restricted, *prepare-exporter ]
+
+
 # http://samb.io/blog/2016/devops/python/gitlab/continuous-deployment/continuous-deployment-to-python-packaging
 deploy-pypi:
   dependencies:
