@@ -362,6 +362,54 @@ As of this writing:
   (`core/_registermap.py`) has NO `acquire_user_defined_parameters` at all — only targeted
   `acquire_*` closures — so there is nothing to audit or fix there; earlier design/tasks
   references to doing this "in RM2" are moot.
+- **Field slice B7.6** (sub-model required-field audit for the legacy-omit case — prerequisite
+  for RM0/RM5): `FieldData.parent` (`core/io_model/_field.py`) gained an explicit `= None`
+  default. In pydantic v2 a `None`-in-union type is NOT an implicit default, so
+  `FieldData(name=…, reset_value=…, size=…)` with `parent` omitted, and
+  `FieldData.model_validate(<legacy global-field dict, no "parent" key>)`, both raised
+  `ValidationError: parent Field required` — the exact case blocking RM0/RM5's
+  `model_validate`-first decode of real saved documents (the legacy encoder omits `parent`
+  entirely for global fields: `Field.__encode_core_parameters` only appends it for non-global
+  fields). The `PlainValidator(_coerce_parent)`, the `_serialize_parent` field_serializer, and
+  the `field_parent` invariant check are unchanged; `structured_name` already defaulted to
+  `None`. This resolves the correction in the **Field slice B7** bullet above. No existing
+  validation is weakened: `Field.__init__` and `Field._commit_base` always pass `parent=`
+  explicitly, and the "a local field must have a parent register" rule lives in
+  `Field.__decode_field`'s `record_parent` (raises `ParseError` when
+  `parent_register is None`), not in `FieldData`.
+  This `= None` default is safe only while the encode path ignores `FieldData.parent` —
+  `Field.__encode_core_parameters` recomputes `parent` fresh from the live `__parent_register`
+  today. Slice B8, which flips the serialized representation to read `FieldData.parent`,
+  inherits an ambiguity: `parent is None` will then mean either "genuinely global" or "local
+  field whose recompute-fresh mirror never fired" (the `add_field` gap in the RN11 bullet).
+  B8 must add a positive consistency check — `parent is None` iff `structured_name` is
+  module-global-field-shaped (i.e. `.register is None`) — so a never-fired mirror can't
+  silently serialize a local field as global; a required `parent` would NOT have caught this,
+  since every live construction path passes `parent=` explicitly. **The check must also handle
+  `structured_name is None`** (architecture review of B7.6): the legacy encoder omits
+  `structuredName` for an unmigrated field (`Field.__encode_core_parameters` only appends it
+  once assigned), so the shape test is undefined there — B8 either skips the check when
+  `structured_name is None`, or uses the encode-time-assertion variant keyed off the live
+  `__parent_register` instead of the model. Related, lower severity: while B7.6's `= None`
+  default is in place but B8's guard is not, `model_validate` of a hand-corrupted local-field
+  dict that omits `parent` loads as global instead of raising — unreachable today (legacy
+  decode still goes through `record_parent`'s `ParseError`), closed by B8 before RM5 makes
+  `model_validate` the decode path. The single-required-field
+  encapsulation wrappers (`FieldEncapsulation` / `RegisterEncapsulation` /
+  `ModuleEncapsulation`) are intentionally not guarded: legacy always emits their
+  `{key: {...}}` shape, so there is no legacy-omit case.
+  **Audit of the other sub-models against what the legacy encoder can actually omit (2.3): no
+  further model change needed.** `MemoryConfiguration` (all four fields have defaults),
+  `ConstraintCollection` (all three default `None`; legacy emits `constraints: {}` when empty),
+  `RegisterData` (`constraints`/`bit_fields`/`bit_map` have no default, but
+  `Register.__encode_core_parameters` *always* emits `constraints: {}` / `bitFields: []` /
+  `bitmap: []`), and `BitMapData` (`destination_id`/`destination`/`source` all required, but a
+  legacy bitmap entry always carries all three — no legacy-omit case) each already
+  `model_validate` their minimal legacy shape. Regression-guard tests added for all four
+  (`tests/ci/unit/core/io_model/test_{memory,constraints,register,bitmap}.py`) so a future
+  required-field addition can't silently break loading real saved documents. `ModuleData` /
+  `io_model.RegisterMap` are audited in MN0b, where they get their aliases + `Optional`
+  corrections. Full unit + integration suite green (981).
 - **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
   `Register`, `Field`, `BitMap` — but not every corresponding `core/elements/` class has
   been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for
@@ -443,7 +491,12 @@ Four patterns govern every slice below and are not re-litigated per slice:
   fix, and re-run at encode time per B7.5). `Field.parent` the property still returns the live
   register object (live-collaborator rule). `_coerce_parent`/`_serialize_parent` already accept
   structured-name-or-canonical-id and emit a plain string, and legacy omits `parent` entirely
-  for globals — verify byte-identical YAML including the global-field omission.
+  for globals — verify byte-identical YAML including the global-field omission. After the
+  serialized representation moves to read `FieldData.parent`, B8 adds a `model_validator` (or
+  encode-time assertion) enforcing `parent is None` iff the `structured_name` is
+  module-global-field-shaped, so a local field whose parent mirror never fired can't serialize
+  as global — `field_parent` (`_field.py`) already checks the parent's *shape* when non-`None`
+  but not the inverse.
 - **B9 — `global` stays derived, documented.** `GlobalParameter` is a read-only derived view
   (`Field` is global iff it has no parent register); `FieldData` has no `global` field and
   should not get one — a global field is identified by `parent is None` + a

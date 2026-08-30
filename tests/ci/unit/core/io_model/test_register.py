@@ -14,6 +14,7 @@ import pytest
 import registermap.core.io_model._register as register_module
 from registermap.core.io_model import (
     BitRangeData,
+    ConstraintCollection,
     RegisterData,
     RegisterEncapsulation,
     StructuredName,
@@ -163,6 +164,42 @@ class TestRegisterData:
                 bit_map=[],
                 mode="rwx",
             )
+
+
+class TestRegisterDataLegacyOmitGuard:
+    """Guards that model_validate of the minimal legacy register dict keeps
+    working: constraints / bit_fields / bit_map have no pydantic defaults,
+    but legacy Register always emits `constraints: {}`, `bitFields: []` and
+    `bitmap: []`. Regression guard, expected to pass -- not a RED test.
+    specs/system/004-io-model-migration/ Slice B7.6 sub-task 2.3.
+    """
+
+    def test_minimal_legacy_register_dict_validates(self):
+        # Exactly what Register(memory, set_collection).to_yaml_data()
+        # emits for a freshly constructed register (verified: bare Register
+        # dumps `global: True`, `name: None`).
+        legacy_minimal = {
+            "_size_memory_units": 1,
+            "bitFields": [],
+            "bitmap": [],
+            "constraints": {},
+            "description": "",
+            "global": True,
+            "mode": "rw",
+            "name": None,
+            "nextFieldIndex": 0,
+            "public": True,
+            "summary": "",
+        }
+
+        under_test = RegisterData.model_validate(legacy_minimal)
+
+        assert under_test.constraints == ConstraintCollection()
+        assert under_test.bit_fields == []
+        assert under_test.bit_map == []
+        assert under_test.mode == Modes.RW
+        assert under_test.is_public is True
+        assert under_test.next_field_index == 0
 
 
 class TestRegisterDataUserDefinedParameters:

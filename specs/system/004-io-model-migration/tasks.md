@@ -72,21 +72,24 @@ Surfaced by B7.5 review (architecture-reviewer, High). Not in the original plan;
 
 ### 2. Slice B7.6 — sub-model required-field audit (prerequisite)
 
-- [ ] 2.1 RED: unit test in `tests/ci/unit/core/io_model/test_field.py` —
+- [x] 2.1 RED: unit test in `tests/ci/unit/core/io_model/test_field.py` —
       `FieldData(name="g", reset_value=0, size=4)` (no `parent`) and
       `FieldData.model_validate({...global field dict without "parent"...})` must both succeed.
       Confirm they raise `ValidationError` today.
-- [ ] 2.2 GREEN: give `FieldData.parent` a `= None` default in `core/io_model/_field.py`
+- [x] 2.2 GREEN: give `FieldData.parent` a `= None` default in `core/io_model/_field.py`
       (keep the `PlainValidator(_coerce_parent)`).
-- [ ] 2.3 Audit the other sub-models against what the legacy encoder can omit: write a unit
+- [x] 2.3 Audit the other sub-models against what the legacy encoder can omit: write a unit
       test per model (`MemoryConfiguration`, `ConstraintCollection`, `BitMapData`,
       `RegisterData`) that `model_validate`s a minimal legacy-shaped dict. `RegisterData`'s
       `constraints`/`bit_fields`/`bit_map` are expected to already pass (legacy always emits
-      `{}`/`[]`); add a default/`Optional` for any field that doesn't.
-- [ ] 2.4 Fix the stale B7 status-log note in `design.md` (the "parent already defaults to
+      `{}`/`[]`); add a default/`Optional` for any field that doesn't. (Outcome: only
+      `FieldData.parent` needed a change; `MemoryConfiguration` / `ConstraintCollection` /
+      `BitMapData` / `RegisterData` already accepted their minimal legacy dict and just got
+      regression-guard tests.)
+- [x] 2.4 Fix the stale B7 status-log note in `design.md` (the "parent already defaults to
       None" claim — it doesn't) — already corrected in the design refresh; confirm it reads
       right after this slice.
-- [ ] 2.5 Full suite green; `design.md` bullet ("**Field slice B7.6** …"); commit.
+- [x] 2.5 Full suite green; `design.md` bullet ("**Field slice B7.6** …"); commit.
 
 ### 3. Slice B8 — `Field.parent` serialize-flip
 
@@ -188,13 +191,18 @@ Test locations for every RED sub-task in this group (mirroring package layout):
 - [ ] 11.1 RED: unit tests in `tests/ci/unit/core/io_model/` — (a) `ModuleData.model_validate`
       of a camelCase dict (`structuredName`, `nextRegisterIndex`) round-trips `by_alias=True`
       unchanged; (b) `ModuleData(name=None)` / omitted `structured_name` / omitted `instances`
-      all succeed; (c) same alias check for `io_model.RegisterMap` (`nextModuleGlobalFieldIndex`).
-      Confirm they fail today.
+      all succeed; (c) same alias check for `io_model.RegisterMap` (`nextModuleGlobalFieldIndex`);
+      (d) audit `ModuleData.constraints` / `ModuleData.registers` (both required, no default,
+      `module.py`) against what the legacy `Module` encoder emits — expected: always emitted,
+      mirroring `Register` — so a B7.6-style regression-guard test, not necessarily a model
+      change. Confirm they fail today.
 - [ ] 11.2 GREEN: add `pydantic.Field(alias=...)` + `populate_by_name=True` to `ModuleData`
       (`structuredName`, `nextRegisterIndex`) and `io_model.RegisterMap`
       (`nextModuleGlobalFieldIndex`); `ModuleData.name: Optional[str] = None`;
       `ModuleData.structured_name: OptionalStructuredName = None`;
-      `ModuleData.instances: int = 1`.
+      `ModuleData.instances: int = 1`. Add a default for `ModuleData.constraints` /
+      `ModuleData.registers` only if the encoder can genuinely omit them (expected: it can't —
+      keep required, regression-guard test only).
 - [ ] 11.3 Full suite green; `design.md` bullet; commit.
 
 ### 12. Slice MN1 — construct `ModuleData` `__base`, expose `module.data`

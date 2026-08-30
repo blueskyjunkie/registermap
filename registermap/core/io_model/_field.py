@@ -69,10 +69,15 @@ class FieldData(pydantic.BaseModel):
         default=None, alias="structuredName"
     )
 
+    # B7.6 (specs/system/004-io-model-migration/): the legacy YAML encoder
+    # omits `parent` entirely for global (module-level) fields, so a loaded
+    # dict often has no "parent" key. pydantic v2 treats a union that merely
+    # includes None as still-required unless an explicit default is given, so
+    # `parent` needs `= None` on top of the None union member.
     parent: typing.Annotated[
         typing.Union[StructuredName, str, None],
         pydantic.PlainValidator(_coerce_parent),
-    ]
+    ] = None
     reset_value: int = pydantic.Field(alias="resetValue")
     size: BitSize
 

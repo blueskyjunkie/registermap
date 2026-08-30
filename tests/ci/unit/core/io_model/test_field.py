@@ -165,6 +165,28 @@ class TestFieldData:
 
         assert under_test.parent is None
 
+    def test_parent_omitted_defaults_to_none(self):
+        # B7.6 (specs/system/004-io-model-migration/): the legacy YAML
+        # encoder omits the "parent" key entirely for a global field, so
+        # model_validate of a real saved global-field document must
+        # succeed with parent defaulting to None -- distinct from
+        # test_parent_none_is_valid_for_global_field, which passes
+        # parent=None explicitly.
+        constructed = FieldData(name="g", reset_value=0, size=4)
+
+        assert constructed.parent is None
+
+        validated = FieldData.model_validate(
+            {
+                "name": "my-global-field",
+                "structuredName": "m1",
+                "resetValue": 0,
+                "size": 8,
+            }
+        )
+
+        assert validated.parent is None
+
     def test_parent_falls_back_to_plain_canonical_id_string(self):
         # B7 (specs/system/004-io-model-migration/): a local field's parent
         # register hasn't necessarily been assigned a structured_name yet

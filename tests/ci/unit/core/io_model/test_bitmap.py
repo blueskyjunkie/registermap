@@ -82,6 +82,30 @@ class TestBitMapData:
         assert not isinstance(under_test.destination_id, StructuredName)
 
 
+class TestBitMapDataLegacyOmitGuard:
+    """Guards that a minimal real legacy bitmap entry still validates: all
+    three BitMapData fields are required, but legacy BitMap.to_yaml_data()
+    always emits every entry with all of them (no legacy-omit case).
+    Regression guard, expected to pass -- not a RED test.
+    specs/system/004-io-model-migration/ Slice B7.6 sub-task 2.3.
+    """
+
+    def test_minimal_legacy_bitmap_entry_validates(self):
+        # Exactly the per-entry shape legacy BitMap.to_yaml_data() appends:
+        # {"source": "[..]", "destination": "[..]", "destinationId": "..."}.
+        legacy_entry = {
+            "source": "[4:7]",
+            "destination": "[0:3]",
+            "destinationId": "m0.r0.f0",
+        }
+
+        under_test = BitMapData.model_validate(legacy_entry)
+
+        assert str(under_test.destination_id) == "m0.r0.f0"
+        assert under_test.destination == BitRangeData.from_indices(0, 3)
+        assert under_test.source == BitRangeData.from_indices(4, 7)
+
+
 class TestBitMapDataCreate:
     def test_target_is_taken_from_the_referenced_elements_structured_name(
         self,
