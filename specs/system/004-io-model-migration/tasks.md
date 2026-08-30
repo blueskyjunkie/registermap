@@ -93,21 +93,23 @@ Surfaced by B7.5 review (architecture-reviewer, High). Not in the original plan;
 
 ### 3. Slice B8 — `Field.parent` serialize-flip
 
-- [ ] 3.1 RED: unit test — after `add_field` / `convert_to_local` / `convert_to_global` /
+- [x] 3.1 RED: unit test — after `add_field` / `convert_to_local` / `convert_to_global` /
       YAML decode, `field.data.parent` matches what `__encode_core_parameters` would emit
       (structured_name if the parent register has one, else canonical_id; absent for globals).
       Confirm the current code (which computes `parent` fresh from the live register and
       ignores `data.parent`) fails at least the "reflected in `data.parent`" assertion.
-- [ ] 3.2 GREEN: add `Field.__mirror_parent_to_base` (recompute-fresh: structured_name or
+- [x] 3.2 GREEN: add `Field.__mirror_parent_to_base` (recompute-fresh: structured_name or
       canonical_id or None-for-global), call it from `record_parent`, `convert_to_local`,
       `convert_to_global`, and re-run it at encode time (B7.5 pattern). `__encode_core_parameters`
       reads the `parent` value from `self.__base.parent` via `_serialize_parent`.
-- [ ] 3.3 `Field.parent` the property is unchanged — still returns the live `__parent_register`
+- [x] 3.3 `Field.parent` the property is unchanged — still returns the live `__parent_register`
       (live-collaborator rule); add a test pinning that.
-- [ ] 3.4 `tests/ci/integration/` round-trip: a map with a local field on a structured-named
+- [x] 3.4 `tests/ci/integration/` round-trip: a map with a local field on a structured-named
       register, a local field on a bare register, and a global field — all three `parent`
       encodings byte-identical before/after.
-- [ ] 3.5 Full suite green; `design.md` bullet; commit.
+- [x] 3.5 Full suite green; `design.md` bullet; commit. (consistency check: encode-time
+      `ConfigurationError` keyed off the live `__parent_register`; handles `structured_name is
+      None` by not consulting the model.)
 
 ### 4. Slice B9 — `global` stays derived (doc + test only)
 

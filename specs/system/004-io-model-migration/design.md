@@ -410,6 +410,60 @@ As of this writing:
   required-field addition can't silently break loading real saved documents. `ModuleData` /
   `io_model.RegisterMap` are audited in MN0b, where they get their aliases + `Optional`
   corrections. Full unit + integration suite green (981).
+- **Field slice B8** (`Field.parent` serialize-flip): `Field.__encode_core_parameters`
+  (`core/elements/field/_field.py`) no longer recomputes the emitted `parent` YAML value
+  fresh from the live `self.__parent_register`; it reads `self.__base.parent`
+  (`FieldData.parent`), kept accurate by a new recompute-fresh mirror
+  `Field.__mirror_parent_to_base` — `str(parent.structured_name)` if the live parent
+  register has one, else the parent's `canonical_id`, else `None` for a global field (the
+  same computation `Register.__mirror_bit_fields_to_base` does and the legacy encoder did
+  inline). Emitted string is byte-identical for all three cases: local field on a
+  structured-named register → `structured_name`; local field on a bare register (no
+  `structured_name`) → `canonical_id`; global field → `parent` key omitted entirely
+  (`self.__base.parent is None`). `Field.parent` the *property* is unchanged — still returns
+  the live `__parent_register` object (live-collaborator rule), pinned by
+  `test_field_data.py::TestFieldParentSerializeFlip::test_parent_property_returns_live_register_object`.
+  Byte-identical YAML verified by `tests/ci/integration/test_yaml_io.py::TestFieldParentSerializedRepresentation`
+  (all three cases) and the full integration suite incl. `TestStructuredNameCutoverTokens`;
+  988 unit+integration green.
+  - **Mirror call sites.** Beyond the three the forward-plan bullet named (`record_parent`,
+    `convert_to_local`, `convert_to_global`, each replacing the partial B4 mirror), the
+    mirror also fires from `Field.__init__` (so `field.data.parent` is correct right after
+    `Register.add_field` constructs `Field(parent=self)`, including the bare-register path
+    where `_assign_structured_name` never fires) and from `Field._assign_structured_name`
+    (the parent register may have just gained its own `structured_name`), and is re-run at
+    encode time in `__encode_core_parameters` (the B7.5 "mirror freshness is the mirror's
+    job" pattern). The encode-time re-run alone is sufficient for *serialization*
+    correctness; the mutation-site calls exist so `field.data.parent` is observably fresh
+    between mutations (required by the B8 tests), consistent with the scalar keys'
+    per-`__setitem__` write-through.
+  - **Consistency-check variant chosen: encode-time check keyed off the live
+    `__parent_register`, raising `ConfigurationError`.** Not a `FieldData` `model_validator`
+    (it can't see the live parent register); not a bare `assert` (stripped under `python
+    -O`, and this guard prevents silently serializing a local field as global — a §6
+    corruption). In `__encode_core_parameters`, after the encode-time mirror:
+    `if (self.__base.parent is None) != (self.__parent_register is None): raise
+    ConfigurationError(...)`. This handles the `structured_name is None` (unmigrated field)
+    case the B7.6 bullet flagged, because it never consults the model's `structured_name`.
+    With the encode-time mirror re-run immediately preceding it, the check is
+    belt-and-suspenders — it can only trip on a future regression where the mirror diverges
+    from parent-register truth. New (unreachable-in-practice) error-contract surface:
+    `Field.to_yaml_data()` can now raise `ConfigurationError`, propagating through
+    `Register`/`RegisterMap.to_yaml_data` → `save()`. RM6 (which deletes the `__encode_*`
+    chain) must re-home this guard into its recursive re-mirror step.
+  - **Duplicated recompute — deferred.** `Register.__mirror_bit_fields_to_base`
+    (`core/elements/register/_register.py`) still recomputes `parent` independently (now
+    textually identical to `Field.__mirror_parent_to_base` — both normalized this slice to
+    store a plain `str`); kept because it must stay correct for `register.to_yaml_data()`
+    after a parent `canonical_id` change without the field itself being encoded. Its
+    RN11-era rationale comment (which wrongly claimed `add_field` never populates
+    `FieldData.parent`) was corrected. Consolidating the two (Field owns the computation,
+    Register delegates) is deferred to RN12 or a dedicated cleanup slice; pinning tests
+    exist on both sides so re-divergence is caught.
+  - **`__mirror_parent_to_base` kept name-mangled** for consistency with its
+    `__mirror_bit_fields_to_base` / `__mirror_bit_map_to_base` siblings. RM6's recursive
+    whole-tree re-mirror (driven from `RegisterMap`/`Module`) will need cross-class access —
+    rename all three to single-underscore then (the `_assign_structured_name` precedent).
 - **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
   `Register`, `Field`, `BitMap` — but not every corresponding `core/elements/` class has
   been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for

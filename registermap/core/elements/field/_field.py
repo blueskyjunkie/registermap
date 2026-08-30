@@ -126,6 +126,12 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
             collections.OrderedDict()
         )
 
+        # specs/system/004-io-model-migration/ B8: make data.parent correct
+        # right after Register.add_field constructs Field(parent=self),
+        # including the bare-register case where _assign_structured_name
+        # never fires.
+        self.__mirror_parent_to_base()
+
     def __getitem__(self: _T, item: str) -> typing.Any:
         if item in _KEY_TO_BASE_ATTRIBUTE:
             # specs/system/004-io-model-migration/ B6: the five scalar core
@@ -228,6 +234,21 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
         except pydantic.ValidationError as e:
             raise ConfigurationError(str(e)) from e
 
+    def __mirror_parent_to_base(self: _T) -> None:
+        # specs/system/004-io-model-migration/ B8: recompute-fresh mirror of
+        # the live parent register onto FieldData.parent, mirroring
+        # Register.__mirror_bit_fields_to_base and the legacy encoder's own
+        # live computation. Fired at every __parent_register reassignment and
+        # re-run at encode time (mirror freshness is the mirror's job).
+        if self.__parent_register is None:
+            parent_value: typing.Optional[str] = None
+        elif self.__parent_register.structured_name is not None:
+            parent_value = str(self.__parent_register.structured_name)
+        else:
+            parent_value = self.__parent_register.canonical_id
+
+        self.__base.parent = parent_value
+
     @property
     def bit_map(self: _T) -> BitMap:
         return self.__bit_map
@@ -283,6 +304,11 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
 
         self.__structured_name = value
         self.__base.structured_name = value
+
+        # specs/system/004-io-model-migration/ B8: the parent register may
+        # have just gained its structured_name too; recompute the parent
+        # mirror against the live register.
+        self.__mirror_parent_to_base()
 
     @property
     def core_parameters(self: _T) -> typing.Dict[str, typing.Any]:
@@ -405,12 +431,10 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
 
             self.__parent_register = parent_register
 
-            # specs/system/004-io-model-migration/ B4: mirror the parent onto
-            # the pydantic FieldData when representable (the register has a
-            # structured_name); a canonical_id-only parent (no structured
-            # name) leaves data.parent unchanged, matching convert_to_local.
-            if matches_structured_name:
-                self.__base.parent = parent_structured_name
+            # specs/system/004-io-model-migration/ B8: recompute-fresh mirror
+            # of the live parent register onto FieldData.parent (structured
+            # name if the register has one, else its canonical_id).
+            self.__mirror_parent_to_base()
 
         def acquire_name(this_data: dict) -> None:
             nonlocal self
@@ -542,11 +566,10 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
 
         self.__parent_register = parent_register
 
-        # specs/system/004-io-model-migration/ B4: mirror the parent onto the
-        # pydantic FieldData when representable (the register has a
-        # structured_name); anonymous registers leave data.parent unchanged.
-        if parent_register.structured_name is not None:
-            self.__base.parent = parent_register.structured_name
+        # specs/system/004-io-model-migration/ B8: recompute-fresh mirror of
+        # the live parent register onto FieldData.parent (structured name if
+        # the register has one, else its canonical_id).
+        self.__mirror_parent_to_base()
 
     def convert_to_global(self: _T) -> None:
         """
@@ -554,9 +577,9 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
         registers.
         """
         self.__parent_register = None
-        # specs/system/004-io-model-migration/ B4: global fields have no
-        # parent, mirror that onto the pydantic FieldData.
-        self.__base.parent = None
+        # specs/system/004-io-model-migration/ B8: recompute-fresh mirror --
+        # a global field has no parent register, so data.parent becomes None.
+        self.__mirror_parent_to_base()
 
     def __encode_core_parameters(self: _T) -> typing.List[dict]:
         """
@@ -564,6 +587,29 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
 
         :return: List of encoded parameters.
         """
+        # specs/system/004-io-model-migration/ B8: re-run the recompute-fresh
+        # parent mirror at encode time -- mutation-site calls alone go stale
+        # after e.g. a register rename or a _commit_base rebuild.
+        self.__mirror_parent_to_base()
+
+        # specs/system/004-io-model-migration/ B8: after the parent serialize-
+        # flip, `self.__base.parent is None` is ambiguous -- genuinely global
+        # vs. a local field whose recompute-fresh mirror never fired. Check
+        # the positive invariant, keyed off the live __parent_register (not the
+        # model's structured_name, which is None for an unmigrated field the
+        # legacy encoder never wrote `structuredName` for). encode-time check
+        # (raises ConfigurationError, not a bare assert so it survives
+        # `python -O`).
+        if (self.__base.parent is None) != (self.__parent_register is None):
+            raise ConfigurationError(
+                "Field parent/global state is inconsistent on encode: "
+                "data.parent={0!r}, has parent register={1} ({2})".format(
+                    self.__base.parent,
+                    self.__parent_register is not None,
+                    self.canonical_id,
+                )
+            )
+
         encoded_parameters = [
             parameter("size", self.__base.size),
             parameter("name", self.__base.name),
@@ -580,26 +626,17 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
                 parameter("structuredName", str(self.__structured_name))
             )
 
-        if not self.__core_data["global"].value:
-            # A non-global field always has a parent register (see `parent`'s
-            # docstring); mypy can't infer that from the "global" check above.
-            assert self.__parent_register.canonical_id is not None  # type: ignore[union-attr]
-
-            # FR-7: prefer the parent's structured_name once it has one
-            # (task 18); fall back to canonical_id for a parent that
-            # hasn't been migrated yet (e.g. a bare Register() in existing
-            # tests/pre-backfill data) so this cutover doesn't require
-            # every parent to already have a structured_name.
-            parent_structured_name = (
-                self.__parent_register.structured_name  # type: ignore[union-attr]
+        # specs/system/004-io-model-migration/ B8: read the mirrored model
+        # value instead of recomputing fresh here. A global field has
+        # `self.__base.parent is None` after the mirror, so `parent` stays
+        # absent from its YAML -- byte-identical with the legacy encoder. For
+        # a structured parent the mirror stored `str(structured_name)`, for a
+        # bare parent it stored `canonical_id`, so `str(self.__base.parent)`
+        # reproduces the legacy output.
+        if self.__base.parent is not None:
+            encoded_parameters.append(
+                parameter("parent", str(self.__base.parent))
             )
-            parent_value = (
-                str(parent_structured_name)
-                if parent_structured_name is not None
-                else self.__parent_register.canonical_id  # type: ignore[union-attr]
-            )
-
-            encoded_parameters.append(parameter("parent", parent_value))
 
         return encoded_parameters
 

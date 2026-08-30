@@ -67,6 +67,7 @@ class TestFieldGlobal:
         class MockRegister:
             def __init__(self):
                 self.canonical_id = "someName"
+                self.structured_name = None
 
         register = MockRegister()
 

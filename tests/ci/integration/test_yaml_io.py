@@ -10,6 +10,9 @@ import logging
 import pytest
 
 from registermap.core._registermap import ParseError, RegisterMap, load, save
+from registermap.core.elements.register import Register
+from registermap.core.memory import MemoryConfiguration
+from registermap.core.set import SetCollection
 
 log = logging.getLogger(__name__)
 
@@ -744,3 +747,102 @@ class TestReloadedRegisterHasNoPhantomUserParameters:
         ):
             with pytest.raises(KeyError):
                 reloaded_register[phantom_key]
+
+
+class TestFieldParentSerializedRepresentation:
+    """Slice B8 (sub-task 3.4) guard: the byte-identical YAML value the
+    encode path emits for a field's `parent` key, across the three
+    distinct field-parent situations. B8 moves this value's source from a
+    fresh recompute off the live parent register (in
+    `Field.__encode_core_parameters`) to `FieldData.parent` kept fresh by a
+    recompute-fresh mirror -- it MUST NOT change any of these encodings.
+    This test passes on the pre-B8 code and pins the existing behaviour.
+
+    The three cases:
+      (a) a local field on a register that HAS a `structured_name` -- the
+          normal whole-map case; a whole `RegisterMap` assigns every
+          module/register/field a `structured_name`, so `parent` is the
+          register's `structured_name` token.
+      (b) a local field on a register that does NOT have a
+          `structured_name`. Unreachable as a whole-map case (a whole-map
+          round trip always assigns/backfills structured names), so it is
+          exercised at the lowest level that still runs
+          `Register.to_yaml_data` / `Register.from_yaml_data`: a bare
+          `Register(MemoryConfiguration(), SetCollection())` with an added
+          local field, round-tripped on its own. `parent` falls back to
+          the register's `canonical_id`.
+      (c) a global (module-level) field -- `parent` is omitted from the
+          field's YAML entirely.
+    """
+
+    def test_parent_encoding_is_byte_identical_across_the_three_cases(
+        self, tmp_path
+    ):
+        # --- cases (a) and (c): whole-map round trip -----------------------
+        this_map = RegisterMap()
+        module1 = this_map.add_module("myModule")
+        register1 = module1.add_register("myRegister")
+        register1.add_field("myLocalField", [3, 0])
+        register1.add_field("myGlobalField", [7, 4], is_global=True)
+
+        # The whole map gives every register/field a structured_name.
+        assert str(register1.structured_name) == "m0.r0"
+
+        map_path = tmp_path / "map.yml"
+        save(str(map_path), this_map)
+        reloaded_map = load(str(map_path))
+
+        map_yaml = this_map.to_yaml_data()
+        local_field_yaml = _field_yaml(map_yaml, "myLocalField")
+        global_field_yaml = _field_yaml(map_yaml, "myGlobalField")
+
+        # (a) local field on a structured-named register -> the register's
+        # structured_name string, literally "m0.r0".
+        assert local_field_yaml["parent"] == "m0.r0"
+
+        # (c) global field -> no `parent` key at all.
+        assert "parent" not in global_field_yaml
+
+        # Round trip preserves the linkage.
+        reloaded_register = reloaded_map["modules"]["myModule"]["registers"][
+            "myRegister"
+        ]
+        assert (
+            reloaded_map.to_yaml_data()["registermap"]["modules"][0]["module"][
+                "registers"
+            ][0]["register"]["bitFields"][0]["field"]["parent"]
+            == "m0.r0"
+        )
+        assert (
+            reloaded_register["fields"]["myLocalField"].parent.structured_name
+            == reloaded_register.structured_name
+        )
+
+        # --- case (b): bare register, round-tripped on its own ------------
+        # A whole RegisterMap round trip always assigns (or backfills) a
+        # structured_name for every register, so "local field on a register
+        # with no structured_name" cannot be produced at whole-map level.
+        # Drop to the Register class boundary, which still exercises the
+        # real to_yaml_data / from_yaml_data encode+decode.
+        bare_register = Register(MemoryConfiguration(), SetCollection())
+        bare_register["name"] = "reg0"
+        bare_register.add_field("myField", [0, 4], (4, 8))
+
+        assert bare_register.structured_name is None
+        assert bare_register.canonical_id == "reg0"
+
+        bare_yaml = bare_register.to_yaml_data()
+        bare_field_yaml = bare_yaml["register"]["bitFields"][0]["field"]
+
+        # (b) local field on a register with no structured_name -> the
+        # register's canonical_id string, literally "reg0".
+        assert bare_field_yaml["parent"] == "reg0"
+
+        # Round trip on its own, and re-encode: still "reg0".
+        decoded_register = Register.from_yaml_data(
+            bare_yaml, MemoryConfiguration(), SetCollection()
+        )
+        re_encoded_field_yaml = decoded_register.to_yaml_data()["register"][
+            "bitFields"
+        ][0]["field"]
+        assert re_encoded_field_yaml["parent"] == "reg0"

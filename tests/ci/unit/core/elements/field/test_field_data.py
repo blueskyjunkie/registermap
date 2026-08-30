@@ -24,7 +24,7 @@ model, observable through the public `data` property.
 import pytest
 
 from registermap.core.elements.field import Field
-from registermap.core.elements.register import RegisterInstance
+from registermap.core.elements.register import Register, RegisterInstance
 from registermap.core.io_model import FieldData, StructuredName
 from registermap.core.memory import MemoryConfiguration
 from registermap.core.set import SetCollection
@@ -210,3 +210,115 @@ class TestFieldDelegatesToFieldData:
         )
 
         assert field["description"] == "hi"
+
+
+class TestFieldParentSerializeFlip:
+    """specs/system/004-io-model-migration/ slice B8 (RED).
+
+    B8 moves the serialized `parent` representation off the fresh
+    recompute-from-live-register path in `Field.__encode_core_parameters`
+    onto a recompute-fresh mirror kept on `FieldData.parent` (`data.parent`),
+    fired from `record_parent` / `convert_to_local` / `convert_to_global` and
+    re-run at encode time. These tests pin the target behaviour: every path
+    that sets the live parent register must leave `data.parent` equal to what
+    the encoder emits (parent register's `structured_name` if it has one,
+    else its `canonical_id`, else absent for a global field).
+    """
+
+    @pytest.fixture()
+    def structured_register_context(self):
+        self.set_collection = SetCollection()
+        self.memory = MemoryConfiguration()
+        self.register = RegisterInstance(
+            self.memory, set_collection=self.set_collection
+        )
+        self.register._assign_structured_name(StructuredName("m0.r0"))
+
+    def test_add_field_on_structured_register_reflected_in_data_parent(
+        self, structured_register_context
+    ):
+        # A plain add_field of a local field onto a structured-named register
+        # must mirror that register's structured_name onto data.parent.
+        # RED today: plain add_field never touches __base.parent (only the
+        # YAML-decode / convert_to_local paths do), so it stays None.
+        field = self.register.add_field("f", [0, 4], (0, 4))
+
+        assert field.data.parent is not None
+        assert str(field.data.parent) == "m0.r0"
+
+    def test_add_field_on_bare_register_reflected_in_data_parent(self):
+        # A local field on a register with no structured_name must mirror the
+        # register's plain canonical_id fallback onto data.parent.
+        # RED today: plain add_field never touches __base.parent.
+        register = Register(MemoryConfiguration(), SetCollection())
+        register["name"] = "r0"
+
+        field = register.add_field("f", [0, 4], (0, 4))
+
+        assert field.data.parent is not None
+        assert str(field.data.parent) == field.parent.canonical_id
+
+    def test_global_field_data_parent_is_none_and_absent_from_yaml(
+        self, structured_register_context
+    ):
+        # A global field has no parent: data.parent is None and the "parent"
+        # key is omitted from YAML entirely (pin -- likely already green).
+        field = self.register.add_field("f", [0, 4], (0, 4), is_global=True)
+
+        assert field.data.parent is None
+        assert "parent" not in field.to_yaml_data()["field"]
+
+    def test_encoded_parent_matches_data_parent_after_convert_to_local(
+        self, structured_register_context
+    ):
+        # convert_to_local then convert_to_global: the encoded "parent" value
+        # and data.parent must agree at every step.
+        field = self.register.add_field("f", [0, 4], (0, 4), is_global=True)
+
+        field.convert_to_local(self.register)
+
+        assert (
+            field.to_yaml_data()["field"]["parent"]
+            == str(field.data.parent)
+            == "m0.r0"
+        )
+
+        field.convert_to_global()
+
+        assert "parent" not in field.to_yaml_data()["field"]
+        assert field.data.parent is None
+
+    def test_yaml_decode_local_field_on_bare_register_reflected_in_data_parent(
+        self,
+    ):
+        # YAML decode of a local field whose parent register has no
+        # structured_name must mirror the canonical_id onto data.parent.
+        # RED today: record_parent only mirrors when the parent register has
+        # a structured_name.
+        parent = Register(MemoryConfiguration(), SetCollection())
+        parent["name"] = "r0"
+
+        field = Field.from_yaml_data(
+            {
+                "field": {
+                    "name": "f",
+                    "size": 4,
+                    "resetValue": 0,
+                    "parent": parent.canonical_id,
+                }
+            },
+            parent_register=parent,
+        )
+
+        assert field.data.parent is not None
+        assert str(field.data.parent) == parent.canonical_id
+
+    def test_parent_property_returns_live_register_object(self):
+        # sub-task 3.3: Field.parent stays the live register object
+        # (live-collaborator rule), unchanged by B8 -- green today.
+        register = Register(MemoryConfiguration(), SetCollection())
+
+        field = register.add_field("f", [0, 4], (0, 4))
+
+        assert field.parent is register
+        assert not isinstance(field.parent, StructuredName)

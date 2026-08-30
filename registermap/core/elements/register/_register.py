@@ -233,20 +233,24 @@ class Register(
     def __mirror_bit_fields_to_base(self: _T) -> None:
         # specs/system/004-io-model-migration/ RN6: mirror this register's
         # live field set onto RegisterData.bit_fields, built from each
-        # field's public `data` (a FieldData). RN11: a local field's own
-        # FieldData.parent write-through only fires from Field's YAML-decode/
-        # convert_to_local paths, not from plain add_field -- so it's
-        # recomputed fresh here from the live register instead (structured_
-        # name if assigned, else canonical_id), matching legacy
-        # Field.__encode_core_parameters' own live computation, the same
-        # "recompute at mirror time" fix RN10 applied to bit_map.
+        # field's public `data` (a FieldData). RN11: since B8 gave Field its
+        # own recompute-fresh __mirror_parent_to_base (fired at every
+        # __parent_register reassignment -- including the plain add_field path
+        # via Field.__init__/_assign_structured_name -- and again at encode
+        # time), field.data.parent is normally already correct here. This
+        # method still recomputes it independently to stay correct for the
+        # "register.to_yaml_data() after a parent canonical_id change without
+        # the field itself being encoded" path (structured_name if assigned,
+        # else canonical_id), matching legacy Field.__encode_core_parameters'
+        # own live computation. Consolidating the two recompute paths is
+        # deferred.
         mirrored_bit_fields: typing.List[FieldEncapsulation] = []
         for field in self.__core_data["fields"].value.values():
             field_data = field.data
             if not field["global"]:
                 parent_register = field.parent
                 parent_value = (
-                    parent_register.structured_name
+                    str(parent_register.structured_name)
                     if parent_register.structured_name is not None
                     else parent_register.canonical_id
                 )
