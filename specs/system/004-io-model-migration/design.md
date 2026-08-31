@@ -491,6 +491,21 @@ As of this writing:
   characterization-guard shape as the `*LegacyOmitGuard` classes
   (`tests/ci/unit/core/io_model/test_{bitmap,memory,register,constraints}.py`); passes on
   first run — no red-green.
+- **Field slice B10** (user-defined parameters — cross-link only, no code, no test): `Field`'s
+  arbitrary user-defined YAML parameters (any non-core, non-`_`-prefixed key, preserved
+  verbatim as a generic `Parameter` in `Field.__user_data`) stay on the legacy `Parameter`
+  dict for now. `FieldData` already carries `model_config = ConfigDict(extra="allow")` — the
+  minimal enabling slice — but *wiring* `Field.__user_data` write-through / read / YAML-encode
+  onto `FieldData`'s `__pydantic_extra__` is owned by
+  `specs/features/012-io-model-user-defined-parameters/` (its `requirements.md` names this spec
+  as "the wrapping pattern this gap blocks the completion of"; `012` is "Partially
+  implemented" — only the `extra="allow"` flag has landed, via `006` task 14). `004` adds no
+  user-param slice and must not duplicate `012`'s work. This is a hard prerequisite for **RM5**
+  (decode inversion): inverting `Field` decode onto `io_model` before `012` completes would
+  silently drop every field's user-defined parameters — RM5's prerequisite list already names
+  `012` completion for exactly this reason. The identical deferral applies to `Register` and
+  `Module` user params (their `RegisterData`/`ModuleData` also carry only `extra="allow"`); see
+  the RN13 / MN-group and RM5 notes.
 - **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
   `Register`, `Field`, `BitMap` — but not every corresponding `core/elements/` class has
   been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for
