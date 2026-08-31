@@ -113,10 +113,10 @@ Surfaced by B7.5 review (architecture-reviewer, High). Not in the original plan;
 
 ### 4. Slice B9 — `global` stays derived (doc + test only)
 
-- [ ] 4.1 Test in `tests/ci/unit/core/elements/field/` pinning that `field["global"]` tracks
+- [x] 4.1 Test in `tests/ci/unit/core/elements/field/` pinning that `field["global"]` tracks
       `__parent_register` linkage through `convert_to_local` / `convert_to_global`, and that
       `FieldData` has no `global` field.
-- [ ] 4.2 `design.md` bullet stating `global` is intentionally not migrated (same as
+- [x] 4.2 `design.md` bullet stating `global` is intentionally not migrated (same as
       `Register.is_global`, RN3); commit. No production change.
 
 ### 5. Slice B10 — user params: cross-link only

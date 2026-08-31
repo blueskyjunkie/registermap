@@ -464,6 +464,33 @@ As of this writing:
     `__mirror_bit_fields_to_base` / `__mirror_bit_map_to_base` siblings. RM6's recursive
     whole-tree re-mirror (driven from `RegisterMap`/`Module`) will need cross-class access —
     rename all three to single-underscore then (the `_assign_structured_name` precedent).
+- **Field slice B9** (`global` stays derived — doc + test only, no production code): a field's
+  `global` flag is intentionally NOT migrated to `FieldData`. `GlobalParameter`
+  (`core/elements/field/_parameters.py`) is a read-only *derived view* — its `.value` is a
+  getter-only `@property` (no setter at all; assignment raises `AttributeError`) that
+  recomputes `element.parent is None` on every read, so it flips correctly as
+  `convert_to_local` / `convert_to_global` re-point the live `Field.__parent_register`
+  linkage. `FieldData` (`core/io_model/_field.py`) has no `global` field and deliberately must
+  not get one: a global field is identified by `parent is None` plus a
+  `module_global_field`-shaped `structured_name`, not a stored boolean. Same rationale as
+  `Register.is_global` (RN3), whose legacy `GlobalParameter.value` setter is a hard
+  `assert False` and which is likewise not mirrored onto `RegisterData`. The invariant that
+  keeps the derived `global` view consistent with the serialized `parent`-omission is B8's
+  encode-time check `(FieldData.parent is None) != (Field.__parent_register is None) →
+  ConfigurationError` — effectively the guard a stored `global` boolean would otherwise need;
+  RM6 must carry it into its recursive re-mirror step (per B8's own note).
+  Guard test: `tests/ci/unit/core/elements/field/test_field_global_derived.py` (a single file
+  dedicated to this non-migration decision — deliberately not split into `test_field_data.py`
+  / `test_field_local_global_conversion.py` so the rationale stays in one place).
+  `TestFieldGlobalIsDerivedFromLiveParentLinkage` pins the live-derivation tracking through
+  conversions. `TestFieldDataHasNoGlobalField` pins the *schema decision*
+  (`"global" not in FieldData.model_fields`) and that the production `Field.data` path never
+  emits a `global` core key — the declared-field check is the real guard because `FieldData`'s
+  `extra="allow"` means an injected `global` key (`FieldData(**{"global": True})`) would be
+  kept in `__pydantic_extra__` and round-tripped by `model_dump()`, not rejected. Same
+  characterization-guard shape as the `*LegacyOmitGuard` classes
+  (`tests/ci/unit/core/io_model/test_{bitmap,memory,register,constraints}.py`); passes on
+  first run — no red-green.
 - **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
   `Register`, `Field`, `BitMap` — but not every corresponding `core/elements/` class has
   been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for
