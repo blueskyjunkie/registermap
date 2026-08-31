@@ -588,6 +588,44 @@ As of this writing:
   through the `core.io_model` package. No `core/elements/` wrapper touched, no model semantics
   changed (MN0b does that). Full unit + integration suite green (998, unchanged — pure rename
   adds/removes no tests).
+- **Module slice MN0b** (`ModuleData` / `io_model.RegisterMap` model-semantics — model-only, no
+  `core/elements/` wrapper touched, `RegisterMap.load` untouched): applied the three Group M
+  preamble corrections plus the legacy camelCase aliasing, mirroring the shipped `RegisterData`
+  form in `io_model/_register.py`.
+  - `ModuleData` fields changed: `name: str` -> `typing.Optional[str] = None` (legacy
+    `Module.name` starts `None`); `structured_name: StructuredName` (required) ->
+    `OptionalStructuredName = pydantic.Field(default=None, alias="structuredName")` (legacy
+    `Module.__structured_name` starts `None`, filled later by `_assign_structured_name`);
+    `instances: int` (required) -> `instances: int = 1` (matches legacy
+    `Module.__default_number_instances`); `next_register_index: int = 0` ->
+    `pydantic.Field(default=0, alias="nextRegisterIndex")`. Import widened to
+    `from ._names import OptionalStructuredName, StructuredName` (`StructuredName` still used by
+    `ModuleData.create`, which is unchanged — it always passes `structured_name=` explicitly).
+  - `ModuleData.model_config`: `populate_by_name=True` merged onto the existing
+    `ConfigDict(extra="allow")` (kept — spec 012 user-defined-parameter round-tripping).
+  - `io_model.RegisterMap`: `next_module_global_field_index: int = 0` ->
+    `pydantic.Field(default=0, alias="nextModuleGlobalFieldIndex")`; new
+    `model_config = pydantic.ConfigDict(populate_by_name=True)` (the class had none).
+    Deliberately no `extra="allow"` — top-level RegisterMap user-defined parameters are out
+    of scope for this spec and for spec 012 (its `requirements.md` Non-goals says so).
+  - Aliases set: `structuredName`, `nextRegisterIndex` (`ModuleData`),
+    `nextModuleGlobalFieldIndex` (`io_model.RegisterMap`).
+  - `ModuleData.constraints` / `registers` audit outcome (B7.6-style): left REQUIRED, no
+    default — legacy `Module.__encode_core_parameters` (`core/elements/module/_module.py`)
+    always emits `constraints: {}` and `registers: []` even when empty (verified by executing
+    `Module(MemoryConfiguration(), SetCollection()).to_yaml_data()`), same as `RegisterData`'s
+    `constraints` / `bitFields` / `bitmap`. Covered by regression-guard test
+    `test_module.py::TestModuleDataLegacyOmitGuard`, mirroring
+    `test_register.py::TestRegisterDataLegacyOmitGuard`.
+  - §6 (YAML compat): no serialized-output change. Nothing wraps these models in production
+    yet (`io_model.RegisterMap` is called from zero production code; MN1+/RM6 wire them later).
+    `model_dump()` default stays `by_alias=False` (snake_case, unchanged); the new aliases match
+    the legacy camelCase on-disk keys by construction (the `ConstraintCollection` / `RegisterData`
+    aliasing precedent), so no on-disk shape change when they are eventually wired.
+  - Tests: 7 new `io_model` unit test methods in 4 new classes —
+    `test_module.py::TestModuleDataLegacyKeyAlias` / `TestModuleDataOptionalFieldDefaults` /
+    `TestModuleDataLegacyOmitGuard`, `test_registermap.py::TestRegisterMapLegacyKeyAlias`. Full
+    unit + integration suite green (1005). `ruff` + `mypy` clean.
 - **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
   `Register`, `Field`, `BitMap` — but not every corresponding `core/elements/` class has
   been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for

@@ -21,13 +21,25 @@ ModuleCollection = typing.List[ModuleEncapsulation]
 
 
 class RegisterMap(pydantic.BaseModel):
+    """Define the top-level register map data model.
+
+    ``populate_by_name`` allows ``model_validate`` to accept the legacy
+    camelCase key ``nextModuleGlobalFieldIndex`` (aliased on the field
+    below). No ``extra="allow"``: top-level RegisterMap user-defined
+    parameters are out of scope for this spec and spec 012.
+    """
+
+    model_config = pydantic.ConfigDict(populate_by_name=True)
+
     description: str = DEFAULT_EMPTY_TEXT
     summary: str = DEFAULT_EMPTY_TEXT
 
     memory_space: MemoryConfiguration
     modules: ModuleCollection
 
-    next_module_global_field_index: int = 0
+    next_module_global_field_index: int = pydantic.Field(
+        default=0, alias="nextModuleGlobalFieldIndex"
+    )
 
     @classmethod
     def load(cls: typing.Type["RegisterMap"], data: dict) -> "RegisterMap":

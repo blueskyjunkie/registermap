@@ -83,6 +83,38 @@ class TestRegisterMap:
         assert under_test.next_module_global_field_index == 0
 
 
+class TestRegisterMapLegacyKeyAlias:
+    """specs/system/004-io-model-migration/ Slice MN0b: legacy register map
+    YAML uses the camelCase key `nextModuleGlobalFieldIndex`. `RegisterMap`
+    must accept it via `alias` + `populate_by_name`.
+    """
+
+    def test_model_validate_accepts_next_module_global_field_index_alias(self):
+        under_test = RegisterMap.model_validate(
+            {
+                "memory_space": {},
+                "modules": [],
+                "nextModuleGlobalFieldIndex": 5,
+            }
+        )
+
+        assert under_test.next_module_global_field_index == 5
+
+    def test_model_dump_by_alias_emits_legacy_key(self):
+        under_test = RegisterMap.model_validate(
+            {
+                "memory_space": {},
+                "modules": [],
+                "nextModuleGlobalFieldIndex": 5,
+            }
+        )
+
+        assert (
+            under_test.model_dump(by_alias=True)["nextModuleGlobalFieldIndex"]
+            == 5
+        )
+
+
 class TestRegisterMapLoad:
     def test_module_missing_structured_name_gets_backfilled(self):
         legacy_data = {

@@ -197,7 +197,7 @@ Test locations for every RED sub-task in this group (mirroring package layout):
 
 ### 11. Slice MN0b — `ModuleData` / `io_model.RegisterMap` model-semantics
 
-- [ ] 11.1 RED: unit tests in `tests/ci/unit/core/io_model/` — (a) `ModuleData.model_validate`
+- [x] 11.1 RED: unit tests in `tests/ci/unit/core/io_model/` — (a) `ModuleData.model_validate`
       of a camelCase dict (`structuredName`, `nextRegisterIndex`) round-trips `by_alias=True`
       unchanged; (b) `ModuleData(name=None)` / omitted `structured_name` / omitted `instances`
       all succeed; (c) same alias check for `io_model.RegisterMap` (`nextModuleGlobalFieldIndex`);
@@ -205,14 +205,14 @@ Test locations for every RED sub-task in this group (mirroring package layout):
       `module.py`) against what the legacy `Module` encoder emits — expected: always emitted,
       mirroring `Register` — so a B7.6-style regression-guard test, not necessarily a model
       change. Confirm they fail today.
-- [ ] 11.2 GREEN: add `pydantic.Field(alias=...)` + `populate_by_name=True` to `ModuleData`
+- [x] 11.2 GREEN: add `pydantic.Field(alias=...)` + `populate_by_name=True` to `ModuleData`
       (`structuredName`, `nextRegisterIndex`) and `io_model.RegisterMap`
       (`nextModuleGlobalFieldIndex`); `ModuleData.name: Optional[str] = None`;
       `ModuleData.structured_name: OptionalStructuredName = None`;
       `ModuleData.instances: int = 1`. Add a default for `ModuleData.constraints` /
       `ModuleData.registers` only if the encoder can genuinely omit them (expected: it can't —
       keep required, regression-guard test only).
-- [ ] 11.3 Full suite green; `design.md` bullet; commit.
+- [x] 11.3 Full suite green; `design.md` bullet; commit.
 
 ### 12. Slice MN1 — construct `ModuleData` `__base`, expose `module.data`
 

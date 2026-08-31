@@ -8,6 +8,7 @@
 import pydantic
 
 from registermap.core.io_model import (
+    ConstraintCollection,
     ModuleData,
     ModuleEncapsulation,
     RegisterCollection,
@@ -87,6 +88,118 @@ class TestModuleData:
         )
 
         assert under_test.next_register_index == 0
+
+
+class TestModuleDataLegacyKeyAlias:
+    """specs/system/004-io-model-migration/ Slice MN0b: the on-disk legacy
+    module YAML uses camelCase keys (`structuredName`, `nextRegisterIndex`).
+    `ModuleData` must accept them via `alias` + `populate_by_name`, mirroring
+    `RegisterData` (registermap/core/io_model/_register.py).
+    """
+
+    def test_model_validate_accepts_legacy_camel_case_keys(self):
+        under_test = ModuleData.model_validate(
+            {
+                "name": "m0",
+                "structuredName": "m0",
+                "constraints": {},
+                "instances": 2,
+                "registers": [],
+                "nextRegisterIndex": 7,
+            }
+        )
+
+        assert str(under_test.structured_name) == "m0"
+        assert under_test.next_register_index == 7
+
+    def test_model_dump_by_alias_round_trips_legacy_keys(self):
+        under_test = ModuleData.model_validate(
+            {
+                "name": "m0",
+                "structuredName": "m0",
+                "constraints": {},
+                "instances": 2,
+                "registers": [],
+                "nextRegisterIndex": 7,
+            }
+        )
+
+        dumped = under_test.model_dump(by_alias=True)
+
+        assert str(dumped["structuredName"]) == "m0"
+        assert dumped["nextRegisterIndex"] == 7
+
+
+class TestModuleDataOptionalFieldDefaults:
+    """New optional/default behavior introduced by
+    specs/system/004-io-model-migration/ Slice MN0b: `ModuleData(name=None,
+    structured_name=None, ...)` works, an omitted `structured_name` defaults
+    to `None`, and an omitted `instances` defaults to `1`. The
+    constraints / registers required-field audit lives in
+    `TestModuleDataLegacyOmitGuard`.
+    """
+
+    def test_explicit_none_name_and_structured_name_accepted(self):
+        under_test = ModuleData(
+            name=None,
+            structured_name=None,
+            constraints={},
+            instances=1,
+            registers=[],
+        )
+
+        assert under_test.name is None
+
+    def test_omitted_structured_name_and_instances_get_defaults(self):
+        under_test = ModuleData.model_validate(
+            {"name": "m0", "constraints": {}, "registers": []}
+        )
+
+        assert under_test.structured_name is None
+        assert under_test.instances == 1
+
+
+class TestModuleDataLegacyOmitGuard:
+    """constraints / registers carry no pydantic default, but legacy
+    `Module.__encode_core_parameters` always emits `constraints: {}` and
+    `registers: []` (registermap/core/elements/module/_module.py), so
+    `model_validate` of the minimal legacy module dict keeps working. That
+    dict only became loadable once MN0b made `name` / `structured_name`
+    optional; the new optional/default behavior itself is covered by
+    `TestModuleDataOptionalFieldDefaults`.
+
+    Regression guard against a future required-field addition silently
+    breaking legacy-document loading; not a RED test for this slice's own
+    changes (which are covered by TestModuleDataLegacyKeyAlias /
+    TestModuleDataOptionalFieldDefaults).
+    specs/system/004-io-model-migration/ Slice MN0b sub-task 11.1(d).
+    """
+
+    def test_minimal_legacy_module_dict_validates(self):
+        # Exactly what a freshly-constructed legacy
+        # Module(memory, set_collection).to_yaml_data()["module"] emits
+        # (verified by execution).
+        legacy_minimal = {
+            "_address": None,
+            "_spanMemoryUnits": 0,
+            "constraints": {},
+            "description": "",
+            "instances": 1,
+            "name": None,
+            "registers": [],
+            "summary": "",
+            "nextRegisterIndex": 0,
+        }
+
+        under_test = ModuleData.model_validate(legacy_minimal)
+
+        assert under_test.constraints == ConstraintCollection()
+        assert under_test.registers == []
+        # extra="allow" survived the populate_by_name merge: the legacy
+        # `_address` / `_spanMemoryUnits` extras round-trip via model_dump().
+        dumped = under_test.model_dump()
+        assert dumped["_address"] is None
+        assert dumped["_spanMemoryUnits"] == 0
 
 
 class TestModuleDataUserDefinedParameters:
