@@ -32,7 +32,7 @@ from registermap.core.elements.base._parameter import (
 
 from ....core._observable import Observable
 from ....core.elements.register import RegisterInstance
-from ....core.io_model import StructuredName
+from ....core.io_model import ConstraintCollection, ModuleData, StructuredName
 from ....core.memory import AddressableMemoryElement, BitsMemoryElement
 from ....core.observer import AddressChangeObserver, SizeChangeObserver
 from ....exceptions import ConfigurationError, ParseError
@@ -102,6 +102,22 @@ class Module(
         self.__user_data: typing.Dict[str, Parameter] = dict()
 
         self.__register_constraint_notifiers()
+
+        # specs/system/004-io-model-migration/ MN1: description/summary are
+        # backed by __base; structured_name stays None (the element's own
+        # __structured_name too) until the owning RegisterMap calls
+        # _assign_structured_name, which also fills __base. name/instances/
+        # next_register_index take their MN0b ModuleData defaults.
+        # constraints/registers/instances are inert snapshots this slice --
+        # no observer or write-through is wired for them.
+        self.__base: ModuleData = ModuleData(
+            name=None,
+            structured_name=None,
+            constraints=ConstraintCollection(),
+            registers=[],
+            description="",
+            summary="",
+        )
 
     def __initialise_elements(self: _T) -> None:
         self.__module_instance = BitsMemoryElement()
@@ -181,6 +197,15 @@ class Module(
             )
 
         self.__structured_name = value
+        self.__base.structured_name = value
+
+    @property
+    def data(self: _T) -> ModuleData:
+        """The pydantic io_model backing this module (specs/system/
+        004-io-model-migration/ MN1). Read-only, for introspection/testing of
+        the migration; mutating it would bypass the legacy Parameter storage.
+        """
+        return self.__base
 
     def _next_register_structured_name(
         self: _T,
@@ -512,6 +537,13 @@ class Module(
         # Assume that any change events in registers or constraints will be
         # taken care of using registered observers of the relevant objects.
 
+        # specs/system/004-io-model-migration/ MN1: mirror description/summary
+        # onto the pydantic model when the value is a str; a non-str
+        # legacy value is left un-mirrored and round-trips on the legacy path
+        # (Field B1 / Register RN1 precedent, no strict hardening).
+        if key in ("description", "summary") and isinstance(value, str):
+            setattr(self.__base, key, value)
+
     @classmethod
     def from_yaml_data(
         cls: typing.Type[_T],
@@ -545,6 +577,9 @@ class Module(
             self.__core_data["description"] = Parameter.from_yaml_data(
                 this_data, "description", optional=True
             )
+            # specs/system/004-io-model-migration/ MN1
+            if isinstance(self.__core_data["description"].value, str):
+                self.__base.description = self.__core_data["description"].value
 
         def acquire_name(this_data: dict) -> None:
             nonlocal self
@@ -604,6 +639,9 @@ class Module(
             self.__core_data["summary"] = Parameter.from_yaml_data(
                 this_data, "summary", optional=True
             )
+            # specs/system/004-io-model-migration/ MN1
+            if isinstance(self.__core_data["summary"].value, str):
+                self.__base.summary = self.__core_data["summary"].value
 
         def acquire_user_defined_parameters(this_data: dict) -> None:
             nonlocal self

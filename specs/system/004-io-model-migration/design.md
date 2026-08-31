@@ -626,6 +626,35 @@ As of this writing:
     `test_module.py::TestModuleDataLegacyKeyAlias` / `TestModuleDataOptionalFieldDefaults` /
     `TestModuleDataLegacyOmitGuard`, `test_registermap.py::TestRegisterMapLegacyKeyAlias`. Full
     unit + integration suite green (1005). `ruff` + `mypy` clean.
+- **Module slice MN1**: `Module` builds a private pydantic `ModuleData` as `__base` (public
+  read-only `module.data`) — a faithful port of the shipped `Register` slice RN1 / `Field` slice B1
+  pattern to `Module` (`core/elements/module/_module.py`). `Module.__init__` constructs
+  `self.__base: ModuleData` with all six mirror-relevant fields explicit — `name=None,
+  structured_name=None, constraints=ConstraintCollection(), registers=[], description="",
+  summary=""` — mirroring RN1's explicit `RegisterData(...)`; `instances` / `next_register_index`
+  ride their MN0b defaults (RN1 likewise omits `next_field_index`). The new `module.data` property
+  is read-only, docstring shape copied verbatim from `Field.data` / `Register.data`. Mirrored this
+  slice: `description` / `summary` write-through in `__setitem__` (str-guarded `isinstance(value,
+  str)`, matching RN1's guard exactly) and in the YAML decode helper `__decode_module`'s
+  `acquire_description` / `acquire_summary` (str-guarded on `self.__core_data[key].value`, matching
+  RN4's `acquire_*` form) — no strict hardening, a non-str legacy `description`/`summary` is left
+  un-mirrored and round-trips on the legacy `Parameter` path (Field B1 / Register RN1 precedent).
+  `structured_name` syncs via `_assign_structured_name` — `self.__base.structured_name = value`
+  after the existing `self.__structured_name = value`, exactly RN1's addition to
+  `Register._assign_structured_name`; works because MN0b made `ModuleData.structured_name`
+  optional. Still inert this slice: `constraints` / `registers` / `instances` are empty/default
+  `__base` snapshots — no observer wired, no write-through, never mutated (MN5-MN8 wire them).
+  Reads unchanged: `__getitem__`, `canonical_id`, and the YAML encode path
+  (`__encode_core_parameters` / `to_yaml_data`) still read the legacy `Parameter` dict; `__base`
+  is a write-only sink this slice. MN4 flips scalar reads and there inherits the RN4/B6
+  omitted-key `null`→`""` normalization (gated on §6 sign-off in MN4). YAML output byte-identical
+  (encode path untouched); full `tests/ci/unit tests/ci/integration` green (1011); `ruff` + `mypy`
+  clean. Tests: `tests/ci/unit/core/elements/module/test_module_data.py` —
+  `TestModuleDelegatesToModuleData` (5 methods: construction defaults, description/summary
+  write-through, structured_name sync, non-str-left-unmirrored) +
+  `TestModuleDataPopulatedOnYamlDecode` (YAML round-trip populates `module.data`), mirroring
+  `test_register_data.py::TestRegisterDelegatesToRegisterData`. Recommended next order: MN2 `name`
+  write-through, MN3 `instances` write-through (int-guarded), MN4 scalar read-flip.
 - **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
   `Register`, `Field`, `BitMap` — but not every corresponding `core/elements/` class has
   been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for

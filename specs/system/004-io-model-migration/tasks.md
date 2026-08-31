@@ -216,14 +216,14 @@ Test locations for every RED sub-task in this group (mirroring package layout):
 
 ### 12. Slice MN1 — construct `ModuleData` `__base`, expose `module.data`
 
-- [ ] 12.1 RED: unit test — `Module(...).data` is a `ModuleData`; `module["description"] = "x"`
+- [x] 12.1 RED: unit test — `Module(...).data` is a `ModuleData`; `module["description"] = "x"`
       is reflected in `module.data.description`; `_assign_structured_name` fills
       `module.data.structured_name`. Confirm no `.data` today.
-- [ ] 12.2 GREEN: build a private `__base: ModuleData` in `Module.__init__`; add the read-only
+- [x] 12.2 GREEN: build a private `__base: ModuleData` in `Module.__init__`; add the read-only
       `data` property; str-guarded write-through for `description`/`summary` (Field B1 / RN1
       shape); sync `structured_name` in `_assign_structured_name`.
       `constraints`/`registers`/`instances` remain inert snapshots.
-- [ ] 12.3 Full suite green; `design.md` bullet; commit.
+- [x] 12.3 Full suite green; `design.md` bullet; commit.
 
 ### 13. Slice MN2 — `Module` `name` write-through
 
