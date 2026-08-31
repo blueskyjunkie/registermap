@@ -548,6 +548,34 @@ As of this writing:
     difference (`BitMapData`: `destinationId, destination, source`; legacy: `source, destination,
     destinationId`) never reaches disk. Full `tests/ci/unit tests/ci/integration` green (996)
     incl. `TestStructuredNameCutoverTokens`; `make -C tests/ci/export/yaml all` clean.
+- **Register slice RN13** (`next_field_index` counter persistence — a **capability slice**,
+  mirror-before-flip, same posture as RN5/RN6/RN10, NOT a broken-round-trip fix): the legacy
+  `nextFieldIndex` serialize/decode round-trip already worked (`__encode_core_parameters` emits
+  `parameter("nextFieldIndex", self.__next_field_index)`; `acquire_next_field_index` reads it
+  back). What was missing: `RegisterData.next_field_index` (pydantic field, alias `nextFieldIndex`,
+  default `0`) was never updated from the register's real `self.__next_field_index` counter, so
+  `register.data.next_field_index` stayed stale at `0` while the real counter advanced — a gap
+  RM6's `model_dump` encode cutover would otherwise inherit. Fix: new private
+  `Register.__mirror_next_field_index_to_base()` (write-through `self.__base.next_field_index =
+  self.__next_field_index`, following the `__mirror_bit_fields_to_base` / `__mirror_bit_map_to_base`
+  idiom), called at all three `self.__next_field_index =` write sites — `create_new_field()`,
+  `backfill_field_structured_names()`, `acquire_next_field_index.record_value()` — and re-run at
+  encode time in `core_parameters` / `__encode_core_parameters` alongside the existing bit_fields /
+  bit_map re-runs. The encode-time re-runs are **defensive symmetry only** (one consistent hook for
+  RM6's recursive whole-tree re-mirror to fold in), not a B7.5-style freshness fix: unlike
+  `Field._commit_base`, nothing reassigns `self.__base`, `self.__next_field_index` is a plain int
+  wholly owned by `Register`, and all three write sites mirror — so there is no staleness vector.
+  **Legacy serialize path unchanged this slice:** `__encode_core_parameters` still encodes
+  `nextFieldIndex` from the raw `self.__next_field_index`; the serialize-flip to read
+  `RegisterData.next_field_index` is deferred to RM6. No `_BASE_READ_KEYS` /
+  `_BASE_SERIALIZE_ONLY_KEYS` entry added. YAML byte-identical (full `tests/ci/unit
+  tests/ci/integration` green, 998, incl. `test_yaml_io.py` / `TestStructuredNameCutoverTokens`).
+  **tasks.md 8.1 wording divergence:** the task text ("round-trip … index does not collide")
+  describes a scenario that already PASSES via the legacy path; the honest RED used instead was a
+  unit assertion that `register.data.next_field_index` equals the real counter after `add_field`
+  and after a `from_yaml_data` decode
+  (`test_register_data.py::TestNextFieldIndexMirroredToRegisterData`) — same imprecise-wording
+  handling as RN12's 7.2 divergence. One of the three counters RM5 depends on (with MN9, RM4).
 - **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
   `Register`, `Field`, `BitMap` — but not every corresponding `core/elements/` class has
   been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for
@@ -670,7 +698,7 @@ Four patterns govern every slice below and are not re-litigated per slice:
   `nextFieldIndex`, exists) is not kept in sync with the register's real next-field counter.
   Mirror it — read the counter value from wherever `Register` tracks its next-field index at
   mirror time — so it survives a save/load round-trip. One of the three counters RM5 depends on
-  (with MN9, RM4).
+  (with MN9, RM4). *(As implemented: a capability slice only — legacy `nextFieldIndex` serialize path is unchanged, serialize-flip deferred to RM6; tasks.md 8.1's "index does not collide" round-trip already passed via the legacy path, so the RED was a `register.data.next_field_index` staleness unit assertion instead. See the RN13 status-log bullet.)*
 - **RN14 — mark `Register.from_yaml_data`/`to_yaml_data` obsolete.** Gated on RM5, same as B11.
 
 ### Group M — migrate `Module` (`core/elements/module/_module.py`), slices MN0…

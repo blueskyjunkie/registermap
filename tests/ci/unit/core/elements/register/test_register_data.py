@@ -446,3 +446,45 @@ class TestBitMapMirroredToRegisterDataOnDecode:
             field["name"] for field in decoded_register.bit_map.destinations
         }
         assert decoded_field_names == {"f1", "f2"}
+
+
+class TestNextFieldIndexMirroredToRegisterData:
+    """RN13 (specs/system/004-io-model-migration/): the register's real
+    local-field-index counter `self.__next_field_index` -- bumped by
+    `StructuredName.next_field` in `add_field`/`create_new_field` and, on
+    decode, by `backfill_field_structured_names` /
+    `acquire_next_field_index` -- must be mirrored (write-through) onto the
+    pydantic `RegisterData.next_field_index` (`register.data.next_field_index`,
+    alias `nextFieldIndex`, default 0), which is never updated today. RM6
+    later switches encode to `model_dump`; this slice keeps the value correct
+    ahead of that.
+    """
+
+    def test_add_field_mirrors_counter_to_register_data(self):
+        # specs/system/004-io-model-migration/ RN13
+        register = Register(MemoryConfiguration(), SetCollection())
+        register._assign_structured_name(StructuredName("m0.r0"))
+
+        register.add_field("myField", [0, 4], (4, 8))
+
+        assert register.data.next_field_index == 1
+
+        register.add_field("otherField", [8, 12], (8, 12))
+
+        assert register.data.next_field_index == 2
+
+    def test_decoded_register_mirrors_counter_to_register_data(self):
+        # specs/system/004-io-model-migration/ RN13
+        source_register = Register(MemoryConfiguration(), SetCollection())
+        source_register._assign_structured_name(StructuredName("m0.r0"))
+
+        source_register.add_field("f1", [3, 5], (3, 5))
+        source_register.add_field("f2", [7, 7], (7, 7))
+
+        encoded_yaml_data = source_register.to_yaml_data()
+
+        decoded_register = Register.from_yaml_data(
+            encoded_yaml_data, MemoryConfiguration(), SetCollection()
+        )
+
+        assert decoded_register.data.next_field_index == 2

@@ -156,13 +156,17 @@ Surfaced by B7.5 review (architecture-reviewer, High). Not in the original plan;
 
 ### 8. Slice RN13 — `next_field_index` counter persistence
 
-- [ ] 8.1 RED: `tests/ci/integration/` round-trip — create a register, add fields, save, load,
+- [x] 8.1 RED: `tests/ci/integration/` round-trip — create a register, add fields, save, load,
       add another field; assert its structured-name index does not collide with a
       previously-assigned one (i.e. the counter survived the round-trip). Confirm it fails
-      today.
-- [ ] 8.2 GREEN: mirror the register's real next-field counter onto
+      today. *(Wording imprecise — that round-trip already PASSES via the legacy
+      `nextFieldIndex` path. Honest RED used instead: a unit assertion in
+      `tests/ci/unit/core/elements/register/test_register_data.py::TestNextFieldIndexMirroredToRegisterData`
+      that `register.data.next_field_index` tracks the real counter after `add_field` and after a
+      `from_yaml_data` decode. Same as RN12's 7.2 divergence; see the RN13 design bullet.)*
+- [x] 8.2 GREEN: mirror the register's real next-field counter onto
       `RegisterData.next_field_index` at mirror time; encode it under `nextFieldIndex`.
-- [ ] 8.3 Full suite green; `design.md` bullet; commit.
+- [x] 8.3 Full suite green; `design.md` bullet; commit.
 
 ### 9. Slice RN14 — mark `Register` legacy (de)serialization obsolete
 

@@ -298,6 +298,14 @@ class Register(
 
         self.__base.bit_map = mirrored_bit_map
 
+    def __mirror_next_field_index_to_base(self: _T) -> None:
+        # specs/system/004-io-model-migration/ RN13: mirror the live
+        # self.__next_field_index counter onto RegisterData.next_field_index so
+        # `.data` readers see the current value. The legacy `nextFieldIndex`
+        # encode still reads the raw self.__next_field_index counter this slice;
+        # the serialize-flip to read RegisterData is deferred to RM6.
+        self.__base.next_field_index = self.__next_field_index
+
     def review_size_change(self: _T) -> None:
         """
         Used by size change subscriptions to notify a Register object that it
@@ -409,6 +417,13 @@ class Register(
         # freshness is the mirror's job" rationale for the bit_map snapshot
         # read into the "bitmap" key below.
         self.__mirror_bit_map_to_base()
+        # specs/system/004-io-model-migration/ RN13: defensive symmetry with the
+        # bit_fields / bit_map encode-time re-runs above, so RM6's recursive
+        # whole-tree re-mirror has one consistent hook to fold in. Unlike those
+        # two there is no known staleness vector for this plain-int counter: all
+        # three write sites mirror, and self.__base is assigned once in __init__
+        # and never reassigned. The re-run here is belt-and-braces, not a fix.
+        self.__mirror_next_field_index_to_base()
         value = dict()
         for key, parameter_value in self.__core_data.items():
             if key in _BASE_READ_KEYS:
@@ -555,6 +570,8 @@ class Register(
                     )
                     new_field._assign_structured_name(structured_name)
                     self.__next_field_index = next_field_index
+                    # specs/system/004-io-model-migration/ RN13
+                    self.__mirror_next_field_index_to_base()
             else:
                 structured_name, next_global_index = (
                     StructuredName.next_module_global_field(
@@ -875,6 +892,8 @@ class Register(
                     )
                     field._assign_structured_name(structured_name)
                     self.__next_field_index = next_field_index
+                    # specs/system/004-io-model-migration/ RN13
+                    self.__mirror_next_field_index_to_base()
 
         def acquire_bit_map(this_data: dict) -> None:
             """
@@ -1031,6 +1050,8 @@ class Register(
             def record_value(value: int) -> None:
                 nonlocal self
                 self.__next_field_index = value
+                # specs/system/004-io-model-migration/ RN13
+                self.__mirror_next_field_index_to_base()
 
             integer_parameter(
                 this_data, "nextFieldIndex", record_value, optional=True
@@ -1104,6 +1125,11 @@ class Register(
         # bit_map re-run for the same reason.
         self.__mirror_bit_fields_to_base()
         self.__mirror_bit_map_to_base()
+        # specs/system/004-io-model-migration/ RN13: defensive symmetry with the
+        # bit_fields / bit_map re-runs above (see the fuller note in
+        # `core_parameters`) -- no known staleness vector for this plain-int
+        # counter, just a consistent hook for RM6's whole-tree re-mirror.
+        self.__mirror_next_field_index_to_base()
 
         encoded_parameters = list()
         encoded_parameters.append(
