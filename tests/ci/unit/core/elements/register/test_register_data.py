@@ -25,6 +25,7 @@ import logging
 
 import pytest
 
+from registermap.core.bits import BitMap
 from registermap.core.elements.register import Register
 from registermap.core.io_model import ConstraintCollection, StructuredName
 from registermap.core.io_model._register import RegisterData
@@ -288,6 +289,72 @@ class TestRegisterDelegatesToRegisterData:
 
         field_data = encoded["register"]["bitFields"][0]["field"]
         assert "parent" not in field_data
+
+    def test_core_parameters_and_yaml_encode_bitmap_read_from_base(
+        self, this_context
+    ):
+        # RN12: the register's serialized/introspected `bitmap` key is
+        # sourced from the pydantic RegisterData.bit_map snapshot (kept
+        # fresh by __mirror_bit_map_to_base, RN7/RN10), not the live BitMap
+        # object -- mirrors RN8's "constraints" and RN11's
+        # "fields"/"bitFields" read-flips. core_parameters gains a "bitmap"
+        # key it does not emit today (the KeyError is the RED marker), and
+        # to_yaml_data()'s "bitmap" list is rebuilt from each
+        # BitMapData.model_dump(mode="json", by_alias=True,
+        # exclude_none=True) off data.bit_map instead of
+        # self.__bit_map.to_yaml_data() reading the live BitMap.
+        # specs/system/004-io-model-migration/ RN12
+        self.register.add_field("myField", [0, 4], (4, 8))
+
+        assert (
+            self.register.core_parameters["bitmap"]
+            == self.register.data.bit_map
+        )
+
+        encoded = self.register.to_yaml_data()
+
+        # Literal on-disk shape: plain strings only. This register has no
+        # structured_name (no parent module), so destinationId is the
+        # canonical_id fallback "None.myField" (RN10).
+        assert encoded["register"]["bitmap"] == [
+            {
+                "destinationId": "None.myField",
+                "destination": "[4:8]",
+                "source": "[0:4]",
+            }
+        ]
+
+    def test_yaml_encode_bitmap_reruns_mirror_at_encode_time(
+        self, this_context
+    ):
+        # RN12: RegisterData.bit_map is mirrored at add_field time, but the
+        # serialize path must not trust a possibly-stale snapshot -- it re-runs
+        # __mirror_bit_map_to_base at encode time (B7.5 pattern), exactly as
+        # core_parameters / __encode_core_parameters already do for
+        # __mirror_bit_fields_to_base. Staling the snapshot behind the public
+        # API's back and confirming encode repairs it isolates the re-run.
+        # specs/system/004-io-model-migration/ RN12
+        self.register.add_field("myField", [0, 4], (4, 8))
+        real_entry_count = len(self.register.data.bit_map)
+        assert real_entry_count >= 1
+
+        self.register.data.bit_map.clear()  # stale it
+
+        encoded = self.register.to_yaml_data()
+
+        assert len(encoded["register"]["bitmap"]) == real_entry_count
+        assert len(self.register.core_parameters["bitmap"]) == real_entry_count
+
+    def test_bit_map_property_returns_live_bitmap_object(self, this_context):
+        # RN12 flips only the serialized/introspected representation; the
+        # property must keep returning the live BitMap that other code calls
+        # .map_bits() on (live-collaborator rule, RN8). Characterization guard
+        # -- passes today, same shape as B8's
+        # test_parent_property_returns_live_register_object.
+        # specs/system/004-io-model-migration/ RN12
+        first = self.register.bit_map
+        assert isinstance(first, BitMap)
+        assert self.register.bit_map is first
 
     def test_bit_map_write_through_to_base(self, this_context):
         # RN7: adding a field mirrors the register's live BitMap onto

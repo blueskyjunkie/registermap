@@ -96,6 +96,13 @@ _BASE_READ_KEYS: typing.Dict[str, str] = {
 # "bitFields", not "fields" (BitFieldsParameter.__parameter_name), and the
 # base value is a list, not a single pydantic model with .model_dump() --
 # see __encode_core_parameters' dedicated "fields" branch.
+#
+# RN12: "bit_map"'s serialize-flip is deliberately NOT in this dict. This
+# dict is only consulted as `if key in _BASE_SERIALIZE_ONLY_KEYS` while
+# iterating self.__core_data, and "bit_map" is not a __core_data key, so a
+# dict entry would be dead. Its flip is handled by dedicated explicit
+# branches in core_parameters / __encode_core_parameters instead -- the
+# RN8/RN11 dict pattern does not extend to it.
 _BASE_SERIALIZE_ONLY_KEYS: typing.Dict[str, str] = {
     "constraints": "constraints",
     "fields": "bit_fields",
@@ -398,6 +405,10 @@ class Register(
         # the "fields" -> bit_fields snapshot stale. RN11 flipped the "fields"
         # read here to that snapshot, so re-run the mirror before reading it.
         self.__mirror_bit_fields_to_base()
+        # specs/system/004-io-model-migration/ RN12: same B7.5 "mirror
+        # freshness is the mirror's job" rationale for the bit_map snapshot
+        # read into the "bitmap" key below.
+        self.__mirror_bit_map_to_base()
         value = dict()
         for key, parameter_value in self.__core_data.items():
             if key in _BASE_READ_KEYS:
@@ -408,6 +419,12 @@ class Register(
                 )
             else:
                 value[key] = parameter_value.value
+
+        # specs/system/004-io-model-migration/ RN12: "bitmap" is not a
+        # __core_data key, so the loop above skips it -- emit it explicitly
+        # from the pydantic snapshot, mirroring RN8's "constraints" and
+        # RN11's "fields" read-flips.
+        value["bitmap"] = self.__base.bit_map
 
         return value
 
@@ -1082,9 +1099,11 @@ class Register(
         """
 
         # specs/system/004-io-model-migration/ B7.5: re-run the bit_fields
-        # mirror before the `fields` branch below reads `self.__base`
-        # (rationale in `core_parameters`).
+        # and bit_map mirrors before the `fields` / `bitmap` branches below
+        # read `self.__base` (rationale in `core_parameters`). RN12 added the
+        # bit_map re-run for the same reason.
         self.__mirror_bit_fields_to_base()
+        self.__mirror_bit_map_to_base()
 
         encoded_parameters = list()
         encoded_parameters.append(
@@ -1144,7 +1163,26 @@ class Register(
             parameter("nextFieldIndex", self.__next_field_index)
         )
 
-        encoded_parameters.append(self.__bit_map.to_yaml_data())
+        # specs/system/004-io-model-migration/ RN12: serialize the pydantic
+        # bit_map snapshot instead of self.__bit_map.to_yaml_data() reading
+        # the live BitMap, mirroring RN11's "bitFields" branch. mode="json"
+        # (unlike RN11's python-mode dump, which it needs to preserve HexInt)
+        # is required here: python-mode model_dump leaves destination_id as a
+        # StructuredName and destination/source as BitRangeData objects,
+        # whereas mode="json" yields the plain-string shape legacy
+        # BitMap.to_yaml_data() emits ({'destinationId': <str>,
+        # 'destination': '[a:b]', 'source': '[c:d]'}). BitMapData carries no
+        # HexInt-style field, so there is nothing to lose in json mode.
+        encoded_parameters.append(
+            {
+                "bitmap": [
+                    entry.model_dump(
+                        mode="json", by_alias=True, exclude_none=True
+                    )
+                    for entry in self.__base.bit_map
+                ]
+            }
+        )
 
         return encoded_parameters
 

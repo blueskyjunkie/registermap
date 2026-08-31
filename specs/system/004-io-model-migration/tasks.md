@@ -142,16 +142,17 @@ Surfaced by B7.5 review (architecture-reviewer, High). Not in the original plan;
 
 ### 7. Slice RN12 — `Register.bit_map` serialize-flip
 
-- [ ] 7.1 RED: unit test — `register.core_parameters["bitmap"]` / `to_yaml_data()`'s `bitmap`
+- [x] 7.1 RED: unit test — `register.core_parameters["bitmap"]` / `to_yaml_data()`'s `bitmap`
       key reads from `RegisterData.bit_map`, and stays correct after a post-`map_bits` mutation
       (B7.5 encode-time re-run). Confirm it currently reads the legacy `BitMap`.
-- [ ] 7.2 GREEN: add `"bit_map"` → `"bit_map"` to `_BASE_SERIALIZE_ONLY_KEYS`; route the
+- [x] 7.2 GREEN: add `"bit_map"` → `"bit_map"` to `_BASE_SERIALIZE_ONLY_KEYS`; route the
       `bitmap` key's encoded representation through `RegisterData.bit_map`; re-run
       `__mirror_bit_map_to_base` at encode time. `Register.bit_map` the property is unchanged
-      (live `BitMap` for `map_bits`).
-- [ ] 7.3 Byte-identical check against `tests/ci/integration/` incl.
+      (live `BitMap` for `map_bits`). *(bit_map NOT added to `_BASE_SERIALIZE_ONLY_KEYS` —
+      dead-entry, per review; dedicated explicit branches instead — see design.md RN12 bullet)*
+- [x] 7.3 Byte-identical check against `tests/ci/integration/` incl.
       `TestStructuredNameCutoverTokens` (`m0.r0` / `destinationId` literals).
-- [ ] 7.4 Full suite green; `design.md` bullet; commit.
+- [x] 7.4 Full suite green; `design.md` bullet; commit.
 
 ### 8. Slice RN13 — `next_field_index` counter persistence
 

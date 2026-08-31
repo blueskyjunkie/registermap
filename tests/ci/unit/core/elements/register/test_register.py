@@ -136,6 +136,10 @@ class TestFieldParametersProperty:
             "name": None,
             "public": True,
             "summary": "",
+            # RN12: likewise "bitmap" reads the pydantic bit_map snapshot
+            # (see test_register_data.py::
+            # test_core_parameters_and_yaml_encode_bitmap_read_from_base).
+            "bitmap": self.under_test.data.bit_map,
         }
 
         actual_value = self.under_test.core_parameters

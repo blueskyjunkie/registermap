@@ -5,7 +5,7 @@ below as it progresses)
 Implements: `requirements.md` in this directory
 
 Migration status current as of commit `1932fc0` (2026-08-28): `MemoryConfiguration` fully
-migrated; `Field` scalars through slice **B7**; `Register` through slice **RN11**; `Module`
+migrated; `Field` scalars through slice **B7**; `Register` through slice **RN12**; `Module`
 and the top-level `RegisterMap` not started. The forward plan for the rest is in
 "## Remaining migration slices" below — added and reviewed (`spec-reviewer` +
 `architecture-reviewer`, two rounds) and user-approved 2026-08-29; `tasks.md` in this
@@ -506,6 +506,48 @@ As of this writing:
   `012` completion for exactly this reason. The identical deferral applies to `Register` and
   `Module` user params (their `RegisterData`/`ModuleData` also carry only `extra="allow"`); see
   the RN13 / MN-group and RM5 notes.
+- **Register slice RN12** (`bit_map` serialize-flip): `Register.core_parameters` and
+  `Register.__encode_core_parameters` / `to_yaml_data()` now source the `bitmap` YAML key from
+  `RegisterData.bit_map` (a `List[BitMapData]`, kept accurate by `__mirror_bit_map_to_base`,
+  RN7/RN10) instead of `self.__bit_map.to_yaml_data()` off the live `BitMap`. `Register.bit_map`
+  the *property* is unchanged — still returns the live `BitMap` other code calls `map_bits()` on
+  (live-collaborator rule, RN8). `core_parameters` gains a `bitmap` key it did not emit before
+  (it is not a `__core_data` key); `test_register.py::test_default_core_parameters_property`
+  updated for it.
+  - **Not added to `_BASE_SERIALIZE_ONLY_KEYS`** (diverges from the forward-plan bullet's /
+    tasks.md 7.2's literal wording — all three reviewers flagged it). That dict is only consulted
+    as `if key in _BASE_SERIALIZE_ONLY_KEYS` while iterating `self.__core_data`; unlike
+    `constraints` (RN8) and `fields` (RN11), `bit_map`/`bitmap` is not a `__core_data` key, so an
+    entry would be dead code and would mislead the MN6/MN8 authors who copy this structure. The
+    flip is delivered by two dedicated explicit branches in `core_parameters` /
+    `__encode_core_parameters`, with a comment above `_BASE_SERIALIZE_ONLY_KEYS` recording why the
+    RN8/RN11 dict pattern deliberately stops here. The RN8-established rule ("only the
+    serialize/introspect surface moves; `__getitem__`/property stays legacy") is unchanged — only
+    the mechanism differs.
+  - **Encode-time mirror re-run** (B7.5 "mirror freshness is the mirror's job"): both
+    `core_parameters` and `__encode_core_parameters` now call `self.__mirror_bit_map_to_base()`
+    before reading `self.__base`, alongside B7.5's existing `__mirror_bit_fields_to_base()` call.
+    The two mirrors are independent and idempotent — each rebuilds its list wholesale from live
+    state (`self.__core_data["fields"]` / `self.__bit_map.interval_map`), order-insensitive, no
+    double-append on repeat calls. RM6's recursive whole-tree re-mirror must cover `bit_map` too
+    (with `bit_fields`; `constraints` needs none — it is observer-driven write-through via RN5).
+  - **`model_dump(mode="json", ...)`** for the `bitmap` branch, vs RN11's python-mode dump for
+    `bitFields`. RN11 needs python mode to keep `FieldData.reset_value`'s `HexInt` wrapping;
+    `BitMapData` carries no such type, and python mode would leave `destination_id` as a
+    `StructuredName` and `destination`/`source` as `BitRangeData` objects. `mode="json"` yields
+    the plain-string shape legacy `BitMap.to_yaml_data()` emits (`{'destinationId': <str>,
+    'destination': '[a:b]', 'source': '[c:d]'}`). General rule for the remaining collection slices
+    (MN8, RM2, RM6): json mode unless the sub-model carries a type that only survives python mode.
+    RM6's single tree-wide `model_dump` will have to reconcile this python-vs-json split across
+    `FieldData` and `BitMapData` (field_serializers on every sub-model, or json mode + HexInt
+    formatting moved elsewhere) — a latent RM6 decision this slice enlarges.
+  - Byte-identical YAML verified for all three cases: structured-named register with a local-field
+    bitmap entry, a bare `Register()` (canonical_id fallback — `destinationId` is e.g.
+    `"None.myField"`, the `else destination.canonical_id` branch both paths take), and an empty
+    bitmap (`bitmap: []`). `yaml.dump`'s default `sort_keys=True` means the per-entry key-order
+    difference (`BitMapData`: `destinationId, destination, source`; legacy: `source, destination,
+    destinationId`) never reaches disk. Full `tests/ci/unit tests/ci/integration` green (996)
+    incl. `TestStructuredNameCutoverTokens`; `make -C tests/ci/export/yaml all` clean.
 - **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
   `Register`, `Field`, `BitMap` — but not every corresponding `core/elements/` class has
   been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for
@@ -621,7 +663,9 @@ Four patterns govern every slice below and are not re-litigated per slice:
   `_BASE_SERIALIZE_ONLY_KEYS` (not `_BASE_READ_KEYS` — `Register.bit_map` the property keeps
   returning the live `BitMap` for `map_bits`, live-collaborator rule). Re-run the mirror at
   encode time per B7.5. Byte-identical YAML check against `TestStructuredNameCutoverTokens` and
-  the full integration suite, same as RN8/RN11.
+  the full integration suite, same as RN8/RN11. *(As implemented, `bit_map` was NOT added to
+  `_BASE_SERIALIZE_ONLY_KEYS` — it is not a `__core_data` key so the entry would be dead; see the
+  RN12 status-log bullet.)*
 - **RN13 — `next_field_index` counter persistence.** `RegisterData.next_field_index` (alias
   `nextFieldIndex`, exists) is not kept in sync with the register's real next-field counter.
   Mirror it — read the counter value from wherever `Register` tracks its next-field index at
