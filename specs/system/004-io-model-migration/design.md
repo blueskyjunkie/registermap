@@ -655,6 +655,21 @@ As of this writing:
   `TestModuleDataPopulatedOnYamlDecode` (YAML round-trip populates `module.data`), mirroring
   `test_register_data.py::TestRegisterDelegatesToRegisterData`. Recommended next order: MN2 `name`
   write-through, MN3 `instances` write-through (int-guarded), MN4 scalar read-flip.
+- **Module slice MN2** (`name` write-through): `name` joins `description`/`summary` in the
+  `Module` write-through — `module["name"] = ...` (`__setitem__`, str-guarded
+  `isinstance(value, str)`) and the YAML `__decode_module` `acquire_name` decode (str-guarded
+  on `self.__core_data["name"].value`) both mirror onto `ModuleData.name`, which is
+  `Optional[str] = None` (MN0b) so a str mirrors cleanly; a non-str legacy `name` is left
+  un-mirrored on the legacy `Parameter` path (no strict hardening — Field B1 / Register
+  RN1/RN2 precedent). Exact port of Register slice RN2. Reads stay legacy this slice:
+  `__getitem__`, `canonical_id` (still reads `self.__core_data["name"].value`), and the YAML
+  encode path (`__encode_core_parameters` / `to_yaml_data`) are unchanged — `__base.name` is a
+  write-only sink until MN4 flips scalar reads. YAML output byte-identical (encode path
+  untouched); full `tests/ci/unit tests/ci/integration` green (1013); `ruff` + `mypy` clean.
+  Tests: `tests/ci/unit/core/elements/module/test_module_data.py` —
+  `TestModuleDelegatesToModuleData::test_name_writes_through_to_base` +
+  `TestModuleDataPopulatedOnYamlDecode::test_decoded_module_mirrors_name_to_module_data`.
+  Recommended next order: MN3 `instances` write-through (int-guarded), MN4 scalar read-flip.
 - **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
   `Register`, `Field`, `BitMap` — but not every corresponding `core/elements/` class has
   been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for

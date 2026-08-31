@@ -63,6 +63,12 @@ class TestModuleDelegatesToModuleData:
 
         assert self.module.data.summary == "hi"
 
+    def test_name_writes_through_to_base(self, this_context):
+        # specs/system/004-io-model-migration/ MN2
+        self.module["name"] = "m"
+
+        assert self.module.data.name == "m"
+
     def test_assigns_structured_name_to_base(self, this_context):
         # structured_name is assigned once by the owning container via
         # _assign_structured_name, the cross-class owner contract. The public
@@ -110,3 +116,18 @@ class TestModuleDataPopulatedOnYamlDecode:
 
         assert decoded_module.data.description == "some description"
         assert decoded_module.data.summary == "a summary"
+
+    def test_decoded_module_mirrors_name_to_module_data(self):
+        # specs/system/004-io-model-migration/ MN2
+        memory_space = MemoryConfiguration()
+        source_module = Module(memory_space, SetCollection())
+        source_module["name"] = "module"
+
+        encoded_yaml_data = source_module.to_yaml_data()
+        log.debug("Encoded yaml data: " + repr(encoded_yaml_data))
+
+        decoded_module = Module.from_yaml_data(
+            encoded_yaml_data, memory_space, SetCollection()
+        )
+
+        assert decoded_module.data.name == "module"

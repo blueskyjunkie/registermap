@@ -227,10 +227,10 @@ Test locations for every RED sub-task in this group (mirroring package layout):
 
 ### 13. Slice MN2 — `Module` `name` write-through
 
-- [ ] 13.1 RED: `module["name"] = "m"` and the YAML `acquire_name` decode both reflected on
+- [x] 13.1 RED: `module["name"] = "m"` and the YAML `acquire_name` decode both reflected on
       `module.data.name` (str-guarded); reads still legacy. Confirm fails.
-- [ ] 13.2 GREEN: mirror `name` onto `__base` in `__setitem__` and `acquire_name` (RN2 shape).
-- [ ] 13.3 Full suite green; `design.md` bullet; commit.
+- [x] 13.2 GREEN: mirror `name` onto `__base` in `__setitem__` and `acquire_name` (RN2 shape).
+- [x] 13.3 Full suite green; `design.md` bullet; commit.
 
 ### 14. Slice MN3 — `Module` `instances` write-through
 

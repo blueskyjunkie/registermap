@@ -537,11 +537,11 @@ class Module(
         # Assume that any change events in registers or constraints will be
         # taken care of using registered observers of the relevant objects.
 
-        # specs/system/004-io-model-migration/ MN1: mirror description/summary
-        # onto the pydantic model when the value is a str; a non-str
-        # legacy value is left un-mirrored and round-trips on the legacy path
-        # (Field B1 / Register RN1 precedent, no strict hardening).
-        if key in ("description", "summary") and isinstance(value, str):
+        # specs/system/004-io-model-migration/ MN1/MN2: mirror
+        # description/summary/name onto the pydantic model when the value is a
+        # str; a non-str legacy value is left un-mirrored and round-trips on the
+        # legacy path (Field B1 / Register RN1 precedent, no strict hardening).
+        if key in ("description", "summary", "name") and isinstance(value, str):
             setattr(self.__base, key, value)
 
     @classmethod
@@ -586,6 +586,9 @@ class Module(
             self.__core_data["name"] = Parameter.from_yaml_data(
                 this_data, "name", optional=False
             )
+            # specs/system/004-io-model-migration/ MN2
+            if isinstance(self.__core_data["name"].value, str):
+                self.__base.name = self.__core_data["name"].value
 
         def acquire_registers(this_data: dict) -> None:
             nonlocal self
