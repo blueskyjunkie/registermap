@@ -14,8 +14,8 @@ import pydantic
 
 from ._default_values import DEFAULT_EMPTY_TEXT
 from ._memory import MemoryConfiguration
+from ._module import ModuleEncapsulation
 from ._names import StructuredName
-from .module import ModuleEncapsulation
 
 ModuleCollection = typing.List[ModuleEncapsulation]
 

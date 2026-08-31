@@ -23,9 +23,9 @@ pattern is `core/memory/_configuration.py`.
 
 | Component | Role |
 |---|---|
-| `registermap/core/io_model/registermap.py` | pydantic `RegisterMap` — top-level document model |
+| `registermap/core/io_model/_registermap.py` | pydantic `RegisterMap` — top-level document model |
 | `registermap/core/io_model/memory.py` | pydantic `MemoryConfiguration` |
-| `registermap/core/io_model/module.py` | pydantic `ModuleEncapsulation` |
+| `registermap/core/io_model/_module.py` | pydantic `ModuleEncapsulation` |
 | `registermap/core/io_model/register.py` | pydantic `Register` |
 | `registermap/core/io_model/field.py` | pydantic `Field` |
 | `registermap/core/io_model/bitmap.py` | pydantic `BitMap` |
@@ -576,6 +576,18 @@ As of this writing:
   and after a `from_yaml_data` decode
   (`test_register_data.py::TestNextFieldIndexMirroredToRegisterData`) — same imprecise-wording
   handling as RN12's 7.2 divergence. One of the three counters RM5 depends on (with MN9, RM4).
+- **Module slice MN0a** (`io_model` module/registermap file rename — pure move, no behaviour
+  change): `git mv` `io_model/module.py` -> `io_model/_module.py` and `io_model/registermap.py`
+  -> `io_model/_registermap.py`, matching the one-rename-per-commit `io_model` convention set by
+  `f8ea96b` (`register.py` -> `_register.py`) / `e820bc2` (`bitrange.py`). `io_model/__init__.py`
+  now re-exports `ModuleData` / `ModuleEncapsulation` (from `._module`) and `ModuleCollection` /
+  `RegisterMap` (from `._registermap`) alongside the existing `._register` re-exports; the bare
+  name `RegisterMap` is kept (referenced as `io_model.RegisterMap` throughout — design MN0).
+  Intra-package import in `_registermap.py` updated to `from ._module import ...`; the four old
+  import statements (across 3 `tests/ci/unit/core/io_model/` test files) switched to importing
+  through the `core.io_model` package. No `core/elements/` wrapper touched, no model semantics
+  changed (MN0b does that). Full unit + integration suite green (998, unchanged — pure rename
+  adds/removes no tests).
 - **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
   `Register`, `Field`, `BitMap` — but not every corresponding `core/elements/` class has
   been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for

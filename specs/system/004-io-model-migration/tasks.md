@@ -188,11 +188,11 @@ Test locations for every RED sub-task in this group (mirroring package layout):
 
 ### 10. Slice MN0a — `io_model` module/registermap file rename (pure move)
 
-- [ ] 10.1 `git mv registermap/core/io_model/module.py registermap/core/io_model/_module.py`
+- [x] 10.1 `git mv registermap/core/io_model/module.py registermap/core/io_model/_module.py`
       and `.../registermap.py` → `.../_registermap.py`.
-- [ ] 10.2 Re-export `ModuleData`, `ModuleEncapsulation`, `RegisterMap` (keep the bare name —
+- [x] 10.2 Re-export `ModuleData`, `ModuleEncapsulation`, `RegisterMap` (keep the bare name —
       design MN0 note) from `core/io_model/__init__.py`; fix all imports.
-- [ ] 10.3 `pytest tests/ci/unit tests/ci/integration` green (no behaviour change);
+- [x] 10.3 `pytest tests/ci/unit tests/ci/integration` green (no behaviour change);
       `ruff`/`mypy` clean; `design.md` bullet; commit.
 
 ### 11. Slice MN0b — `ModuleData` / `io_model.RegisterMap` model-semantics

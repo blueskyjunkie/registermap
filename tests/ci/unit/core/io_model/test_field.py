@@ -9,8 +9,12 @@ import pydantic
 import pytest
 import yaml
 
-from registermap.core.io_model import FieldCollection, FieldData, StructuredName
-from registermap.core.io_model.module import ModuleData
+from registermap.core.io_model import (
+    FieldCollection,
+    FieldData,
+    ModuleData,
+    StructuredName,
+)
 from registermap.export.io.yaml.parameters.encode import HexInt
 
 
