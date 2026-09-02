@@ -749,6 +749,106 @@ class TestReloadedRegisterHasNoPhantomUserParameters:
                 reloaded_register[phantom_key]
 
 
+class TestMultiInstanceModuleRoundTrip:
+    """A register map whose module is saved with `instances >= 2` must reload
+    with that instance count intact AND with its multi-instance address/span
+    layout preserved -- not just the scalar.
+
+    It currently does NOT: `Module.__decode_module` has no `instances` decode
+    handler, so a saved `instances` count silently collapses to `1` on load.
+    This is a pre-existing latent bug, not introduced by MN3. The deferred fix
+    is non-trivial: a decode handler that sets the count before element
+    realization trips the `len(self.__element) == instances` assertion in
+    `Module.__recalculate_instance_start_addresses`.
+
+    MN3 (specs/system/004-io-model-migration/) added only the `__setitem__`
+    write-through of `instances` onto the pydantic `ModuleData` (visible via
+    `module.data.instances`); the YAML-decode side is deferred -- a first
+    attempt surfaced a multi-instance-module load-realization crash that needs
+    its own fix. This test is xfail-pinned until that deferred slice lands, with
+    `strict=True` so it flips to a hard failure and forces removal of the marker
+    once the fix is in.
+
+    Every pre-existing YAML round-trip test only ever exercises `instances: 1`.
+    """
+
+    @pytest.mark.xfail(
+        strict=True,
+        reason=(
+            "multi-instance module (`instances >= 2`) does not round-trip "
+            "through YAML -- `Module.__decode_module` has no `instances` "
+            "decode handler, so a saved `instances` count collapses to 1 on "
+            "load; deferred fix, see `specs/system/004-io-model-migration/` "
+            "MN3 design note."
+        ),
+    )
+    def test_multi_instance_layout_survives_save_load_double_round_trip(
+        self, tmp_path
+    ):
+        this_map = RegisterMap()
+        this_map.memory.address_bits = 32
+        this_map.memory.base_address = 0
+        this_map.memory.memory_unit_bits = 8
+
+        module1 = this_map.add_module("m1")
+        register1 = module1.add_register("r1")
+        # A field wide enough that a single instance spans multiple memory
+        # units, so the instance multiple is a non-trivial layout, not 1*1.
+        register1.add_field("f1", [0, 15], (0, 15))
+
+        module1["instances"] = 4
+        assert module1["instances"] == 4
+
+        expected_span = module1.span_memory_units
+        expected_base_address = module1.base_address
+        expected_end_address = module1.end_address
+        # Fixture guard: `instances` genuinely enlarges the module -- 4
+        # instances of a >=2-memory-unit register span at least 8 units, so a
+        # silent collapse to `instances: 1` would visibly shrink the span.
+        single_instance_span = expected_span // 4
+        assert single_instance_span >= 2
+        assert expected_span == single_instance_span * 4
+
+        # --- first round trip ------------------------------------------------
+        first_path = tmp_path / "first.yml"
+        save(str(first_path), this_map)
+        first_encoded = this_map.to_yaml_data()
+        first_loaded = load(str(first_path))
+        first_loaded_module = first_loaded["modules"]["m1"]
+
+        assert first_loaded_module["instances"] == 4
+        # The pydantic mirror on the decode side -- part of the deferred slice,
+        # NOT wired by MN3 (which only added the __setitem__ write-through).
+        assert first_loaded_module.data.instances == 4
+        # The multi-instance layout round-trips, not just the scalar.
+        assert first_loaded_module.span_memory_units == expected_span
+        assert first_loaded_module.base_address == expected_base_address
+        assert first_loaded_module.end_address == expected_end_address
+
+        # --- second round trip (guards the "second round-trip" bug class) ---
+        second_path = tmp_path / "second.yml"
+        save(str(second_path), first_loaded)
+        second_encoded = first_loaded.to_yaml_data()
+        second_loaded = load(str(second_path))
+        second_loaded_module = second_loaded["modules"]["m1"]
+
+        assert second_loaded_module["instances"] == 4
+        assert second_loaded_module.data.instances == 4
+        assert second_loaded_module.span_memory_units == expected_span
+        assert second_loaded_module.base_address == expected_base_address
+        assert second_loaded_module.end_address == expected_end_address
+
+        # The encoded `instances` key is stable across the double round trip.
+        first_instances_yaml = first_encoded["registermap"]["modules"][0][
+            "module"
+        ]["instances"]
+        second_instances_yaml = second_encoded["registermap"]["modules"][0][
+            "module"
+        ]["instances"]
+        assert first_instances_yaml == 4
+        assert second_instances_yaml == first_instances_yaml
+
+
 class TestFieldParentSerializedRepresentation:
     """Slice B8 (sub-task 3.4) guard: the byte-identical YAML value the
     encode path emits for a field's `parent` key, across the three

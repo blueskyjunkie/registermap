@@ -234,11 +234,13 @@ Test locations for every RED sub-task in this group (mirroring package layout):
 
 ### 14. Slice MN3 — `Module` `instances` write-through
 
-- [ ] 14.1 RED: `module["instances"] = 4` reflected on `module.data.instances`; a non-int
+- [x] 14.1 RED: `module["instances"] = 4` reflected on `module.data.instances`; a non-int
       legacy value is left un-mirrored and round-trips untouched (NOT hardened — design MN3).
       Confirm fails.
-- [ ] 14.2 GREEN: int-guarded mirror in `__setitem__` / decode.
-- [ ] 14.3 Full suite green; `design.md` bullet; commit.
+- [x] 14.2 GREEN: int-guarded mirror in `__setitem__` / decode. (decode mirror deferred — no
+      `instances` decode handler exists, and adding one surfaces a multi-instance-module
+      load-realization crash needing its own fix; `TestMultiInstanceModuleRoundTrip` xfail-pins it.)
+- [x] 14.3 Full suite green (1016 passed, 1 xfailed); `design.md` bullet; commit.
 
 ### 15. Slice MN4 — `Module` scalar read-flip
 

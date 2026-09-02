@@ -106,10 +106,21 @@ class Module(
         # specs/system/004-io-model-migration/ MN1: description/summary are
         # backed by __base; structured_name stays None (the element's own
         # __structured_name too) until the owning RegisterMap calls
-        # _assign_structured_name, which also fills __base. name/instances/
+        # _assign_structured_name, which also fills __base. name/
         # next_register_index take their MN0b ModuleData defaults.
-        # constraints/registers/instances are inert snapshots this slice --
-        # no observer or write-through is wired for them.
+        # specs/system/004-io-model-migration/ MN3: instances now has
+        # __setitem__ write-through onto __base (int-guarded, bool excluded --
+        # isinstance(True, int) is True and ModuleData has no
+        # validate_assignment) -- it starts at the MN0b default of 1. There is
+        # no YAML-decode mirror for instances this slice: __decode_module still
+        # has no instances handler at all (pre-existing -- a saved instances > 1
+        # is not read back), and adding one is deferred because it exposes a
+        # multi-instance-module load-realization crash: a decode handler that
+        # sets the count before element realization trips the
+        # len(self.__element) == instances assertion in
+        # __recalculate_instance_start_addresses. Needs its own fix.
+        # constraints/registers remain inert snapshots this slice -- no observer
+        # or write-through is wired for them.
         self.__base: ModuleData = ModuleData(
             name=None,
             structured_name=None,
@@ -543,6 +554,18 @@ class Module(
         # legacy path (Field B1 / Register RN1 precedent, no strict hardening).
         if key in ("description", "summary", "name") and isinstance(value, str):
             setattr(self.__base, key, value)
+
+        # specs/system/004-io-model-migration/ MN3: mirror instances onto the
+        # pydantic model when the value is an int; permissive (no
+        # ConfigurationError, unlike RN3's mode). bool is a subclass of int and
+        # ModuleData has no validate_assignment, so a bool would be stored
+        # verbatim -- guard it out explicitly.
+        if (
+            key == "instances"
+            and isinstance(value, int)
+            and not isinstance(value, bool)
+        ):
+            self.__base.instances = value
 
     @classmethod
     def from_yaml_data(

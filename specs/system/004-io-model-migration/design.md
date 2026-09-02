@@ -670,6 +670,26 @@ As of this writing:
   `TestModuleDelegatesToModuleData::test_name_writes_through_to_base` +
   `TestModuleDataPopulatedOnYamlDecode::test_decoded_module_mirrors_name_to_module_data`.
   Recommended next order: MN3 `instances` write-through (int-guarded), MN4 scalar read-flip.
+- **Module slice MN3** (`instances` write-through): `module["instances"] = N` (`__setitem__`)
+  mirrors onto `ModuleData.instances` when `N` is an `int` and NOT a `bool` — `isinstance(True,
+  int)` is `True` and `ModuleData` has no `validate_assignment`, so a bare `int`-guard would
+  store a `bool` verbatim; the explicit `not isinstance(value, bool)` guard blocks it. Permissive
+  (Field B3 precedent, not RN3's raising `mode`): a non-int legacy `instances` is left un-mirrored
+  on the legacy `Parameter` path, no `ConfigurationError`. **No YAML-decode mirror this slice** —
+  `__decode_module` has never had an `instances` handler (pre-existing: a saved `instances >= 2`
+  silently collapses to `1` on load), and adding one surfaced a multi-instance-module
+  load-realization crash — a decode handler that sets the count before element realization trips
+  the `len(self.__element) == instances` assertion in `__recalculate_instance_start_addresses` —
+  so it is deferred to its own slice. Reads stay legacy this slice
+  (`__base.instances` is a write-only sink until MN4). YAML output byte-identical (encode path
+  untouched); full `tests/ci/unit tests/ci/integration` green (1016 passed, 1 xfailed); `ruff` +
+  `mypy` clean. Tests: `tests/ci/unit/core/elements/module/test_module_data.py` —
+  `TestModuleDelegatesToModuleData::{test_instances_writes_through_to_base,
+  test_bool_instances_left_unmirrored}` +
+  `TestModuleDataPopulatedOnYamlDecode::test_decoded_module_does_not_yet_mirror_instances`;
+  `tests/ci/integration/test_yaml_io.py::TestMultiInstanceModuleRoundTrip` (xfail(strict=True)
+  pin on the deferred decode-side round-trip). Recommended next order: MN4 scalar read-flip
+  (§6 sign-off on the `null` → `""` normalization).
 - **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
   `Register`, `Field`, `BitMap` — but not every corresponding `core/elements/` class has
   been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for

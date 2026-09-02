@@ -80,6 +80,12 @@ class TestModuleDelegatesToModuleData:
         assert self.module.data.structured_name == StructuredName("m0")
         assert self.module.structured_name == StructuredName("m0")
 
+    def test_instances_writes_through_to_base(self, this_context):
+        # specs/system/004-io-model-migration/ MN3
+        self.module["instances"] = 4
+
+        assert self.module.data.instances == 4
+
     def test_non_str_description_left_unmirrored(self, this_context):
         # MN1: the mirror is str-guarded -- a non-str legacy value must not
         # raise and must not land on the pydantic model, while the legacy
@@ -89,6 +95,20 @@ class TestModuleDelegatesToModuleData:
 
         assert self.module.data.description == ""
         assert self.module["description"] == 42
+
+    def test_bool_instances_left_unmirrored(self, this_context):
+        # specs/system/004-io-model-migration/ MN3: the __setitem__ mirror is
+        # int-guarded AND bool-guarded (isinstance(True, int) is True, and
+        # ModuleData has no validate_assignment) -- a bool must not land on the
+        # pydantic model, while the legacy Parameter path still holds it.
+        self.module["instances"] = True
+
+        # `True == 1`, so an equality check would pass even if the bool leaked
+        # through -- assert on the type to actually pin the bool exclusion.
+        assert self.module.data.instances == 1
+        assert type(self.module.data.instances) is int
+        assert not isinstance(self.module.data.instances, bool)
+        assert self.module["instances"] is True
 
 
 class TestModuleDataPopulatedOnYamlDecode:
@@ -131,3 +151,22 @@ class TestModuleDataPopulatedOnYamlDecode:
         )
 
         assert decoded_module.data.name == "module"
+
+    def test_decoded_module_does_not_yet_mirror_instances(self):
+        # specs/system/004-io-model-migration/ MN3: instances YAML decode is
+        # deferred -- `instances` has no decode handler, so a decoded module
+        # does NOT read `instances` back from YAML yet.
+        memory_space = MemoryConfiguration()
+        source_module = Module(memory_space, SetCollection())
+        source_module["name"] = "module"
+        source_module["instances"] = 3
+
+        encoded_yaml_data = source_module.to_yaml_data()
+        log.debug("Encoded yaml data: " + repr(encoded_yaml_data))
+
+        decoded_module = Module.from_yaml_data(
+            encoded_yaml_data, memory_space, SetCollection()
+        )
+
+        assert decoded_module.data.instances == 1
+        assert decoded_module["instances"] == 1
