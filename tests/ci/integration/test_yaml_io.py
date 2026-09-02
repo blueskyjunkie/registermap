@@ -849,6 +849,84 @@ class TestMultiInstanceModuleRoundTrip:
         assert second_instances_yaml == first_instances_yaml
 
 
+_MODULE_OMITS_DESCRIPTION_SUMMARY_FIXTURE = """
+registermap:
+  description: ''
+  memory_space:
+    addressBits: null
+    baseAddress: 0
+    memoryUnitBits: 8
+    pageSizeMemoryUnits: null
+  modules:
+  - module:
+      _address: 0
+      _spanMemoryUnits: 1
+      constraints: {}
+      instances: 1
+      name: myModule
+      registers:
+      - register:
+          _address: 0
+          _size_memory_units: 1
+          bitFields:
+          - field:
+              description: ''
+              name: myField
+              parent: myModule.myRegister
+              resetValue: 0x0
+              size: 4
+              summary: ''
+          bitmap:
+          - destination: '[0:3]'
+            destinationId: myModule.myRegister.myField
+            source: '[0:3]'
+          constraints: {}
+          description: ''
+          global: false
+          mode: rw
+          name: myRegister
+          public: true
+          summary: ''
+  summary: ''
+"""
+
+
+class TestModuleOmittedScalarsNormalizeOnRoundTrip:
+    """Slice MN4 (specs/system/004-io-model-migration/), §6 user sign-off: a
+    module whose optional `description`/`summary` keys are absent on disk
+    previously re-serialized them as `null` (the legacy `Parameter` held
+    `None`). After MN4 flips the scalar reads to the pydantic `ModuleData`,
+    they normalize to `""` -- the model default. Valid maps that set both
+    are unaffected; this pins the one on-disk shape change.
+    """
+
+    def test_omitted_module_description_summary_serialize_empty_string(
+        self, tmp_path
+    ):
+        fixture_path = tmp_path / "omitted.yml"
+        fixture_path.write_text(_MODULE_OMITS_DESCRIPTION_SUMMARY_FIXTURE)
+
+        loaded_map = load(str(fixture_path))
+        loaded_module = loaded_map["modules"]["myModule"]
+
+        assert loaded_module["description"] == ""
+        assert loaded_module["summary"] == ""
+
+        resaved_path = tmp_path / "resaved.yml"
+        save(str(resaved_path), loaded_map)
+        reencoded_module = loaded_map.to_yaml_data()["registermap"]["modules"][
+            0
+        ]["module"]
+
+        assert reencoded_module["description"] == ""
+        assert reencoded_module["summary"] == ""
+
+        # The normalized shape is stable on reload.
+        reloaded_module = load(str(resaved_path))["modules"]["myModule"]
+        assert reloaded_module["description"] == ""
+        assert reloaded_module["summary"] == ""
+
+
 class TestFieldParentSerializedRepresentation:
     """Slice B8 (sub-task 3.4) guard: the byte-identical YAML value the
     encode path emits for a field's `parent` key, across the three

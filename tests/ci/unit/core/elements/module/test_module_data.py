@@ -29,6 +29,7 @@ from registermap.core.elements.module import Module
 from registermap.core.io_model import ModuleData, StructuredName
 from registermap.core.memory import MemoryConfiguration
 from registermap.core.set import SetCollection
+from registermap.exceptions import ConfigurationError
 
 log = logging.getLogger(__name__)
 
@@ -86,15 +87,43 @@ class TestModuleDelegatesToModuleData:
 
         assert self.module.data.instances == 4
 
-    def test_non_str_description_left_unmirrored(self, this_context):
-        # MN1: the mirror is str-guarded -- a non-str legacy value must not
-        # raise and must not land on the pydantic model, while the legacy
-        # path still round-trips the value unchanged this slice.
-        # specs/system/004-io-model-migration/ MN1
-        self.module["description"] = 42
+    @pytest.mark.parametrize("key", ["description", "summary", "name"])
+    def test_non_str_scalar_setitem_raises(self, this_context, key):
+        # specs/system/004-io-model-migration/ MN4: description/summary/name
+        # now read from __base unconditionally, so a non-str value can no
+        # longer be tolerated on the legacy path (it would silently normalize
+        # to the base default on read). Reject it with a type error at the
+        # boundary instead -- Field B3 precedent. Supersedes MN1's
+        # test_non_str_description_left_unmirrored.
+        with pytest.raises(ConfigurationError, match="must be a string"):
+            self.module[key] = 42
 
-        assert self.module.data.description == ""
-        assert self.module["description"] == 42
+    @pytest.mark.parametrize("key", ["description", "summary", "name"])
+    def test_scalar_read_flips_to_base(self, this_context, key):
+        # specs/system/004-io-model-migration/ MN4: __getitem__ reads the
+        # scalar from the pydantic model.
+        self.module[key] = "value-{0}".format(key)
+
+        # Mutating __base directly is not the supported path, but it is the
+        # cleanest way to prove the read comes from __base and not the legacy
+        # Parameter.
+        setattr(self.module.data, key, "changed")
+
+        assert self.module[key] == "changed"
+
+    def test_canonical_id_reads_name_from_base(self, this_context):
+        # specs/system/004-io-model-migration/ MN4
+        self.module["name"] = "m"
+        setattr(self.module.data, "name", "changed")
+
+        assert self.module.canonical_id == "changed"
+
+    def test_instances_read_flips_to_base(self, this_context):
+        # specs/system/004-io-model-migration/ MN4
+        self.module["instances"] = 4
+        self.module.data.instances = 7
+
+        assert self.module["instances"] == 7
 
     def test_bool_instances_left_unmirrored(self, this_context):
         # specs/system/004-io-model-migration/ MN3: the __setitem__ mirror is
@@ -108,6 +137,8 @@ class TestModuleDelegatesToModuleData:
         assert self.module.data.instances == 1
         assert type(self.module.data.instances) is int
         assert not isinstance(self.module.data.instances, bool)
+        # MN4: a bool was never mirrored, so the read-flip falls back to the
+        # legacy Parameter path for it rather than returning __base's default.
         assert self.module["instances"] is True
 
 
@@ -170,3 +201,41 @@ class TestModuleDataPopulatedOnYamlDecode:
 
         assert decoded_module.data.instances == 1
         assert decoded_module["instances"] == 1
+
+    @pytest.mark.parametrize("key", ["description", "summary", "name"])
+    def test_decode_non_str_scalar_raises(self, key):
+        # specs/system/004-io-model-migration/ MN4: the decode path rejects a
+        # non-str description/summary/name with a type error (Field B3
+        # precedent) rather than tolerating it verbatim.
+        memory_space = MemoryConfiguration()
+        yaml_data = {
+            "module": {
+                "name": "module",
+                "constraints": {},
+                "registers": [],
+                key: 42,
+            }
+        }
+
+        with pytest.raises(ConfigurationError, match="must be a string"):
+            Module.from_yaml_data(yaml_data, memory_space, SetCollection())
+
+    def test_decode_omitted_description_summary_serialize_empty_string(self):
+        # specs/system/004-io-model-migration/ MN4 (§6, user-approved): a
+        # decoded module that OMITS optional description/summary previously
+        # re-serialized `null`; after the read-flip it normalizes to "" (the
+        # ModuleData default).
+        memory_space = MemoryConfiguration()
+        yaml_data = {
+            "module": {"name": "module", "constraints": {}, "registers": []}
+        }
+
+        decoded_module = Module.from_yaml_data(
+            yaml_data, memory_space, SetCollection()
+        )
+        reencoded = decoded_module.to_yaml_data()["module"]
+
+        assert reencoded["description"] == ""
+        assert reencoded["summary"] == ""
+        assert decoded_module["description"] == ""
+        assert decoded_module["summary"] == ""

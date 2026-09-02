@@ -244,14 +244,24 @@ Test locations for every RED sub-task in this group (mirroring package layout):
 
 ### 15. Slice MN4 — `Module` scalar read-flip
 
-- [ ] 15.1 RED: `module["description"]` / `["summary"]` / `["name"]` / `["instances"]`,
-      `core_parameters`, and YAML encode all read from `__base`. Include a §6 test: a decoded
-      module that omits `description`/`summary` now serializes `""` not `null`.
-- [ ] 15.2 **§6 sign-off** on the `null` → `""` normalization (RN4 precedent) before landing.
-- [ ] 15.3 GREEN: `_BASE_READ_KEYS`-style flip for the four scalar keys (non-int `instances`
-      falls back to legacy, per MN3).
-- [ ] 15.4 `tests/ci/integration/` round-trip incl. the omitted-key case; full suite green;
+- [x] 15.1 RED: `module["description"]` / `["summary"]` / `["name"]` / `["instances"]`,
+      `canonical_id`, and YAML encode all read from `__base` (Module has no `core_parameters`
+      property). §6 test: a decoded module that omits `description`/`summary` now serializes `""`
+      not `null`. Plus non-str hardening tests (see 15.2).
+- [x] 15.2 **§6 sign-off** obtained on the `null` → `""` normalization (RN4 precedent). User also
+      directed that a non-str `description`/`summary`/`name` should raise a type error (not
+      silently normalize) — MN4 raises `ConfigurationError` at `__setitem__` + decode (Field B3
+      shape). Register left inconsistent → task 15.5.
+- [x] 15.3 GREEN: `_BASE_READ_KEYS`-style flip for description/summary/name; `__read_instances`
+      guarded flip for `instances` (non-int/bool falls back to legacy, per MN3). Shared
+      `acquire_str_scalar` decode helper replaces the three per-key acquire funcs.
+- [x] 15.4 `tests/ci/integration/test_yaml_io.py::TestModuleOmittedScalarsNormalizeOnRoundTrip`
+      round-trip for the omitted-key case; full suite green (1028 passed, 1 xfailed);
       `design.md` bullet; commit.
+- [ ] 15.5 **Follow-up (user-requested alignment):** make `Register` raise `ConfigurationError`
+      on a non-str `description`/`summary`/`name` at `__setitem__` and YAML decode, matching
+      `Module` (MN4) and `Field` (B3). RN4's unconditional read-flip currently normalizes such a
+      value to the `RegisterData` default silently. Own commit, own red-green-review.
 
 ### 16. Slice MN5 — `Module` constraints write-through
 

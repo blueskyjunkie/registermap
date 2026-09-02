@@ -49,6 +49,19 @@ log = logging.getLogger(__name__)
 
 _T = typing.TypeVar("_T", bound="Module")
 
+# specs/system/004-io-model-migration/ MN4: core parameters that READ from
+# the pydantic ModuleData.__base (key -> base attribute). description/
+# summary/name are mirror-strict after MN4 hardened both __setitem__ and
+# the YAML decode to reject a non-str value, so the read is unconditional.
+# `instances` is deliberately absent -- a non-int (e.g. bool) legacy value
+# was never mirrored (MN3), so its read falls back to legacy storage; see
+# __read_instances.
+_BASE_READ_KEYS: typing.Dict[str, str] = {
+    "description": "description",
+    "summary": "summary",
+    "name": "name",
+}
+
 
 class Module(
     ModuleInterface,
@@ -103,21 +116,27 @@ class Module(
 
         self.__register_constraint_notifiers()
 
-        # specs/system/004-io-model-migration/ MN1: description/summary are
-        # backed by __base; structured_name stays None (the element's own
-        # __structured_name too) until the owning RegisterMap calls
-        # _assign_structured_name, which also fills __base. name/
-        # next_register_index take their MN0b ModuleData defaults.
-        # specs/system/004-io-model-migration/ MN3: instances now has
+        # specs/system/004-io-model-migration/ MN1-MN4: description/summary/
+        # name are backed by __base -- both write-through (str-guarded, MN1/
+        # MN2) and read (MN4, via _BASE_READ_KEYS: __getitem__, canonical_id,
+        # YAML encode). MN4 also hardened __setitem__ and the YAML decode to
+        # raise ConfigurationError on a non-str value (Field B3 precedent),
+        # so the read never has to fall back for these keys. structured_name
+        # stays None (the element's own __structured_name too) until the
+        # owning RegisterMap calls _assign_structured_name, which also fills
+        # __base. next_register_index takes its MN0b ModuleData default.
+        # specs/system/004-io-model-migration/ MN3/MN4: instances has
         # __setitem__ write-through onto __base (int-guarded, bool excluded --
         # isinstance(True, int) is True and ModuleData has no
-        # validate_assignment) -- it starts at the MN0b default of 1. There is
-        # no YAML-decode mirror for instances this slice: __decode_module still
-        # has no instances handler at all (pre-existing -- a saved instances > 1
-        # is not read back), and adding one is deferred because it exposes a
-        # multi-instance-module load-realization crash: a decode handler that
-        # sets the count before element realization trips the
-        # len(self.__element) == instances assertion in
+        # validate_assignment) -- it starts at the MN0b default of 1. MN4
+        # flips its read too, but guarded: a non-int (e.g. bool) legacy value
+        # was never mirrored, so __read_instances returns it from legacy
+        # storage. There is still no YAML-decode mirror for instances:
+        # __decode_module has no instances handler at all (pre-existing -- a
+        # saved instances > 1 is not read back), and adding one is deferred
+        # because it exposes a multi-instance-module load-realization crash: a
+        # decode handler that sets the count before element realization trips
+        # the len(self.__element) == instances assertion in
         # __recalculate_instance_start_addresses. Needs its own fix.
         # constraints/registers remain inert snapshots this slice -- no observer
         # or write-through is wired for them.
@@ -177,9 +196,11 @@ class Module(
 
     @property
     def canonical_id(self: _T) -> str:
-        canonical_name = self.__core_data["name"].value
-
-        return canonical_name
+        # specs/system/004-io-model-migration/ MN4: name reads from __base.
+        # name is guaranteed str once set (MN4 hardened __setitem__ and the
+        # YAML decode); None only for a never-named module, preserved from
+        # the legacy path.
+        return self.__base.name  # type: ignore[return-value]
 
     @property
     def structured_name(self: _T) -> typing.Optional[StructuredName]:
@@ -519,8 +540,25 @@ class Module(
 
         return module_register_span
 
+    def __read_instances(self: _T) -> typing.Any:
+        # specs/system/004-io-model-migration/ MN4: `instances` reads from
+        # __base only when the legacy value is a non-bool int -- the exact
+        # condition MN3's write-through mirrors on. A bool (or any other
+        # non-int) was never mirrored, so it is returned from legacy storage.
+        legacy_value = self.__core_data["instances"].value
+        if isinstance(legacy_value, bool) or not isinstance(legacy_value, int):
+            return legacy_value
+        return self.__base.instances
+
     def __getitem__(self: _T, item: str) -> typing.Any:
-        if item in self.__core_data:
+        if item in _BASE_READ_KEYS:
+            # specs/system/004-io-model-migration/ MN4: read through the
+            # pydantic model (mirrored on every str-valid write; decode and
+            # __setitem__ reject non-str, so legacy and __base never diverge).
+            value = getattr(self.__base, _BASE_READ_KEYS[item])
+        elif item == "instances":
+            value = self.__read_instances()
+        elif item in self.__core_data:
             value = self.__core_data[item].value
         elif item in self.__user_data:
             value = self.__user_data[item].value
@@ -533,6 +571,16 @@ class Module(
         return value
 
     def __setitem__(self: _T, key: str, value: typing.Any) -> None:
+        # specs/system/004-io-model-migration/ MN4: description/summary/name
+        # now read from __base unconditionally, so a non-str value can no
+        # longer round-trip on the legacy path -- reject it before it touches
+        # legacy storage (Field B3 precedent). `instances` stays permissive
+        # (MN3): a non-int is left on the legacy path and read back from it.
+        if key in _BASE_READ_KEYS and not isinstance(value, str):
+            raise ConfigurationError(
+                "Module {0} must be a string, not {1}".format(key, type(value))
+            )
+
         if key in self.__core_data:
             self.__core_data[key].value = value
         else:
@@ -548,11 +596,10 @@ class Module(
         # Assume that any change events in registers or constraints will be
         # taken care of using registered observers of the relevant objects.
 
-        # specs/system/004-io-model-migration/ MN1/MN2: mirror
-        # description/summary/name onto the pydantic model when the value is a
-        # str; a non-str legacy value is left un-mirrored and round-trips on the
-        # legacy path (Field B1 / Register RN1 precedent, no strict hardening).
-        if key in ("description", "summary", "name") and isinstance(value, str):
+        # specs/system/004-io-model-migration/ MN1/MN2/MN4: mirror
+        # description/summary/name onto the pydantic model. The non-str guard
+        # above already rejected anything else, so this write is unconditional.
+        if key in _BASE_READ_KEYS:
             setattr(self.__base, key, value)
 
         # specs/system/004-io-model-migration/ MN3: mirror instances onto the
@@ -595,23 +642,35 @@ class Module(
             )
             self.__register_constraint_notifiers()
 
-        def acquire_description(this_data: dict) -> None:
+        def acquire_str_scalar(
+            this_data: dict, key: str, optional: bool
+        ) -> None:
             nonlocal self
-            self.__core_data["description"] = Parameter.from_yaml_data(
-                this_data, "description", optional=True
+            self.__core_data[key] = Parameter.from_yaml_data(
+                this_data, key, optional=optional
             )
-            # specs/system/004-io-model-migration/ MN1
-            if isinstance(self.__core_data["description"].value, str):
-                self.__base.description = self.__core_data["description"].value
+            value = self.__core_data[key].value
+            # specs/system/004-io-model-migration/ MN4: description/summary/
+            # name must be str (Field B3 precedent). None means the optional
+            # key was omitted -- left for the read-flip to normalize to "".
+            if value is None:
+                return
+            if not isinstance(value, str):
+                raise ConfigurationError(
+                    "Module {0} must be a string, not {1}".format(
+                        key, type(value)
+                    )
+                )
+            setattr(self.__base, key, value)
+
+        def acquire_description(this_data: dict) -> None:
+            acquire_str_scalar(this_data, "description", True)
 
         def acquire_name(this_data: dict) -> None:
-            nonlocal self
-            self.__core_data["name"] = Parameter.from_yaml_data(
-                this_data, "name", optional=False
-            )
-            # specs/system/004-io-model-migration/ MN2
-            if isinstance(self.__core_data["name"].value, str):
-                self.__base.name = self.__core_data["name"].value
+            acquire_str_scalar(this_data, "name", False)
+
+        def acquire_summary(this_data: dict) -> None:
+            acquire_str_scalar(this_data, "summary", True)
 
         def acquire_registers(this_data: dict) -> None:
             nonlocal self
@@ -660,15 +719,6 @@ class Module(
                 this_data, "nextRegisterIndex", record_value, optional=True
             )
 
-        def acquire_summary(this_data: dict) -> None:
-            nonlocal self
-            self.__core_data["summary"] = Parameter.from_yaml_data(
-                this_data, "summary", optional=True
-            )
-            # specs/system/004-io-model-migration/ MN1
-            if isinstance(self.__core_data["summary"].value, str):
-                self.__base.summary = self.__core_data["summary"].value
-
         def acquire_user_defined_parameters(this_data: dict) -> None:
             nonlocal self
 
@@ -711,8 +761,21 @@ class Module(
             parameter("_spanMemoryUnits", self.span_memory_units)
         )
 
-        for parameter_data in self.__core_data.values():
-            parameter_yaml_data = parameter_data.to_yaml_data()
+        for key, parameter_data in self.__core_data.items():
+            if key in _BASE_READ_KEYS:
+                # specs/system/004-io-model-migration/ MN4: serialize from
+                # the pydantic model (same insertion order as before). An
+                # omitted-on-decode description/summary was None on the legacy
+                # path (serialized null); __base normalizes it to "".
+                parameter_yaml_data = parameter(
+                    key, getattr(self.__base, _BASE_READ_KEYS[key])
+                )
+            elif key == "instances":
+                parameter_yaml_data = parameter(
+                    "instances", self.__read_instances()
+                )
+            else:
+                parameter_yaml_data = parameter_data.to_yaml_data()
             encoded_parameters.append(parameter_yaml_data)
 
         # structured_name is None until assigned (RegisterMap.add_module, or

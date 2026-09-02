@@ -690,6 +690,26 @@ As of this writing:
   `tests/ci/integration/test_yaml_io.py::TestMultiInstanceModuleRoundTrip` (xfail(strict=True)
   pin on the deferred decode-side round-trip). Recommended next order: MN4 scalar read-flip
   (§6 sign-off on the `null` → `""` normalization).
+- **Module slice MN4** (scalar read-flip): `description`/`summary`/`name` now READ from
+  `ModuleData.__base` via a `_BASE_READ_KEYS` map at `__getitem__`, `canonical_id` (name), and
+  `__encode_core_parameters`. `instances` reads from `__base` too but guarded — a non-`int`/`bool`
+  legacy value was never mirrored (MN3), so `__read_instances` returns it from legacy storage
+  (the existing `test_bool_instances_left_unmirrored` pins the bool case). **Hardening (user
+  sign-off, diverges from RN4):** because the str reads are now unconditional, a non-str
+  `description`/`summary`/`name` can no longer round-trip on the legacy path — `__setitem__` and
+  the YAML decode (`acquire_str_scalar`, one shared nested helper) now raise
+  `ConfigurationError("Module <key> must be a string, not <type>")`, matching Field B3's decode
+  guard. RN4 instead let an out-of-type value silently normalize to the base default; **Register
+  is now the odd one out and should be aligned to raise (follow-up task 15.5).** **§6 (approved):**
+  a decoded module that OMITS optional `description`/`summary` previously re-serialized `null`;
+  the read-flip normalizes it to `""` (`DEFAULT_EMPTY_TEXT`). Valid maps unaffected. Full
+  `tests/ci/unit tests/ci/integration` green (1028 passed, 1 xfailed); `ruff` + `mypy` clean.
+  Tests: `test_module_data.py` — `TestModuleDelegatesToModuleData::{test_non_str_scalar_setitem_raises,
+  test_scalar_read_flips_to_base, test_canonical_id_reads_name_from_base, test_instances_read_flips_to_base}`,
+  `TestModuleDataPopulatedOnYamlDecode::{test_decode_non_str_scalar_raises,
+  test_decode_omitted_description_summary_serialize_empty_string}`;
+  `tests/ci/integration/test_yaml_io.py::TestModuleOmittedScalarsNormalizeOnRoundTrip`.
+  Recommended next order: MN5 constraints write-through.
 - **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
   `Register`, `Field`, `BitMap` — but not every corresponding `core/elements/` class has
   been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for
@@ -864,10 +884,20 @@ that omits an optional key:**
   NOT hardened to `ConfigurationError`. MN4's read-flip for `instances` is likewise skipped for a
   non-int (falls back to legacy storage), same as Field B6's scalar read guard.
 - **MN4 — scalar read-flip** (`description`/`summary`/`name`/`instances`) at `__getitem__`,
-  `core_parameters`, YAML encode — same key-by-key `_BASE_READ_KEYS`-style treatment as RN4.
-  **§6:** a decoded module that omits optional `description`/`summary` previously serialized
-  `null`; after the flip it normalizes to `""` (the `DEFAULT_EMPTY_TEXT` default) — the B6/RN4
-  family tightening, flag it here and get sign-off like RN4.
+  `canonical_id`, YAML encode — key-by-key `_BASE_READ_KEYS`-style, RN4 shape. Module has no
+  `core_parameters` property, so that RN4 site has no MN4 counterpart. `instances` read is
+  guarded (non-`int`/`bool` → legacy). **DONE (see retrospective bullet above) — with a
+  hardening the user signed off that diverges from RN4:** rather than let a non-str
+  `description`/`summary`/`name` silently normalize to the base default (RN4's behaviour for a
+  junk `mode`), MN4 raises `ConfigurationError` at both `__setitem__` and YAML decode (Field B3
+  precedent). **§6 (approved):** an omitted optional `description`/`summary` previously
+  serialized `null`; the flip normalizes it to `""` (`DEFAULT_EMPTY_TEXT`).
+- **Follow-up (task 15.5, out of the original plan) — align `Register` non-str scalar handling
+  with `Module`/`Field`.** `Field` (B3) and now `Module` (MN4) raise `ConfigurationError` on a
+  non-str `description`/`summary`/`name` at `__setitem__` and decode; `Register` (RN4) instead
+  silently normalizes such a value to the `RegisterData` default via its unconditional read-flip.
+  The user asked for the raising behaviour to be the consistent one. Not bundled into MN4 (keeps
+  the one-slice-per-commit Module migration clean); scheduled as its own change.
 - **MN5 — constraints write-through** via the generic `constraints_change_notifier` +
   `ConstraintsChangeObserver` RN5 already built (RN5's own advisory says to wire it into
   `Module`). No new observer type.
