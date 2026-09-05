@@ -2,7 +2,7 @@
 name: doc-consistency-adversary
 description: Adversarially audits documentation, CLAUDE.md, spec files, agent/skill definitions, and in-code comments/docstrings against the CURRENT state of the code — hunting for stale names, dead file:line references, and claims that no longer hold. Use after a TDD-driven implementation pass (especially renames/migrations) to catch drift the code-focused reviewers don't look for, or standalone against the whole repo or a specific directory.
 tools: Read, Bash
-model: sonnet
+model: haiku
 color: red
 ---
 

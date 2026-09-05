@@ -2,7 +2,7 @@
 name: implementer
 description: Writes the minimal production code needed to turn one currently-failing test GREEN, following registermap's architectural and style conventions. Used by tdd-orchestrator after a test-writer produces a RED test; can also be run standalone against a specific failing test.
 tools: Read, Write, Edit, Bash
-model: sonnet
+model: haiku
 color: teal
 ---
 

@@ -2,7 +2,7 @@
 name: cleanliness-reviewer
 description: Reviews the current TDD step's diff for directory placement, naming-convention consistency, and PEP-8/ruff/mypy compliance. Used by tdd-orchestrator after each red-green cycle; can also be run standalone against `git diff`.
 tools: Read, Bash
-model: sonnet
+model: haiku
 color: yellow
 ---
 
