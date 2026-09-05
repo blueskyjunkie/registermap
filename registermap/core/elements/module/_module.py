@@ -20,6 +20,8 @@
 import logging
 import typing
 
+import pydantic
+
 from registermap.core.elements.base import (
     AddressObservableInterface,
     IdentityElement,
@@ -34,7 +36,11 @@ from ....core._observable import Observable
 from ....core.elements.register import RegisterInstance
 from ....core.io_model import ConstraintCollection, ModuleData, StructuredName
 from ....core.memory import AddressableMemoryElement, BitsMemoryElement
-from ....core.observer import AddressChangeObserver, SizeChangeObserver
+from ....core.observer import (
+    AddressChangeObserver,
+    ConstraintsChangeObserver,
+    SizeChangeObserver,
+)
 from ....exceptions import ConfigurationError, ParseError
 from ....export.io.yaml.parameters.encode import parameter
 from ....export.io.yaml.parameters.parse import (
@@ -138,8 +144,11 @@ class Module(
         # decode handler that sets the count before element realization trips
         # the len(self.__element) == instances assertion in
         # __recalculate_instance_start_addresses. Needs its own fix.
-        # constraints/registers remain inert snapshots this slice -- no observer
-        # or write-through is wired for them.
+        # specs/system/004-io-model-migration/ MN5: constraints has an
+        # observer (ConstraintsChangeObserver, __register_constraint_
+        # notifiers) and write-through (review_constraints_change mirrors
+        # the live ConstraintTable onto __base). registers remains an inert
+        # snapshot -- deferred to MN7.
         self.__base: ModuleData = ModuleData(
             name=None,
             structured_name=None,
@@ -174,6 +183,26 @@ class Module(
         self.__core_data["constraints"].value.size_change_notifier.add_observer(
             self.__size_observer
         )
+        # specs/system/004-io-model-migration/ MN5: re-mirror the live
+        # ConstraintTable onto ModuleData.__base whenever the set of
+        # constraints changes (table mutations bypass Module.__setitem__).
+        self.__core_data[
+            "constraints"
+        ].value.constraints_change_notifier.add_observer(
+            ConstraintsChangeObserver(self)
+        )
+
+    def review_constraints_change(self: _T) -> None:
+        # specs/system/004-io-model-migration/ MN5: notify the pydantic model
+        # of the current constraint state (invoked via the table's
+        # constraints_change_notifier).
+        table = self.__core_data["constraints"].value
+        try:
+            self.__base.constraints = ConstraintCollection.model_validate(
+                table.to_yaml_data()["constraints"]
+            )
+        except pydantic.ValidationError as e:
+            raise ConfigurationError(str(e)) from e
 
     @property
     def assigned_memory_units(self: _T) -> int:
@@ -641,6 +670,9 @@ class Module(
                 )
             )
             self.__register_constraint_notifiers()
+            # specs/system/004-io-model-migration/ MN5: the load path bypasses
+            # __setitem__, so mirror the just-parsed table explicitly.
+            self.review_constraints_change()
 
         def acquire_str_scalar(
             this_data: dict, key: str, optional: bool

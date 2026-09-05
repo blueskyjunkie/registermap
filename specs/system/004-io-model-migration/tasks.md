@@ -265,14 +265,14 @@ Test locations for every RED sub-task in this group (mirroring package layout):
 
 ### 16. Slice MN5 — `Module` constraints write-through
 
-- [ ] 16.1 RED: mutating `module["constraints"]` (add/remove/load) is reflected on
+- [x] 16.1 RED: mutating `module["constraints"]` (add/remove/load) is reflected on
       `module.data.constraints`. Confirm fails.
-- [ ] 16.2 GREEN: attach a `ConstraintsChangeObserver` (RN5's `core/observer/_constraints.py`,
+- [x] 16.2 GREEN: attach a `ConstraintsChangeObserver` (RN5's `core/observer/_constraints.py`,
       no new type) to the module's constraint table's `constraints_change_notifier`;
       `review_constraints_change` re-mirrors `table.to_yaml_data()["constraints"]` →
       `ConstraintCollection.model_validate` (pydantic `ValidationError` → `ConfigurationError`);
       `acquire_constraints` mirrors the initial load.
-- [ ] 16.3 Full suite green; `design.md` bullet; commit.
+- [x] 16.3 Full suite green; `design.md` bullet; commit.
 
 ### 17. Slice MN6 — `Module` constraints serialize-flip
 

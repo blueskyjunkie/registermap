@@ -710,6 +710,23 @@ As of this writing:
   test_decode_omitted_description_summary_serialize_empty_string}`;
   `tests/ci/integration/test_yaml_io.py::TestModuleOmittedScalarsNormalizeOnRoundTrip`.
   Recommended next order: MN5 constraints write-through.
+- **Module slice MN5** (constraints write-through): reuses RN5's
+  `ConstraintsChangeObserver` (`core/observer/_constraints.py`, no new observer type),
+  attached to the module's `ConstraintTable`'s `constraints_change_notifier` in
+  `__register_constraint_notifiers` (alongside the existing address/size observers), so any
+  add/remove/load mutation of the live table re-mirrors onto `ModuleData.__base.constraints`
+  via a new `review_constraints_change` (`table.to_yaml_data()["constraints"]` ->
+  `ConstraintCollection.model_validate`, pydantic `ValidationError` -> `ConfigurationError`,
+  RN5's exact shape). The YAML `acquire_constraints` load path bypasses `__setitem__`, so it
+  now calls `review_constraints_change()` explicitly after re-registering notifiers, matching
+  RN5's `Register` precedent. No read-path change yet -- `module["constraints"]` still returns
+  the live `ConstraintTable` (live-collaborator rule) and `core_parameters`/YAML encode stay
+  legacy; that's MN6. Full `tests/ci/unit tests/ci/integration` green (1031 passed, 1
+  xfailed); `ruff`/`mypy` clean. Tests: `test_module_data.py` --
+  `TestModuleDelegatesToModuleData::{test_constraints_write_through_to_base,
+  test_constraint_removal_mirrors_to_base}`,
+  `TestModuleDataPopulatedOnYamlDecode::test_decoded_module_mirrors_constraints_to_module_data`.
+  Recommended next order: MN6 constraints serialize-flip.
 - **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
   `Register`, `Field`, `BitMap` — but not every corresponding `core/elements/` class has
   been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for
@@ -900,7 +917,7 @@ that omits an optional key:**
   the one-slice-per-commit Module migration clean); scheduled as its own change.
 - **MN5 — constraints write-through** via the generic `constraints_change_notifier` +
   `ConstraintsChangeObserver` RN5 already built (RN5's own advisory says to wire it into
-  `Module`). No new observer type.
+  `Module`). No new observer type. **DONE (see retrospective bullet above).**
 - **MN6 — constraints serialize-flip** (live-collaborator rule: `module["constraints"]` stays
   the live `ConstraintTable`; only the encoded representation reads `ModuleData.constraints`) —
   `_BASE_SERIALIZE_ONLY_KEYS`-style, same as RN8.

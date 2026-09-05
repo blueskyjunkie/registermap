@@ -30,8 +30,9 @@ class ConstraintsChangeObserver(Observer):
     """Narrow the generic Observer to constraints-change events.
 
     Used by `Register` (specs/system/004-io-model-migration/ RN5) to
-    re-mirror its live `ConstraintTable` onto the pydantic `RegisterData`
-    when a constraint is added, removed, or loaded.
+    re-mirror its live `ConstraintTable` onto the pydantic `RegisterData`,
+    and by `Module` (specs/system/004-io-model-migration/ MN5) to do the
+    same onto `ModuleData`, when a constraint is added, removed, or loaded.
     """
 
     __owner: typing.Any

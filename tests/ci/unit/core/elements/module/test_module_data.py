@@ -141,6 +141,24 @@ class TestModuleDelegatesToModuleData:
         # legacy Parameter path for it rather than returning __base's default.
         assert self.module["instances"] is True
 
+    def test_constraints_write_through_to_base(self, this_context):
+        # MN5: mutating a module's live constraint table mirrors onto the
+        # pydantic model's ConstraintCollection (a ConstraintTable notifier
+        # fires the mirror; the table bypasses Module.__setitem__), matching
+        # RN5's Register precedent.
+        # specs/system/004-io-model-migration/ MN5
+        self.module["constraints"]["fixedAddress"] = 0x100
+
+        assert self.module.data.constraints.fixed_address == 0x100
+
+    def test_constraint_removal_mirrors_to_base(self, this_context):
+        # MN5: deleting a constraint also re-mirrors the collection.
+        # specs/system/004-io-model-migration/ MN5
+        self.module["constraints"]["fixedAddress"] = 0x100
+        del self.module["constraints"]["fixedAddress"]
+
+        assert self.module.data.constraints.fixed_address is None
+
 
 class TestModuleDataPopulatedOnYamlDecode:
     """MN1 (specs/system/004-io-model-migration/): decoding a module from
@@ -219,6 +237,27 @@ class TestModuleDataPopulatedOnYamlDecode:
 
         with pytest.raises(ConfigurationError, match="must be a string"):
             Module.from_yaml_data(yaml_data, memory_space, SetCollection())
+
+    def test_decoded_module_mirrors_constraints_to_module_data(self):
+        # MN5: decoding a module from YAML (Module.from_yaml_data ->
+        # __decode_module's acquire_constraints, via
+        # ConstraintsParameter.from_yaml_data / ConstraintTable.from_yaml_data)
+        # mirrors the loaded constraints onto the pydantic ModuleData
+        # (module.data.constraints), not just the live ConstraintTable.
+        # specs/system/004-io-model-migration/ MN5
+        memory_space = MemoryConfiguration()
+        source_module = Module(memory_space, SetCollection())
+        source_module["name"] = "module"
+        source_module["constraints"]["fixedAddress"] = 0x100
+
+        encoded_yaml_data = source_module.to_yaml_data()
+        log.debug("Encoded yaml data: " + repr(encoded_yaml_data))
+
+        decoded_module = Module.from_yaml_data(
+            encoded_yaml_data, memory_space, SetCollection()
+        )
+
+        assert decoded_module.data.constraints.fixed_address == 0x100
 
     def test_decode_omitted_description_summary_serialize_empty_string(self):
         # specs/system/004-io-model-migration/ MN4 (§6, user-approved): a
