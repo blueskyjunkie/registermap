@@ -27,6 +27,7 @@ import pytest
 
 from registermap.core.elements.module import Module
 from registermap.core.io_model import ModuleData, StructuredName
+from registermap.core.io_model._register import RegisterEncapsulation
 from registermap.core.memory import MemoryConfiguration
 from registermap.core.set import SetCollection
 from registermap.exceptions import ConfigurationError
@@ -186,6 +187,36 @@ class TestModuleDelegatesToModuleData:
             == 0x100
         )
 
+    def test_add_register_mirrors_to_base(self, this_context):
+        # MN7: adding a register mirrors it onto ModuleData.registers as a
+        # RegisterEncapsulation wrapping that register's own live
+        # RegisterData (RegisterInstance.data), matching RN1's per-register
+        # precedent one level up the hierarchy.
+        # specs/system/004-io-model-migration/ MN7
+        register = self.module.add_register("r0")
+
+        assert len(self.module.data.registers) == 1
+        assert isinstance(self.module.data.registers[0], RegisterEncapsulation)
+        assert self.module.data.registers[0].register.name == "r0"
+        assert self.module.data.registers[0].register is register.data
+
+    def test_register_mutation_reflected_after_yaml_encode(self, this_context):
+        # MN7: RegisterInstance.data returns the same live RegisterData
+        # object on every access (Register never reassigns its own private
+        # base, only mutates it in place -- see RN3's mode write-through), so
+        # a scalar mutation on the live register is already visible through
+        # module.data.registers by reference. to_yaml_data() re-running the
+        # mirror is defensive/belt-and-braces symmetry with the RN13
+        # __mirror_next_field_index_to_base precedent, not a fix for a real
+        # staleness bug -- this test pins the observable behaviour either way.
+        # specs/system/004-io-model-migration/ MN7
+        register = self.module.add_register("r0")
+        register["mode"] = "ro"
+
+        self.module.to_yaml_data()
+
+        assert self.module.data.registers[0].register.mode == "ro"
+
 
 class TestModuleDataPopulatedOnYamlDecode:
     """MN1 (specs/system/004-io-model-migration/): decoding a module from
@@ -285,6 +316,28 @@ class TestModuleDataPopulatedOnYamlDecode:
         )
 
         assert decoded_module.data.constraints.fixed_address == 0x100
+
+    def test_decoded_module_mirrors_registers_to_module_data(self):
+        # MN7: decoding a module from YAML (Module.from_yaml_data ->
+        # __decode_module's acquire_registers, via
+        # RegistersParameter.from_yaml_data) mirrors the loaded registers
+        # onto the pydantic ModuleData (module.data.registers), not just the
+        # live RegistersParameter.
+        # specs/system/004-io-model-migration/ MN7
+        memory_space = MemoryConfiguration()
+        source_module = Module(memory_space, SetCollection())
+        source_module["name"] = "module"
+        source_module.add_register("r0")
+
+        encoded_yaml_data = source_module.to_yaml_data()
+        log.debug("Encoded yaml data: " + repr(encoded_yaml_data))
+
+        decoded_module = Module.from_yaml_data(
+            encoded_yaml_data, memory_space, SetCollection()
+        )
+
+        assert len(decoded_module.data.registers) == 1
+        assert decoded_module.data.registers[0].register.name == "r0"
 
     def test_decode_omitted_description_summary_serialize_empty_string(self):
         # specs/system/004-io-model-migration/ MN4 (§6, user-approved): a

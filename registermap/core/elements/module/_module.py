@@ -34,7 +34,12 @@ from registermap.core.elements.base._parameter import (
 
 from ....core._observable import Observable
 from ....core.elements.register import RegisterInstance
-from ....core.io_model import ConstraintCollection, ModuleData, StructuredName
+from ....core.io_model import (
+    ConstraintCollection,
+    ModuleData,
+    RegisterEncapsulation,
+    StructuredName,
+)
 from ....core.memory import AddressableMemoryElement, BitsMemoryElement
 from ....core.observer import (
     AddressChangeObserver,
@@ -218,6 +223,25 @@ class Module(
         except pydantic.ValidationError as e:
             raise ConfigurationError(str(e)) from e
 
+    def __mirror_registers_to_base(self: _T) -> None:
+        # specs/system/004-io-model-migration/ MN7: mirror this module's live
+        # register set onto ModuleData.registers, built from each register's
+        # public `data` (a RegisterData). Since RegisterInstance.data returns
+        # the same live RegisterData object on every access (Register never
+        # reassigns its own private base, only mutates it in place), a scalar
+        # mutation on a live register is already visible through
+        # module.data.registers by reference. This re-run at encode time is
+        # defensive/belt-and-braces symmetry with the RN13
+        # __mirror_next_field_index_to_base precedent, not a fix for a real
+        # staleness bug. Consolidating the re-run paths is deferred.
+        mirrored_registers: typing.List[RegisterEncapsulation] = []
+        for register in self.__core_data["registers"].value.values():
+            mirrored_registers.append(
+                RegisterEncapsulation(register=register.data)
+            )
+
+        self.__base.registers = mirrored_registers
+
     @property
     def assigned_memory_units(self: _T) -> int:
         """
@@ -391,6 +415,10 @@ class Module(
 
         log.debug("Notifying on register change in module")
         self.review_size_change()
+
+        # specs/system/004-io-model-migration/ MN7: mirror the added register
+        # onto ModuleData.registers.
+        self.__mirror_registers_to_base()
 
         return register
 
@@ -728,6 +756,9 @@ class Module(
                 optional=True,
                 parent=self,
             )
+            # specs/system/004-io-model-migration/ MN7: the load path bypasses
+            # __setitem__, so mirror the just-parsed registers explicitly.
+            self.__mirror_registers_to_base()
 
         def acquire_structured_name(this_data: dict) -> None:
             nonlocal self
@@ -801,6 +832,14 @@ class Module(
 
         :return: List of encoded parameters.
         """
+        # specs/system/004-io-model-migration/ MN7: re-mirror the live
+        # registers onto ModuleData.registers before encoding, following the
+        # defensive/belt-and-braces "mirror freshness is the mirror's job"
+        # pattern from RN13's __mirror_next_field_index_to_base. Unlike the
+        # original B7.5 case, this is NOT closing a known staleness bug -- it
+        # exists for structural consistency and to keep this hook ready for MN8.
+        self.__mirror_registers_to_base()
+
         encoded_parameters = list()
         encoded_parameters.append(parameter("_address", self.base_address))
         encoded_parameters.append(

@@ -745,6 +745,36 @@ As of this writing:
   `test_yaml_io.py` --
   `TestModuleConstraintsSerializedRepresentation::test_module_constraints_round_trip_byte_identical`.
   Recommended next order: MN7 registers-collection write-through.
+- **Module slice MN7** (registers-collection write-through): `Module` gains
+  `__mirror_registers_to_base` (`core/elements/module/_module.py`), rebuilding
+  `ModuleData.registers` (a `RegisterCollection` --
+  `typing.List[RegisterEncapsulation]`) from the live
+  `self.__core_data["registers"].value` dict, each entry wrapping that
+  register's own public `data` (a `RegisterData`) in a `RegisterEncapsulation`
+  -- the RN6 `__mirror_bit_fields_to_base` shape one level up (Module mirrors
+  Register the way Register mirrors Field). Wired at three sites: end of
+  `add_register`, the YAML `acquire_registers` decode path (which bypasses
+  `__setitem__`, RN5/MN5 precedent), and a defensive re-run at the top of
+  `__encode_core_parameters`, matching the B7.5 "mirror freshness is the
+  mirror's job" pattern. **Unlike the original B7.5 `bit_fields` case, the
+  encode-time re-run here is NOT closing a real staleness bug** (documented in
+  both the production comment and the architecture review):
+  `RegisterInstance.data`/`Register.data` always returns the same live
+  `RegisterData` object -- `Register` never reassigns its own `self.__base`,
+  only mutates it in place via `setattr` -- so a scalar mutation on an
+  already-mirrored register is already visible through `module.data.registers`
+  by reference. The re-run is defensive/belt-and-braces structural consistency,
+  same framing as RN13's `__mirror_next_field_index_to_base`, and keeps the hook
+  ready for MN8. No recompute-fresh step is needed either (unlike RN6's field
+  `parent`): `RegisterData` carries no owning-module reference to go stale.
+  Write-through only -- `module["registers"]` and the YAML-encoded `"registers"`
+  key both stay on the legacy `RegistersParameter` path this slice; that flip is
+  MN8. Full `tests/ci/unit tests/ci/integration` green (1036 passed, 1 xfailed);
+  `ruff`/`mypy` clean. Tests: `test_module_data.py` --
+  `TestModuleDelegatesToModuleData::{test_add_register_mirrors_to_base,
+  test_register_mutation_reflected_after_yaml_encode}`,
+  `TestModuleDataPopulatedOnYamlDecode::test_decoded_module_mirrors_registers_to_module_data`.
+  Recommended next order: MN8 registers-collection serialize-flip.
 - **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
   `Register`, `Field`, `BitMap` — but not every corresponding `core/elements/` class has
   been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for

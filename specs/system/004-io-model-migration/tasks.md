@@ -285,13 +285,13 @@ Test locations for every RED sub-task in this group (mirroring package layout):
 
 ### 18. Slice MN7 — `Module` registers-collection write-through
 
-- [ ] 18.1 RED: after `add_register` and after the YAML `acquire_registers` load path,
+- [x] 18.1 RED: after `add_register` and after the YAML `acquire_registers` load path,
       `module.data.registers` rebuilds from each `RegisterInstance.data`; stays fresh after a
       later mutation to a contained register (B7.5). Confirm fails.
-- [ ] 18.2 GREEN: `Module.__mirror_registers_to_base`, called at both sites and re-run at
+- [x] 18.2 GREEN: `Module.__mirror_registers_to_base`, called at both sites and re-run at
       encode time; recompute-fresh from `RegisterInstance.data` wrapped in
       `RegisterEncapsulation`.
-- [ ] 18.3 Full suite green; `design.md` bullet; commit.
+- [x] 18.3 Full suite green; `design.md` bullet; commit.
 
 ### 19. Slice MN8 — `Module` registers-collection serialize-flip
 
