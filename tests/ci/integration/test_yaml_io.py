@@ -927,6 +927,80 @@ class TestModuleOmittedScalarsNormalizeOnRoundTrip:
         assert reloaded_module["summary"] == ""
 
 
+class TestModuleConstraintsSerializedRepresentation:
+    """MN6 (specs/system/004-io-model-migration/) guard: `Module`'s
+    `__encode_core_parameters` now serializes the `constraints` YAML key by
+    reading `self.__base.constraints` (the pydantic `ConstraintCollection`
+    kept in sync by MN5's write-through) via
+    `model_dump(by_alias=True, exclude_none=True)`, instead of the live
+    legacy `ConstraintTable.to_yaml_data()["constraints"]` -- the same
+    `_BASE_SERIALIZE_ONLY_KEYS` flip RN8 did for `Register`. This MUST NOT
+    change the encoded shape: same camelCase on-disk keys
+    (`fixedAddress`/`alignment`/`fixedSize` -- distinct from the
+    `fixedAddress`/`alignmentMemoryUnits`/`fixedSizeMemoryUnits` item-access
+    keys `module["constraints"][...]` uses; `ConstraintCollection`'s pydantic
+    field aliases carry the on-disk names), same plain-int values, no
+    extra/missing keys, and the whole map still round-trips byte-identically
+    through save/load. `module["constraints"]` (item access) is unchanged --
+    still the live `ConstraintTable`.
+    """
+
+    def test_module_constraints_round_trip_byte_identical(self, tmp_path):
+        this_map = RegisterMap()
+        this_map.memory.address_bits = 32
+        this_map.memory.base_address = 0
+        this_map.memory.memory_unit_bits = 8
+
+        module1 = this_map.add_module("m1")
+        module1["constraints"]["fixedAddress"] = 0x100
+        module1["constraints"]["alignmentMemoryUnits"] = 4
+        module1["constraints"]["fixedSizeMemoryUnits"] = 16
+
+        # The live legacy table is untouched by MN6 (live-collaborator rule)
+        # -- its own encoding is the pre-MN6 expected shape to pin against.
+        legacy_encoded_constraints = module1["constraints"].to_yaml_data()[
+            "constraints"
+        ]
+        assert legacy_encoded_constraints == {
+            "fixedAddress": 0x100,
+            "alignment": 4,
+            "fixedSize": 16,
+        }
+
+        first_path = tmp_path / "first.yml"
+        save(str(first_path), this_map)
+        first_encoded = this_map.to_yaml_data()
+        first_loaded = load(str(first_path))
+
+        first_module_yaml = first_encoded["registermap"]["modules"][0]["module"]
+        assert first_module_yaml["constraints"] == legacy_encoded_constraints
+        for value in first_module_yaml["constraints"].values():
+            assert isinstance(value, int)
+
+        # Loaded module's own live constraints (item access) are unaffected.
+        assert first_loaded["modules"]["m1"]["constraints"].to_yaml_data()[
+            "constraints"
+        ] == {
+            "fixedAddress": 0x100,
+            "alignment": 4,
+            "fixedSize": 16,
+        }
+
+        # Second round trip: still byte-identical after reload.
+        second_path = tmp_path / "second.yml"
+        save(str(second_path), first_loaded)
+        second_encoded = first_loaded.to_yaml_data()
+        second_module_yaml = second_encoded["registermap"]["modules"][0][
+            "module"
+        ]
+
+        assert (
+            second_module_yaml["constraints"]
+            == first_module_yaml["constraints"]
+        )
+        assert second_module_yaml["constraints"] == legacy_encoded_constraints
+
+
 class TestFieldParentSerializedRepresentation:
     """Slice B8 (sub-task 3.4) guard: the byte-identical YAML value the
     encode path emits for a field's `parent` key, across the three

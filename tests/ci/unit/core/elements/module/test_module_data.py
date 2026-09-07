@@ -159,6 +159,33 @@ class TestModuleDelegatesToModuleData:
 
         assert self.module.data.constraints.fixed_address is None
 
+    def test_yaml_encode_constraints_reads_from_base(self, this_context):
+        # MN6: to_yaml_data()'s encoded "constraints" reads the pydantic
+        # ConstraintCollection snapshot off `data.constraints`
+        # (`_BASE_SERIALIZE_ONLY_KEYS` flip in __encode_core_parameters),
+        # mirroring RN8's Register precedent. Module has no `core_parameters`
+        # property (MN4 retrospective note), so only the YAML-encode path is
+        # in scope here.
+        # specs/system/004-io-model-migration/ MN6
+        self.module["constraints"]["fixedAddress"] = 0x100
+        self.module.data.constraints.fixed_address = 0x200
+
+        encoded_constraints = self.module.to_yaml_data()["module"][
+            "constraints"
+        ]
+
+        assert encoded_constraints["fixedAddress"] == 0x200
+
+        # Live-collaborator-object rule (RN8): only the serialize path moves
+        # -- `module["constraints"]` must keep returning the live
+        # ConstraintTable, unaffected by data.constraints's divergent value.
+        assert (
+            self.module["constraints"].to_yaml_data()["constraints"][
+                "fixedAddress"
+            ]
+            == 0x100
+        )
+
 
 class TestModuleDataPopulatedOnYamlDecode:
     """MN1 (specs/system/004-io-model-migration/): decoding a module from

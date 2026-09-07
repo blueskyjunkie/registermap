@@ -68,6 +68,20 @@ _BASE_READ_KEYS: typing.Dict[str, str] = {
     "name": "name",
 }
 
+# specs/system/004-io-model-migration/ MN6: keys whose YAML-encoded
+# representation reads from ModuleData, but whose __getitem__ (live-object)
+# access must stay on the legacy path because other code depends on the live
+# collaborator object itself, not a snapshot -- code does
+# module["constraints"]["fixedAddress"] = ... item-assignment, which only
+# the live ConstraintTable supports. Unlike _BASE_READ_KEYS' scalar keys,
+# "constraints" identifies a live collaborator object, so only the
+# serialized representation can move to the pydantic snapshot -- not
+# __getitem__ itself. Module has no core_parameters property (MN4
+# retrospective note), so only __encode_core_parameters is in scope here.
+_BASE_SERIALIZE_ONLY_KEYS: typing.Dict[str, str] = {
+    "constraints": "constraints",
+}
+
 
 class Module(
     ModuleInterface,
@@ -805,6 +819,17 @@ class Module(
             elif key == "instances":
                 parameter_yaml_data = parameter(
                     "instances", self.__read_instances()
+                )
+            elif key in _BASE_SERIALIZE_ONLY_KEYS:
+                # specs/system/004-io-model-migration/ MN6: serialize the
+                # pydantic ConstraintCollection snapshot the same way
+                # ConstraintTable.to_yaml_data() does, so the encoded YAML
+                # stays byte-identical.
+                base_value = getattr(
+                    self.__base, _BASE_SERIALIZE_ONLY_KEYS[key]
+                )
+                parameter_yaml_data = parameter(
+                    key, base_value.model_dump(by_alias=True, exclude_none=True)
                 )
             else:
                 parameter_yaml_data = parameter_data.to_yaml_data()

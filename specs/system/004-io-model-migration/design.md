@@ -727,6 +727,24 @@ As of this writing:
   test_constraint_removal_mirrors_to_base}`,
   `TestModuleDataPopulatedOnYamlDecode::test_decoded_module_mirrors_constraints_to_module_data`.
   Recommended next order: MN6 constraints serialize-flip.
+- **MN6 — constraints serialize-flip** (live-collaborator rule unchanged):
+  `Module.__encode_core_parameters` now serializes the `constraints` YAML key from
+  `self.__base.constraints.model_dump(by_alias=True, exclude_none=True)` (the pydantic
+  `ConstraintCollection`, kept fresh by MN5's write-through) instead of the live
+  `ConstraintTable.to_yaml_data()["constraints"]`, via a new `_BASE_SERIALIZE_ONLY_KEYS`
+  dict -- `_BASE_SERIALIZE_ONLY_KEYS`-style, same shape as RN8's `Register` precedent.
+  Module has no `core_parameters` property (MN4 retrospective note), so this is the only
+  call site in scope -- `__getitem__`/`__setitem__` are untouched,
+  `module["constraints"]` still returns the live `ConstraintTable` unconditionally. YAML
+  output verified byte-identical (`ConstraintCollection`'s aliases match
+  `ConstraintTable.to_yaml_data()`'s legacy camelCase keys --
+  `fixedAddress`/`alignment`/`fixedSize` -- by construction). Full `tests/ci/unit
+  tests/ci/integration` green (1033 passed, 1 xfailed); `ruff`/`mypy` clean. Tests:
+  `test_module_data.py` --
+  `TestModuleDelegatesToModuleData::test_yaml_encode_constraints_reads_from_base`;
+  `test_yaml_io.py` --
+  `TestModuleConstraintsSerializedRepresentation::test_module_constraints_round_trip_byte_identical`.
+  Recommended next order: MN7 registers-collection write-through.
 - **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
   `Register`, `Field`, `BitMap` — but not every corresponding `core/elements/` class has
   been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for

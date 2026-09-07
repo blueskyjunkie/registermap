@@ -276,11 +276,11 @@ Test locations for every RED sub-task in this group (mirroring package layout):
 
 ### 17. Slice MN6 — `Module` constraints serialize-flip
 
-- [ ] 17.1 RED: `module` core_parameters / YAML encode reads `constraints` from `__base`;
+- [x] 17.1 RED: `module` core_parameters / YAML encode reads `constraints` from `__base`;
       `module["constraints"]` still returns the live `ConstraintTable`. Confirm the encode path
       is still legacy.
-- [ ] 17.2 GREEN: `_BASE_SERIALIZE_ONLY_KEYS`-style flip (RN8 shape).
-- [ ] 17.3 Byte-identical `tests/ci/integration/` check; full suite green; `design.md` bullet;
+- [x] 17.2 GREEN: `_BASE_SERIALIZE_ONLY_KEYS`-style flip (RN8 shape).
+- [x] 17.3 Byte-identical `tests/ci/integration/` check; full suite green; `design.md` bullet;
       commit.
 
 ### 18. Slice MN7 — `Module` registers-collection write-through
