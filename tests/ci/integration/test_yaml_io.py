@@ -409,7 +409,7 @@ class TestBitMapDestinationMatchDoesNotCrossFieldIdentifierTypes:
     structured_name of the same text -- both plausible, short,
     dot-separated tokens) makes `len(found_objects) == 1` false, an
     `AssertionError` that isn't even a `ParseError`. Reproduced from a real
-    CI failure in `tests/ci/export/yaml/defineSimpleRegisterMap.py`, which
+    CI failure in `tests/ci/export/yaml/define_simple_register_map.py`, which
     names modules `m1`/`m2`/`m3` -- the same token shape
     `StructuredName.next_module_global_field` assigns by counter, so a
     later module's structured_name is near-guaranteed to collide with an

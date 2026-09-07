@@ -162,7 +162,7 @@ class TestExportedSourceHasNoStructuredNameTokens:
     plausibly regress, rather than being untestable-by-construction.
 
     Deliberately avoids any module/register/field name shaped like the
-    `structured_name` token pattern itself (e.g. `defineSimpleRegisterMap
+    `structured_name` token pattern itself (e.g. `define_simple_register_map
     .py`'s `m1`/`m2`/`m3`, which triggered the unrelated task-16a bitmap-
     matching bug) -- those would make the regex match a real user-chosen
     name, a false positive unrelated to whether `structured_name` leaked

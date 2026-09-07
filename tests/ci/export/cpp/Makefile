@@ -37,7 +37,7 @@ idiomatic-tests: clean export build-tests run-tests
 
 .PHONY: export
 export:
-	$(UV_RUN) python3 $(YAML_DIR)/defineSimpleRegisterMap.py \
+	$(UV_RUN) python3 $(YAML_DIR)/define_simple_register_map.py \
 	  $(YAML_DIR)
 	$(UV_RUN) export-map \
 	  $(REGISTERMAP_YAML_FILE) \
