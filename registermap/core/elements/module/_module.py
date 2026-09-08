@@ -226,16 +226,27 @@ class Module(
     def __mirror_registers_to_base(self: _T) -> None:
         # specs/system/004-io-model-migration/ MN7: mirror this module's live
         # register set onto ModuleData.registers, built from each register's
-        # public `data` (a RegisterData). Since RegisterInstance.data returns
-        # the same live RegisterData object on every access (Register never
-        # reassigns its own private base, only mutates it in place), a scalar
-        # mutation on a live register is already visible through
-        # module.data.registers by reference. This re-run at encode time is
-        # defensive/belt-and-braces symmetry with the RN13
-        # __mirror_next_field_index_to_base precedent, not a fix for a real
-        # staleness bug. Consolidating the re-run paths is deferred.
+        # public `data` (a RegisterData). Two staleness vectors exist here:
+        #
+        # 1. Outer RegisterData object identity (MN7's original point): since
+        #    RegisterInstance.data returns the same live RegisterData object on
+        #    every access (Register never reassigns its own private base, only
+        #    mutates it in place), a scalar mutation on a live register is
+        #    already visible through module.data.registers by reference. This
+        #    re-run at encode time is defensive/belt-and-braces symmetry with
+        #    the RN13 __mirror_next_field_index_to_base precedent, not a fix
+        #    for a real staleness bug.
+        #
+        # 2. Per-register nested-field freshness (MN8): Accessing
+        #    RegisterInstance.data now triggers the B7.5-pattern freshness
+        #    re-run internally (via Register.data's own B7.5-pattern mirror
+        #    re-run), so mutations to a register's fields after it was added
+        #    are captured in the RegisterData snapshot before wrapping,
+        #    matching the pattern that "mirror freshness is the mirror's
+        #    responsibility."
         mirrored_registers: typing.List[RegisterEncapsulation] = []
         for register in self.__core_data["registers"].value.values():
+            # RegisterInstance.data's getter now handles freshness internally.
             mirrored_registers.append(
                 RegisterEncapsulation(register=register.data)
             )
@@ -859,6 +870,68 @@ class Module(
                 parameter_yaml_data = parameter(
                     "instances", self.__read_instances()
                 )
+            elif key == "registers":
+                # specs/system/004-io-model-migration/ MN8: serialize the
+                # pydantic RegisterEncapsulation snapshot (kept fresh by MN7's
+                # write-through and __mirror_registers_to_base's freshness
+                # re-run) the same way RegistersParameter.to_yaml_data() did, so
+                # the encoded YAML stays byte-identical -- a dedicated branch
+                # (not _BASE_SERIALIZE_ONLY_KEYS) because each encapsulation is
+                # a RegisterEncapsulation-like list of objects needing per-item
+                # model_dump(), and because we must merge in _address /
+                # _size_memory_units from the live register (computed live
+                # properties never stored on RegisterData). The encoding uses a
+                # two-mode split (RN11/RN12 parallel): bit_fields in python mode
+                # (default) to preserve HexInt via field_serializers, bit_map in
+                # json mode to convert StructuredName/BitRangeData to strings.
+                registers_list: typing.List[dict] = []
+                for register_encapsulation, live_register in zip(
+                    self.__base.registers,
+                    self.__core_data["registers"].value.values(),
+                ):
+                    # Python mode dump excluding bit_map, to preserve HexInt
+                    # subclass in bit_fields resetValue
+                    register_dict = register_encapsulation.model_dump(
+                        by_alias=True,
+                        exclude_none=True,
+                        exclude={"register": {"bit_map"}},
+                    )
+                    # Json mode dump of just bit_map entries, to convert
+                    # StructuredName/BitRangeData to strings matching legacy
+                    # BitMap.to_yaml_data() emission
+                    register_dict["register"]["bitmap"] = [
+                        entry.model_dump(
+                            mode="json", by_alias=True, exclude_none=True
+                        )
+                        for entry in register_encapsulation.register.bit_map
+                    ]
+                    # Convert Modes enum to its string value (python-mode dump
+                    # preserves the enum object; we need the string form to
+                    # match legacy emission)
+                    if "mode" in register_dict["register"]:
+                        mode_value = register_dict["register"]["mode"]
+                        if hasattr(mode_value, "value"):
+                            register_dict["register"]["mode"] = mode_value.value
+                    # Convert structured_name object to string if present
+                    if "structuredName" in register_dict["register"]:
+                        sn_value = register_dict["register"]["structuredName"]
+                        if sn_value is not None:
+                            register_dict["register"]["structuredName"] = str(
+                                sn_value
+                            )
+                    # Merge _address and _size_memory_units from the live
+                    # register object into the "register" dict
+                    register_dict["register"].update(
+                        parameter("_address", live_register.start_address)
+                    )
+                    register_dict["register"].update(
+                        parameter(
+                            "_size_memory_units",
+                            live_register.size_memory_units,
+                        )
+                    )
+                    registers_list.append(register_dict)
+                parameter_yaml_data = {"registers": registers_list}
             elif key in _BASE_SERIALIZE_ONLY_KEYS:
                 # specs/system/004-io-model-migration/ MN6: serialize the
                 # pydantic ConstraintCollection snapshot the same way

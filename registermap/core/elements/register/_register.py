@@ -397,7 +397,30 @@ class Register(
     def data(self: _T) -> RegisterData:
         """The pydantic io_model backing this register (specs/system/
         004-io-model-migration/ RN1). Read-only, for introspection/testing.
+
+        This property guarantees freshness via the B7.5 pattern: the three
+        mirror methods are re-run before each access to ensure the returned
+        RegisterData reflects current state of fields and nested data
+        structures, matching the pattern that mirror freshness is the
+        mirror's responsibility (see design.md).
         """
+        # specs/system/004-io-model-migration/ B7.5: __mirror_bit_fields_to_base
+        # only runs at add_field / YAML-decode time, but Field._commit_base
+        # reassigns a fresh FieldData on every size/reset_value write, leaving
+        # the "fields" -> bit_fields snapshot stale. RN11 flipped the "fields"
+        # read here to that snapshot, so re-run the mirror before reading it.
+        self.__mirror_bit_fields_to_base()
+        # specs/system/004-io-model-migration/ RN12: same B7.5 "mirror
+        # freshness is the mirror's job" rationale for the bit_map snapshot
+        # read into the "bitmap" key below.
+        self.__mirror_bit_map_to_base()
+        # specs/system/004-io-model-migration/ RN13: defensive symmetry with the
+        # bit_fields / bit_map encode-time re-runs above, so RM6's recursive
+        # whole-tree re-mirror has one consistent hook to fold in. Unlike those
+        # two there is no known staleness vector for this plain-int counter: all
+        # three write sites mirror, and self.__base is assigned once in __init__
+        # and never reassigned. The re-run here is belt-and-braces, not a fix.
+        self.__mirror_next_field_index_to_base()
         return self.__base
 
     @property

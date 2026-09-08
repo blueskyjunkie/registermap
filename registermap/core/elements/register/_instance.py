@@ -179,6 +179,11 @@ class RegisterInstance(
         directly. Read-only, for introspection/testing -- mutating the
         returned RegisterData directly would bypass the legacy write-through
         mirroring and silently desync it from the real register state.
+
+        Delegates to Register.data, which guarantees freshness via the B7.5
+        pattern (re-running mirror methods before each access), so the
+        returned RegisterData always reflects the current state of the
+        wrapped Register's fields and nested data structures.
         """
         return self.__register.data
 

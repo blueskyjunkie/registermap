@@ -295,12 +295,12 @@ Test locations for every RED sub-task in this group (mirroring package layout):
 
 ### 19. Slice MN8 — `Module` registers-collection serialize-flip
 
-- [ ] 19.1 RED: `module` core_parameters / YAML encode reads the `registers` list from
+- [x] 19.1 RED: `module` core_parameters / YAML encode reads the `registers` list from
       `__base`; `module["registers"]` still returns the live dict `export/base/` iterates.
-- [ ] 19.2 GREEN: `_BASE_SERIALIZE_ONLY_KEYS`-style flip with a dedicated encode branch for the
+- [x] 19.2 GREEN: `_BASE_SERIALIZE_ONLY_KEYS`-style flip with a dedicated encode branch for the
       on-disk `registers` key shape (RN11's `bitFields` branch is the precedent for a
       list-of-encapsulations key).
-- [ ] 19.3 Byte-identical `tests/ci/integration/` check incl. a multi-register multi-module
+- [x] 19.3 Byte-identical `tests/ci/integration/` check incl. a multi-register multi-module
       map; full suite green; `design.md` bullet; commit.
 
 ### 20. Slice MN9 — `Module` `next_register_index` counter persistence

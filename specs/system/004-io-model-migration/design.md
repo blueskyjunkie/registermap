@@ -775,6 +775,60 @@ As of this writing:
   test_register_mutation_reflected_after_yaml_encode}`,
   `TestModuleDataPopulatedOnYamlDecode::test_decoded_module_mirrors_registers_to_module_data`.
   Recommended next order: MN8 registers-collection serialize-flip.
+- **Module slice MN8** (registers-collection serialize-flip, closing MN7's blocker): `Module`'s
+  `to_yaml_data()`/`__encode_core_parameters()` now serialize the `"registers"` YAML key from
+  `self.__base.registers` (the `RegisterEncapsulation` snapshot MN7 keeps fresh) via a new
+  dedicated `elif key == "registers":` branch, instead of the legacy
+  `RegistersParameter.to_yaml_data()` (which iterated the live `RegisterInstance` dict) -- the
+  RN11 `bit_fields`/`"bitFields"` precedent one level up (Module wraps Register the way Register
+  wraps Field). `module["registers"]` (`__getitem__`) deliberately stays on the legacy live dict
+  -- `export/base/module.py` iterates it via `.values()`/`.items()` -- the same "live-collaborator"
+  split RN8 established for `constraints` and RN11 for `fields`. Three gaps had to be closed to
+  keep the encoded YAML byte-identical, none anticipated by MN7:
+  - **`_address`/`_size_memory_units` are not `RegisterData` fields.** Legacy
+    `RegisterInstance.to_yaml_data()` adds `_address` on top of `Register.to_yaml_data()`'s own
+    `_size_memory_units` -- both are computed live properties (`register.start_address`,
+    `register.size_memory_units`), never stored on the pydantic model. The new branch merges both
+    back in per register, read from the live `RegisterInstance` (still legacy/live by the same
+    "live-collaborator" rule, zipped against `self.__base.registers` in the same iteration order
+    `__mirror_registers_to_base` already produces).
+  - **A single `mode="json"` `model_dump()` of the whole `RegisterEncapsulation` breaks
+    `resetValue`'s hex formatting** -- json mode strips `FieldData.reset_value`'s `HexInt`
+    subclass (the exact RN11-documented trade-off: "json mode strips both the `HexInt` subclass
+    and the `StructuredName` object"). Fixed with the RN11/RN12 two-mode split reapplied one level
+    up: a python-mode dump of everything except `bit_map` (`exclude={"register": {"bit_map"}}`,
+    preserving `HexInt`/`StructuredName` via `FieldData`'s own field serializers), then `bit_map`
+    dumped separately in json mode per entry (RN12's exact expression), merged back into the same
+    per-register dict. `Modes` enum and `structured_name` needed their own explicit
+    `str(...)`/`.value` conversion after the python-mode dump (neither has a `RegisterData`-level
+    field serializer the way `FieldData.parent`/`reset_value` do).
+  - **Per-register nested-field staleness, one level above B7.5.** `Register.data` (the property
+    `RegisterInstance.data`/`__mirror_registers_to_base` reads) used to be a bare
+    `return self.__base`, with no freshness guarantee -- only `Register.core_parameters`/
+    `__encode_core_parameters` called `__mirror_bit_fields_to_base`/`__mirror_bit_map_to_base`/
+    `__mirror_next_field_index_to_base` before reading `self.__base`. Harmless while Module's
+    encode still went through the always-fresh legacy per-register `to_yaml_data()`; once MN8
+    reads `self.__base.registers` directly, a field mutated after `add_field` (the B7.5 scenario)
+    could leak stale data into `module.to_yaml_data()`. Two implementation shapes were tried
+    (architecture review caught the first): an initial fix added a `Module`-side
+    `RegisterInstance._refresh_data_snapshots()` call before wrapping `.data`, which architecture
+    review flagged as inverting design.md's own governing pattern ("mirror freshness at serialize
+    time is the mirror's responsibility, not the caller's") by making the *caller* responsible for
+    triggering a callee's refresh, and further flagged that piggybacking the refresh on
+    `core_parameters`'s side effect was fragile/wasteful (discards a full dict rebuild just for
+    its side effect). Final shape: `Register.data` itself now calls its own three mirror methods
+    before `return self.__base` -- the exact same-class B7.5 shape `core_parameters` already used,
+    just applied to the one other property that also needed it. `RegisterInstance.data` is a thin
+    pass-through with no side-channel. Any reader of `Register.data`/`RegisterInstance.data`
+    (Module, tests, future callers) now gets a guaranteed-fresh snapshot with no caller-side
+    knowledge required.
+  Full `tests/ci/unit tests/ci/integration` green (1039 passed, 1 xfailed); `ruff`/`mypy` clean.
+  Tests: `test_module_data.py` --
+  `TestModuleDelegatesToModuleData::{test_yaml_encode_registers_reads_from_base,
+  test_bit_fields_refresh_when_field_size_mutated_after_register_add}`; `test_yaml_io.py` --
+  `TestModuleRegistersSerializedRepresentation::test_module_registers_round_trip_byte_identical`
+  (multi-module, multi-register, `resetValue`/`mode`/`bitmap`/`structuredName` coverage).
+  Recommended next order: MN9 `next_register_index` counter persistence.
 - **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
   `Register`, `Field`, `BitMap` — but not every corresponding `core/elements/` class has
   been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for

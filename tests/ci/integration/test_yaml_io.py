@@ -8,6 +8,7 @@
 import logging
 
 import pytest
+import yaml
 
 from registermap.core._registermap import ParseError, RegisterMap, load, save
 from registermap.core.elements.register import Register
@@ -999,6 +1000,167 @@ class TestModuleConstraintsSerializedRepresentation:
             == first_module_yaml["constraints"]
         )
         assert second_module_yaml["constraints"] == legacy_encoded_constraints
+
+
+class TestModuleRegistersSerializedRepresentation:
+    """MN8 (specs/system/004-io-model-migration/) guard: `Module`'s
+    `__encode_core_parameters` now serializes the `registers` YAML key from
+    the pydantic `ModuleData.registers` snapshot (kept fresh by MN7's
+    write-through / `__mirror_registers_to_base`) via a per-register
+    two-mode `model_dump` (python mode for `bit_fields`, to preserve the
+    `HexInt` subclass on `resetValue`; json mode for `bit_map`, to
+    stringify `StructuredName`/`BitRangeData`) plus a merge of the live
+    `_address`/`_size_memory_units` computed properties -- instead of the
+    live legacy `RegisterInstance.to_yaml_data()` per register. This MUST
+    NOT change the encoded shape: a multi-module, multi-register map must
+    serialize byte-identically to what the untouched legacy
+    `RegisterInstance.to_yaml_data()` produces for each register, exercising
+    every branch the MN8 rewrite touches -- a non-trivial `resetValue`
+    (HexInt-as-hex, not decimal), a non-default `mode`, the `bitmap` list
+    (stringified `destinationId`/`destination`/`source`), a real
+    `structuredName` from the normal `RegisterMap`/module flow, and register
+    order within a module.
+    """
+
+    def test_module_registers_round_trip_byte_identical(self, tmp_path):
+        this_map = RegisterMap()
+        this_map.memory.address_bits = 32
+        this_map.memory.base_address = 0
+        this_map.memory.memory_unit_bits = 8
+
+        module1 = this_map.add_module("m1")
+        register1a = module1.add_register("r1a")
+        field1a = register1a.add_field("f1", [3, 0])
+        # Non-trivial resetValue -- must dump as HexInt (hex), not a plain
+        # decimal int, the regression class MN8 had to avoid reintroducing.
+        field1a["resetValue"] = 10
+        register1b = module1.add_register("r1b")
+        # Non-default mode, to catch Modes enum -> str conversion.
+        register1b["mode"] = "ro"
+        register1b.add_field("f2", [7, 0], (7, 0))
+
+        module2 = this_map.add_module("m2")
+        register2a = module2.add_register("r2a")
+        register2a.add_field("f3", [1, 0])
+        register2b = module2.add_register("r2b")
+        register2b.add_field("f4", [2, 0])
+
+        # The live legacy per-register encoder is untouched by MN8 (MN8 only
+        # changed how Module assembles the "registers" list, not
+        # RegisterInstance/Register.to_yaml_data themselves) -- its own
+        # encoding is the pre-MN8 expected shape to pin against, the same
+        # technique MN6's own precedent test uses for constraints.
+        expected_registers_m1 = [
+            register1a.to_yaml_data(),
+            register1b.to_yaml_data(),
+        ]
+        expected_registers_m2 = [
+            register2a.to_yaml_data(),
+            register2b.to_yaml_data(),
+        ]
+
+        encoded = this_map.to_yaml_data()
+        modules_yaml = encoded["registermap"]["modules"]
+        module1_yaml = next(
+            entry["module"]
+            for entry in modules_yaml
+            if entry["module"]["name"] == "m1"
+        )
+        module2_yaml = next(
+            entry["module"]
+            for entry in modules_yaml
+            if entry["module"]["name"] == "m2"
+        )
+
+        assert module1_yaml["registers"] == expected_registers_m1
+        assert module2_yaml["registers"] == expected_registers_m2
+
+        # Register order within a module is preserved (YAML list order).
+        assert [
+            entry["register"]["name"] for entry in module1_yaml["registers"]
+        ] == ["r1a", "r1b"]
+        assert [
+            entry["register"]["name"] for entry in module2_yaml["registers"]
+        ] == ["r2a", "r2b"]
+
+        # resetValue on f1 -- the HexInt-preserving branch. A regression to
+        # plain int would still equal 10 here but dump as decimal below.
+        f1_yaml = module1_yaml["registers"][0]["register"]["bitFields"][0][
+            "field"
+        ]
+        assert f1_yaml["name"] == "f1"
+        assert f1_yaml["resetValue"] == 10
+
+        # Non-default mode -- the Modes enum -> str conversion branch.
+        r1b_yaml = module1_yaml["registers"][1]["register"]
+        assert r1b_yaml["mode"] == "ro"
+        assert isinstance(r1b_yaml["mode"], str)
+
+        # bitmap entries -- the json-mode stringification branch. Values
+        # must be plain strings (StructuredName/BitRangeData stringified),
+        # not the objects themselves.
+        bitmap_entry = module1_yaml["registers"][0]["register"]["bitmap"][0]
+        assert isinstance(bitmap_entry["destinationId"], str)
+        assert isinstance(bitmap_entry["destination"], str)
+        assert isinstance(bitmap_entry["source"], str)
+
+        # structuredName -- the manual str(...) conversion branch, a real
+        # token from the normal RegisterMap/module/add_register flow, not a
+        # bare Register().
+        assert register1a.structured_name is not None
+        assert module1_yaml["registers"][0]["register"][
+            "structuredName"
+        ] == str(register1a.structured_name)
+
+        # Full YAML dump -> safe_load round trip, proving the structure
+        # survives real YAML serialization (not just the Python dict
+        # shape). The dumped text must carry the hex literal "0xa", not the
+        # decimal "10" -- the concrete on-disk symptom of the HexInt
+        # regression class this test guards against.
+        dumped_text = yaml.dump(encoded)
+        assert "0xa" in dumped_text
+        assert "resetValue: 10\n" not in dumped_text
+
+        reloaded_data = yaml.safe_load(dumped_text)
+        reloaded_module1 = next(
+            entry["module"]
+            for entry in reloaded_data["registermap"]["modules"]
+            if entry["module"]["name"] == "m1"
+        )
+        assert [
+            entry["register"]["name"] for entry in reloaded_module1["registers"]
+        ] == ["r1a", "r1b"]
+        assert (
+            reloaded_module1["registers"][0]["register"]["bitFields"][0][
+                "field"
+            ]["resetValue"]
+            == 10
+        )
+        assert reloaded_module1["registers"][1]["register"]["mode"] == "ro"
+
+        # And genuinely round-trippable through the real public API, not
+        # just yaml.safe_load -- save/load via the file-based entry points,
+        # confirming save() (which also runs the changed encode path)
+        # reproduces the same values.
+        saved_path = tmp_path / "map.yml"
+        save(str(saved_path), this_map)
+        loaded_map = load(str(saved_path))
+
+        assert (
+            loaded_map["modules"]["m1"]["registers"]["r1a"]["fields"]["f1"][
+                "resetValue"
+            ]
+            == 10
+        )
+        assert loaded_map["modules"]["m1"]["registers"]["r1b"]["mode"] == "ro"
+        assert list(loaded_map["modules"]["m1"]["registers"].keys()) == [
+            "r1a",
+            "r1b",
+        ]
+        assert list(loaded_map["modules"]["m2"]["registers"].keys()) == [
+            "r2a",
+            "r2b",
+        ]
 
 
 class TestFieldParentSerializedRepresentation:

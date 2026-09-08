@@ -26,6 +26,7 @@ import logging
 import pytest
 
 from registermap.core.elements.module import Module
+from registermap.core.elements.module._parameters import RegistersParameter
 from registermap.core.io_model import ModuleData, StructuredName
 from registermap.core.io_model._register import RegisterEncapsulation
 from registermap.core.memory import MemoryConfiguration
@@ -216,6 +217,83 @@ class TestModuleDelegatesToModuleData:
         self.module.to_yaml_data()
 
         assert self.module.data.registers[0].register.mode == "ro"
+
+    def test_yaml_encode_registers_reads_from_base(
+        self, this_context, monkeypatch
+    ):
+        # MN8: to_yaml_data()'s encoded "registers" list reads from
+        # ModuleData.registers (the RegisterEncapsulation snapshot kept
+        # fresh by MN7's write-through), not the live
+        # RegistersParameter.to_yaml_data() -- the RN11 "fields"/
+        # "bitFields" precedent one level up (Module wraps Register the way
+        # Register wraps Field). A plain poke to module.data.registers
+        # would NOT produce a real RED here: MN7's encode-time re-run of
+        # __mirror_registers_to_base (already present, defensive) would
+        # silently overwrite the poke before the "registers" key is ever
+        # read. Instead, spy on the legacy RegistersParameter's bound
+        # to_yaml_data and make it raise if called, proving the source
+        # genuinely changed rather than merely happening to match.
+        # specs/system/004-io-model-migration/ MN8
+        register = self.module.add_register("r0")
+
+        def fail_if_called(self):
+            raise AssertionError(
+                "legacy RegistersParameter.to_yaml_data should not be "
+                "called once the 'registers' key is serialized from "
+                "ModuleData"
+            )
+
+        monkeypatch.setattr(RegistersParameter, "to_yaml_data", fail_if_called)
+
+        encoded = self.module.to_yaml_data()
+
+        encoded_registers = encoded["module"]["registers"]
+        assert len(encoded_registers) == 1
+        encoded_register = encoded_registers[0]["register"]
+        assert encoded_register["name"] == "r0"
+        # _address/_size_memory_units are computed live properties, never
+        # stored on RegisterData -- legacy RegisterInstance.to_yaml_data()
+        # adds "_address" on top of Register.to_yaml_data()'s own
+        # "_size_memory_units". The flip must still emit both.
+        assert encoded_register["_address"] == register.start_address
+        assert (
+            encoded_register["_size_memory_units"] == register.size_memory_units
+        )
+
+    def test_bit_fields_refresh_when_field_size_mutated_after_register_add(
+        self, this_context
+    ):
+        # MN8 regression guard: Module.__mirror_registers_to_base (MN7)
+        # wraps each register's own .data verbatim -- it does not force
+        # that register's own B7.5-style freshness re-run first (that only
+        # happens inside Register.core_parameters /
+        # Register.__encode_core_parameters / Register.to_yaml_data(),
+        # which call __mirror_bit_fields_to_base() before reading
+        # self.__base; plain Register.data does not). Once MN8 flips
+        # Module's encode to read self.__base.registers directly, a field
+        # mutated on an existing register after it was added could leak a
+        # stale pre-mutation value into module.to_yaml_data()'s output --
+        # the same bug class B7.5 fixed for Register one level down. This
+        # may well already PASS today, since today's legacy path
+        # (RegistersParameter.to_yaml_data -> RegisterInstance.to_yaml_data
+        # -> Register.to_yaml_data(), which is always fresh) is inherently
+        # fresh -- it's a regression guard pinning correct behaviour
+        # through the MN8 GREEN phase, not a feature-presence RED.
+        # specs/system/004-io-model-migration/ MN8
+        register = self.module.add_register("r0")
+        field = register.add_field("f", [0, 3], (0, 3))
+        assert field["size"] == 4
+
+        field["size"] = 32
+
+        encoded = self.module.to_yaml_data()
+
+        assert (
+            encoded["module"]["registers"][0]["register"]["bitFields"][0][
+                "field"
+            ]["size"]
+            == 32
+        )
 
 
 class TestModuleDataPopulatedOnYamlDecode:
