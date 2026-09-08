@@ -25,6 +25,7 @@ import logging
 
 from registermap.core import io_model
 from registermap.core._registermap import RegisterMap
+from registermap.core.io_model import ModuleEncapsulation
 from registermap.core.io_model import RegisterMap as RegisterMapData
 
 log = logging.getLogger(__name__)
@@ -54,6 +55,46 @@ class TestRegisterMapDelegatesToRegisterMapData:
 
         assert this_map.data.summary == "hello"
 
+    def test_add_module_mirrors_to_base(self):
+        # specs/system/004-io-model-migration/ RM2: adding a module mirrors
+        # it onto RegisterMap.modules as a ModuleEncapsulation wrapping that
+        # module's own live ModuleData (Module.data), matching MN7's
+        # per-register precedent one level down the hierarchy.
+        this_map = RegisterMap()
+
+        module = this_map.add_module("mod1")
+
+        assert len(this_map.data.modules) == 1
+        assert isinstance(this_map.data.modules[0], ModuleEncapsulation)
+        assert this_map.data.modules[0].module.name == "mod1"
+        assert this_map.data.modules[0].module is module.data
+
+    def test_module_mutation_stays_fresh_in_map_data(self):
+        # specs/system/004-io-model-migration/ RM2 (B7.5 staleness): the
+        # mirrored module collection must reflect a field size mutated deep
+        # inside a module *after* that module was added -- the same bug class
+        # B7.5 fixed for Register one level down.
+        this_map = RegisterMap()
+        module = this_map.add_module("mod1")
+        register = module.add_register("r1")
+        field = register.add_field("f1", [0, 3], (0, 3))
+        assert field["size"] == 4
+
+        field["size"] = 8
+
+        mirrored_field_sizes = [
+            field_encapsulation.field.size
+            for module_encapsulation in this_map.data.modules
+            for register_encapsulation in (
+                module_encapsulation.module.registers
+            )
+            for field_encapsulation in (
+                register_encapsulation.register.bit_fields
+            )
+        ]
+
+        assert mirrored_field_sizes == [8]
+
     def test_memory_space_shared_with_core_memory_configuration(self):
         # specs/system/004-io-model-migration/ RM1: __base.memory_space is
         # the *same* pydantic instance held by the migrated core
@@ -81,3 +122,29 @@ class TestRegisterMapDataMemorySpaceSharedAfterYamlDecode:
         loaded = RegisterMap.from_yaml_data(encoded)
 
         assert loaded.data.memory_space is loaded.memory.data
+
+
+class TestRegisterMapDataModulesPopulatedOnYamlDecode:
+    """RM2 (specs/system/004-io-model-migration/): decoding a map from YAML
+    (`RegisterMap.from_yaml_data`'s `acquire_modules`) must mirror the loaded
+    module set onto the pydantic `RegisterMap.modules`
+    (`map.data.modules`), not just the legacy `ModulesParameter`.
+    """
+
+    def test_decoded_map_mirrors_modules_to_base(self):
+        # specs/system/004-io-model-migration/ RM2
+        source = RegisterMap()
+        module_0 = source.add_module("m0")
+        module_0.add_register("r0")
+        module_1 = source.add_module("m1")
+        module_1.add_register("r1")
+
+        encoded = source.to_yaml_data()
+        loaded = RegisterMap.from_yaml_data(encoded)
+
+        loaded_module_names = [
+            module_encapsulation.module.name
+            for module_encapsulation in loaded.data.modules
+        ]
+
+        assert loaded_module_names == ["m0", "m1"]

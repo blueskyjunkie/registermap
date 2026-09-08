@@ -36,8 +36,13 @@ from ..export.io.yaml.stream import load as load_yaml_data
 from ..export.io.yaml.stream import save as save_yaml_data
 from ._parameters import ElementsParameter, ModulesParameter
 from .elements.module import Module
-from .io_model import RegisterMap as RegisterMapData
-from .io_model import StructuredName
+from .io_model import (
+    ModuleEncapsulation,
+    StructuredName,
+)
+from .io_model import (
+    RegisterMap as RegisterMapData,
+)
 from .memory import AddressableMemoryElement, MemoryConfiguration, MemorySize
 from .observer import AddressChangeObserver
 from .set import SetCollection
@@ -89,6 +94,19 @@ class RegisterMap(yaml.Export, yaml.Import):
             self.__address_observer
         )
 
+    def __mirror_modules_to_base(self: _T) -> None:
+        # specs/system/004-io-model-migration/ RM2: mirror this map's live
+        # module set onto io_model.RegisterMap.modules, each entry wrapping
+        # that module's own public `data` (a ModuleData) in a
+        # ModuleEncapsulation -- the MN7 __mirror_registers_to_base shape one
+        # level up (RegisterMap mirrors Module the way Module mirrors Register).
+        # Module.data self-refreshes (see Module.data getter, MN8/B7.5), so no
+        # caller-side refresh knowledge lives here.
+        self.__base.modules = [
+            ModuleEncapsulation(module=this_module.data)
+            for this_module in self.__data["modules"].value.values()
+        ]
+
     @property
     def assigned_memory_units(self: _T):
         """
@@ -110,7 +128,17 @@ class RegisterMap(yaml.Export, yaml.Import):
         """The pydantic io_model backing this register map (specs/system/
         004-io-model-migration/ RM1). Read-only, for introspection/testing of
         the migration; mutating it would bypass the legacy Parameter storage.
+
+        This property guarantees freshness via the B7.5 pattern: the mirror
+        method is re-run before each access to ensure the returned pydantic
+        data reflects current state of modules and nested data structures,
+        matching the pattern that mirror freshness is the mirror's
+        responsibility (see design.md).
         """
+        # specs/system/004-io-model-migration/ RM2: re-mirror modules to
+        # capture any mutations deep in the module tree (MN8/B7.5 pattern -- see
+        # Module.data for the per-register parallel).
+        self.__mirror_modules_to_base()
         return self.__base
 
     @property
@@ -145,6 +173,10 @@ class RegisterMap(yaml.Export, yaml.Import):
 
         log.debug("Notifying on module change in register map")
         self.review_size_change()
+
+        # specs/system/004-io-model-migration/ RM2: mirror the added module
+        # onto RegisterMapData.modules.
+        self.__mirror_modules_to_base()
 
         return this_module
 
@@ -238,6 +270,9 @@ class RegisterMap(yaml.Export, yaml.Import):
                 this_map.set_collection,
                 optional=True,
             )
+            # specs/system/004-io-model-migration/ RM2: the load path bypasses
+            # __setitem__, so mirror the just-parsed modules explicitly.
+            this_map.__mirror_modules_to_base()
 
         def acquire_next_module_global_field_index(this_data):
             nonlocal this_map
@@ -283,6 +318,13 @@ class RegisterMap(yaml.Export, yaml.Import):
         return this_map
 
     def to_yaml_data(self: _T) -> dict:
+        # specs/system/004-io-model-migration/ RM2: defensive symmetry re-mirror
+        # (DEFENSIVE, NOT a staleness fix -- to_yaml_data still serializes
+        # `modules` from the legacy ModulesParameter, and the data property
+        # getter already self-refreshes). Matches MN7/MN8's encode-time re-run
+        # framing.
+        self.__mirror_modules_to_base()
+
         yaml_data: dict = {self.__key_name: {}}
 
         parameters = list()

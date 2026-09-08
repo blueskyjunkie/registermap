@@ -390,12 +390,12 @@ Test locations for every RED sub-task in this group (mirroring package layout):
 
 ### 24. Slice RM2 — modules-collection write-through
 
-- [ ] 24.1 RED: after `add_module` and the YAML load path, `map.data.modules` rebuilds from
+- [x] 24.1 RED: after `add_module` and the YAML load path, `map.data.modules` rebuilds from
       each `Module.data`; stays fresh after a later mutation inside a module (B7.5). Confirm
       fails.
-- [ ] 24.2 GREEN: `RegisterMap.__mirror_modules_to_base`, called at both sites and re-run at
+- [x] 24.2 GREEN: `RegisterMap.__mirror_modules_to_base`, called at both sites and re-run at
       encode time.
-- [ ] 24.3 Full suite green; `design.md` bullet; commit.
+- [x] 24.3 Full suite green; `design.md` bullet; commit.
 
 ### 25. Slice RM3 — scalar + modules serialize-flip
 

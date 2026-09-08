@@ -341,7 +341,23 @@ class Module(
         """The pydantic io_model backing this module (specs/system/
         004-io-model-migration/ MN1). Read-only, for introspection/testing of
         the migration; mutating it would bypass the legacy Parameter storage.
+
+        This property guarantees freshness via the B7.5 pattern: the mirror
+        methods are re-run before each access to ensure the returned ModuleData
+        reflects current state of registers and nested data structures, matching
+        the pattern that mirror freshness is the mirror's responsibility (see
+        design.md).
         """
+        # specs/system/004-io-model-migration/ RM2: re-mirror registers to
+        # capture any mutations deep in the register tree (MN8/B7.5 pattern --
+        # mirror freshness is the mirror's responsibility). The encode-time
+        # re-run in __encode_core_parameters is defensive/belt-and-braces
+        # symmetry, not a fix for a real staleness bug, as RegisterInstance.data
+        # returns the same live RegisterData object on every access.
+        self.__mirror_registers_to_base()
+        # specs/system/004-io-model-migration/ MN9: defensive symmetry with the
+        # register encode-time re-run, matching the RN13 precedent.
+        self.__mirror_next_register_index_to_base()
         return self.__base
 
     def _next_register_structured_name(

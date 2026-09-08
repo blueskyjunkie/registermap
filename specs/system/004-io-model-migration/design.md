@@ -950,6 +950,48 @@ As of this writing:
   will need `core.MemoryConfiguration` to gain a construct-around-existing-model seam (e.g. a
   `_wrap(model)` classmethod) so it can be built around `validated.memory_space` — today's
   swap + manual re-sync collapses into that. Added as RM5 prerequisite 7 below.
+- **Register map slice RM2** (modules-collection write-through): `core.RegisterMap` gains
+  `__mirror_modules_to_base` (`core/_registermap.py`), rebuilding `io_model.RegisterMap.modules`
+  (`ModuleCollection` = `typing.List[ModuleEncapsulation]`) from the live
+  `self.__data["modules"].value` dict, each entry wrapping that module's own public `data` (a
+  `ModuleData`) in a `ModuleEncapsulation` — the MN7 `__mirror_registers_to_base` shape one level
+  up (RegisterMap mirrors Module the way Module mirrors Register). Wired at four sites: end of
+  `add_module`, the YAML `acquire_modules` decode closure (bypasses `__setitem__`, RN5/MN5/MN7
+  precedent), a defensive re-run at the top of `to_yaml_data` (`core.RegisterMap` has no
+  `__encode_core_parameters`, so the hook goes there), and — B7.5 self-refresh — the `data`
+  property getter itself.
+  **`Module.data` self-refresh WAS needed this slice (the RED test decided it).** Unlike MN7's
+  reasoning that `RegisterInstance.data`/`Register.data` returns the same live object so scalar
+  mutations show through by reference, the RED test
+  `test_registermap_data.py::TestRegisterMapDelegatesToRegisterMapData::test_module_mutation_stays_fresh_in_map_data`
+  showed a genuine staleness: mutating a field's `size` *after* its module was added left
+  `map.data.modules[i].module.registers[…].register.bit_fields[…].field.size` stale, because
+  `Module.data` was a bare `return self.__base` and only `Module.__mirror_registers_to_base` (run
+  at add_register / decode / encode) rebuilds that nested list — nothing re-ran it on a bare
+  `.data` read. Fix, matching what MN8 did to `Register.data`: `Module.data`'s getter now calls
+  `self.__mirror_registers_to_base()` + `self.__mirror_next_register_index_to_base()` before
+  `return self.__base` (no constraints re-mirror — observer-driven, same as `Register.data`).
+  `RegisterMap.__mirror_modules_to_base` stays a thin wrapper with no caller-side refresh
+  knowledge (it reads `module.data`, now self-fresh) — the MN8 "mirror freshness is the mirror's
+  responsibility, not the caller's" rule holds one level up.
+  Write-through only — `map["modules"]` and the YAML-encoded `"modules"` key both stay on the
+  legacy `ModulesParameter` path this slice; that flip is RM3. YAML byte-identical
+  (`tests/ci/integration/test_yaml_io.py::TestRegisterMapByteIdenticalRoundTrip` green). Full
+  `tests/ci/unit tests/ci/integration` green (1053 passed, 1 xfailed); `ruff`/`mypy` clean;
+  coverage 97%. Tests: `tests/ci/unit/core/test_registermap_data.py` —
+  `TestRegisterMapDelegatesToRegisterMapData::{test_add_module_mirrors_to_base,
+  test_module_mutation_stays_fresh_in_map_data}`,
+  `TestRegisterMapDataModulesPopulatedOnYamlDecode::test_decoded_map_mirrors_modules_to_base`.
+  **Forward note (architecture reviewer):** the `.data` getter now does an unmemoized deep
+  rebuild — O(modules × registers × fields) — on every access, cascading through each nested
+  `.data`. RM6's planned recursive whole-tree re-mirror will run *redundantly* with these
+  transitive per-getter re-mirrors; RM6 should dump from `__base` after one explicit recursive
+  pass and remove the eager `add_module` / `to_yaml_data` / decode mirror calls (and possibly the
+  per-getter self-refresh), not stack them. **RM3 forward note:** `RegisterMap.to_yaml_data` has
+  no `_BASE_SERIALIZE_ONLY_KEYS` key-dispatch (it blindly iterates `self.__data.values()` calling
+  `.to_yaml_data()`), so RM3's modules serialize-flip must introduce that dispatch or special-case
+  `modules` out of the generic loop — more restructuring than MN6's dict-entry addition.
+  Recommended next order: RM3 (scalar + modules serialize-flip).
 - **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
   `Register`, `Field`, `BitMap` — but not every corresponding `core/elements/` class has
   been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for
