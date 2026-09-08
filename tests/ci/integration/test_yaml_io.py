@@ -536,6 +536,76 @@ class TestStructuredNameNoCollisionsRoundTrip:
         assert len(names_after_round_trip) == len(names_before_round_trip) + 6
 
 
+def _module_yaml(register_map_yaml_data, module_index=0):
+    """The encoded `module` sub-dict at `module_index` of an encoded
+    whole-map YAML structure.
+    """
+    return register_map_yaml_data["registermap"]["modules"][module_index][
+        "module"
+    ]
+
+
+class TestModuleNextRegisterIndexSurvivesDoubleRoundTrip:
+    """Slice MN9 (specs/system/004-io-model-migration/):
+    `Module.__decode_module`'s `acquire_user_defined_parameters` has the
+    same phantom-capture bug slice 1b (B7.5-followup) fixed for
+    `Register`. Its guard
+    `name not in self.__core_data and not name.startswith("_")` misses the
+    serialize-only on-disk keys `structuredName` and `nextRegisterIndex` --
+    both consumed by `acquire_structured_name` / `acquire_next_register_index`
+    but stored on `self.__structured_name` / `self.__next_register_index`,
+    never in `__core_data`. So both get phantom-captured into `__user_data`
+    and re-emitted STALE by `__encode_user_parameters` over the
+    freshly-mirrored core value (`to_yaml_data` `.update()`s user params
+    after core params).
+
+    Only manifests on a SECOND load -> `add_register` -> save cycle: a single
+    round trip re-emits a still-correct counter (see the passing
+    `TestStructuredNameNoCollisionsRoundTrip`), so this is a DOUBLE round
+    trip. With the bug the stale `nextRegisterIndex` is fed back on the third
+    load, and the register added there collides with the one added on the
+    second load (both get structured_name `m0.r1`).
+    """
+
+    def test_next_register_index_not_stale_after_double_round_trip(self):
+        this_map = RegisterMap()
+
+        module1 = this_map.add_module("myModule")
+        register1 = module1.add_register("myRegister")
+        register1.add_field("f1", [3, 0])
+
+        yaml1 = this_map.to_yaml_data()
+        next_register_index_after_build = _module_yaml(yaml1)[
+            "nextRegisterIndex"
+        ]
+
+        map2 = RegisterMap.from_yaml_data(yaml1)
+        map2["modules"]["myModule"].add_register("extraRegister1")
+
+        yaml2 = map2.to_yaml_data()
+        next_register_index_after_first_reload = _module_yaml(yaml2)[
+            "nextRegisterIndex"
+        ]
+
+        map3 = RegisterMap.from_yaml_data(yaml2)
+        map3["modules"]["myModule"].add_register("extraRegister2")
+
+        # Primary marker: with the stale counter fed back on the second
+        # reload, `extraRegister2` gets the same structured_name as
+        # `extraRegister1` (both `m0.r1`).
+        names = _all_structured_names(map3)
+        assert "None" not in names
+        assert len(names) == len(set(names))
+
+        # Counter marker: the counter fed back on the second reload advanced
+        # for the register added after the first reload -- it must not have
+        # regressed to the stale load-time value.
+        assert (
+            next_register_index_after_first_reload
+            > next_register_index_after_build
+        )
+
+
 def _field_yaml(register_map_yaml_data, field_name):
     """The encoded `field` sub-dict for `field_name` in the first
     register of the first module of an encoded whole-map YAML structure.

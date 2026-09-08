@@ -436,3 +436,49 @@ class TestModuleDataPopulatedOnYamlDecode:
         assert reencoded["summary"] == ""
         assert decoded_module["description"] == ""
         assert decoded_module["summary"] == ""
+
+
+class TestNextRegisterIndexMirroredToModuleData:
+    """MN9 (specs/system/004-io-model-migration/): the module's real
+    local-register-index counter `self.__next_register_index` -- bumped by
+    `StructuredName.next_register` in `add_register` /
+    `_next_register_structured_name` and, on decode, by
+    `acquire_next_register_index` -- must be mirrored (write-through) onto
+    the pydantic `ModuleData.next_register_index`
+    (`module.data.next_register_index`, alias `nextRegisterIndex`, default
+    0), which is never updated today. Mirrors RN13's Register precedent one
+    level up the hierarchy. A Module only mints register structured names
+    (and advances the counter) once it has a structured_name of its own, so
+    the source module is given one via `_assign_structured_name` first.
+    """
+
+    def test_add_register_mirrors_counter_to_module_data(self):
+        # specs/system/004-io-model-migration/ MN9
+        module = Module(MemoryConfiguration(), SetCollection())
+        module._assign_structured_name(StructuredName("m0"))
+
+        module.add_register("r0")
+
+        assert module.data.next_register_index == 1
+
+        module.add_register("r1")
+
+        assert module.data.next_register_index == 2
+
+    def test_decoded_module_mirrors_counter_to_module_data(self):
+        # specs/system/004-io-model-migration/ MN9
+        memory_space = MemoryConfiguration()
+        source_module = Module(memory_space, SetCollection())
+        source_module._assign_structured_name(StructuredName("m0"))
+        source_module["name"] = "module"
+        source_module.add_register("r0")
+        source_module.add_register("r1")
+
+        encoded_yaml_data = source_module.to_yaml_data()
+        log.debug("Encoded yaml data: " + repr(encoded_yaml_data))
+
+        decoded_module = Module.from_yaml_data(
+            encoded_yaml_data, memory_space, SetCollection()
+        )
+
+        assert decoded_module.data.next_register_index == 2

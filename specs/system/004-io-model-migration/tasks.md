@@ -323,11 +323,21 @@ Two properties of the `Module` bug that shape the RED test here:
   a future slice adds structured-name mutability (rename support etc.). That mutability is the
   precondition that turns it into a live bug; fixing it now is defensive only.
 
-- [ ] 20.1 RED: round-trip — save/load a module, `add_register`, assert no structured-name
-      index collision. Confirm fails.
-- [ ] 20.2 GREEN: mirror the counter onto `ModuleData.next_register_index` (alias
-      `nextRegisterIndex`) at mirror time, wired to `_next_register_structured_name`.
-- [ ] 20.3 Full suite green; `design.md` bullet; commit.
+- [x] 20.1 RED: round-trip — save/load a module, `add_register`, assert no structured-name
+      index collision. Confirm fails. *(Honest RED: a **double** round-trip integration test
+      `test_yaml_io.py::TestModuleNextRegisterIndexSurvivesDoubleRoundTrip` — RED on the
+      structured-name collision via the phantom-capture — plus a
+      `module.data.next_register_index` staleness unit assertion
+      `test_module_data.py::TestNextRegisterIndexMirroredToModuleData` for the counter mirror,
+      RN13 precedent; a single round-trip already passes via the legacy path. See the MN9
+      status-log bullet.)*
+- [x] 20.2 GREEN: mirror the counter onto `ModuleData.next_register_index` (alias
+      `nextRegisterIndex`) at mirror time, wired to `_next_register_structured_name`. Also
+      closed the `acquire_user_defined_parameters` phantom-capture of
+      `structuredName`/`nextRegisterIndex` via a module-level `_PHANTOM_USER_PARAM_ON_DISK_KEYS`
+      frozenset (B7.5-followup(1b) pattern). Legacy `nextRegisterIndex` serialize path unchanged
+      (capability slice — serialize-flip deferred to RM6).
+- [x] 20.3 Full suite green (1042 passed, 1 xfailed); `design.md` bullet; commit.
 
 ### 21. Slice MN10 — mark `Module` legacy (de)serialization obsolete
 

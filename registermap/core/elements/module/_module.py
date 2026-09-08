@@ -87,6 +87,23 @@ _BASE_SERIALIZE_ONLY_KEYS: typing.Dict[str, str] = {
     "constraints": "constraints",
 }
 
+# On-disk (camelCase) YAML keys that __encode_core_parameters emit AND that
+# an acquire_* helper does consume on decode -- but the parsed value is stored
+# somewhere other than __core_data under this key name, so
+# acquire_user_defined_parameters' "name not in __core_data" guard sees the
+# key as unclaimed and phantom-captures it:
+#   "structuredName" -> acquire_structured_name lands it on
+#                       self.__structured_name
+#   "nextRegisterIndex" -> acquire_next_register_index lands it on
+#                          self.__next_register_index
+# Without this exclusion the phantom user param is re-emitted as a stale
+# load-time copy over the freshly-mirrored core value. Distinct from
+# _BASE_*_KEYS above, whose keys are internal __core_data names. Reference
+# specs/system/004-io-model-migration/ MN9 / B7.5-followup.
+_PHANTOM_USER_PARAM_ON_DISK_KEYS: typing.FrozenSet[str] = frozenset(
+    {"structuredName", "nextRegisterIndex"}
+)
+
 
 class Module(
     ModuleInterface,
@@ -253,6 +270,16 @@ class Module(
 
         self.__base.registers = mirrored_registers
 
+    def __mirror_next_register_index_to_base(self: _T) -> None:
+        # specs/system/004-io-model-migration/ MN9: mirror the live
+        # self.__next_register_index counter onto ModuleData.next_register_index
+        # so `.data` readers see the current value. The legacy
+        # `nextRegisterIndex` encode still reads the raw
+        # self.__next_register_index counter this slice; the serialize-flip to
+        # read ModuleData is deferred to RM6. Same posture as RN13's
+        # __mirror_next_field_index_to_base.
+        self.__base.next_register_index = self.__next_register_index
+
     @property
     def assigned_memory_units(self: _T) -> int:
         """
@@ -339,6 +366,8 @@ class Module(
             self.__structured_name, self.__next_register_index
         )
         self.__next_register_index = next_index
+        # specs/system/004-io-model-migration/ MN9
+        self.__mirror_next_register_index_to_base()
 
         return structured_name
 
@@ -419,6 +448,8 @@ class Module(
             )
             register._assign_structured_name(structured_name)
             self.__next_register_index = next_index
+            # specs/system/004-io-model-migration/ MN9
+            self.__mirror_next_register_index_to_base()
 
         # Don't add the register until all the checks have passed
         self.__set_collection.register_set.add(register)
@@ -802,6 +833,8 @@ class Module(
             def record_value(value: int) -> None:
                 nonlocal self
                 self.__next_register_index = value
+                # specs/system/004-io-model-migration/ MN9
+                self.__mirror_next_register_index_to_base()
 
             integer_parameter(
                 this_data, "nextRegisterIndex", record_value, optional=True
@@ -814,8 +847,10 @@ class Module(
                 # Only add user defined parameters if the YAML item is not in
                 # core data and doesn't begin with '_' '_' are ready only data
                 # that should always be ignored on import.
-                if (name not in self.__core_data) and (
-                    not name.startswith("_")
+                if (
+                    (name not in self.__core_data)
+                    and (not name.startswith("_"))
+                    and (name not in _PHANTOM_USER_PARAM_ON_DISK_KEYS)
                 ):
                     self.__user_data[name] = Parameter(name=name, value=value)
 
@@ -850,6 +885,9 @@ class Module(
         # original B7.5 case, this is NOT closing a known staleness bug -- it
         # exists for structural consistency and to keep this hook ready for MN8.
         self.__mirror_registers_to_base()
+        # specs/system/004-io-model-migration/ MN9: defensive encode-time
+        # symmetry, same as RN13 precedent (not a freshness fix).
+        self.__mirror_next_register_index_to_base()
 
         encoded_parameters = list()
         encoded_parameters.append(parameter("_address", self.base_address))

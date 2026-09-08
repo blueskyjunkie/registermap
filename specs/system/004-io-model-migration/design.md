@@ -829,6 +829,56 @@ As of this writing:
   `TestModuleRegistersSerializedRepresentation::test_module_registers_round_trip_byte_identical`
   (multi-module, multi-register, `resetValue`/`mode`/`bitmap`/`structuredName` coverage).
   Recommended next order: MN9 `next_register_index` counter persistence.
+- **Module slice MN9** (`next_register_index` counter persistence + the deferred
+  B7.5-followup(1b) phantom-capture close — a **capability slice**, same posture as RN13; NOT a
+  broken-round-trip fix for part 1): two changes, both to `_module.py`.
+  *(1) Counter persistence.* `ModuleData.next_register_index` (pydantic field, alias
+  `nextRegisterIndex`, default `0`, from MN0b) was never updated from the module's real
+  `self.__next_register_index` counter, so `module.data.next_register_index` stayed stale at `0`
+  while the counter advanced — a gap RM6's `model_dump` encode cutover would inherit. Fix: new
+  private `Module.__mirror_next_register_index_to_base()` (write-through
+  `self.__base.next_register_index = self.__next_register_index`, mirroring RN13's
+  `__mirror_next_field_index_to_base`), called at all three `self.__next_register_index =` write
+  sites — `_next_register_structured_name()`, `add_register()`,
+  `acquire_next_register_index.record_value()` — and re-run defensively at encode time in
+  `__encode_core_parameters` next to the existing `__mirror_registers_to_base()` re-run. The
+  encode-time re-run is defensive symmetry only (one consistent hook for RM6's recursive
+  whole-tree re-mirror to fold in), not a B7.5 freshness fix: `self.__next_register_index` is a
+  plain int wholly owned by `Module` and every write site mirrors. **Legacy serialize path
+  unchanged this slice:** `__encode_core_parameters` still emits `nextRegisterIndex` from the raw
+  counter; the serialize-flip to read `ModuleData` is deferred to RM6. No `_BASE_READ_KEYS` /
+  `_BASE_SERIALIZE_ONLY_KEYS` entry.
+  *(2) Phantom-capture close.* `Module.__decode_module`'s `acquire_user_defined_parameters` had
+  the byte-identical bug B7.5-followup(1b) fixed for `Register`: its `name not in self.__core_data`
+  guard missed `structuredName` / `nextRegisterIndex` (consumed by `acquire_structured_name` /
+  `acquire_next_register_index`, but landing on `self.__structured_name` /
+  `self.__next_register_index`, not `__core_data`), so they were phantom-captured into
+  `__user_data` and re-emitted stale by `__encode_user_parameters` over the freshly-mirrored core
+  `nextRegisterIndex` on a *second* load→`add_register`→save cycle → structured-name collision.
+  Fix: new module-level `_PHANTOM_USER_PARAM_ON_DISK_KEYS: typing.FrozenSet[str] =
+  frozenset({"structuredName", "nextRegisterIndex"})` (parity with `_register.py:126`, plus a
+  spec back-reference the Register version lacks); `acquire_user_defined_parameters` excludes
+  those keys. Module has no `bitFields`/`bitmap` at its level, and `registers` / `instances` are
+  real `__core_data` keys already covered by the existing guard. Same coupling note as Register:
+  the two key names are also emitted as bare literals at the encode site, and any NEW
+  serialize-only on-disk key a later slice adds must join the frozenset. §6: a saved map with a
+  user parameter literally named `structuredName` / `nextRegisterIndex` now has it silently
+  dropped on decode — such a map was already broken (phantom-capture → stale-overwrite collision)
+  and these are effectively reserved serialization keys, so this is acceptable (pre-authorized by
+  the B7.5-followup(1b) bullet's identical reasoning for the Register keys). The `structuredName`
+  half is defensive only — a module's `structured_name` is immutable post-assignment, so no
+  current flow triggers it.
+  **tasks.md 20.1 wording divergence:** the task text ("round-trip … assert no structured-name
+  index collision") describes a scenario a *single* round-trip already passes; the honest RED used
+  was a **double** round-trip integration test
+  (`test_yaml_io.py::TestModuleNextRegisterIndexSurvivesDoubleRoundTrip` — genuinely RED on the
+  collision, caused by the phantom-capture) plus a `module.data.next_register_index` staleness
+  unit assertion (`test_module_data.py::TestNextRegisterIndexMirroredToModuleData`, RN13 precedent
+  — RED because the mirror is missing; the legacy `nextRegisterIndex` path masks it in any
+  round-trip). Same imprecise-wording handling as RN13's 8.1 / RN12's 7.2. Full
+  `tests/ci/unit tests/ci/integration` green (1042 passed, 1 xfailed); `ruff`/`mypy` clean. One
+  of RM5's three counter prerequisites (with RN13, RM4). Recommended next order: MN10 is gated on
+  RM5 — proceed to Group RM (RM0).
 - **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
   `Register`, `Field`, `BitMap` — but not every corresponding `core/elements/` class has
   been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for
