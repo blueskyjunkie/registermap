@@ -148,3 +148,53 @@ class TestRegisterMapDataModulesPopulatedOnYamlDecode:
         ]
 
         assert loaded_module_names == ["m0", "m1"]
+
+
+class TestRegisterMapScalarReadFlip:
+    """RM3a (specs/system/004-io-model-migration/): `description`/`summary`
+    read from the pydantic backing model (`map.data`), not the legacy
+    `Parameter` dict -- both on `__getitem__` and in the `to_yaml_data`
+    encode. Mirrors Module slice MN4
+    (`tests/ci/unit/core/elements/module/test_module_data.py`).
+    """
+
+    def test_description_read_flips_to_base(self):
+        # specs/system/004-io-model-migration/ RM3a
+        this_map = RegisterMap()
+        this_map["description"] = "x"
+
+        # Mutating __base directly is not the supported path, but it is the
+        # cleanest way to prove the read comes from __base and not the legacy
+        # Parameter.
+        setattr(this_map.data, "description", "changed")
+
+        assert this_map["description"] == "changed"
+
+    def test_summary_read_flips_to_base(self):
+        # specs/system/004-io-model-migration/ RM3a
+        this_map = RegisterMap()
+        this_map["summary"] = "x"
+
+        setattr(this_map.data, "summary", "changed")
+
+        assert this_map["summary"] == "changed"
+
+    def test_yaml_encode_description_reads_from_base(self):
+        # specs/system/004-io-model-migration/ RM3a
+        this_map = RegisterMap()
+        this_map["description"] = "x"
+        this_map.data.description = "changed"
+
+        encoded = this_map.to_yaml_data()
+
+        assert encoded["registermap"]["description"] == "changed"
+
+    def test_yaml_encode_summary_reads_from_base(self):
+        # specs/system/004-io-model-migration/ RM3a
+        this_map = RegisterMap()
+        this_map["summary"] = "x"
+        this_map.data.summary = "changed"
+
+        encoded = this_map.to_yaml_data()
+
+        assert encoded["registermap"]["summary"] == "changed"

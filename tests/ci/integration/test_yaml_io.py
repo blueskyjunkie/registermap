@@ -1516,3 +1516,83 @@ class TestFieldParentSerializedRepresentation:
             "bitFields"
         ][0]["field"]
         assert re_encoded_field_yaml["parent"] == "reg0"
+
+
+# Based on `_PRE_006_YAML_FIXTURE` above, with the top-level `registermap`
+# block's `description: ''` and `summary: ''` lines removed (keeps memory
+# config + one realistic module, whose own description/summary stay set).
+_REGISTERMAP_OMITS_DESCRIPTION_SUMMARY_FIXTURE = """
+registermap:
+  memory_space:
+    addressBits: null
+    baseAddress: 0
+    memoryUnitBits: 8
+    pageSizeMemoryUnits: null
+  modules:
+  - module:
+      _address: 0
+      _spanMemoryUnits: 1
+      constraints: {}
+      description: ''
+      instances: 1
+      name: myModule
+      registers:
+      - register:
+          _address: 0
+          _size_memory_units: 1
+          bitFields:
+          - field:
+              description: ''
+              name: myField
+              parent: myModule.myRegister
+              resetValue: 0x0
+              size: 4
+              summary: ''
+          bitmap:
+          - destination: '[0:3]'
+            destinationId: myModule.myRegister.myField
+            source: '[0:3]'
+          constraints: {}
+          description: ''
+          global: false
+          mode: rw
+          name: myRegister
+          public: true
+          summary: ''
+      summary: ''
+"""
+
+
+class TestRegisterMapOmittedScalarsNormalizeOnRoundTrip:
+    """Slice RM3a (specs/system/004-io-model-migration/), §6 user sign-off: a
+    register map whose top-level optional `description`/`summary` keys are
+    absent on disk previously re-serialized them as `null` (the legacy
+    `Parameter` held `None`). After RM3a flips the top-level scalar reads to
+    the pydantic `io_model.RegisterMap` backing model, they normalize to `""`
+    -- the model default (`DEFAULT_EMPTY_TEXT`). Same on-disk shape change the
+    RN4/MN4 precedent already sanctioned, one level up.
+    """
+
+    def test_omitted_registermap_description_summary_serialize_empty_string(
+        self, tmp_path
+    ):
+        # specs/system/004-io-model-migration/ RM3a
+        fixture_path = tmp_path / "omitted.yml"
+        fixture_path.write_text(_REGISTERMAP_OMITS_DESCRIPTION_SUMMARY_FIXTURE)
+
+        loaded_map = load(str(fixture_path))
+
+        assert loaded_map["description"] == ""
+        assert loaded_map["summary"] == ""
+
+        resaved_path = tmp_path / "resaved.yml"
+        save(str(resaved_path), loaded_map)
+        reencoded = loaded_map.to_yaml_data()["registermap"]
+
+        assert reencoded["description"] == ""
+        assert reencoded["summary"] == ""
+
+        # The normalized shape is stable on reload.
+        reloaded_map = load(str(resaved_path))
+        assert reloaded_map["description"] == ""
+        assert reloaded_map["summary"] == ""

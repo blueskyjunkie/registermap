@@ -397,15 +397,42 @@ Test locations for every RED sub-task in this group (mirroring package layout):
       encode time.
 - [x] 24.3 Full suite green; `design.md` bullet; commit.
 
-### 25. Slice RM3 — scalar + modules serialize-flip
+### 25. Slice RM3a — scalar serialize + read-flip
 
-- [ ] 25.1 RED: `description`/`summary` read from `__base` (`_BASE_READ_KEYS`-style); `modules`
-      list encoded from `__base` (`_BASE_SERIALIZE_ONLY_KEYS`-style, `["modules"]` still the
-      live dict). §6 test: omitted `description`/`summary` → `""` not `null`.
-- [ ] 25.2 **§6 sign-off** on the normalization (RN4/MN4 precedent).
-- [ ] 25.3 GREEN: the two flips.
-- [ ] 25.4 Byte-identical `tests/ci/integration/` check; full suite green; `design.md` bullet;
-      commit.
+RM3 was split (user-approved) into RM3a (scalar read-flip, this section) and RM3b (modules
+serialize-flip, section 25b) — flip 2 is MN8 one level deeper and does not fit one reviewable
+slice alongside flip 1. Design's standing rule permits the split.
+
+- [x] 25a.1 RED: `description`/`summary` read from `__base` (`_BASE_READ_KEYS`-style,
+      `_registermap.py`); YAML encode of `description`/`summary` reads from `__base`.
+      §6 test: fixture omitting `description`/`summary` re-saves as `""` not `null`.
+      Confirm fails.
+      - RED confirmed: `TestRegisterMapScalarReadFlip` (4, `assert 'x' == 'changed'`),
+        `TestRegisterMapOmittedScalarsNormalizeOnRoundTrip` (`assert None == ''`).
+- [x] 25a.2 §6 sign-off: ALREADY GRANTED (RN4/MN4 precedent) — record only.
+- [x] 25a.3 GREEN: `_BASE_READ_KEYS` + `__getitem__` read-flip; restructure
+      `to_yaml_data`'s loop to per-key `.items()` dispatch with a `_BASE_READ_KEYS`
+      encode branch. Hardening decision (permissive vs. raise) recorded in design bullet;
+      default permissive, defer raise to task 15.5.
+      - Stayed PERMISSIVE (kept RM1's isinstance guard). No helper factored.
+- [x] 25a.4 `TestRegisterMapByteIdenticalRoundTrip` stays green; full suite green;
+      `design.md` RM3a bullet; commit.
+      - 1058 passed / 1 xfailed; ruff/mypy clean; coverage 97%.
+
+### 25b. Slice RM3b — modules serialize-flip
+
+- [ ] 25b.1 RED: `modules` list encoded from `__base.modules` (`ModuleEncapsulation`
+      snapshots), not the live `ModulesParameter`. Prove source moved (mutate
+      `__base.modules[i].module` directly / clear live param, output still correct).
+      Byte-identical multi-module + multi-register + global-field fixture round-trip.
+      Confirm fails.
+- [ ] 25b.2 GREEN: dedicated `elif key == "modules":` branch (MN8 shape, not
+      `_BASE_SERIALIZE_ONLY_KEYS`) reproducing `Module.to_yaml_data` from `ModuleData`
+      + live `_address`/`_spanMemoryUnits` merge + nested register MN8 dance.
+      Consider a shared helper factored from `_module.py` (run past architecture-reviewer).
+      `map["modules"]` stays the live dict.
+- [ ] 25b.3 Byte-identical fixtures green; full suite green; `design.md` RM3b bullet
+      (record helper-or-not); commit.
 
 ### 26. Slice RM4 — `next_module_global_field_index` counter persistence
 

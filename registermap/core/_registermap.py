@@ -31,6 +31,7 @@ from registermap.core.elements.base._parameter import Parameter
 
 from ..exceptions import ConfigurationError, ParseError
 from ..export.io import yaml
+from ..export.io.yaml.parameters.encode import parameter
 from ..export.io.yaml.parameters.parse import integer_parameter
 from ..export.io.yaml.stream import load as load_yaml_data
 from ..export.io.yaml.stream import save as save_yaml_data
@@ -50,6 +51,20 @@ from .set import SetCollection
 log = logging.getLogger(__name__)
 
 _T = typing.TypeVar("_T", bound="RegisterMap")
+
+# specs/system/004-io-model-migration/ RM3a: core parameters that READ
+# from the pydantic RegisterMapData __base (key -> base attribute).
+# Reads are permissive-guarded on the WRITE side (RM1's isinstance guard
+# in __setitem__ / the acquire_* decode closures stays -- hardening to
+# raise on a non-str value is deferred to task 15.5, matching the
+# Register RN4 posture, NOT Module MN4's raising). An omitted optional
+# description/summary was None on the legacy Parameter path (serialized
+# null); __base normalizes it to "" (DEFAULT_EMPTY_TEXT) -- the §6
+# on-disk change the user already signed off for RN4/MN4.
+_BASE_READ_KEYS: typing.Dict[str, str] = {
+    "description": "description",
+    "summary": "summary",
+}
 
 
 class RegisterMap(yaml.Export, yaml.Import):
@@ -218,6 +233,13 @@ class RegisterMap(yaml.Export, yaml.Import):
         )
 
     def __getitem__(self: _T, item):
+        if item in _BASE_READ_KEYS:
+            # specs/system/004-io-model-migration/ RM3a: read through the
+            # pydantic model. On a non-str write the mirror is skipped (RM1's
+            # permissive guard, hardening deferred to task 15.5), so __getitem__
+            # returns __base's value and the stale non-str legacy value is not
+            # observable here.
+            return getattr(self.__base, _BASE_READ_KEYS[item])
         return self.__data[item].value
 
     def __setitem__(self: _T, key, value):
@@ -328,8 +350,17 @@ class RegisterMap(yaml.Export, yaml.Import):
         yaml_data: dict = {self.__key_name: {}}
 
         parameters = list()
-        for parameter_data in self.__data.values():
-            parameter_yaml_data = parameter_data.to_yaml_data()
+        for key, parameter_data in self.__data.items():
+            if key in _BASE_READ_KEYS:
+                # specs/system/004-io-model-migration/ RM3a: serialize from
+                # the pydantic model (same insertion order as before). An
+                # omitted-on-decode description/summary was None on the legacy
+                # path (serialized null); __base normalizes it to "".
+                parameter_yaml_data = parameter(
+                    key, getattr(self.__base, _BASE_READ_KEYS[key])
+                )
+            else:
+                parameter_yaml_data = parameter_data.to_yaml_data()
 
             if parameter_yaml_data is not None:
                 parameters.append(parameter_yaml_data)

@@ -992,6 +992,43 @@ As of this writing:
   `.to_yaml_data()`), so RM3's modules serialize-flip must introduce that dispatch or special-case
   `modules` out of the generic loop — more restructuring than MN6's dict-entry addition.
   Recommended next order: RM3 (scalar + modules serialize-flip).
+- **Register map slice RM3a** (scalar serialize + read-flip). RM3 was split (user-approved)
+  into RM3a (here) and RM3b (`modules` serialize-flip) — flip 2 is MN8 one level deeper
+  (reproducing `Module.to_yaml_data` from `ModuleData` snapshots, nested register dance
+  included) and does not fit one reviewable red-green cycle alongside the scalar flip; the
+  design's "split further in tasks.md" rule applies. RM3a: `core.RegisterMap`
+  (`core/_registermap.py`) gains module-level `_BASE_READ_KEYS = {"description":
+  "description", "summary": "summary"}` (the MN4 `_module.py` shape). `__getitem__` returns
+  `getattr(self.__base, _BASE_READ_KEYS[item])` for those two keys; `to_yaml_data`'s
+  parameter loop is restructured from `self.__data.values()` to per-key `self.__data.items()`
+  dispatch, encoding `description`/`summary` from `self.__base` via the `parameter()` helper.
+  `element`/`modules` keys stay on the legacy `Parameter.to_yaml_data()` path; insertion
+  order (`description, element, modules, summary`) preserved, output byte-identical apart
+  from §6.
+  **§6 (approved — sign-off already granted per the RN4/MN4 precedent, NOT re-prompted this
+  slice):** an omitted top-level optional `description`/`summary` previously round-tripped as
+  `null` (legacy `Parameter` held `None`); the flip normalizes it to `""`
+  (`DEFAULT_EMPTY_TEXT`, the `io_model.RegisterMap` field default) on the next save. Only
+  sanctioned on-disk change.
+  **Hardening decision: stayed PERMISSIVE** — kept RM1's `isinstance(value, str)` guard in
+  `__setitem__` and the `acquire_description`/`acquire_summary` decode closures. A non-str
+  write/decode stays on the legacy path and is simply not observable through the read-flip
+  (Register RN4's posture, NOT Module MN4's `ConfigurationError` raising). This leaves
+  `RegisterMap` with the same permissive→hardening gap RN4 has: **task 15.5's scope
+  (currently naming only `Register`) should widen to `RegisterMap`** — Field/Module raise on
+  a non-str scalar, Register/RegisterMap are permissive. Post-RM5 the decode side hardens for
+  free via `model_validate`.
+  **No helper factored from `_module.py`** — RM3a is small; the helper-vs-duplication
+  question belongs to RM3b.
+  `map["modules"]` and the encoded `modules` list stay 100% on the legacy `ModulesParameter`
+  path — that flip is RM3b. Full `tests/ci/unit tests/ci/integration` green (1058 passed, 1
+  xfailed); `ruff`/`mypy` clean; coverage 97%.
+  `tests/ci/integration/test_yaml_io.py::TestRegisterMapByteIdenticalRoundTrip` green. Tests:
+  `tests/ci/unit/core/test_registermap_data.py::TestRegisterMapScalarReadFlip`
+  (description/summary × `__getitem__`-read / encode);
+  `tests/ci/integration/test_yaml_io.py::TestRegisterMapOmittedScalarsNormalizeOnRoundTrip::test_omitted_registermap_description_summary_serialize_empty_string`
+  (§6 null→"").
+  Recommended next order: RM3b (`modules` serialize-flip).
 - **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
   `Register`, `Field`, `BitMap` — but not every corresponding `core/elements/` class has
   been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for
@@ -1228,6 +1265,8 @@ that omits an optional key:**
   stays the live dict). **§6:** `RegisterMap`'s own optional `description`/`summary`
   (`io_model/_registermap.py`, default `DEFAULT_EMPTY_TEXT`) hit the same omitted-key null→""
   normalization as RN4/MN4 — flag and get sign-off.
+  **Split (user-approved) into RM3a (scalar read-flip — DONE, see migration-status bullet)
+  and RM3b (`modules` serialize-flip) — see tasks.md §25/§25b.**
 - **RM4 — `next_module_global_field_index` counter persistence** — read at mirror time, same as
   RN13/MN9. The third of RM5's counter prerequisites.
 - **RM5 — decode inversion (highest-risk slice; review hardest).** Replace
