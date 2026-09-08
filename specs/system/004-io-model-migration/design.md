@@ -921,6 +921,35 @@ As of this writing:
   `tests/ci/unit tests/ci/integration` green (1044 passed, 1 xfailed); `ruff`/`mypy` clean;
   coverage 97%. Unblocks RM5 prerequisite 1. Recommended next order: RM1 (construct
   `io_model.RegisterMap` `__base`, expose `.data`).
+- **Register map slice RM1** (`core.RegisterMap` builds a private pydantic
+  `io_model.RegisterMap` as `__base`, public read-only `map.data`; mirrors
+  `description`/`summary` write-through str-guarded, no strict hardening — the Field B1 /
+  Register RN1 / Module MN1 precedent, NOT MN4's raising hardening). The mirror is inlined at
+  three sites (`__setitem__` plus `from_yaml_data`'s `acquire_description`/`acquire_summary`
+  closures) rather than factored into a `__write_through_to_base`-style helper as `Field`/
+  `Module` did — deliberate for two keys; RM3 (scalar read-flip) will revisit. Reads stay
+  legacy this slice (no `_BASE_READ_KEYS`); `modules=[]` is an inert snapshot (RM2);
+  `next_module_global_field_index` counter is untouched (RM4); `to_yaml_data` unchanged, YAML
+  byte-identical (new guard
+  `tests/ci/integration/test_yaml_io.py::TestRegisterMapByteIdenticalRoundTrip`).
+  **`memory_space` sharing mechanism (recorded per the RM1 bullet's requirement): plain
+  construction + plain re-assignment.** `io_model.RegisterMap(memory_space=self.__memory_space.data,
+  modules=[])` keeps object identity (`io_model.RegisterMap` has no `validate_assignment`,
+  `revalidate_instances` defaults to `never`), and so does the later `__base.memory_space =
+  this_map.__memory_space.data` re-assignment — no `model_construct`, no read-through property
+  needed. `core.memory.MemoryConfiguration` gained a read-only `data` property exposing its own
+  inner `io_model.MemoryConfiguration` (`__base`), matching the `Module`/`Register`/
+  `RegisterInstance` `.data` naming. **Decode-path re-wire:** `RegisterMap.from_yaml_data`'s
+  `acquire_memory_space` *swaps* `self.__memory_space` for a fresh
+  `MemoryConfiguration.from_yaml_data(...)` wrapper, so RM1 re-points `self.__base.memory_space`
+  at the new wrapper's `.data` right after the swap (alongside the two observer re-adds already
+  there). The identity invariant is pinned at both construction and post-decode by
+  `tests/ci/unit/core/test_registermap_data.py`. **Forward note (architecture reviewer):** this
+  swap + manual-rewire seam in `acquire_memory_space` is invisible coupling between
+  `MemoryConfiguration.from_yaml_data` and `RegisterMap.from_yaml_data`; RM5 (decode inversion)
+  will need `core.MemoryConfiguration` to gain a construct-around-existing-model seam (e.g. a
+  `_wrap(model)` classmethod) so it can be built around `validated.memory_space` — today's
+  swap + manual re-sync collapses into that. Added as RM5 prerequisite 7 below.
 - **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
   `Register`, `Field`, `BitMap` — but not every corresponding `core/elements/` class has
   been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for
@@ -1177,6 +1206,10 @@ that omits an optional key:**
      raise.
   6. The legacy decoders' error types/messages are reproduced, or each divergence is explicitly
      accepted per §6 with user sign-off — the B3/B5/B6/RN4 approved-tightening precedent.
+  7. `core.MemoryConfiguration` has a construct-around-existing-model seam (RM1 forward note):
+     RM1's `acquire_memory_space` swap + manual `__base.memory_space` re-sync must collapse into
+     a `MemoryConfiguration._wrap(model)`-style factory RM5 can call with `validated.memory_space`
+     so the shared-instance invariant survives decode inversion.
   Split further in `tasks.md` if it does not fit one reviewable slice (it likely does not).
 - **RM6 — encode via `model_dump`.** Replace `RegisterMap.to_yaml_data` and the per-element
   `__encode_*` chain with `__base.model_dump(by_alias=True, exclude_none=True)` once RM5 has

@@ -101,6 +101,15 @@ class MemoryConfiguration(
             )
 
     @property
+    def data(self: _T) -> MemoryConfigurationBase:
+        """The pydantic io_model backing this memory configuration (specs/
+        system/004-io-model-migration/ RM1). Read-only to ensure all
+        mutations pass through the property setters' validation logic
+        and observer notifications.
+        """
+        return self.__base
+
+    @property
     def base_address(self: _T) -> AddressIndex:
         """The address of offset zero in the register map.
 

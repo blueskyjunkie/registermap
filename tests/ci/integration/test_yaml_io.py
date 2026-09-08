@@ -1384,6 +1384,41 @@ class TestModuleRegistersSerializedRepresentation:
         ]
 
 
+class TestRegisterMapByteIdenticalRoundTrip:
+    """Slice RM1 (specs/system/004-io-model-migration/) guard: RM1 makes
+    `core.RegisterMap` wrap a private `io_model.RegisterMap` as `__base` and
+    adds new decode-side side effects to `RegisterMap.from_yaml_data` --
+    str-guarded `description`/`summary` write-through in the
+    `acquire_description`/`acquire_summary` closures, plus a
+    `__base.memory_space` re-wire in `acquire_memory_space`. RM1 is a
+    write-only mirror: `to_yaml_data` still reads the legacy `Parameter`
+    dict, so a whole register-map fixture must still round-trip
+    byte-identically through the RM1-changed decode/encode path. Mirrors the
+    MN6/MN8 `second_encoded == first_encoded` precedent, one level up at the
+    whole-map `registermap` dict.
+    """
+
+    def test_pre_006_fixture_round_trips_byte_identical(self):
+        # The first decode/encode canonicalises the hand-written fixture
+        # (structured_name backfill etc.). RM1's decode-side side effects all
+        # fire here -- the fixture carries a map-level `description`/`summary`
+        # (both str, so the write-through runs) and a `memory_space` block.
+        canonical_encoded = RegisterMap.from_yaml_data(
+            yaml.safe_load(_PRE_006_YAML_FIXTURE)
+        ).to_yaml_data()
+
+        # Fixture guard: the canonical form really does carry the map-level
+        # description/summary the RM1 write-through mirrors.
+        assert canonical_encoded["registermap"]["description"] == ""
+        assert canonical_encoded["registermap"]["summary"] == ""
+
+        re_encoded = RegisterMap.from_yaml_data(
+            canonical_encoded
+        ).to_yaml_data()
+
+        assert re_encoded == canonical_encoded
+
+
 class TestFieldParentSerializedRepresentation:
     """Slice B8 (sub-task 3.4) guard: the byte-identical YAML value the
     encode path emits for a field's `parent` key, across the three

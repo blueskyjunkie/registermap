@@ -36,6 +36,7 @@ from ..export.io.yaml.stream import load as load_yaml_data
 from ..export.io.yaml.stream import save as save_yaml_data
 from ._parameters import ElementsParameter, ModulesParameter
 from .elements.module import Module
+from .io_model import RegisterMap as RegisterMapData
 from .io_model import StructuredName
 from .memory import AddressableMemoryElement, MemoryConfiguration, MemorySize
 from .observer import AddressChangeObserver
@@ -55,6 +56,14 @@ class RegisterMap(yaml.Export, yaml.Import):
         self.set_collection = SetCollection()
         self.__initialize_memory_space()
         self.__initialize_element()
+
+        # specs/system/004-io-model-migration/ RM1: build the pydantic
+        # RegisterMap backing store. Construct after memory space is ready
+        # so self.__memory_space.data can be passed.
+        self.__base: RegisterMapData = RegisterMapData(
+            memory_space=self.__memory_space.data,
+            modules=[],
+        )
 
         self.__data = {
             "description": Parameter("description", ""),
@@ -95,6 +104,14 @@ class RegisterMap(yaml.Export, yaml.Import):
     @property
     def memory(self: _T):
         return self.__memory_space
+
+    @property
+    def data(self: _T) -> RegisterMapData:
+        """The pydantic io_model backing this register map (specs/system/
+        004-io-model-migration/ RM1). Read-only, for introspection/testing of
+        the migration; mutating it would bypass the legacy Parameter storage.
+        """
+        return self.__base
 
     @property
     def span_memory_units(self: _T):
@@ -174,6 +191,12 @@ class RegisterMap(yaml.Export, yaml.Import):
     def __setitem__(self: _T, key, value):
         self.__data[key].value = value
 
+        # specs/system/004-io-model-migration/ RM1: mirror description/summary
+        # onto the pydantic model when the value is a str (legacy permissive
+        # decode keeps working); strict typing is a later slice.
+        if (key in ("description", "summary")) and isinstance(value, str):
+            setattr(self.__base, key, value)
+
     @classmethod
     def from_yaml_data(
         cls: typing.Type[_T], yaml_data: dict, optional: bool = False
@@ -189,12 +212,22 @@ class RegisterMap(yaml.Export, yaml.Import):
             this_map.__memory_space.address_change_notifier.add_observer(
                 this_map.__address_observer
             )
+            # specs/system/004-io-model-migration/ RM1: re-wire the pydantic
+            # model's memory_space to the newly-loaded MemoryConfiguration
+            # instance's __base, so they remain identity-shared.
+            this_map.__base.memory_space = this_map.__memory_space.data
 
         def acquire_description(this_data):
             nonlocal this_map
             this_map.__data["description"] = Parameter.from_yaml_data(
                 this_data, "description", optional=True
             )
+            # specs/system/004-io-model-migration/ RM1: mirror onto pydantic
+            # when the value is a str (legacy permissive decode).
+            if isinstance(this_map.__data["description"].value, str):
+                this_map.__base.description = this_map.__data[
+                    "description"
+                ].value
 
         def acquire_modules(this_data):
             nonlocal this_map
@@ -225,6 +258,10 @@ class RegisterMap(yaml.Export, yaml.Import):
             this_map.__data["summary"] = Parameter.from_yaml_data(
                 this_data, "summary", optional=True
             )
+            # specs/system/004-io-model-migration/ RM1: mirror onto pydantic
+            # when the value is a str (legacy permissive decode).
+            if isinstance(this_map.__data["summary"].value, str):
+                this_map.__base.summary = this_map.__data["summary"].value
 
         this_map = cls()
         if (not optional) and (cls.__key_name not in yaml_data.keys()):

@@ -373,14 +373,20 @@ Test locations for every RED sub-task in this group (mirroring package layout):
 
 ### 23. Slice RM1 — construct `io_model.RegisterMap` `__base`, expose `.data`
 
-- [ ] 23.1 RED: `RegisterMap().data` is an `io_model.RegisterMap`; `["description"]`
+- [x] 23.1 RED: `RegisterMap().data` is an `io_model.RegisterMap`; `["description"]`
       write-through reflected; `data.memory_space` **is the same instance** as the wrapped
       `core` `MemoryConfiguration`'s own `__base` (not a copy). Confirm no `.data` today.
-- [ ] 23.2 GREEN: build `__base` in `RegisterMap.__init__`; `data` property; str-guarded
+- [x] 23.2 GREEN: build `__base` in `RegisterMap.__init__`; `data` property; str-guarded
       `description`/`summary` write-through; wire `memory_space` to share the migrated
       `MemoryConfiguration`'s inner model (design RM1 — record the exact mechanism used:
       `model_construct`, a read-through property, etc.).
-- [ ] 23.3 Full suite green; `design.md` bullet; commit.
+- [x] 23.3 Full suite green; `design.md` bullet; commit.
+      - Mechanism recorded (design RM1 bullet): plain construction +
+        plain re-assignment — `io_model.RegisterMap(memory_space=...,
+        modules=[])` and later `__base.memory_space = ...` both keep object
+        identity (no `validate_assignment`, `revalidate_instances=never`); no
+        `model_construct` / read-through property needed. Decode path re-wires
+        `__base.memory_space` after `acquire_memory_space` swaps the wrapper.
 
 ### 24. Slice RM2 — modules-collection write-through
 
