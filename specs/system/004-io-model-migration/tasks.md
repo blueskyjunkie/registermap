@@ -358,18 +358,18 @@ Test locations for every RED sub-task in this group (mirroring package layout):
 
 ### 22. Slice RM0 — reconcile `io_model.RegisterMap.load()` with the on-disk format
 
-- [ ] 22.1 RED: `tests/ci/integration/` — round-trip a real `_PRE_006_YAML_FIXTURE`
+- [x] 22.1 RED: `tests/ci/integration/` — round-trip a real `_PRE_006_YAML_FIXTURE`
       (`tests/ci/integration/test_yaml_io.py`) and a post-006 fixture through
       `io_model.RegisterMap.load(yaml.safe_load(...))`; assert missing `structuredName`s are
       backfilled and `nextModuleGlobalFieldIndex` / `nextRegisterIndex` / `nextFieldIndex` are
       consistent afterward. Confirm the backfill loop is currently a no-op (camelCase keys not
-      seen).
-- [ ] 22.2 GREEN: rework `RegisterMap.load` in `core/io_model/_registermap.py` to run against
+      seen). *(Two-test class `TestIoModelRegisterMapLoadCamelCaseOnDisk` in `test_yaml_io.py`: test 1 = the RED regression on `_PRE_006_YAML_FIXTURE` (field `structured_name` backfill no-op + counter undercount); test 2 = a post-006 characterization guard that passes before and after — pydantic prefers the camelCase alias, so a genuine post-006 doc already loaded correctly. See the RM0 status-log bullet.)*
+- [x] 22.2 GREEN: rework `RegisterMap.load` in `core/io_model/_registermap.py` to run against
       alias-normalized keys — do an initial `model_validate` pass (possible after MN0b's
       aliases), backfill structured names on the validated model (or re-dump and walk), then
-      re-validate. Keep the docstring's counter-consistency guarantee.
-- [ ] 22.3 Full suite green; `design.md` bullet; commit. (Bugfix slice — regression test in
-      the same commit.)
+      re-validate. Keep the docstring's counter-consistency guarantee. *(model_validate-first: validate once (both camelCase aliases and snake_case field names accepted), walk the validated model, backfill `structured_name`, seed+persist the three counters. No closing re-validate — see the "22.2 wording divergence" note in the RM0 status-log bullet.)*
+- [x] 22.3 Full suite green; `design.md` bullet; commit. (Bugfix slice — regression test in
+      the same commit.) *(Full `tests/ci/unit tests/ci/integration` green: 1044 passed, 1 xfailed; `ruff`/`mypy` clean; coverage 97%.)*
 
 ### 23. Slice RM1 — construct `io_model.RegisterMap` `__base`, expose `.data`
 

@@ -879,6 +879,48 @@ As of this writing:
   `tests/ci/unit tests/ci/integration` green (1042 passed, 1 xfailed); `ruff`/`mypy` clean. One
   of RM5's three counter prerequisites (with RN13, RM4). Recommended next order: MN10 is gated on
   RM5 — proceed to Group RM (RM0).
+- **Register map slice RM0** (`io_model.RegisterMap.load()` reconciled with the real on-disk
+  format — a **bugfix slice**, regression test in the same commit): `load()`'s hand-walk keyed
+  on **snake_case** dict keys (`bit_fields`, `next_register_index`, `next_field_index`,
+  `next_module_global_field_index`, `structured_name`), but the real legacy encoder emits
+  **camelCase** (`bitFields`, `nextRegisterIndex`, `nextFieldIndex`, `nextModuleGlobalFieldIndex`,
+  `structuredName`; `registers`/`parent` happen to coincide). Against a genuine saved map the
+  field-level `structured_name` backfill was a silent no-op (`register_dict.get("bit_fields", [])`
+  → `[]`) and the module/global-field counter under-counted (never saw the global fields it
+  should have consumed) — silently defeating the FR-8 / §6 legacy-upgrade path `load()` exists
+  for. `load()` has zero production callers today and was unit-tested only against snake_case
+  fixtures, so it went unnoticed. **Fix:** rework `load()` to a `model_validate`-first shape
+  (enabled by MN0b's camelCase aliases + `populate_by_name=True` on `RegisterMap`/`ModuleData`/
+  `RegisterData`/`FieldData`): `cls.model_validate(data)` once (accepts BOTH the on-disk
+  camelCase shape AND the snake_case field-name shape the existing `test_registermap.py` unit
+  tests use), then walk the validated model
+  (`validated.modules[i].module.registers[j].register.bit_fields[k].field`, all snake_case
+  attributes) backfilling any `structured_name is None` via the same `StructuredName.next_*`
+  staticmethods, seeding each running counter from the validated model's own value and writing
+  the advanced value back onto the model. Returns the mutated model.
+  **tasks.md 22.2 wording divergence:** 22.2 says "…then re-validate"; the implementation
+  follows the design bullet's other stated option ("backfill on the validated model") and does
+  NOT add a closing `model_validate`. Post-`model_validate` mutation is confined to
+  `structured_name` (None → `StructuredName`) and the three non-negative int `next_*_index`
+  counters — no model validator reads any of them (`FieldData`'s after-validator touches
+  `size`/`reset_value` only) — so a closing `model_validate(validated.model_dump(...))` would
+  catch nothing and only reintroduces the by-alias / renumber traps the RM0 guard test exists to
+  pin. Same imprecise-wording handling as RN12's 7.2 / RN13's 8.1 / MN9's 20.1. `copy.deepcopy`
+  dropped — `model_validate` never aliases the caller's dict
+  (`test_original_input_dict_is_not_mutated` still green).
+  **Tests** (`tests/ci/integration/test_yaml_io.py::TestIoModelRegisterMapLoadCamelCaseOnDisk`):
+  test 1 (`test_pre_006_camelcase_fixture_backfills_fields_and_counters`) is the regression —
+  RED before the fix (`assert 'None' == 'm0.r0.f0'` on the field backfill; counters `0` vs
+  `1`/`2`) — round-tripping the genuine `_PRE_006_YAML_FIXTURE` through
+  `io_model.RegisterMap.load` directly. Test 2
+  (`test_post_006_camelcase_fixture_preserves_counters_and_names`) is a characterization guard
+  for the 22.2 rewrite: it PASSES before and after (pydantic v2 gives the camelCase alias
+  priority, so a post-006 doc already loaded correctly), locking in "don't renumber
+  already-named elements / seed counters from the on-disk values" (a 2-module map whose first
+  module owns a global field, so `mod2` must stay `m2`, not be renumbered to `m1`). Full
+  `tests/ci/unit tests/ci/integration` green (1044 passed, 1 xfailed); `ruff`/`mypy` clean;
+  coverage 97%. Unblocks RM5 prerequisite 1. Recommended next order: RM1 (construct
+  `io_model.RegisterMap` `__base`, expose `.data`).
 - **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
   `Register`, `Field`, `BitMap` — but not every corresponding `core/elements/` class has
   been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for

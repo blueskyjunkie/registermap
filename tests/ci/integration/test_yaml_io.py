@@ -12,6 +12,7 @@ import yaml
 
 from registermap.core._registermap import ParseError, RegisterMap, load, save
 from registermap.core.elements.register import Register
+from registermap.core.io_model import RegisterMap as IoModelRegisterMap
 from registermap.core.memory import MemoryConfiguration
 from registermap.core.set import SetCollection
 
@@ -396,6 +397,156 @@ class TestStructuredNameBackwardCompatibleFixture:
             "anotherGlobalField", [2, 2], is_global=True
         )
         assert str(another_global_field.structured_name) == "m3"
+
+
+class TestIoModelRegisterMapLoadCamelCaseOnDisk:
+    """Slice RM0 (specs/system/004-io-model-migration/, tasks.md 22.1):
+    `io_model.RegisterMap.load(data)` hand-walks the raw dict looking for
+    snake_case keys (`bit_fields`, `next_register_index`, `next_field_index`,
+    `next_module_global_field_index`, `structured_name`), but the real legacy
+    on-disk encoder emits camelCase (`bitFields`, `nextRegisterIndex`,
+    `nextFieldIndex`, `nextModuleGlobalFieldIndex`, `structuredName`). So the
+    per-field backfill loop -- keyed on `register_dict.get("bit_fields", [])`
+    -- is a silent no-op on a genuine on-disk document, and the
+    module/global-field counter never sees the fields it should have
+    consumed. RM0 reworks `load()` to operate on alias-normalized keys.
+
+    Test 1 (`test_pre_006_camelcase_fixture_backfills_fields_and_counters`)
+    is the RED regression test for RM0: it fails against current code at
+    `assert 'None' == 'm0.r0.f0'` because the field-backfill loop keys on
+    `bit_fields` while the on-disk doc carries `bitFields`.
+
+    Test 2 (`test_post_006_camelcase_fixture_preserves_counters_and_names`)
+    PASSES against current code -- pydantic v2 gives the camelCase `alias`
+    priority over the snake_case keys the buggy hand-walk injects, and
+    field-level `structuredName` survives `model_validate` untouched, so a
+    genuine post-006 camelCase document already loads correctly. It is a
+    characterization / refactor-safety guard for task 22.2's planned
+    `model_validate -> backfill -> re-validate` rewrite of `load()` (a
+    careless implementation -- e.g. a bare `model_dump()` without
+    `by_alias=True` -- could regress counters or renumber already-named
+    elements). It must keep passing after the 22.2 rewrite.
+    """
+
+    def test_pre_006_camelcase_fixture_backfills_fields_and_counters(self):
+        loaded = IoModelRegisterMap.load(
+            yaml.safe_load(_PRE_006_YAML_FIXTURE)["registermap"]
+        )
+
+        module = loaded.modules[0].module
+        register = module.registers[0].register
+        local_field = register.bit_fields[0].field
+        global_field = register.bit_fields[1].field
+
+        assert local_field.name == "myLocalField"
+        assert global_field.name == "myGlobalField"
+
+        assert str(module.structured_name) == "m0"
+        assert str(register.structured_name) == "m0.r0"
+        # Currently broken: the field loop keys on `bit_fields`, the fixture
+        # carries `bitFields`, so no field is backfilled.
+        assert str(local_field.structured_name) == "m0.r0.f0"
+        assert str(global_field.structured_name) == "m1"
+
+        assert module.next_register_index == 1
+        assert register.next_field_index == 1
+        # m0 consumed by the module, m1 by the global field.
+        assert loaded.next_module_global_field_index == 2
+
+    def test_post_006_camelcase_fixture_preserves_counters_and_names(
+        self, tmp_path
+    ):
+        map_ = RegisterMap()
+        mod1 = map_.add_module("mod1")
+        r0 = mod1.add_register("r0")
+        r0.add_field("lf", [3, 0])
+        r0.add_field("gf", [7, 4], is_global=True)
+        r1 = mod1.add_register("r1")
+        r1.add_field("lf1", [3, 0])
+        mod2 = map_.add_module("mod2")
+        mod2.add_register("r0b")
+
+        saved_path = tmp_path / "post_006.yml"
+        save(str(saved_path), map_)
+        doc = yaml.safe_load(saved_path.read_text())["registermap"]
+
+        # Read every expected value out of the on-disk doc -- never
+        # hard-coded -- so this stays a pure "load() preserves what is on
+        # disk" characterization guard.
+        doc_next_module_global_field_index = doc["nextModuleGlobalFieldIndex"]
+
+        doc_mod1 = doc["modules"][0]["module"]
+        doc_mod2 = doc["modules"][1]["module"]
+        doc_mod1_name = doc_mod1["structuredName"]
+        doc_mod1_next_register_index = doc_mod1["nextRegisterIndex"]
+        doc_mod2_name = doc_mod2["structuredName"]
+        doc_mod2_next_register_index = doc_mod2["nextRegisterIndex"]
+
+        doc_mod1_r0 = doc_mod1["registers"][0]["register"]
+        doc_mod1_r1 = doc_mod1["registers"][1]["register"]
+        doc_mod2_r0b = doc_mod2["registers"][0]["register"]
+        doc_mod1_r0_name = doc_mod1_r0["structuredName"]
+        doc_mod1_r0_next_field_index = doc_mod1_r0["nextFieldIndex"]
+        doc_mod1_r1_name = doc_mod1_r1["structuredName"]
+        doc_mod1_r1_next_field_index = doc_mod1_r1["nextFieldIndex"]
+        doc_mod2_r0b_name = doc_mod2_r0b["structuredName"]
+        doc_mod2_r0b_next_field_index = doc_mod2_r0b["nextFieldIndex"]
+
+        doc_lf_name = doc_mod1_r0["bitFields"][0]["field"]["structuredName"]
+        doc_gf_name = doc_mod1_r0["bitFields"][1]["field"]["structuredName"]
+        doc_lf1_name = doc_mod1_r1["bitFields"][0]["field"]["structuredName"]
+
+        # Fixture guard: the on-disk doc really does carry the counter /
+        # name shape this test pins (mod2 named "m2", not renumbered to
+        # "m1"; the module/global-field counter seeded past the global
+        # field).
+        assert doc_next_module_global_field_index == 3
+        assert doc_mod1_name == "m0"
+        assert doc_mod1_next_register_index == 2
+        assert doc_mod2_name == "m2"
+        assert doc_mod2_next_register_index == 1
+        assert doc_mod1_r0_name == "m0.r0"
+        assert doc_mod1_r0_next_field_index == 1
+        assert doc_mod1_r1_name == "m0.r1"
+        assert doc_mod1_r1_next_field_index == 1
+        assert doc_mod2_r0b_name == "m2.r0"
+        assert doc_mod2_r0b_next_field_index == 0
+        assert doc_lf_name == "m0.r0.f0"
+        assert doc_gf_name == "m1"
+        assert doc_lf1_name == "m0.r1.f0"
+
+        loaded = IoModelRegisterMap.load(doc)
+
+        loaded_mod1 = loaded.modules[0].module
+        loaded_mod2 = loaded.modules[1].module
+        loaded_mod1_r0 = loaded_mod1.registers[0].register
+        loaded_mod1_r1 = loaded_mod1.registers[1].register
+        loaded_mod2_r0b = loaded_mod2.registers[0].register
+        loaded_lf = loaded_mod1_r0.bit_fields[0].field
+        loaded_gf = loaded_mod1_r0.bit_fields[1].field
+        loaded_lf1 = loaded_mod1_r1.bit_fields[0].field
+
+        # Counters seeded from the on-disk values, not recomputed.
+        assert (
+            loaded.next_module_global_field_index
+            == doc_next_module_global_field_index
+        )
+        assert loaded_mod1.next_register_index == doc_mod1_next_register_index
+        assert loaded_mod2.next_register_index == doc_mod2_next_register_index
+        assert loaded_mod1_r0.next_field_index == doc_mod1_r0_next_field_index
+        assert loaded_mod1_r1.next_field_index == doc_mod1_r1_next_field_index
+        assert loaded_mod2_r0b.next_field_index == doc_mod2_r0b_next_field_index
+
+        # Already-named elements preserved exactly -- mod2 stays "m2", not
+        # renumbered to "m1".
+        assert str(loaded_mod1.structured_name) == doc_mod1_name
+        assert str(loaded_mod2.structured_name) == doc_mod2_name
+        assert str(loaded_mod1_r0.structured_name) == doc_mod1_r0_name
+        assert str(loaded_mod1_r1.structured_name) == doc_mod1_r1_name
+        assert str(loaded_mod2_r0b.structured_name) == doc_mod2_r0b_name
+        assert str(loaded_lf.structured_name) == doc_lf_name
+        assert str(loaded_gf.structured_name) == doc_gf_name
+        assert str(loaded_lf1.structured_name) == doc_lf1_name
 
 
 class TestBitMapDestinationMatchDoesNotCrossFieldIdentifierTypes:
