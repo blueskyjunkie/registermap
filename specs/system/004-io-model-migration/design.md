@@ -991,7 +991,9 @@ As of this writing:
   no `_BASE_SERIALIZE_ONLY_KEYS` key-dispatch (it blindly iterates `self.__data.values()` calling
   `.to_yaml_data()`), so RM3's modules serialize-flip must introduce that dispatch or special-case
   `modules` out of the generic loop — more restructuring than MN6's dict-entry addition.
-  Recommended next order: RM3 (scalar + modules serialize-flip).
+  (RM3a since added the per-key `.items()` dispatch; RM3b's modules half was cancelled and
+  folded into RM6 — see the RM3a/RM3b migration-status bullets below.)
+  Recommended next order: RM3a.
 - **Register map slice RM3a** (scalar serialize + read-flip). RM3 was split (user-approved)
   into RM3a (here) and RM3b (`modules` serialize-flip) — flip 2 is MN8 one level deeper
   (reproducing `Module.to_yaml_data` from `ModuleData` snapshots, nested register dance
@@ -1028,7 +1030,23 @@ As of this writing:
   (description/summary × `__getitem__`-read / encode);
   `tests/ci/integration/test_yaml_io.py::TestRegisterMapOmittedScalarsNormalizeOnRoundTrip::test_omitted_registermap_description_summary_serialize_empty_string`
   (§6 null→"").
-  Recommended next order: RM3b (`modules` serialize-flip).
+  Recommended next order: RM4, then RM5/RM6.
+- **Register map slice RM3b — CANCELLED, folded into RM6** (decided 2026-09-09). RM3b was scoped as
+  the `modules` serialize-flip: a dedicated `elif key == "modules":` branch reproducing
+  `Module.to_yaml_data` from each `ModuleEncapsulation`/`ModuleData` snapshot. The tdd-orchestrator
+  run + architecture-reviewer (3 passes) established the flip is **inert before RM6**:
+  `RegisterMap.__mirror_modules_to_base()` rebuilds `__base.modules` from the live module dict on
+  every access, and each `encapsulation.module` *is* that live `Module.__base` by reference — so
+  "encode from `__base.modules`" is byte-for-byte and provenance-for-provenance identical to the
+  existing `[m.to_yaml_data() for m in live]` until RM6 introduces the recursive whole-tree
+  re-mirror. Reproducing `Module.to_yaml_data`'s Modes/StructuredName/user-param handling up in
+  `_registermap.py` now would only create code RM6 must re-consolidate. The one non-cosmetic scrap
+  — inlining `ModulesParameter.to_yaml_data()`'s one-line loop to drop a delegation hop through a
+  doomed legacy `Parameter` subclass — is not worth its own slice; RM7 retires that subclass
+  wholesale anyway. **RM6 (task §28) now absorbs the modules encode source-move** as part of its
+  recursive `model_dump`. Per-module content is *already* io_model-sourced transitively today
+  (MN4/MN6/MN8 inside `Module.to_yaml_data`); only the top-level `modules` list assembly stays
+  legacy until RM6.
 - **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
   `Register`, `Field`, `BitMap` — but not every corresponding `core/elements/` class has
   been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for
@@ -1266,7 +1284,9 @@ that omits an optional key:**
   (`io_model/_registermap.py`, default `DEFAULT_EMPTY_TEXT`) hit the same omitted-key null→""
   normalization as RN4/MN4 — flag and get sign-off.
   **Split (user-approved) into RM3a (scalar read-flip — DONE, see migration-status bullet)
-  and RM3b (`modules` serialize-flip) — see tasks.md §25/§25b.**
+  and RM3b (`modules` serialize-flip). RM3b CANCELLED 2026-09-09 — folded into RM6, since the
+  modules encode source-move is inert before RM6's recursive re-mirror; see the migration-status
+  RM3b bullet and tasks.md §25b/§28.**
 - **RM4 — `next_module_global_field_index` counter persistence** — read at mirror time, same as
   RN13/MN9. The third of RM5's counter prerequisites.
 - **RM5 — decode inversion (highest-risk slice; review hardest).** Replace
@@ -1295,6 +1315,10 @@ that omits an optional key:**
 - **RM6 — encode via `model_dump`.** Replace `RegisterMap.to_yaml_data` and the per-element
   `__encode_*` chain with `__base.model_dump(by_alias=True, exclude_none=True)` once RM5 has
   landed and every serializer is byte-identical-verified.
+  - **Absorbs the cancelled RM3b modules serialize-flip.** The top-level `modules` list is the
+    last collection still assembled the legacy way (`[m.to_yaml_data() for m in live]`); RM3b
+    was cancelled 2026-09-09 because moving that assembly to `__base.modules` is inert before
+    this slice's recursive re-mirror. RM6's `model_dump` of `__base` covers it directly.
   - **Mirror freshness moves too.** B7.5's "re-run the mirror at encode time" hooks live in
     `core_parameters` / `__encode_*`, which this slice deletes. RM6 must add an explicit
     *recursive* re-mirror of the whole tree (map → modules → registers → fields) as the first

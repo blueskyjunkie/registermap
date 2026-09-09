@@ -401,7 +401,9 @@ Test locations for every RED sub-task in this group (mirroring package layout):
 
 RM3 was split (user-approved) into RM3a (scalar read-flip, this section) and RM3b (modules
 serialize-flip, section 25b) — flip 2 is MN8 one level deeper and does not fit one reviewable
-slice alongside flip 1. Design's standing rule permits the split.
+slice alongside flip 1. Design's standing rule permits the split. **RM3b was later cancelled
+(2026-09-09) and folded into RM6 — see §25b.** RM3a stands as the whole of RM3 that landed as
+its own slice.
 
 - [x] 25a.1 RED: `description`/`summary` read from `__base` (`_BASE_READ_KEYS`-style,
       `_registermap.py`); YAML encode of `description`/`summary` reads from `__base`.
@@ -419,20 +421,25 @@ slice alongside flip 1. Design's standing rule permits the split.
       `design.md` RM3a bullet; commit.
       - 1058 passed / 1 xfailed; ruff/mypy clean; coverage 97%.
 
-### 25b. Slice RM3b — modules serialize-flip
+### 25b. Slice RM3b — modules serialize-flip — CANCELLED, folded into RM6 (2026-09-09)
 
-- [ ] 25b.1 RED: `modules` list encoded from `__base.modules` (`ModuleEncapsulation`
-      snapshots), not the live `ModulesParameter`. Prove source moved (mutate
-      `__base.modules[i].module` directly / clear live param, output still correct).
-      Byte-identical multi-module + multi-register + global-field fixture round-trip.
-      Confirm fails.
-- [ ] 25b.2 GREEN: dedicated `elif key == "modules":` branch (MN8 shape, not
-      `_BASE_SERIALIZE_ONLY_KEYS`) reproducing `Module.to_yaml_data` from `ModuleData`
-      + live `_address`/`_spanMemoryUnits` merge + nested register MN8 dance.
-      Consider a shared helper factored from `_module.py` (run past architecture-reviewer).
-      `map["modules"]` stays the live dict.
-- [ ] 25b.3 Byte-identical fixtures green; full suite green; `design.md` RM3b bullet
-      (record helper-or-not); commit.
+RM3b is not a slice. A tdd-orchestrator run reached GREEN, but the architecture-reviewer
+(3 passes) established the modules serialize-flip is **inert before RM6**:
+`RegisterMap.__mirror_modules_to_base()` rebuilds `__base.modules` from the live module
+dict on every access, and each `encapsulation.module` *is* that live `Module.__base` by
+reference — so "encode from `__base.modules`" is byte-for-byte and provenance-for-provenance
+identical to today's `[m.to_yaml_data() for m in live]` until RM6 adds the recursive
+whole-tree re-mirror. Reproducing `Module.to_yaml_data`'s Modes/StructuredName/user-param
+handling up in `_registermap.py` now = code RM6 must re-consolidate. The only non-cosmetic
+scrap (inlining `ModulesParameter.to_yaml_data()`'s one-line loop to drop a delegation hop)
+is not worth a slice — RM7 retires that `Parameter` subclass wholesale.
+
+- [x] 25b — CANCELLED. Staged prod + test changes reverted. `design.md` RM3b migration-status
+      bullet rewritten to "CANCELLED, folded into RM6"; §28 (RM6) updated to absorb the modules
+      encode source-move. Per-module content is **already** io_model-sourced transitively today
+      (MN4/MN6/MN8 inside `Module.to_yaml_data`); only the top-level `modules` list assembly
+      stays legacy until RM6.
+      Next order: RM4 (§26).
 
 ### 26. Slice RM4 — `next_module_global_field_index` counter persistence
 
@@ -463,6 +470,10 @@ slice alongside flip 1. Design's standing rule permits the split.
       sub-slice; commit per sub-slice.
 
 ### 28. Slice RM6 — encode via `model_dump`
+
+Absorbs the cancelled RM3b (§25b): the top-level `modules` list is the last collection still
+assembled the legacy way (`[m.to_yaml_data() for m in live]`); RM6's recursive re-mirror +
+`model_dump` of `__base` covers it directly.
 
 - [ ] 28.1 RED: `RegisterMap.to_yaml_data()` output is byte-identical to the pre-slice output
       for every `tests/ci/integration/` fixture, with encode now going through
