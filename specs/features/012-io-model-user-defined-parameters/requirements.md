@@ -1,9 +1,16 @@
 # Requirements: `io_model` User-Defined Parameter Support
 
-Status: Partially implemented — minimal slice (extra="allow" on `ModuleData`/`RegisterData`/
-`FieldData`) landed via `006` task 14's revision; see `design.md`/`tasks.md` for that slice's
-own record. Full scope (structured representation, `RegisterMap`/`MemoryConfiguration` check)
-remains open per this file.
+Status: **SUPERSEDED 2026-09-10 by `specs/system/004-io-model-migration/` Group UD (slices
+UD0–UD3).** `004` now owns user-defined-parameter handling end to end: UD0 reverses this
+spec's `extra="allow"` minimal slice in favour of a declared `userDefined:` sub-member +
+`load()` upgrade sweep, and UD1–UD3 add the per-class encode mirrors that were this spec's
+Goal 2. See the `004` "## Remaining migration slices" Group UD bullets and its
+`requirements.md` Non-goal 2 carve-out. The rest of this file is retained as background and as
+the record of the `extra="allow"` slice (`006` task 14 / commit `7e616a7`); do not implement
+against it.
+
+Historical status: Partially implemented — minimal slice (extra="allow" on `ModuleData`/
+`RegisterData`/`FieldData`) landed via `006` task 14's revision.
 Author:
 Date:
 Related spec(s): `specs/system/004-io-model-migration/` (the wrapping pattern this gap blocks

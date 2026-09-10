@@ -4,12 +4,15 @@ Status: Approved (retroactive, describes an ongoing migration — update "migrat
 below as it progresses)
 Implements: `requirements.md` in this directory
 
-Migration status current as of commit `1932fc0` (2026-08-28): `MemoryConfiguration` fully
-migrated; `Field` scalars through slice **B7**; `Register` through slice **RN12**; `Module`
-and the top-level `RegisterMap` not started. The forward plan for the rest is in
-"## Remaining migration slices" below — added and reviewed (`spec-reviewer` +
+Migration status as of commit `6483099` (2026-09-10): `MemoryConfiguration` fully migrated;
+`Field` through **B10** (Group F complete); `Register` through **RN13** (RN14 gated on RM5);
+`Module` through **MN9** (MN10 gated on RM5); top-level `RegisterMap` through **RM4** (RM3b
+cancelled/folded into RM6). Remaining: **Group UD** (`userDefined:` isolation, added
+2026-09-10 — replaces the `specs/features/012` dependency), then RM5–RM7. The forward plan is
+in "## Remaining migration slices" below — added and reviewed (`spec-reviewer` +
 `architecture-reviewer`, two rounds) and user-approved 2026-08-29; `tasks.md` in this
-directory implements it.
+directory implements it. **Group UD added 2026-09-10, spec-reviewed, pending user approval.**
+Per-slice detail is in the "## Migration status" log further down.
 
 ## Summary
 
@@ -486,7 +489,8 @@ As of this writing:
   conversions. `TestFieldDataHasNoGlobalField` pins the *schema decision*
   (`"global" not in FieldData.model_fields`) and that the production `Field.data` path never
   emits a `global` core key — the declared-field check is the real guard because `FieldData`'s
-  `extra="allow"` means an injected `global` key (`FieldData(**{"global": True})`) would be
+  `extra="allow"` (at the time of this slice; UD0 later moves to `extra="ignore"` +
+  `userDefined:`) means an injected `global` key (`FieldData(**{"global": True})`) would be
   kept in `__pydantic_extra__` and round-tripped by `model_dump()`, not rejected. Same
   characterization-guard shape as the `*LegacyOmitGuard` classes
   (`tests/ci/unit/core/io_model/test_{bitmap,memory,register,constraints}.py`); passes on
@@ -494,18 +498,13 @@ As of this writing:
 - **Field slice B10** (user-defined parameters — cross-link only, no code, no test): `Field`'s
   arbitrary user-defined YAML parameters (any non-core, non-`_`-prefixed key, preserved
   verbatim as a generic `Parameter` in `Field.__user_data`) stay on the legacy `Parameter`
-  dict for now. `FieldData` already carries `model_config = ConfigDict(extra="allow")` — the
-  minimal enabling slice — but *wiring* `Field.__user_data` write-through / read / YAML-encode
-  onto `FieldData`'s `__pydantic_extra__` is owned by
-  `specs/features/012-io-model-user-defined-parameters/` (its `requirements.md` names this spec
-  as "the wrapping pattern this gap blocks the completion of"; `012` is "Partially
-  implemented" — only the `extra="allow"` flag has landed, via `006` task 14). `004` adds no
-  user-param slice and must not duplicate `012`'s work. This is a hard prerequisite for **RM5**
-  (decode inversion): inverting `Field` decode onto `io_model` before `012` completes would
-  silently drop every field's user-defined parameters — RM5's prerequisite list already names
-  `012` completion for exactly this reason. The identical deferral applies to `Register` and
-  `Module` user params (their `RegisterData`/`ModuleData` also carry only `extra="allow"`); see
-  the RN13 / MN-group and RM5 notes.
+  dict for now. `FieldData` carries `model_config = ConfigDict(extra="allow")` (via `006` task
+  14) and the wiring was cross-linked to `specs/features/012-io-model-user-defined-parameters/`.
+  **SUPERSEDED 2026-09-10 by Group UD (UD0–UD3).** `004` now owns user-param handling: a
+  declared `userDefined:` sub-member replaces `extra="allow"` (UD0 reverses the `006` task-14
+  flag), and per-class encode mirrors (UD1–UD3) replace the deferred wiring. RM5's prerequisite
+  is now "Group UD landed", not "012 complete". This bullet stands as the historical record of
+  the deferral it made; the live plan is the Group UD design bullets.
 - **Register slice RN12** (`bit_map` serialize-flip): `Register.core_parameters` and
   `Register.__encode_core_parameters` / `to_yaml_data()` now source the `bitmap` YAML key from
   `RegisterData.bit_map` (a `List[BitMapData]`, kept accurate by `__mirror_bit_map_to_base`,
@@ -602,12 +601,16 @@ As of this writing:
     `from ._names import OptionalStructuredName, StructuredName` (`StructuredName` still used by
     `ModuleData.create`, which is unchanged — it always passes `structured_name=` explicitly).
   - `ModuleData.model_config`: `populate_by_name=True` merged onto the existing
-    `ConfigDict(extra="allow")` (kept — spec 012 user-defined-parameter round-tripping).
+    `ConfigDict(extra="allow")` (then kept for spec-012 user-param round-tripping; **UD0 later
+    swaps `extra="allow"` → `extra="ignore"` and moves user params to a declared `userDefined:`
+    field** — see Group UD).
   - `io_model.RegisterMap`: `next_module_global_field_index: int = 0` ->
     `pydantic.Field(default=0, alias="nextModuleGlobalFieldIndex")`; new
     `model_config = pydantic.ConfigDict(populate_by_name=True)` (the class had none).
-    Deliberately no `extra="allow"` — top-level RegisterMap user-defined parameters are out
-    of scope for this spec and for spec 012 (its `requirements.md` Non-goals says so).
+    Deliberately no `extra="allow"` — top-level RegisterMap user-defined parameters are out of
+    scope: `core/_registermap.py` has no `__user_data` (only `Module`/`Register`/`Field` do),
+    so the map root never supported them. Group UD's `userDefined:` work is likewise scoped to
+    those three sub-models, not the map root.
   - Aliases set: `structuredName`, `nextRegisterIndex` (`ModuleData`),
     `nextModuleGlobalFieldIndex` (`io_model.RegisterMap`).
   - `ModuleData.constraints` / `registers` audit outcome (B7.6-style): left REQUIRED, no
@@ -1010,8 +1013,9 @@ As of this writing:
   **§6 (approved — sign-off already granted per the RN4/MN4 precedent, NOT re-prompted this
   slice):** an omitted top-level optional `description`/`summary` previously round-tripped as
   `null` (legacy `Parameter` held `None`); the flip normalizes it to `""`
-  (`DEFAULT_EMPTY_TEXT`, the `io_model.RegisterMap` field default) on the next save. Only
-  sanctioned on-disk change.
+  (`DEFAULT_EMPTY_TEXT`, the `io_model.RegisterMap` field default) on the next save. This
+  slice's only on-disk change (a value-level normalization, key set unchanged — see the "##
+  API surface" section for how it differs from Group UD's structural relocation).
   **Hardening decision: stayed PERMISSIVE** — kept RM1's `isinstance(value, str)` guard in
   `__setitem__` and the `acquire_description`/`acquire_summary` decode closures. A non-str
   write/decode stays on the legacy path and is simply not observable through the read-flip
@@ -1086,8 +1090,9 @@ As of this writing:
   MN9 precedent). Full `tests/ci/unit tests/ci/integration` green (1061 passed, 1 xfailed);
   `ruff`/`mypy` clean; coverage 97%; `pre-commit run --all-files` green;
   `TestRegisterMapByteIdenticalRoundTrip` green. The third of RM5's three counter prerequisites
-  (with RN13, MN9) -- Group RM counter work now complete. Next order: RM5 (§27), gated on
-  `specs/features/012`.
+  (with RN13, MN9) -- Group RM counter work now complete. Next order: **Group UD** (§26a–26d,
+  `userDefined:` isolation — added 2026-09-10, replaces the `specs/features/012` dependency),
+  then RM5.
 - **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
   `Register`, `Field`, `BitMap` — but not every corresponding `core/elements/` class has
   been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for
@@ -1181,12 +1186,11 @@ Four patterns govern every slice below and are not re-litigated per slice:
   `module_global_field` structured name. Slice B9 only adds the explicit "intentionally not
   migrated, same as `Register.is_global` (RN3)" note to this design and a test pinning that
   `field["global"]` tracks parent linkage. No model change.
-- **B10 — user-defined parameters: NOT a `004` slice.** `specs/features/012-io-model-user-defined-parameters/`
-  owns this (its `requirements.md` names `004` as "the wrapping pattern this gap blocks the
-  completion of", and it has its own `tasks.md`). `Field.__user_data` stays on the legacy
-  `Parameter` dict until `012` completes. This design cross-links `012`; `004` adds no
-  user-param slice. RM5's decode-inversion prerequisites (below) list `012` completion
-  explicitly, because inverting decode before `012` lands would silently drop field user params.
+- **B10 — user-defined parameters — SUPERSEDED 2026-09-10 by Group UD (UD0–UD3).** B10
+  originally deferred all user-param wiring to `specs/features/012`. That is reversed: `004`
+  now owns it via the `userDefined:` sub-member (see Group UD above). `012`'s `extra="allow"`
+  minimal slice is undone by UD0. RM5's prerequisite is now "UD0–UD3 landed", not "012
+  complete". B10 stays checked as the historical marker of the deferral it recorded.
 - **B11 — mark `Field.from_yaml_data`/`to_yaml_data` obsolete.** Gated: only once
   `RegisterData`/`ModuleData`/`io_model.RegisterMap` decode fully drives field construction
   (RM5). Until then the legacy field decode is still the real path. This slice is a comment +
@@ -1292,6 +1296,98 @@ that omits an optional key:**
   of RM5's three counter prerequisites.
 - **MN10 — mark `Module.from_yaml_data`/`to_yaml_data` obsolete** (gated on RM5).
 
+### Group UD — isolate user-defined parameters under `userDefined:` (slices UD0–UD3)
+
+*Sequenced after RM4, before RM5 — see "### Ordering and why". Documented here, ahead of the
+Group RM bullets, only because it was added after RM0–RM4 shipped.*
+
+Added 2026-09-10 (user decision). **Replaces the `specs/features/012` external dependency** —
+`004` now owns user-defined-parameter handling end to end. `012`'s minimal slice
+(`extra="allow"` on the three sub-models, commit `7e616a7`) is undone by UD0; `012`'s Goal 2
+(the wrapping this blocked) is Group UD.
+
+**Why break on-disk compat here — the rationale.** Today a module/register/field's user params
+are arbitrary top-level keys in that element's YAML block, identified on decode by exclusion
+("not a declared key, not `_`-prefixed") and held via pydantic `extra="allow"`. That design
+forces four recurring costs the rest of this migration keeps paying:
+- the phantom-capture bug class (`_PHANTOM_USER_PARAM_ON_DISK_KEYS` in `_register.py` /
+  `_module.py`; `_field.py` still has the latent version — every post-006 field phantom-
+  captures `structuredName`/`parent`);
+- `extra="allow"` also slurps the computed `_address`/`_spanMemoryUnits`/`_size_memory_units`
+  keys into `__pydantic_extra__`, which is RM6 task 28.4's stale-vs-omitted headache;
+- `model_dump` interleaves extras with declared fields — ordering / `exclude_none` coupling;
+- the `FieldData(**{"global": True})` injection footgun (design bullet at "Field slice B7").
+
+Nesting user params under one **declared** field — `user_defined: dict[str, Any] =
+Field(default_factory=dict, alias="userDefined")` on `ModuleData`/`RegisterData`/`FieldData`,
+with `model_config` switched to `extra="ignore"` — collapses all four into one ordinary
+pydantic field: decode is `data.user_defined` (no filter), encode is a nested dict like any
+field, computed `_` keys can never leak in, injection is impossible. The `docs/
+user-defined-parameters.rst` Python API (`m1['x'] = True`) is unchanged — this is purely a
+serialization-shape change.
+
+**The compat cost, stated honestly (§6):**
+- *Backward-compatible on load.* An old file with top-level user keys still loads — the
+  `io_model.RegisterMap.load()` upgrade sweep re-homes them into `userDefined:` in memory
+  before validation. Nothing is dropped. Same category as the null→`""` normalizations
+  already sanctioned.
+- *On-disk shape changes only at RM6.* Pre-RM6 the legacy encoder is still in use, so UD0–UD3
+  are byte-identical on disk; the `userDefined:` indent first appears when RM6's `model_dump`
+  becomes the encoder.
+- *Forward-compat regression, narrow.* Today (`extra="allow"`) an unrecognized top-level key
+  is preserved *in place*, so a future build that adds it as a real declared field still
+  finds it after an older build round-trips the file. Post-UD0 the sweep misfiles such a key
+  under `userDefined:`, and an older build re-saves it there — the newer build then won't see
+  it as its declared field. This only bites when an *older* build round-trips a file written
+  for a *newer* schema; registermap's §6 is a backward-compat guarantee (new reads old), not
+  a forward one, and `004` is the schema-stabilising migration, so this is an accepted cost,
+  not a blocker. Called out in `requirements.md` NFRs.
+
+The user has explicitly chosen to spend the compat break here.
+
+Placed after RM4 / before RM5. **Only UD0 strictly gates RM5** (its `load()` sweep populates
+`model.user_defined`, which RM5's inverted decode reads). UD1–UD3 are the *encode* mirror and
+gate **RM6**. The conservative plan runs all four before RM5 anyway — they are cheap
+capability slices and keeping the group together is simpler than interleaving — but the
+dependency is as stated. Otherwise leaf-model work, same character as Groups F/R/M.
+
+- **UD0 — `userDefined` model field + `load()` upgrade sweep.** Add the `user_defined` field
+  (alias `userDefined`, `default_factory=dict`) to the three sub-models; swap each
+  `model_config` `extra="allow"` → `extra="ignore"`. `io_model.RegisterMap.load()` gains a
+  raw-dict tree walk BEFORE `model_validate` (mirroring its existing validated-model walk):
+  per element block, fold every key that is neither a declared field/alias of that block's
+  model nor `_`-prefixed into `block["userDefined"]`. Known-key set per level is derived from
+  `Model.model_fields` (`{(f.alias or n) for n, f in ...} | {"userDefined"}`) — one
+  `startswith("_")` check replaces every scattered legacy `_`-prefix filter.
+  **`extra="ignore"` has a sharp edge:** it silently drops non-declared keys at *any*
+  `model_validate` of a raw element block that does NOT go through `load()`'s sweep. UD0 must
+  confirm `io_model.RegisterMap.load()` is the sole raw-dict → `model_validate` entry point
+  for `ModuleData`/`RegisterData`/`FieldData` today (wrapper `__base` construction uses direct
+  constructors, not `model_validate` of raw YAML — verify, don't assume), and add a design
+  note that any future raw-dict validate site must route through the sweep or replicate it.
+  **§6 sign-off required before GREEN** (enumerate: which keys move, indent-only, old files
+  still load, on-disk shape unchanged until RM6, the forward-compat regression above). No
+  `_BASE_*` entry; legacy `acquire_user_*` / `__encode_user_parameters` untouched — pre-RM6
+  the on-disk shape does not change, so byte-identical still holds this slice. Rewrites the 3
+  `Test*DataUserDefinedParameters`, adds a `tests/ci/integration/` round-trip (module +
+  register + field user param survives load→save), and updates any fixture carrying a user
+  param.
+- **UD1 / UD2 / UD3 — `Field` / `Register` / `Module` user-param encode mirror.** Capability
+  slices, exact RN13/MN9/RM4 shape; gate RM6, not RM5. New `__mirror_user_params_to_base()`
+  per class: clear-and-rebuild `self.__base.user_defined = {k: p.value for k, p in
+  self.__user_data.items()}` (insertion order preserved). Call sites: the `__setitem__`
+  user-param branch, the `acquire_user_*` decode closure, and an encode-time re-run in
+  `__encode_core_parameters` (next to the existing collection-mirror re-runs). Legacy
+  `__encode_user_parameters` still emits from `__user_data` at top level — unchanged this
+  slice; RM6's `model_dump` is what makes `userDefined` the on-disk form. RED per slice:
+  `element.data.user_defined` staleness unit assertion after `element["k"] = v` and after
+  decode (RN13/MN9/RM4 precedent — the round-trip already passes via the legacy path). Each
+  slice's `acquire_user_*` call site is deleted again by RM5's decode inversion (same
+  throwaway-scaffolding note as the RN13/MN9/RM4 write-site hooks).
+  `_PHANTOM_USER_PARAM_ON_DISK_KEYS` left alone (legacy-decode-only; RM5 obviates it — but
+  flag for the RM5 reviewer that `Field`'s latent phantom-capture bug, which `_field.py`
+  never fixed, is closed for free by the `model_extra`-free decode path).
+
 ### Group RM — migrate the top-level `RegisterMap` (`core/_registermap.py`), slices RM0…
 
 - **RM0 — reconcile `io_model.RegisterMap.load()` with the real on-disk format (prerequisite
@@ -1340,8 +1436,12 @@ that omits an optional key:**
   2. Every sub-model round-trips byte-identically: B8 (`Field.parent`), RN12 (`Register.bit_map`),
      MN4 + MN8 (`Module` scalars + registers).
   3. All three counters persist: RN13, MN9, RM4.
-  4. `specs/features/012` (user-defined parameters) has completed — otherwise decode inversion
-     drops `Field`/`Register`/`Module` user params.
+  4. **Group UD landed.** Strictly, RM5 needs only **UD0** (`userDefined:` field + `load()`
+     sweep — the decode inversion reads `model.user_defined` directly instead of dropping
+     every module/register/field user param); UD1–UD3 (the encode mirror) gate RM6. The plan
+     lands all of Group UD before RM5 regardless. (Was "`specs/features/012` complete"; `004`
+     now owns this.) The RM5 sub-slice that builds each element also retires its
+     `acquire_user_*` closure and populates `__user_data` from `model.user_defined`.
   5. Required-field / default corrections landed for every legacy-omit case: B7.6
      (`FieldData.parent` default + sub-model audit) and MN0's `ModuleData` corrections
      (`instances`, `structured_name`) — a legacy map omitting any of these must validate, not
@@ -1372,10 +1472,14 @@ that omits an optional key:**
     key rename.
   - **§6 — known divergence to resolve:** legacy `Module.to_yaml_data` / `Register.to_yaml_data`
     emit freshly-computed informational keys (`_address`, `_spanMemoryUnits`,
-    `_size_memory_units`) on every save. `ModuleData`/`RegisterData` have `extra="allow"`, so
-    `model_dump()` re-emits whatever those keys held at load (stale) or omits them for
-    freshly-built objects. RM6 decides explicitly: recompute-and-inject them at encode time, or
-    drop them from output as non-load-bearing — not a generic "audit byte-identical".
+    `_size_memory_units`) on every save. Post-UD0 the sub-models are `extra="ignore"`, so
+    `model_dump()` never carries these keys at all (not declared, never enter
+    `__pydantic_extra__`) — the stale-vs-omitted ambiguity is gone. RM6 must recompute-and-
+    inject them at encode time to match legacy, or drop them and get §6 sign-off — an explicit
+    choice, not a generic "audit byte-identical".
+  - **§6 — `userDefined` relocation lands here.** UD0's sanctioned move of user params to a
+    `userDefined:` sub-member is byte-identical on disk until this slice; `model_dump` is what
+    finally emits the new shape. Restate UD0's §6 sign-off in this slice's bullet.
 - **RM7 — retire the legacy layer, and set the end state for the dual `__getitem__` split.**
   Inventory what is now dead: per-element `from_yaml_data`/`to_yaml_data`, the
   `yaml.Export`/`yaml.Import` mixins, and the `_parameters.py` `Parameter` subclasses nothing
@@ -1395,7 +1499,10 @@ the still-legacy top-level encode/decode before the level above it moves, so a s
 is caught one class at a time. B7.5 (mirror freshness) comes before Group M because MN7/RM2
 stack collection mirrors two more levels deep. `RegisterMap` decode/encode inversion (RM5/RM6)
 is deliberately last — it can only be safe once RM0 proves `load()` works, every sub-model
-round-trips exactly, and `012` has landed.
+round-trips exactly, and Group UD (`userDefined:` isolation + encode mirrors) has landed.
+Group UD sits after RM4 / before RM5 for the same bottom-up reason: it is leaf-model work
+(`FieldData`/`RegisterData`/`ModuleData`) that RM5's decode inversion depends on, and RM0–RM4
+had already shipped when it was added.
 
 **Alternative rejected — top-down (invert `RegisterMap` decode first).** Would force every
 sub-model to be simultaneously round-trip-perfect to avoid breaking the whole load path in one
@@ -1406,10 +1513,32 @@ considered"). Bottom-up keeps each slice independently reviewable and shippable.
 original design's rejection of a wholesale rewrite: too large to review, and it would bundle the
 low-risk scalar mirrors with the high-risk decode inversion.
 
+**Alternative rejected — keep `extra="allow"`, wire `__pydantic_extra__` through (the original
+`specs/features/012` Goal 2 plan).** Preserves the on-disk shape (no §6 break), but keeps every
+cost that motivated Group UD: the phantom-capture bug class, `extra="allow"` slurping the
+computed `_address`/`_spanMemoryUnits`/`_size_memory_units` keys into `__pydantic_extra__`
+(RM6's task 28.4 headache), `model_dump` interleaving extras with declared fields, and the
+`FieldData(**{"global": True})` injection footgun. It also leaves the decode filter ("not a
+declared key, not `_`-prefixed") live in the steady-state per-element path forever. The
+`userDefined:` sub-member trades a narrow, sanctioned §6 relocation for deleting all of that.
+User chose the trade 2026-09-10.
+
 ## API surface
 
-Unchanged per-class public API before/after migration (Goal 2 / FR-5). No CLI or YAML format
-change.
+Unchanged per-class public API before/after migration (Goal 2 / FR-5). No CLI change.
+
+**YAML on-disk changes, two kinds:**
+- *Value-level normalizations* (key stays, value canonicalizes): an omitted optional
+  `description`/`summary` that legacy round-tripped as `null` now re-saves as `""`. Sanctioned
+  per slice under the B3/B5/B6/RN4 precedent — see the B6, RN4, MN4, and RM3a status-log
+  bullets. Not a schema change; the key set is unchanged.
+- *Schema/shape relocation* (keys move): **Group UD (slices UD0–UD3)** moves
+  module/register/field user-defined parameters from bare top-level keys in each element's
+  block to entries under a `userDefined:` sub-mapping. This is the **only** structural on-disk
+  change in `004`, gated by UD0's blocking §6 sign-off (see `requirements.md` Non-goal 2
+  carve-out and the Group UD design bullets).
+
+The Python element access API for user params (`element['my-param']`) is unchanged.
 
 ## Alternatives considered
 

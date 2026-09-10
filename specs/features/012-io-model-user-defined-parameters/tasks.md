@@ -1,5 +1,10 @@
 # Tasks: `io_model` User-Defined Parameter Support (minimal slice)
 
+**SUPERSEDED 2026-09-10 by `specs/system/004-io-model-migration/` Group UD (UD0–UD3).** Task 1
+below (the `extra="allow"` slice) still records what shipped in commit `7e616a7`, but `004`'s
+UD0 reverses it (declared `userDefined:` sub-member instead). No further work happens here —
+see `004`'s `tasks.md` §26a–26d.
+
 Implements: `design.md` in this directory
 
 Only the minimal slice (requirements.md Goal 1) is tracked here. The full spec's remaining scope

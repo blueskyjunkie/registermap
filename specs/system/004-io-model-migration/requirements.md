@@ -31,13 +31,30 @@ model grows.
    the approach — see Goal 2.
 2. Changing the on-disk YAML schema as a side effect of the migration is out of scope; the
    pydantic models must produce/accept the same YAML shape the legacy path did, unless a
-   separate spec explicitly proposes a schema change.
+   schema change is *explicitly proposed and §6 sign-off obtained*.
+   **Carve-out (2026-09-10): Group UD** (`design.md` "## Remaining migration slices", slices
+   UD0–UD3) is one such explicit proposal — it relocates module/register/field user-defined
+   parameters from bare top-level keys in each element's YAML block to entries under a
+   `userDefined:` sub-mapping. This absorbs `specs/features/012` into `004` (see the Group UD
+   design bullets for the rationale). The relocation is a §6 compatibility surface: old files
+   still load (an `io_model.RegisterMap.load()` upgrade sweep re-homes the keys), and the
+   re-saved shape changes only when RM6 makes `model_dump` the encoder. UD0 carries a blocking
+   §6 sign-off task enumerating the change. This is the only sanctioned *structural* on-disk
+   change in `004` (keys moving); it is distinct from the per-slice value-level `null`→`""`
+   normalizations for omitted optional `description`/`summary` already sanctioned under the
+   B3/B5/B6/RN4 precedent, which leave the key set unchanged.
 
 ## User-facing behaviour
 
 None directly — this is an internal architectural migration. The Python API
-(`RegisterMap()`, `.addModule()`, etc.) and the YAML format are unaffected; only the
-implementation backing them changes, class by class.
+(`RegisterMap()`, `.addModule()`, etc.) is unaffected; only the implementation backing it
+changes, class by class.
+
+**One exception — Group UD (see Non-goal 2 carve-out):** a user who hand-edits or diffs a
+saved register map will, after the map is next re-saved by a Group-UD-and-RM6 build, see
+module/register/field user-defined parameters indented under a `userDefined:` mapping rather
+than as bare keys. Key names, values, and types are unchanged; the Python access API
+(`element['my-param']`) is unchanged. Old files continue to load.
 
 ## Functional requirements
 
@@ -66,7 +83,13 @@ implementation backing them changes, class by class.
   covered by tests) for callers of a class as a result of it being migrated — migration is a
   refactor, not a functional change, unless a bug fix is explicitly bundled and called out.
 - Backward compatibility of YAML per constitution.md §6 — the pydantic model's
-  serialization must match the legacy format's shape for any already-migrated class.
+  serialization must match the legacy format's shape for any already-migrated class, **with
+  the single exception of the Group UD `userDefined:` relocation** (Non-goal 2 carve-out),
+  which is a deliberate §6 change: backward-compatible on load (old files upgrade via the
+  `load()` sweep), forward-*incompatible* only in the narrow case of an older build
+  round-tripping a file that a newer build wrote with a not-yet-known declared schema key
+  (that key is misfiled under `userDefined:` on the older build's next save — see the Group
+  UD design bullet). Every other migrated class stays byte-identical.
 
 ## Acceptance criteria
 
@@ -84,6 +107,16 @@ implementation backing them changes, class by class.
 
 Source of constitution.md §4 (new persistent data models are pydantic, wrapped for
 compatibility).
+
+§6 (YAML backward compatibility): the migration is byte-identical for every migrated class
+*except* the Group UD `userDefined:` relocation (Non-goal 2 carve-out). §6 requires that
+serialization change be called out explicitly with its compatibility impact — done in the
+Group UD design bullets and gated by UD0's blocking §6 sign-off task (migration: automatic on
+load via the `load()` sweep; old top-level key: re-homed, not dropped; new sub-member:
+`userDefined:`, optional, empty-dict default).
+
+§8 (integration tests): UD0 includes a `tests/ci/integration/` round-trip task for a
+user-param-carrying map, since it touches whole-map load/save shape.
 
 ## Open questions
 

@@ -1,7 +1,10 @@
 # Design: `io_model` User-Defined Parameter Support (minimal slice)
 
-Status: Reviewed (minimal slice only — see requirements.md's Status line)
-Implements: `requirements.md` Goal 1 in this directory
+Status: **SUPERSEDED 2026-09-10** by `specs/system/004-io-model-migration/` Group UD — `004`
+now owns this. The `extra="allow"` approach designed here is reversed by `004`'s UD0 in favour
+of a declared `userDefined:` sub-member. Retained as background; see `requirements.md`'s Status
+line.
+Implements: `requirements.md` Goal 1 in this directory (as shipped in commit `7e616a7`)
 
 ## Scope of this design
 

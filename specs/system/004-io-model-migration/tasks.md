@@ -6,7 +6,9 @@ One slice = one red-green cycle = one commit, same as the shipped B1–B7 / RN1�
 Every slice ends by appending a bullet to `design.md`'s "## Migration status" log and checking
 its box here. Order is fixed by the design's bottom-up rationale: **Group F → Group R →
 Group M → Group RM**, with the two prerequisite slices (B7.5, B7.6) first and the two
-top-level inversions (RM5, RM6) last.
+top-level inversions (RM5, RM6) last. **Group UD** (`userDefined:` isolation, added 2026-09-10)
+sits between RM4 and RM5 — leaf-model work that gates the decode/encode inversions; see its
+section header for the placement rationale.
 
 Standing rules for every slice below (not repeated per task):
 - **Test-first.** Write the failing test, confirm it fails for the right reason, then the
@@ -126,6 +128,9 @@ Surfaced by B7.5 review (architecture-reviewer, High). Not in the original plan;
       owns wiring them onto `FieldData` extras; this is an RM5 prerequisite. Commit (doc-only).
       (Done: "**Field slice B10**" bullet added — also covers the identical `Register`/`Module`
       deferral. Group F complete.)
+      - **Superseded 2026-09-10 by Group UD** (§26a–26d): the `extra="allow"` deferral-to-012
+        approach is replaced by a declared `userDefined:` sub-member owned by `004`. B10's
+        cross-link to `specs/features/012` is historical.
 
 ### 6. Slice B11 — mark `Field` legacy (de)serialization obsolete
 
@@ -461,15 +466,147 @@ is not worth a slice — RM7 retires that `Parameter` subclass wholesale.
 - [x] 26.3 Full suite green; `design.md` bullet; commit -> leave staged.
       - 1061 passed / 1 xfailed; ruff/mypy clean; coverage 97%; `pre-commit run --all-files` green.
 
+---
+
+## Group UD — isolate user-defined parameters under a `userDefined:` sub-member
+
+Added 2026-09-10 (user decision), spec-reviewed. **Supersedes the `specs/features/012`
+external dependency** — `004` now owns user-param handling end to end (see `requirements.md`
+Non-goal 2 carve-out). Rationale in the design's Group UD bullets; in short: nesting user
+params under one declared `userDefined: dict` field (instead of arbitrary top-level element
+keys held via `extra="allow"`) collapses the decode filter, the `_`-prefix guard, the
+phantom-capture bug class, and RM6's stale-`model_extra` problem into one ordinary pydantic
+field. Cost: a sanctioned §6 on-disk relocation, which lands with RM6, plus a narrow
+forward-compat regression (older build round-tripping a newer-schema file misfiles the new
+declared key under `userDefined:`) — accepted, §6 is a backward-compat guarantee.
+
+**Placement / gating.** Sits after RM4, before RM5. Strictly, **only UD0 gates RM5** (its
+`load()` sweep populates `model.user_defined`, which RM5's inverted decode reads); UD1–UD3 are
+the encode mirror and gate **RM6**. The plan runs all four before RM5 anyway — cheap
+capability slices, simpler to keep the group together. Otherwise leaf-model work
+(`FieldData`/`RegisterData`/`ModuleData` + `io_model.RegisterMap.load()`), same character as
+Groups F/R/M.
+
+### 26a. Slice UD0 — `userDefined` model field + `load()` upgrade sweep
+
+- [ ] 26a.1 RED: unit tests against `io_model` —
+      (a) `io_model.RegisterMap.load(<raw dict with a top-level `myMeta: 1` key on a module /
+          register / field block>)` yields a model whose corresponding `ModuleData` /
+          `RegisterData` / `FieldData` has `.user_defined == {"myMeta": 1}`, and whose
+          `.model_dump(by_alias=True)` emits `userDefined: {myMeta: 1}` — not a top-level
+          `myMeta`;
+      (b) a `_`-prefixed key (`_address`) on the same block is NOT swept into `user_defined`;
+      (c) an unknown key (a typo of a real key included) still round-trips, now under
+          `userDefined`.
+      Confirm fails today (`extra="allow"` keeps `myMeta` top-level; no `user_defined` field).
+- [ ] 26a.2 **Verify the sweep is the only raw-dict → `model_validate` path.** `extra="ignore"`
+      silently drops non-declared keys at *any* `model_validate` of a raw element block that
+      does not first pass through `load()`'s sweep — data loss, not the advertised
+      indent-only relocation. Grep for `ModuleData(`/`RegisterData(`/`FieldData(` and
+      `.model_validate(` construction sites; confirm every one either takes explicit keyword
+      args from a wrapper (not raw YAML) or goes through `load()`. Record the finding in the
+      design bullet, plus a note that any future raw-dict validate site must route through the
+      sweep or replicate it. If a second raw-dict path exists today, STOP and raise it — the
+      sweep must cover it before GREEN.
+- [ ] 26a.3 **§6 sign-off — BLOCKING, get it before GREEN.** On-disk change: a
+      module/register/field's user-defined parameters move from bare top-level keys in that
+      element's YAML block to entries under a `userDefined:` mapping in the same block.
+      Enumerate for the user: (i) which keys relocate — any key not in that element's declared
+      schema and not `_`-prefixed; (ii) indent-only — key names, values, and types unchanged;
+      (iii) old files still load (the sweep upgrades them in memory); (iv) the re-saved shape
+      changes only once RM6 makes `model_dump` the encoder — UD0 itself is byte-identical on
+      disk; (v) the narrow forward-compat regression (older build round-tripping a
+      newer-schema file misfiles the new declared key under `userDefined:`). Record the granted
+      sign-off verbatim in the design bullet.
+- [ ] 26a.4 GREEN:
+      - Add `user_defined: dict[str, typing.Any] = pydantic.Field(default_factory=dict,
+        alias="userDefined")` to `ModuleData` / `RegisterData` / `FieldData`
+        (`core/io_model/_module.py` / `_register.py` / `_field.py`).
+      - Swap each model's `model_config` from `extra="allow"` to `extra="ignore"` (the sweep
+        re-homes every real user key before validate; `ignore` over `forbid` so a genuinely
+        unknown key from a newer build is not a hard load error).
+      - `io_model.RegisterMap.load()`: BEFORE `model_validate`, recursively walk the raw
+        `data` dict (map → modules → registers → bit_fields, mirroring the existing
+        validated-model walk) and, per element block, fold every key that is neither a
+        declared field/alias of that block's model nor `_`-prefixed into that block's
+        `userDefined` sub-dict. Known-key set per level =
+        `{(f.alias or n) for n, f in Model.model_fields.items()} | {"userDefined"}`. This one
+        `startswith("_")` check replaces every scattered legacy `_`-prefix filter.
+      - No new `_BASE_*` entry; legacy `acquire_user_*` / `__encode_user_parameters` paths
+        untouched this slice — consistent, since pre-RM6 the on-disk shape does not change.
+- [ ] 26a.5 Rewrite the 3 `Test*DataUserDefinedParameters` (`tests/ci/unit/core/io_model/
+      test_{module,register,field}.py`) for the `userDefined` shape. Update any `tests/ci/`
+      fixture carrying a user param — grep `tests/ci/**/*.yml` plus the inline-fixture strings
+      in `tests/ci/integration/test_yaml_io.py` and `tests/ci/unit/core/elements/*/test_yaml_io.py`.
+- [ ] 26a.6 Add a `tests/ci/integration/` round-trip (constitution §8): load a legacy-shaped
+      map carrying a user param on a module, a register, and a field; assert it loads, the
+      params are readable via `element['name']`, and re-save is byte-identical (legacy encoder
+      still in use pre-RM6). A second assertion on `map.data` (`ModuleData.user_defined` etc.)
+      confirms the sweep populated the model.
+- [ ] 26a.7 Full `pytest tests/ci/unit tests/ci/integration` green; byte-identical YAML still
+      holds (UD0 changes no encoder); `design.md` Group UD bullet + a "## Migration status"
+      bullet (record the §6 sign-off, the sole-entry-point finding, and the
+      `model_fields`-derived known-key technique); commit.
+
+### 26b. Slice UD1 — `Field` user-param encode mirror
+
+Capability slice, RN13/MN9/RM4 shape. Legacy encode/decode paths unchanged. The
+`acquire_user_*` call site added here is throwaway scaffolding — RM5's decode inversion
+deletes that closure and populates `__user_data` from `model.user_defined` instead (same as
+the RN13/MN9/RM4 write-site hooks).
+
+- [ ] 26b.1 RED: unit in `tests/ci/unit/core/elements/field/` — `field["myKey"] = "v"` then
+      `field.data.user_defined == {"myKey": "v"}`; and after `Field.from_yaml_data(<field dict
+      with a user param>)`, same. Confirm both RED (`field.data.user_defined` stays `{}`).
+- [ ] 26b.2 GREEN: `Field.__mirror_user_params_to_base()` — clear-and-rebuild
+      `self.__base.user_defined = {k: p.value for k, p in self.__user_data.items()}`
+      (insertion order preserved). Call from `__setitem__`'s user-param branch, from
+      `acquire_user_parameters` on decode, and re-run at encode time in
+      `__encode_core_parameters` (next to `__mirror_parent_to_base`). Legacy
+      `__encode_user_parameters` still emits from `__user_data` — unchanged.
+- [ ] 26b.3 Full suite green; byte-identical YAML; `design.md` bullet; commit.
+
+### 26c. Slice UD2 — `Register` user-param encode mirror
+
+- [ ] 26c.1 RED: `register["myKey"] = "v"` → `register.data.user_defined == {"myKey": "v"}`;
+      and after decode. Confirm RED.
+- [ ] 26c.2 GREEN: `Register.__mirror_user_params_to_base()`, same shape as UD1; call sites =
+      `__setitem__` user branch, `acquire_user_defined_parameters`, encode-time re-run in
+      `__encode_core_parameters`. `_PHANTOM_USER_PARAM_ON_DISK_KEYS` untouched (legacy-decode
+      path only; RM5 obviates it).
+- [ ] 26c.3 Full suite green; byte-identical YAML; `design.md` bullet; commit.
+
+### 26d. Slice UD3 — `Module` user-param encode mirror
+
+- [ ] 26d.1 RED: `module["myKey"] = "v"` → `module.data.user_defined == {"myKey": "v"}`; and
+      after decode. Confirm RED.
+- [ ] 26d.2 GREEN: `Module.__mirror_user_params_to_base()`, same shape; call sites =
+      `__setitem__` user branch, `acquire_user_defined_parameters`, encode-time re-run in
+      `__encode_core_parameters`.
+- [ ] 26d.3 Full suite green; byte-identical YAML; `design.md` bullet; **Group UD done**;
+      commit.
+
+---
+
+## Group RM (continued)
+
 ### 27. Slice RM5 — decode inversion
 
 - [ ] 27.1 **Verify every prerequisite is done**: RM0, B8, RN12, MN4, MN8, RN13, MN9, RM4,
-      B7.6, MN0b, and `specs/features/012` complete. If `012` is not done, STOP — raise it
-      with the user; RM5 cannot land without it.
+      B7.6, MN0b, and **UD0** (`userDefined:` field + `load()` sweep — RM5's decode reads
+      `model.user_defined`; without it the inversion drops every module/register/field user
+      param). UD1–UD3 gate RM6, not RM5, but the plan lands all of Group UD before RM5 anyway
+      — if any of UD0–UD3 is not done, STOP.
 - [ ] 27.2 Decide the slice split (design RM5 says it likely needs more than one reviewable
       commit). Candidate split: (a) replace `from_yaml_data` for a map with no modules; (b) add
       modules; (c) add constraints/bit_maps; (d) legacy-backfill path. Add sub-tasks here once
       chosen.
+      - **User-param decode read** (fold into whichever sub-slice builds each element): after
+        constructing a `Field`/`Register`/`Module` wrapper from its validated
+        `FieldData`/`RegisterData`/`ModuleData`, populate `element.__user_data` from
+        `model.user_defined` — a plain dict, no filtering (UD0's sweep already did it). Retire
+        that element's `acquire_user_*` closure. Round-trip integration test per level: a user
+        param on a module / register / field survives inverted decode.
 - [ ] 27.3 RED per sub-slice: an integration test that the inverted decode produces an
       object graph equivalent to the legacy decode for a representative fixture (start with
       `_PRE_006_YAML_FIXTURE`, then a post-006 fixture, then a constraint-heavy fixture).
@@ -499,18 +636,23 @@ assembled the legacy way (`[m.to_yaml_data() for m in live]`); RM6's recursive r
       gap.
 - [ ] 28.4 Computed informational keys — legacy DOES emit these on every save (verified
       2026-08-29): `_module.py` emits `_address` + `_spanMemoryUnits`, `_register.py` emits
-      `_size_memory_units`, `_instance.py` emits `_address`. `ModuleData`/`RegisterData` have
-      `extra="allow"`, so a plain `model_dump()` re-emits whatever those keys held at load
-      (stale) or omits them for freshly-built objects — a §6 byte-identical break either way.
-      RM6 decides and implements: recompute-and-inject them at encode time (matching legacy),
-      or drop them from output and get §6 sign-off for the removal. Test the chosen behaviour
-      against every `tests/ci/integration/` fixture; record the decision in the `design.md`
-      bullet. (This corrects an earlier draft of this task that wrongly claimed legacy emits
-      no `_`-prefixed keys.)
-- [ ] 28.5 Full unit + integration suite green; **run the export harness**
+      `_size_memory_units`, `_instance.py` emits `_address`. Post-UD0 the models are
+      `extra="ignore"`, so `model_dump()` NEVER carries these keys (they are not declared and
+      never enter `__pydantic_extra__`) — the stale-reemit ambiguity is gone; RM6 must
+      recompute-and-inject them at encode time to match legacy, OR drop them and get §6
+      sign-off for the removal. Test the chosen behaviour against every
+      `tests/ci/integration/` fixture; record the decision in the `design.md` bullet.
+      **`userDefined` also `model_dump`s here** — this is where UD0's sanctioned §6
+      relocation actually lands on disk (user params indent under `userDefined:`); the UD0
+      sign-off covers it, restate it in this slice's bullet.
+- [ ] 28.5 Doc: add one line to `docs/user-defined-parameters.rst` noting that on disk, user
+      params now appear under a `userDefined:` mapping in each element's block (the Python API
+      and the `_`-prefix rule it documents are unchanged). This is the slice where the shape
+      actually lands on disk (constitution §6 — the doc describes the source format).
+- [ ] 28.6 Full unit + integration suite green; **run the export harness**
       (`make -C tests/ci/export/c all`, `make -C tests/ci/export/cpp all`) — the exporter reads
       resolved properties, not YAML, so this should pass untouched; confirm.
-- [ ] 28.6 `design.md` bullet; commit.
+- [ ] 28.7 `design.md` bullet; commit.
 
 ### 29. Slice RM7 — retire the legacy layer + set the dual-`__getitem__` end state
 
