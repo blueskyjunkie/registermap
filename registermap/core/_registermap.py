@@ -122,6 +122,29 @@ class RegisterMap(yaml.Export, yaml.Import):
             for this_module in self.__data["modules"].value.values()
         ]
 
+    def __mirror_next_module_global_field_index_to_base(
+        self: _T,
+    ) -> None:
+        # specs/system/004-io-model-migration/ RM4: write-through the shared
+        # SetCollection's module/global-field structured-name counter onto
+        # io_model.RegisterMap.next_module_global_field_index (alias
+        # nextModuleGlobalFieldIndex, default 0), which is otherwise never
+        # updated -- so map.data.next_module_global_field_index survives a
+        # save/load round-trip. Analogue of RN13 (Register.next_field_index)
+        # and MN9 (Module.next_register_index) one level up the hierarchy.
+        #
+        # PRIMARY freshness mechanism is the re-run in the `data` getter and
+        # `to_yaml_data` (below), NOT a write-site hook: the counter lives on
+        # the shared SetCollection and is also advanced from inside
+        # Module/Register when they mint global-field structured names
+        # (core/elements/module/_module.py, core/elements/register/_register.py)
+        # -- write sites RegisterMap cannot hook. Reading it fresh here at
+        # encode/access time is what keeps __base correct regardless of which
+        # class bumped the counter.
+        self.__base.next_module_global_field_index = (
+            self.set_collection.next_module_global_field_index
+        )
+
     @property
     def assigned_memory_units(self: _T):
         """
@@ -154,6 +177,7 @@ class RegisterMap(yaml.Export, yaml.Import):
         # capture any mutations deep in the module tree (MN8/B7.5 pattern -- see
         # Module.data for the per-register parallel).
         self.__mirror_modules_to_base()
+        self.__mirror_next_module_global_field_index_to_base()
         return self.__base
 
     @property
@@ -192,6 +216,9 @@ class RegisterMap(yaml.Export, yaml.Import):
         # specs/system/004-io-model-migration/ RM2: mirror the added module
         # onto RegisterMapData.modules.
         self.__mirror_modules_to_base()
+        # specs/system/004-io-model-migration/ RM4: defensive mirror
+        # (primary freshness via data getter + to_yaml_data re-run).
+        self.__mirror_next_module_global_field_index_to_base()
 
         return this_module
 
@@ -309,6 +336,9 @@ class RegisterMap(yaml.Export, yaml.Import):
                 record_value,
                 optional=True,
             )
+            # specs/system/004-io-model-migration/ RM4: defensive mirror
+            # (primary freshness via data getter + to_yaml_data re-run).
+            this_map.__mirror_next_module_global_field_index_to_base()
 
         def acquire_summary(this_data):
             nonlocal this_map
@@ -346,6 +376,9 @@ class RegisterMap(yaml.Export, yaml.Import):
         # getter already self-refreshes). Matches MN7/MN8's encode-time re-run
         # framing.
         self.__mirror_modules_to_base()
+        # specs/system/004-io-model-migration/ RM4: defensive re-mirror of
+        # the counter at encode time (symmetry with RM2's pattern).
+        self.__mirror_next_module_global_field_index_to_base()
 
         yaml_data: dict = {self.__key_name: {}}
 

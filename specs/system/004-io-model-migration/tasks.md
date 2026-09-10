@@ -443,11 +443,23 @@ is not worth a slice — RM7 retires that `Parameter` subclass wholesale.
 
 ### 26. Slice RM4 — `next_module_global_field_index` counter persistence
 
-- [ ] 26.1 RED: round-trip — save/load a map with global fields, add a module or global field,
+- [x] 26.1 RED: round-trip — save/load a map with global fields, add a module or global field,
       assert no module/global-field index collision. Confirm fails.
-- [ ] 26.2 GREEN: mirror the counter onto `io_model.RegisterMap.next_module_global_field_index`
+      - Wording divergence (RN13 8.1 / MN9 20.1 precedent): the round-trip "no collision"
+        scenario already passes via the legacy `nextModuleGlobalFieldIndex` path. Honest RED was
+        a `map.data.next_module_global_field_index` staleness unit assertion
+        (`test_registermap_data.py::TestNextModuleGlobalFieldIndexMirroredToRegisterMapData`,
+        3 methods: add_module, global field via `Register.add_field(is_global=True)`, decode
+        round-trip) -- all RED with `assert 0 == N`. See design.md RM4 bullet.
+- [x] 26.2 GREEN: mirror the counter onto `io_model.RegisterMap.next_module_global_field_index`
       (alias `nextModuleGlobalFieldIndex`) at mirror time.
-- [ ] 26.3 Full suite green; `design.md` bullet; commit.
+      - New `RegisterMap.__mirror_next_module_global_field_index_to_base()`; primary freshness is
+        the re-run in the `data` getter + `to_yaml_data` (counter lives on the shared
+        `SetCollection`, bumped from `Module`/`Register` too -- sites `RegisterMap` can't hook);
+        `add_module` + decode-closure hooks are defensive-only. Legacy serialize path unchanged,
+        no `_BASE_*_KEYS` entry (serialize-flip rides RM6).
+- [x] 26.3 Full suite green; `design.md` bullet; commit -> leave staged.
+      - 1061 passed / 1 xfailed; ruff/mypy clean; coverage 97%; `pre-commit run --all-files` green.
 
 ### 27. Slice RM5 — decode inversion
 

@@ -1047,6 +1047,47 @@ As of this writing:
   recursive `model_dump`. Per-module content is *already* io_model-sourced transitively today
   (MN4/MN6/MN8 inside `Module.to_yaml_data`); only the top-level `modules` list assembly stays
   legacy until RM6.
+- **Register map slice RM4** (`next_module_global_field_index` counter persistence -- a
+  **capability slice**, mirror-before-flip, same posture as RN13 / MN9, NOT a broken-round-trip
+  fix): `io_model.RegisterMap.next_module_global_field_index` (pydantic field, alias
+  `nextModuleGlobalFieldIndex`, default `0`, exists since MN0b) was never updated from the map's
+  real module/global-field structured-name counter, so `map.data.next_module_global_field_index`
+  stayed stale at `0` while the counter advanced -- a gap RM6's `model_dump` encode cutover would
+  inherit. Fix: new private `RegisterMap.__mirror_next_module_global_field_index_to_base()`
+  (write-through `self.__base.next_module_global_field_index =
+  self.set_collection.next_module_global_field_index`), in `_registermap.py` only.
+  **Freshness-model inversion vs. RN13 / MN9 -- the design wrinkle:** unlike RN13's
+  `self.__next_field_index` / MN9's `self.__next_register_index` (plain ints wholly class-owned,
+  every write site hookable), RM4's counter lives on the **shared `SetCollection`**
+  (`self.set_collection.next_module_global_field_index`) and is mutated from THREE classes --
+  `RegisterMap.add_module` + the `from_yaml_data` decode closure (hookable), and `Module`
+  (`_module.py`) / `Register` (`_register.py`) when they mint **global-field** structured names
+  (write sites `RegisterMap` cannot hook). So the **primary** freshness mechanism is the
+  encode-time / `.data`-getter re-run (`__mirror_next_module_global_field_index_to_base()` called
+  in the `data` property getter and `to_yaml_data`, next to the existing
+  `__mirror_modules_to_base()` calls), reading `self.set_collection.next_module_global_field_index`
+  fresh each time -- genuinely load-bearing here, not the pure defensive symmetry it was in
+  RN13 / MN9. The `add_module` + decode-closure write-site hooks are kept for cross-slice
+  consistency and as scaffolding for RM6's recursive re-mirror, but are labelled defensive-only
+  (every RM4 test still passes without them). Bolting an observer onto the counter, or callbacks
+  from `Module` / `Register` up into `RegisterMap`, was rejected as over-engineering a shim RM6
+  subsumes (architecture-reviewer, 2 passes, no findings). **Legacy serialize path unchanged
+  this slice:** `to_yaml_data` still emits `nextModuleGlobalFieldIndex` from
+  `self.set_collection.next_module_global_field_index` directly; the serialize-flip to read
+  `__base` is deferred to RM6. No `_BASE_READ_KEYS` / `_BASE_SERIALIZE_ONLY_KEYS` entry.
+  **tasks.md 26.1 wording divergence:** the task text ("round-trip ... assert no
+  module/global-field index collision") describes a scenario that already PASSES via the legacy
+  path (same as RN13's 8.1 / MN9's 20.1); the honest RED used instead was a unit assertion that
+  `map.data.next_module_global_field_index` equals the real counter after `add_module`, after a
+  global field is created via `Register.add_field(is_global=True)` (the load-bearing case -- the
+  bump happens at a site `RegisterMap` cannot hook, so only the `.data`-getter re-run keeps it
+  fresh), and after a `from_yaml_data` round-trip
+  (`test_registermap_data.py::TestNextModuleGlobalFieldIndexMirroredToRegisterMapData`, RN13 /
+  MN9 precedent). Full `tests/ci/unit tests/ci/integration` green (1061 passed, 1 xfailed);
+  `ruff`/`mypy` clean; coverage 97%; `pre-commit run --all-files` green;
+  `TestRegisterMapByteIdenticalRoundTrip` green. The third of RM5's three counter prerequisites
+  (with RN13, MN9) -- Group RM counter work now complete. Next order: RM5 (§27), gated on
+  `specs/features/012`.
 - **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
   `Register`, `Field`, `BitMap` — but not every corresponding `core/elements/` class has
   been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for

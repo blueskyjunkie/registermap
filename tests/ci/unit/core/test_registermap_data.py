@@ -198,3 +198,57 @@ class TestRegisterMapScalarReadFlip:
         encoded = this_map.to_yaml_data()
 
         assert encoded["registermap"]["summary"] == "changed"
+
+
+class TestNextModuleGlobalFieldIndexMirroredToRegisterMapData:
+    """RM4 (specs/system/004-io-model-migration/): the map's real
+    module/global-field structured-name counter, which lives on the shared
+    `SetCollection` as `self.set_collection.next_module_global_field_index`
+    -- bumped by `StructuredName.next_module_global_field` in `add_module`,
+    inside `Register.add_field(..., is_global=True)`, and on decode by
+    `acquire_next_module_global_field_index` -- must be mirrored onto the
+    pydantic `RegisterMapData.next_module_global_field_index`
+    (`map.data.next_module_global_field_index`, alias
+    `nextModuleGlobalFieldIndex`, default 0), which is never updated today.
+    This is the exact analogue of Register slice RN13 and Module slice MN9,
+    one level up the hierarchy. Because the global-field bump happens deep
+    inside `Register.add_field` -- a write site `RegisterMap` cannot hook --
+    freshness is the `.data` getter's responsibility (re-run at read /
+    encode time), not a write-site hook.
+    """
+
+    def test_add_module_mirrors_counter_to_register_map_data(self):
+        # specs/system/004-io-model-migration/ RM4
+        this_map = RegisterMap()
+
+        this_map.add_module("m0")
+
+        assert this_map.data.next_module_global_field_index == 1
+
+        this_map.add_module("m1")
+
+        assert this_map.data.next_module_global_field_index == 2
+
+    def test_global_field_creation_mirrors_counter_to_register_map_data(self):
+        # specs/system/004-io-model-migration/ RM4
+        this_map = RegisterMap()
+        module = this_map.add_module("module1")
+        register = module.add_register("register1")
+
+        register.add_field("myGlobalField", [7, 0], is_global=True)
+
+        assert this_map.data.next_module_global_field_index == 2
+        assert this_map.set_collection.next_module_global_field_index == 2
+
+    def test_decoded_map_mirrors_counter_to_register_map_data(self):
+        # specs/system/004-io-model-migration/ RM4
+        source = RegisterMap()
+        module_1 = source.add_module("module1")
+        register = module_1.add_register("register1")
+        register.add_field("g", [7, 0], is_global=True)
+        source.add_module("module2")
+
+        encoded = source.to_yaml_data()
+        loaded = RegisterMap.from_yaml_data(encoded)
+
+        assert loaded.data.next_module_global_field_index == 3
