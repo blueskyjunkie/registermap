@@ -32,11 +32,13 @@ class Modes(str, enum.Enum):
 
 
 class RegisterData(pydantic.BaseModel):
-    # specs/features/012-io-model-user-defined-parameters/: legacy Register
-    # supports arbitrary user-defined YAML parameters that must round-trip
-    # verbatim; pydantic's default extra="ignore" would silently drop them.
+    # specs/system/004-io-model-migration/ Slice UD0: user-defined parameters
+    # now ride a declared `user_defined` sub-member populated by
+    # `io_model.RegisterMap.load()`'s pre-validate raw-dict sweep;
+    # `extra="ignore"` (over `forbid`) so an unknown key from a newer build is
+    # not a hard load error.
     model_config = pydantic.ConfigDict(
-        extra="allow",
+        extra="ignore",
         populate_by_name=True,
     )
 
@@ -57,6 +59,10 @@ class RegisterData(pydantic.BaseModel):
     mode: Modes = pydantic.Field(default=Modes.RW, alias="mode")
 
     next_field_index: int = pydantic.Field(default=0, alias="nextFieldIndex")
+
+    user_defined: dict[str, typing.Any] = pydantic.Field(
+        default_factory=dict, alias="userDefined"
+    )
 
     @classmethod
     def create(

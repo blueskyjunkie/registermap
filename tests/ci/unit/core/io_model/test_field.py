@@ -246,25 +246,26 @@ class TestFieldData:
 
 
 class TestFieldDataUserDefinedParameters:
-    """`012` minimal slice: legacy `Field` supports arbitrary user-defined
-    YAML parameters that round-trip verbatim. `FieldData` must not
-    silently drop them.
+    """UD0 slice: legacy `Field` supports arbitrary user-defined YAML
+    parameters via a declared `user_defined` dict. Direct `model_validate`
+    calls ignore unknown keys; `RegisterMap.load()` sweeps them into
+    `user_defined` pre-validate. Test the declared field.
     """
 
-    def test_extra_key_round_trips(self):
+    def test_user_defined_dict_round_trips(self):
         data = {
             "name": "f0",
             "structured_name": "m0.r0.f0",
             "parent": "m0.r0",
             "reset_value": 0,
             "size": 8,
-            "my_custom_key": "custom value",
+            "user_defined": {"my_custom_key": "custom value"},
         }
 
         under_test = FieldData.model_validate(data)
         dumped = under_test.model_dump()
 
-        assert dumped["my_custom_key"] == "custom value"
+        assert dumped["user_defined"]["my_custom_key"] == "custom value"
 
 
 class TestFieldDataCreateGlobal:

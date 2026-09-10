@@ -944,11 +944,21 @@ class Module(
                     self.__core_data["registers"].value.values(),
                 ):
                     # Python mode dump excluding bit_map, to preserve HexInt
-                    # subclass in bit_fields resetValue
+                    # subclass in bit_fields resetValue. Exclude user_defined
+                    # from both register and fields (UD0 slice) to preserve
+                    # byte-identical legacy encoding.
                     register_dict = register_encapsulation.model_dump(
                         by_alias=True,
                         exclude_none=True,
-                        exclude={"register": {"bit_map"}},
+                        exclude={
+                            "register": {
+                                "bit_map": True,
+                                "user_defined": True,
+                                "bit_fields": {
+                                    "__all__": {"field": {"user_defined": True}}
+                                },
+                            }
+                        },
                     )
                     # Json mode dump of just bit_map entries, to convert
                     # StructuredName/BitRangeData to strings matching legacy

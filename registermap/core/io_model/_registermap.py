@@ -7,6 +7,7 @@
 
 """Core register map data model for input and output."""
 
+import copy
 import typing
 
 import pydantic
@@ -27,7 +28,7 @@ class RegisterMap(pydantic.BaseModel):
     ``populate_by_name`` allows ``model_validate`` to accept the legacy
     camelCase key ``nextModuleGlobalFieldIndex`` (aliased on the field
     below). No ``extra="allow"``: top-level RegisterMap user-defined
-    parameters are out of scope for this spec and spec 012.
+    parameters are out of scope for this spec.
     """
 
     model_config = pydantic.ConfigDict(populate_by_name=True)
@@ -61,11 +62,74 @@ class RegisterMap(pydantic.BaseModel):
         Args:
             data: raw register map data, e.g. from `yaml.safe_load`.
         """
+        # Raw-dict sweep: fold unknown keys into user_defined before
+        # model_validate. io_model.RegisterMap.load() is the sole raw-dict
+        # → model_validate entry point for ModuleData/RegisterData/FieldData
+        # (audited 26a.2 — wrapper __base construction uses direct kw-arg
+        # constructors, not model_validate of raw YAML). Any future raw-dict
+        # validate site for these models must route through this sweep or
+        # replicate it, or extra="ignore" will silently drop user params.
+        data_copy = copy.deepcopy(data)
+
+        # Build known-key sets for each model (field names ∪ aliases ∪
+        # "userDefined"). Use superset (include both field names and aliases)
+        # to avoid misfiling valid snake_case keys under populate_by_name=True.
+        def _build_known_keys(model_class: typing.Any) -> set[str]:
+            known = set(model_class.model_fields.keys())
+            known |= {
+                f.alias
+                for f in model_class.model_fields.values()
+                if f.alias is not None
+            }
+            known.add("userDefined")
+            return known
+
+        module_known = _build_known_keys(ModuleData)
+        register_known = _build_known_keys(RegisterData)
+        field_known = _build_known_keys(FieldData)
+
+        # Sweep modules
+        for module_entry in data_copy.get("modules") or []:
+            module_block = module_entry.get("module", {})
+            for key in list(module_block.keys()):
+                if key not in module_known and not key.startswith("_"):
+                    module_block.setdefault("userDefined", {})[key] = (
+                        module_block.pop(key)
+                    )
+
+            # Sweep registers within this module
+            for register_entry in module_block.get("registers") or []:
+                register_block = register_entry.get("register", {})
+                for key in list(register_block.keys()):
+                    if key not in register_known and not key.startswith("_"):
+                        register_block.setdefault("userDefined", {})[key] = (
+                            register_block.pop(key)
+                        )
+
+                # Sweep fields within this register. Check both "bitFields"
+                # (legacy on-disk) and "bit_fields" (snake_case fixtures).
+                bit_fields_key = None
+                if "bitFields" in register_block:
+                    bit_fields_key = "bitFields"
+                elif "bit_fields" in register_block:
+                    bit_fields_key = "bit_fields"
+
+                if bit_fields_key:
+                    for field_entry in register_block.get(bit_fields_key) or []:
+                        field_block = field_entry.get("field", {})
+                        for key in list(field_block.keys()):
+                            if key not in field_known and not key.startswith(
+                                "_"
+                            ):
+                                field_block.setdefault("userDefined", {})[
+                                    key
+                                ] = field_block.pop(key)
+
         # Validate and normalize aliases in a single pass: camelCase
         # on-disk keys (bitFields, nextRegisterIndex, etc.) are mapped
         # to their snake_case field names, and counters/names from the
         # on-disk doc (if present) are already populated in the model.
-        validated: RegisterMap = cls.model_validate(data)
+        validated: RegisterMap = cls.model_validate(data_copy)
 
         # Extract and potentially update the module/global-field counter
         # from the validated model (present for post-006 docs, defaults 0

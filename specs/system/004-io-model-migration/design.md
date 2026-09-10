@@ -7,12 +7,13 @@ Implements: `requirements.md` in this directory
 Migration status as of commit `6483099` (2026-09-10): `MemoryConfiguration` fully migrated;
 `Field` through **B10** (Group F complete); `Register` through **RN13** (RN14 gated on RM5);
 `Module` through **MN9** (MN10 gated on RM5); top-level `RegisterMap` through **RM4** (RM3b
-cancelled/folded into RM6). Remaining: **Group UD** (`userDefined:` isolation, added
-2026-09-10 — replaces the `specs/features/012` dependency), then RM5–RM7. The forward plan is
-in "## Remaining migration slices" below — added and reviewed (`spec-reviewer` +
+cancelled/folded into RM6); **Group UD slice UD0** landed 2026-09-10 (`userDefined` model
+field + `load()` sweep). Remaining: **UD1–UD3**, then RM5–RM7. The forward plan is in
+"## Remaining migration slices" below — added and reviewed (`spec-reviewer` +
 `architecture-reviewer`, two rounds) and user-approved 2026-08-29; `tasks.md` in this
-directory implements it. **Group UD added 2026-09-10, spec-reviewed, pending user approval.**
-Per-slice detail is in the "## Migration status" log further down.
+directory implements it. Group UD as a whole spec-reviewed; §6 sign-off for UD0 granted
+2026-09-10 (UD1–UD3 still to run). Per-slice detail is in the "## Migration status" log
+further down.
 
 ## Summary
 
@@ -1093,6 +1094,98 @@ As of this writing:
   (with RN13, MN9) -- Group RM counter work now complete. Next order: **Group UD** (§26a–26d,
   `userDefined:` isolation — added 2026-09-10, replaces the `specs/features/012` dependency),
   then RM5.
+- **Group UD / Slice UD0 — `userDefined` model field + `io_model.RegisterMap.load()` upgrade
+  sweep (landed 2026-09-10, staged).** `ModuleData` / `RegisterData` / `FieldData`
+  (`core/io_model/_module.py` / `_register.py` / `_field.py`) each gain a declared
+  `user_defined: dict[str, typing.Any] = pydantic.Field(default_factory=dict, alias="userDefined")`
+  and switch `model_config` `extra="allow"` → `extra="ignore"`. `io_model.RegisterMap.load()`
+  gains a raw-dict tree walk BEFORE `model_validate` (on a `copy.deepcopy` of the input, so the
+  existing `test_original_input_dict_is_not_mutated` guard still holds), mirroring the existing
+  validated-model walk (map → modules → registers → bit_fields, unwrapping the
+  `module`/`register`/`field` encapsulation key at each level): per element block it folds every
+  key that is neither a known key of that block's model nor `_`-prefixed into
+  `block["userDefined"]`. Does not descend into `instances` / `constraints` / `bitmap`.
+  - **Known-key technique — divergence from the planned formula (architecture + change
+    reviewers).** tasks.md §26a.4 / the UD0 forward bullet specified the per-level known set as
+    `{(f.alias or n) for n, f in Model.model_fields.items()} | {"userDefined"}` (alias-only
+    where an alias exists). Implemented instead as the **superset**
+    `set(Model.model_fields) | {f.alias for f in Model.model_fields.values() if f.alias} | {"userDefined"}`
+    (field names ∪ aliases ∪ `"userDefined"`), derived at runtime from `Model.model_fields` —
+    this set + the one `startswith("_")` check replace every scattered legacy `_`-prefix filter.
+    Rationale: RM0 routed `load()` through `model_validate` with `populate_by_name=True`, so a
+    snake_case field-name key (`bit_fields`, `reset_value`, `structured_name`) is valid input;
+    the alias-only formula omits those and would misfile them under `userDefined`, then fail
+    validation on the now-missing required field (and break the snake_case `TestRegisterMapLoad`
+    fixtures RM0 sanctioned). The superset sweeps strictly fewer keys and never misfiles a real
+    key. Narrow residual cost: a user param whose name collides with a pydantic field name is
+    validated/coerced as that declared field (as it already was under `extra="allow"` +
+    `populate_by_name`), not preserved verbatim. tasks.md §26a.4 updated to the superset.
+  - **§6 sign-off (task 26a.3) — GRANTED by the user 2026-09-10, recorded verbatim.** On a
+    module/register/field block, any key not in that element's declared schema and not
+    `_`-prefixed relocates from a bare top-level key to an entry under a `userDefined:` mapping
+    in the same block; key names / values / types unchanged (indent-only); Python API
+    (`element['x']`, `.user_parameters`) unchanged; old files still load via the `load()` sweep
+    (nothing dropped); on-disk shape does not change until RM6 (UD0–UD3 byte-identical on disk);
+    narrow forward-compat regression accepted (an older post-UD0 build round-tripping a
+    newer-schema file misfiles the new declared key under `userDefined:`).
+  - **Sole-entry-point audit (task 26a.2) — PASSED.** `ModuleData` / `RegisterData` / `FieldData`
+    are only ever constructed via direct keyword-arg constructors (`_module.py:188`,
+    `_register.py:202`, `_field.py:117` and `:221`). The only `model_validate` calls in `core/`
+    are `RegisterMap.model_validate` (inside `load()` — the swept path), `MemoryConfigurationBase`,
+    and `ConstraintCollection`; none of the three sub-models. `io_model.RegisterMap.load()` is
+    therefore the sole raw-dict → `model_validate` entry point for these models. A code comment
+    at the sweep records that any future raw-dict validate site for these models must route
+    through the sweep or replicate it, or `extra="ignore"` silently drops user params.
+  - **Byte-identical held.** Legacy `acquire_user_*` / `__encode_user_parameters` paths
+    untouched; no `_BASE_*` entry; `_PHANTOM_USER_PARAM_ON_DISK_KEYS` frozensets untouched
+    (`_field.py` still has none — its latent phantom-capture bug stays for RM5's model_extra-free
+    decode to close, per the UD1–UD3 bullet). Only legacy-side change: the MN8 (`_module.py`) and
+    RN11 (`_register.py`) io_model serialize-flip `model_dump` calls now `exclude` the new
+    `user_defined` field (`_module.py`: nested `exclude={"register": {"bit_map": True,
+    "user_defined": True, "bit_fields": {"__all__": {"field": {"user_defined": True}}}}}`;
+    `_register.py`: `exclude={"field": {"user_defined"}}`) — load-bearing, not defensive:
+    `default_factory=dict` + `exclude_none` means `model_dump` would otherwise emit
+    `userDefined: {}` on every register/field and fail
+    `test_module_registers_round_trip_byte_identical`. RM6 deletes both branches.
+  - **`extra="ignore"` side effect (asserted, no encode impact).** `ModuleData.model_dump()` /
+    `RegisterData.model_dump()` no longer carry `_address` / `_spanMemoryUnits` /
+    `_size_memory_units` in `model_extra` — `TestModuleDataLegacyOmitGuard` /
+    `TestRegisterDataLegacyOmitGuard` updated to assert absence. Zero encode effect: the legacy
+    encoder emits those from live properties, never from `model_extra`. This pre-resolves the RM6
+    task 28.4 stale-vs-omitted ambiguity for the computed `_` keys — post-UD0 `model_dump` never
+    carries them, so RM6 must recompute-and-inject (or drop with §6 sign-off).
+  - **Pre-existing whole-map limitation (NOT a UD0 regression) — for UD1–UD3 / RM6.**
+    `Module.__encode_core_parameters`'s MN8 `registers` branch rebuilds the module-level register
+    list purely from the io_model (`RegisterData`), which pre-UD1/UD2 carries no user params — so
+    a user parameter set on a register or field via `element['x'] = …` is already dropped from a
+    whole-map `to_yaml_data()` at HEAD (only module-level params survive that path; isolated
+    `Field.to_yaml_data()` still round-trips them). UD0 is byte-identical to that lossy baseline.
+    UD1/UD2 mirror the params onto the models; RM6's `model_dump` encoder is where they reach
+    disk. Also: `Field._commit_base` (and the `Register`/`Module` `*Data` rebuild equivalents)
+    reconstruct `__base` without carrying `user_defined` — UD1 must add `user_defined=` there or a
+    later `size`/`resetValue` write wipes the mirrored params. **Tracked by
+    `tests/ci/integration/test_yaml_io.py::TestRegisterAndFieldUserParamsSurviveWholeMapRoundTrip`
+    — `xfail(strict=True)` added in UD0; promote it to a normal assertion when UD1/UD2 flip it
+    green** (independently reproduced 2026-09-10: module param survives, register + field params
+    `KeyError` on reload).
+  - **Tests.** RED (task 26a.1, confirmed failing on `AttributeError: 'RegisterData' object has
+    no attribute 'user_defined'` / `KeyError: 'userDefined'`):
+    `tests/ci/unit/core/io_model/test_registermap.py::TestRegisterMapLoadUserDefinedSweep` —
+    `test_unknown_key_swept_into_user_defined_on_every_element_level`,
+    `test_swept_key_dumps_under_user_defined_alias_not_top_level`,
+    `test_underscore_prefixed_key_is_not_swept`,
+    `test_typo_of_a_real_key_round_trips_under_user_defined`. The 3 `Test*DataUserDefinedParameters`
+    (`test_{module,register,field}.py`) rewritten for the declared-field shape (task 26a.5); no
+    `tests/ci/**/*.yml` fixture carries a user param;
+    `tests/ci/unit/core/elements/field/test_yaml_io.py`'s Field-level legacy user-param
+    round-trip is unchanged and green. §8 guard (task 26a.6):
+    `tests/ci/integration/test_yaml_io.py::TestUserDefinedParametersRoundTrip`. Full
+    `pytest tests/ci/unit tests/ci/integration`: 1067 passed, 1 xfailed; ruff/mypy clean; unit
+    coverage 95.6% (floor 90).
+  - **RM6 checklist additions (architecture-reviewer).** When RM6 consolidates: (i) fold the
+    `load()` raw-dict sweep walk into the single validated-model traversal (two parallel 3-deep
+    walks today); (ii) drop the `bitFields`/`bit_fields` dual-key accommodation in the sweep — it
+    exists only for snake_case test fixtures, not the on-disk shape RM0 pinned.
 - **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
   `Register`, `Field`, `BitMap` — but not every corresponding `core/elements/` class has
   been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for
@@ -1358,7 +1451,9 @@ dependency is as stated. Otherwise leaf-model work, same character as Groups F/R
   per element block, fold every key that is neither a declared field/alias of that block's
   model nor `_`-prefixed into `block["userDefined"]`. Known-key set per level is derived from
   `Model.model_fields` (`{(f.alias or n) for n, f in ...} | {"userDefined"}`) — one
-  `startswith("_")` check replaces every scattered legacy `_`-prefix filter.
+  `startswith("_")` check replaces every scattered legacy `_`-prefix filter. The known-key set
+  was implemented as the superset (field names ∪ aliases ∪ `"userDefined"`), not the alias-only
+  `(f.alias or n)` formula — see the "## Migration status" UD0 bullet for the rationale.
   **`extra="ignore"` has a sharp edge:** it silently drops non-declared keys at *any*
   `model_validate` of a raw element block that does NOT go through `load()`'s sweep. UD0 must
   confirm `io_model.RegisterMap.load()` is the sole raw-dict → `model_validate` entry point
@@ -1480,6 +1575,10 @@ dependency is as stated. Otherwise leaf-model work, same character as Groups F/R
   - **§6 — `userDefined` relocation lands here.** UD0's sanctioned move of user params to a
     `userDefined:` sub-member is byte-identical on disk until this slice; `model_dump` is what
     finally emits the new shape. Restate UD0's §6 sign-off in this slice's bullet.
+  - **RM6 checklist additions.** When consolidating: (i) fold the `load()` raw-dict sweep walk
+    into the single validated-model traversal (two parallel 3-deep walks today); (ii) drop the
+    `bitFields`/`bit_fields` dual-key accommodation in the sweep — it exists only for snake_case
+    test fixtures, not the on-disk shape RM0 pinned.
 - **RM7 — retire the legacy layer, and set the end state for the dual `__getitem__` split.**
   Inventory what is now dead: per-element `from_yaml_data`/`to_yaml_data`, the
   `yaml.Export`/`yaml.Import` mixins, and the `_parameters.py` `Parameter` subclasses nothing

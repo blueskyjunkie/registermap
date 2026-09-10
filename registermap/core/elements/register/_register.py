@@ -1178,10 +1178,13 @@ class Register(
                 # top-level key is "bitFields", not "fields", and the base
                 # value is a list of FieldEncapsulation, each dumped
                 # individually rather than a single model with .model_dump().
+                # UD0 slice: exclude user_defined to preserve legacy encoding.
                 parameter_yaml_data = {
                     "bitFields": [
                         encapsulation.model_dump(
-                            by_alias=True, exclude_none=True
+                            by_alias=True,
+                            exclude_none=True,
+                            exclude={"field": {"user_defined"}},
                         )
                         for encapsulation in self.__base.bit_fields
                     ]

@@ -53,11 +53,13 @@ def _coerce_parent(
 
 
 class FieldData(pydantic.BaseModel):
-    # specs/features/012-io-model-user-defined-parameters/: legacy Field
-    # supports arbitrary user-defined YAML parameters that must round-trip
-    # verbatim; pydantic's default extra="ignore" would silently drop them.
+    # specs/system/004-io-model-migration/ Slice UD0: user-defined parameters
+    # now ride a declared `user_defined` sub-member populated by
+    # `io_model.RegisterMap.load()`'s pre-validate raw-dict sweep;
+    # `extra="ignore"` (over `forbid`) so an unknown key from a newer build is
+    # not a hard load error.
     model_config = pydantic.ConfigDict(
-        extra="allow",
+        extra="ignore",
         populate_by_name=True,
     )
 
@@ -80,6 +82,10 @@ class FieldData(pydantic.BaseModel):
     ] = None
     reset_value: int = pydantic.Field(alias="resetValue")
     size: BitSize
+
+    user_defined: dict[str, typing.Any] = pydantic.Field(
+        default_factory=dict, alias="userDefined"
+    )
 
     # RN11 (specs/system/004-io-model-migration/): legacy always stores
     # parent/structuredName as a plain string, never a live StructuredName

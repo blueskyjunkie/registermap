@@ -203,25 +203,26 @@ class TestRegisterDataLegacyOmitGuard:
 
 
 class TestRegisterDataUserDefinedParameters:
-    """`012` minimal slice: legacy `Register` supports arbitrary
-    user-defined YAML parameters that round-trip verbatim. `RegisterData`
-    must not silently drop them.
+    """UD0 slice: legacy `Register` supports arbitrary user-defined YAML
+    parameters via a declared `user_defined` dict. Direct `model_validate`
+    calls ignore unknown keys; `RegisterMap.load()` sweeps them into
+    `user_defined` pre-validate. Test the declared field.
     """
 
-    def test_extra_key_round_trips(self):
+    def test_user_defined_dict_round_trips(self):
         data = {
             "name": "r0",
             "structured_name": "m0.r0",
             "constraints": {},
             "bit_fields": [],
             "bit_map": [],
-            "my_custom_key": "custom value",
+            "user_defined": {"my_custom_key": "custom value"},
         }
 
         under_test = RegisterData.model_validate(data)
         dumped = under_test.model_dump()
 
-        assert dumped["my_custom_key"] == "custom value"
+        assert dumped["user_defined"]["my_custom_key"] == "custom value"
 
 
 class TestRegisterDataCreate:

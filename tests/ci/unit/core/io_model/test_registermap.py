@@ -389,6 +389,106 @@ class TestRegisterMapLoad:
         assert str(other_register.bit_map[0].destination_id) == "m1"
 
 
+class TestRegisterMapLoadUserDefinedSweep:
+    """specs/system/004-io-model-migration/ tasks.md §26a task 26a.1
+    (Slice UD0).
+
+    `io_model.RegisterMap.load()` will gain a raw-dict tree walk that runs
+    BEFORE `model_validate`. Per module / register / field block it folds
+    every key that is neither a declared field/alias of that block's model
+    nor `_`-prefixed into that block's `userDefined` sub-mapping, and the
+    three block models gain a declared `user_defined` field
+    (alias `userDefined`) while switching `extra="allow"` → `extra="ignore"`.
+
+    Fixtures use the real on-disk camelCase spellings for aliased keys
+    (`bitFields`, `bitmap`, `resetValue`, ...) because the sweep's
+    known-key set is derived from model field aliases, not the snake_case
+    field names.
+    """
+
+    @staticmethod
+    def _legacy_data() -> dict:
+        return {
+            "memory_space": {},
+            "modules": [
+                {
+                    "module": {
+                        "name": "m0",
+                        "constraints": {},
+                        "instances": 1,
+                        "myMeta": 1,
+                        "registers": [
+                            {
+                                "register": {
+                                    "name": "r0",
+                                    "constraints": {},
+                                    "myMeta": 1,
+                                    "bitFields": [
+                                        {
+                                            "field": {
+                                                "name": "f0",
+                                                "parent": "m0.r0",
+                                                "resetValue": 0,
+                                                "size": 8,
+                                                "myMeta": 1,
+                                            }
+                                        }
+                                    ],
+                                    "bitmap": [],
+                                }
+                            }
+                        ],
+                    }
+                }
+            ],
+        }
+
+    def test_unknown_key_swept_into_user_defined_on_every_element_level(self):
+        loaded = RegisterMap.load(self._legacy_data())
+
+        module = loaded.modules[0].module
+        register = module.registers[0].register
+        field = register.bit_fields[0].field
+
+        assert module.user_defined == {"myMeta": 1}
+        assert register.user_defined == {"myMeta": 1}
+        assert field.user_defined == {"myMeta": 1}
+
+    def test_swept_key_dumps_under_user_defined_alias_not_top_level(self):
+        loaded = RegisterMap.load(self._legacy_data())
+
+        module = loaded.modules[0].module
+        dumped = module.model_dump(by_alias=True)
+
+        assert dumped["userDefined"] == {"myMeta": 1}
+        assert "myMeta" not in dumped
+
+    def test_underscore_prefixed_key_is_not_swept(self):
+        legacy_data = self._legacy_data()
+        legacy_data["modules"][0]["module"]["_address"] = 0
+
+        loaded = RegisterMap.load(legacy_data)
+
+        module = loaded.modules[0].module
+
+        assert module.user_defined == {"myMeta": 1}
+
+    def test_typo_of_a_real_key_round_trips_under_user_defined(self):
+        legacy_data = self._legacy_data()
+        register_block = legacy_data["modules"][0]["module"]["registers"][0][
+            "register"
+        ]
+        del register_block["myMeta"]
+        register_block["descriptionn"] = "oops"
+
+        loaded = RegisterMap.load(legacy_data)
+
+        register = loaded.modules[0].module.registers[0].register
+
+        assert register.user_defined == {"descriptionn": "oops"}
+        assert register.description == ""
+
+
 class TestRegisterMapRenameRoundTrip:
     def test_structured_name_references_survive_save_rename_save_reload(
         self,

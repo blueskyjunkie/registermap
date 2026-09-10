@@ -489,7 +489,7 @@ Groups F/R/M.
 
 ### 26a. Slice UD0 — `userDefined` model field + `load()` upgrade sweep
 
-- [ ] 26a.1 RED: unit tests against `io_model` —
+- [x] 26a.1 RED: unit tests against `io_model` —
       (a) `io_model.RegisterMap.load(<raw dict with a top-level `myMeta: 1` key on a module /
           register / field block>)` yields a model whose corresponding `ModuleData` /
           `RegisterData` / `FieldData` has `.user_defined == {"myMeta": 1}`, and whose
@@ -499,7 +499,8 @@ Groups F/R/M.
       (c) an unknown key (a typo of a real key included) still round-trips, now under
           `userDefined`.
       Confirm fails today (`extra="allow"` keeps `myMeta` top-level; no `user_defined` field).
-- [ ] 26a.2 **Verify the sweep is the only raw-dict → `model_validate` path.** `extra="ignore"`
+      (RED confirmed failing on `AttributeError: 'RegisterData' object has no attribute 'user_defined'` / `KeyError: 'userDefined'`.)
+- [x] 26a.2 **Verify the sweep is the only raw-dict → `model_validate` path.** `extra="ignore"`
       silently drops non-declared keys at *any* `model_validate` of a raw element block that
       does not first pass through `load()`'s sweep — data loss, not the advertised
       indent-only relocation. Grep for `ModuleData(`/`RegisterData(`/`FieldData(` and
@@ -508,7 +509,8 @@ Groups F/R/M.
       design bullet, plus a note that any future raw-dict validate site must route through the
       sweep or replicate it. If a second raw-dict path exists today, STOP and raise it — the
       sweep must cover it before GREEN.
-- [ ] 26a.3 **§6 sign-off — BLOCKING, get it before GREEN.** On-disk change: a
+      (PASSED — sole raw-dict→model_validate path confirmed; code comment added at the sweep.)
+- [x] 26a.3 **§6 sign-off — BLOCKING, get it before GREEN.** On-disk change: a
       module/register/field's user-defined parameters move from bare top-level keys in that
       element's YAML block to entries under a `userDefined:` mapping in the same block.
       Enumerate for the user: (i) which keys relocate — any key not in that element's declared
@@ -518,7 +520,8 @@ Groups F/R/M.
       disk; (v) the narrow forward-compat regression (older build round-tripping a
       newer-schema file misfiles the new declared key under `userDefined:`). Record the granted
       sign-off verbatim in the design bullet.
-- [ ] 26a.4 GREEN:
+      (§6 sign-off granted 2026-09-10, recorded verbatim in the design status bullet.)
+- [x] 26a.4 GREEN:
       - Add `user_defined: dict[str, typing.Any] = pydantic.Field(default_factory=dict,
         alias="userDefined")` to `ModuleData` / `RegisterData` / `FieldData`
         (`core/io_model/_module.py` / `_register.py` / `_field.py`).
@@ -530,23 +533,34 @@ Groups F/R/M.
         validated-model walk) and, per element block, fold every key that is neither a
         declared field/alias of that block's model nor `_`-prefixed into that block's
         `userDefined` sub-dict. Known-key set per level =
-        `{(f.alias or n) for n, f in Model.model_fields.items()} | {"userDefined"}`. This one
+        `set(Model.model_fields) | {f.alias for f in Model.model_fields.values() if f.alias} | {"userDefined"}`
+        (superset — see design.md UD0 bullet for why the alias-only form was rejected). This one
         `startswith("_")` check replaces every scattered legacy `_`-prefix filter.
       - No new `_BASE_*` entry; legacy `acquire_user_*` / `__encode_user_parameters` paths
         untouched this slice — consistent, since pre-RM6 the on-disk shape does not change.
-- [ ] 26a.5 Rewrite the 3 `Test*DataUserDefinedParameters` (`tests/ci/unit/core/io_model/
+      (Done, BUT known-key set implemented as the superset, not the alias-only formula shown above — see design.md UD0 bullet.)
+- [x] 26a.5 Rewrite the 3 `Test*DataUserDefinedParameters` (`tests/ci/unit/core/io_model/
       test_{module,register,field}.py`) for the `userDefined` shape. Update any `tests/ci/`
       fixture carrying a user param — grep `tests/ci/**/*.yml` plus the inline-fixture strings
       in `tests/ci/integration/test_yaml_io.py` and `tests/ci/unit/core/elements/*/test_yaml_io.py`.
-- [ ] 26a.6 Add a `tests/ci/integration/` round-trip (constitution §8): load a legacy-shaped
+      (3 model tests rewritten; `TestModuleDataLegacyOmitGuard`/`TestRegisterDataLegacyOmitGuard` updated for `extra="ignore"` dropping the `_`-prefixed computed keys; no `.yml` fixture carried a user param.)
+- [x] 26a.6 Add a `tests/ci/integration/` round-trip (constitution §8): load a legacy-shaped
       map carrying a user param on a module, a register, and a field; assert it loads, the
       params are readable via `element['name']`, and re-save is byte-identical (legacy encoder
       still in use pre-RM6). A second assertion on `map.data` (`ModuleData.user_defined` etc.)
       confirms the sweep populated the model.
-- [ ] 26a.7 Full `pytest tests/ci/unit tests/ci/integration` green; byte-identical YAML still
+      (`TestUserDefinedParametersRoundTrip` (2 methods) added — the `map.data` assertion was done via `io_model.RegisterMap.load()` directly (the sweep isn't wired into `core.RegisterMap.from_yaml_data` until RM5).)
+- [x] 26a.7 Pre-existing-bug tracker (AGENTS.md "bug noticed during unrelated work"): the UD0
+      review found MN8 already drops register/field user params from a whole-map
+      `to_yaml_data()`. Added `tests/ci/integration/test_yaml_io.py::
+      TestRegisterAndFieldUserParamsSurviveWholeMapRoundTrip` as `xfail(strict=True)` —
+      promote to a normal assertion when UD1/UD2 flip it. (Independently reproduced:
+      module param survives, register + field params `KeyError` on reload.)
+- [x] 26a.8 Full `pytest tests/ci/unit tests/ci/integration` green; byte-identical YAML still
       holds (UD0 changes no encoder); `design.md` Group UD bullet + a "## Migration status"
       bullet (record the §6 sign-off, the sole-entry-point finding, and the
       `model_fields`-derived known-key technique); commit.
+      (Full suite 1067 passed / 2 xfailed; pre-commit all Passed; unit coverage 95.6%; staged, not committed (GPG).)
 
 ### 26b. Slice UD1 — `Field` user-param encode mirror
 
@@ -630,6 +644,10 @@ assembled the legacy way (`[m.to_yaml_data() for m in live]`); RM6's recursive r
 - [ ] 28.2 GREEN: add a recursive re-mirror of the whole tree (map → modules → registers →
       fields) as the first step of `to_yaml_data`, then `model_dump`. Delete the per-element
       `__encode_*` chain it replaces.
+      - **RM6 consolidation checklist:** Fold the `load()` raw-dict sweep walk into the single
+        validated-model traversal (two parallel 3-deep walks today); drop the
+        `bitFields`/`bit_fields` dual-key accommodation in the sweep — it exists only for
+        snake_case test fixtures, not the on-disk shape RM0 pinned.
 - [ ] 28.3 §6 alias audit: assert every `io_model` field that legacy serialized under a
       camelCase key carries that alias (`FieldData` / `RegisterData` / `MemoryConfiguration` /
       `ConstraintCollection` / `BitMapData` / `ModuleData` / `io_model.RegisterMap`). Fix any

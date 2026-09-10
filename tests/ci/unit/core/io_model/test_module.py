@@ -195,35 +195,38 @@ class TestModuleDataLegacyOmitGuard:
 
         assert under_test.constraints == ConstraintCollection()
         assert under_test.registers == []
-        # extra="allow" survived the populate_by_name merge: the legacy
-        # `_address` / `_spanMemoryUnits` extras round-trip via model_dump().
+        # UD0 slice: extra="ignore" silently drops underscore-prefixed
+        # computed/informational keys (_address, _spanMemoryUnits) that are
+        # not in the model, consistent with the design that unknown keys are
+        # not preserved except via the declared user_defined dict populated
+        # by RegisterMap.load()'s raw-dict sweep.
         dumped = under_test.model_dump()
-        assert dumped["_address"] is None
-        assert dumped["_spanMemoryUnits"] == 0
+        assert "_address" not in dumped
+        assert "_spanMemoryUnits" not in dumped
 
 
 class TestModuleDataUserDefinedParameters:
-    """`012` minimal slice: legacy `Module` supports arbitrary user-defined
-    YAML parameters (`docs/user-defined-parameters.rst`) that round-trip
-    verbatim. `ModuleData` must not silently drop them on
-    `model_validate`/`model_dump` -- pydantic v2's default `extra="ignore"`
-    would do exactly that.
+    """UD0 slice: legacy `Module` supports arbitrary user-defined YAML
+    parameters via a declared `user_defined` dict (`docs/user-defined-
+    parameters.rst`). Direct `model_validate` calls ignore unknown keys;
+    `RegisterMap.load()` sweeps them into `user_defined` pre-validate.
+    Test the declared field.
     """
 
-    def test_extra_key_round_trips(self):
+    def test_user_defined_dict_round_trips(self):
         data = {
             "name": "m0",
             "structured_name": "m0",
             "constraints": {},
             "instances": 1,
             "registers": [],
-            "my_custom_key": "custom value",
+            "user_defined": {"my_custom_key": "custom value"},
         }
 
         under_test = ModuleData.model_validate(data)
         dumped = under_test.model_dump()
 
-        assert dumped["my_custom_key"] == "custom value"
+        assert dumped["user_defined"]["my_custom_key"] == "custom value"
 
 
 class TestModuleDataCreate:
