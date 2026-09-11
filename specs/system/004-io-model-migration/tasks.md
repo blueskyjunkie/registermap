@@ -735,7 +735,7 @@ below implement Plan B; each is its own red-green-review cycle and commit.
       rewritten as `cls._wrap(MemoryConfigurationBase.model_validate(...))` to share the
       construction path (not required, but avoids duplicating `cls()`'s init cost — call it
       the reviewers' judgment). Full suite green; `design.md` bullet; commit.
-- [ ] 27.1 **Slice RM5.1 — validation shim.** `RegisterMap.from_yaml_data` calls
+- [x] 27.1 **Slice RM5.1 — validation shim.** `RegisterMap.from_yaml_data` calls
       `io_model.RegisterMap.load(yaml_data[cls.__key_name])` first. On success, build a
       *normalized* dict via `validated.model_dump(by_alias=True, exclude_none=True)` — **the
       `exclude_none=True` is load-bearing, not optional; get this wrong and the shim breaks
@@ -779,6 +779,19 @@ below implement Plan B; each is its own red-green-review cycle and commit.
       before this commits, B3/B5/B6/RN4 precedent. If no divergence is found for a given error
       case (message/type genuinely equivalent or wrapped to match), record that too. Full suite
       green; `design.md` bullet (with the signed-off list); commit.
+      **Landed 2026-09-11, with two divergences from this task's literal text,
+      both load-bearing (see design.md's RM5.1 bullet for full reasoning):**
+      the `model_dump()` call needed `mode="json"` in addition to
+      `exclude_none=True` (BitRangeData/StructuredName only stringify under
+      json-mode dumping), and a new `flatten_user_defined()` helper was needed
+      to merge UD0's per-level `userDefined` sub-dicts back to flat sibling
+      keys before the unmodified `acquire_user_parameters` closures run.
+      Memory space: chose to continue double-validating (simpler option), not
+      RM5.0's `_wrap` — deferred to RM5.5, which actually retires the closure.
+      §6: Category B (permissiveness loss for a register/module document
+      omitting `constraints`/`bitFields`/`registers` entirely) sign-off
+      requested from the user, not yet confirmed at commit time — see
+      design.md.
 - [ ] 27.2 **Slice RM5.2 — retire `Field.from_yaml_data`/`acquire_*`.** Bottom-up (Field first,
       matching every other group). New construction path builds a `Field` directly from a
       validated `FieldData` (attribute reads, not dict lookups + type coercion) — the RM5.1

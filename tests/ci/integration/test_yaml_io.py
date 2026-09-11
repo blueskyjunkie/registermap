@@ -8,6 +8,7 @@
 import copy
 import logging
 
+import pydantic
 import pytest
 import yaml
 
@@ -548,6 +549,165 @@ class TestIoModelRegisterMapLoadCamelCaseOnDisk:
         assert str(loaded_lf.structured_name) == doc_lf_name
         assert str(loaded_gf.structured_name) == doc_gf_name
         assert str(loaded_lf1.structured_name) == doc_lf1_name
+
+
+class TestIoModelValidationGateOrdering:
+    """Slice RM5.1 (specs/system/004-io-model-migration/, tasks.md 27.1):
+    `RegisterMap.from_yaml_data` must call `io_model.RegisterMap.load(...)`
+    FIRST -- before any legacy `acquire_*` closure runs -- so `io_model`
+    genuinely becomes the validation gate (FR-1), not decoration bolted on
+    top of a decode path that would have accepted or rejected the same
+    document anyway. Today `from_yaml_data` runs the legacy `acquire_*`
+    chain directly on the raw dict with no `io_model.RegisterMap.load()`
+    call anywhere in it, so this is RED for two independent reasons: (1)
+    `acquire_memory_space` -- the first `acquire_*` closure `from_yaml_data`
+    invokes -- calls `MemoryConfiguration.from_yaml_data` well before the
+    malformed field is ever reached, so the monkeypatched stand-in below
+    trips immediately; and (2), even ignoring ordering, the exception that
+    eventually surfaces from the legacy field-parsing closures is
+    `registermap.exceptions.ParseError` ("Parameter is not in yaml data,
+    'resetValue'"), not `pydantic.ValidationError`. RM5.1 makes `io_model`
+    reject the document up front, so neither `MemoryConfiguration.
+    from_yaml_data` nor anything past it ever runs.
+    """
+
+    def test_from_yaml_data_validates_via_io_model_before_acquire_runs(
+        self, monkeypatch
+    ):
+        malformed_document = yaml.safe_load(_PRE_006_YAML_FIXTURE)
+        del malformed_document["registermap"]["modules"][0]["module"][
+            "registers"
+        ][0]["register"]["bitFields"][0]["field"]["resetValue"]
+
+        def fail_if_called(*args, **kwargs):
+            pytest.fail(
+                "acquire_* ran before io_model validation: "
+                "MemoryConfiguration.from_yaml_data was called"
+            )
+
+        monkeypatch.setattr(
+            MemoryConfiguration, "from_yaml_data", fail_if_called
+        )
+
+        with pytest.raises(pydantic.ValidationError):
+            RegisterMap.from_yaml_data(malformed_document)
+
+
+_RM5_1_ORDINARY_DOCUMENT_WITH_GLOBAL_FIELD_FIXTURE = """
+registermap:
+  description: ''
+  memory_space:
+    addressBits: null
+    baseAddress: 0
+    memoryUnitBits: 8
+    pageSizeMemoryUnits: null
+  modules:
+  - module:
+      _address: 0
+      _spanMemoryUnits: 1
+      constraints: {}
+      description: ''
+      instances: 1
+      name: myModule
+      registers:
+      - register:
+          _address: 0
+          _size_memory_units: 1
+          bitFields:
+          - field:
+              description: ''
+              name: myLocalField
+              parent: myModule.myRegister
+              resetValue: 0x0
+              size: 4
+              summary: ''
+          - field:
+              description: ''
+              name: myGlobalField
+              resetValue: 0x0
+              size: 4
+              summary: ''
+          bitmap:
+          - destination: '[0:3]'
+            destinationId: myModule.myRegister.myLocalField
+            source: '[0:3]'
+          - destination: '[0:3]'
+            destinationId: myGlobalField
+            source: '[4:7]'
+          constraints:
+            fixedAddress: 0
+          description: ''
+          global: false
+          mode: rw
+          name: myRegister
+          public: true
+          summary: ''
+      summary: ''
+  summary: ''
+"""
+
+
+class TestIoModelDumpEmitsNullParentForOrdinaryGlobalField:
+    """Slice RM5.1 (specs/system/004-io-model-migration/, tasks.md 27.1),
+    intermediate-state regression: `RegisterMap.from_yaml_data` now calls
+    `io_model.RegisterMap.load(yaml_data["registermap"])` first (see
+    `TestIoModelValidationGateOrdering` above), then feeds the legacy
+    `acquire_*` closures `validated.model_dump(by_alias=True)` --
+    deliberately WITHOUT `exclude_none=True` yet, that lands in a following
+    step of this same slice.
+
+    That intermediate state is broken for an entirely ORDINARY, otherwise
+    valid document -- not a contrived one. `FieldData.parent` is
+    `Optional[...] = None`, and a real on-disk global field genuinely omits
+    `parent` altogether (it has none). Without `exclude_none=True`,
+    `model_dump(by_alias=True)` re-materialises that absent field as an
+    explicit `parent: null` in the dict handed to the legacy closures.
+    `Field.__decode_field`'s `string_parameter(this_data, "parent",
+    record_parent, optional=True)`
+    (`registermap/export/io/yaml/parameters/parse.py`) gates on dict KEY
+    PRESENCE, not on the value being `None`, so it now sees `"parent"`
+    present, computes `str(None) == "None"`, and calls
+    `record_parent("None")` -- which raises `registermap.exceptions.
+    ParseError` ("Parent register does not match YAML specification...")
+    because the literal string `"None"` matches neither the parent
+    register's `structured_name` nor its `canonical_id`.
+
+    This fixture is otherwise completely ordinary: one module, one
+    register with a `fixedAddress` constraint consistent with its decoded
+    `_address` (`0`), a local field (`parent` present, as real on-disk
+    local fields always carry) and a global field (`parent` absent
+    entirely, as real on-disk global fields always are) -- the same shape
+    `_PRE_006_YAML_FIXTURE` uses elsewhere in this file, plus the
+    `fixedAddress` constraint. The assertions below are written for the
+    behaviour this slice is working towards -- decode succeeds, the local
+    field's `parent` resolves to the register, the global field's `parent`
+    is `None`, and the constraint value reads back unchanged -- and are
+    expected to keep passing once a following step in this slice adds
+    `exclude_none=True` to the `model_dump(by_alias=True)` call. Right now,
+    before that fix, this test is RED: `RegisterMap.from_yaml_data` raises
+    `registermap.exceptions.ParseError` on the global field's
+    phantom `parent: null` before any of the assertions below run.
+    """
+
+    def test_ordinary_document_with_global_field_decodes_and_resolves(self):
+        document = yaml.safe_load(
+            _RM5_1_ORDINARY_DOCUMENT_WITH_GLOBAL_FIELD_FIXTURE
+        )
+
+        decoded_map = RegisterMap.from_yaml_data(document)
+
+        decoded_register = decoded_map["modules"]["myModule"]["registers"][
+            "myRegister"
+        ]
+        decoded_local_field = decoded_register["fields"]["myLocalField"]
+        decoded_global_field = decoded_register["fields"]["myGlobalField"]
+
+        assert (
+            decoded_local_field.parent.structured_name
+            == decoded_register.structured_name
+        )
+        assert decoded_global_field.parent is None
+        assert decoded_register["constraints"]["fixedAddress"] == 0
 
 
 class TestBitMapDestinationMatchDoesNotCrossFieldIdentifierTypes:

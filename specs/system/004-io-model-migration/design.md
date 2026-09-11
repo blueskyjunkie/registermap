@@ -1121,6 +1121,137 @@ As of this writing:
   of a cached field, removing the duplication. Full `tests/ci/unit tests/ci/integration` green
   (1076 passed, 1 xfailed); `ruff`/`mypy` clean. One of RM5's prerequisites (the forward-note
   item 7 in the RM5 description below); RM5.1 depends on this landing first.
+- **RM5.1 -- validation shim (landed 2026-09-11).** `RegisterMap.from_yaml_data`
+  (`registermap/core/_registermap.py`) now calls `io_model.RegisterMap.load(yaml_data["registermap"])`
+  FIRST, before any legacy `acquire_*` closure runs -- `io_model` is the actual validation gate
+  (FR-1) from this commit on, not decoration. On success, `validated.model_dump(by_alias=True,
+  exclude_none=True, mode="json")` builds a normalized dict that feeds the existing, completely
+  unmodified `acquire_*` chain (every `acquire_*` closure body is byte-for-byte untouched --
+  only the source dict changed, per the Plan B shim contract). Three refinements beyond the
+  plan's literal `model_dump(by_alias=True, exclude_none=True)` incantation turned out to be
+  load-bearing, discovered via the full-suite regression run this slice requires, not
+  speculative:
+  - `exclude_none=True` -- as anticipated in the plan: without it, every legitimately-absent-
+    on-disk `Optional[...] = None` field (`FieldData.parent` for a global field, `ConstraintCollection`'s
+    three fields when unset) serializes as a present `key: null`, which the legacy
+    `string_parameter(..., optional=True)`-style helpers misread as "present" -- crashing
+    ordinary valid documents (a global field decode raised `ParseError` before `exclude_none=True`
+    was added; confirmed via a dedicated RED test, see below).
+  - `mode="json"` -- NOT in the original plan text, added because `BitRangeData`
+    (`core/io_model/_bitrange.py`) and `StructuredName` (`core/io_model/_names.py`) both rely
+    solely on a bare `to_string_ser_schema()` pydantic-core annotation (no explicit
+    `field_serializer`), which only stringifies under json-mode dumping -- plain
+    `model_dump(by_alias=True, exclude_none=True)` (pydantic's default "python" mode) left
+    `bitmap` entries' `destination`/`source` (and any `destinationId` resolving to a live
+    `StructuredName`) as live Python objects, which the legacy `acquire_bit_map` closure
+    cannot consume. Scoped to this shim's throwaway decode-side dict only -- verified to not
+    affect `FieldData.reset_value`'s `HexInt` on-disk encoding (the real encode path,
+    `Field.__encode_core_parameters`, always re-wraps `HexInt` fresh from live state regardless
+    of this intermediate dict) and unrelated to RM6's later, differently-scoped encode-side
+    `model_dump(by_alias=True, exclude_none=True)` call (no `mode` kwarg there -- it serializes
+    live `__base` state directly for on-disk output, not a decode-side normalization). Both
+    calls independently need to be correct for their own purpose; neither constrains the other.
+  - `flatten_user_defined()` -- a new nested helper, NOT in the original plan text, that walks
+    the normalized dict and merges each per-level `userDefined` sub-dict (populated by UD0's
+    raw-dict sweep in `io_model.RegisterMap.load()`) back up into its parent dict as flat
+    sibling keys, before the `acquire_*` chain runs. Needed because the legacy
+    `acquire_user_parameters` closures (`core/elements/{field,register,module}/_*.py`) expect
+    user-defined parameters as flat top-level siblings, not nested under a `userDefined` key --
+    without it, `TestReloadedRegisterHasNoPhantomUserParameters` and
+    `TestUserDefinedParametersRoundTrip` regress. Explicitly marked in-code as **disposable
+    scaffolding**: this whole normalize-then-reparse step (`load()` + `model_dump()` +
+    `flatten_user_defined()`) is deleted in its entirety by RM5.5, once every level reads the
+    validated `io_model` objects directly instead of re-parsing a dict.
+  **Memory space: continues to double-validate this slice** (the simpler of RM5.1's two
+  documented options) -- `acquire_memory_space`'s existing, untouched call to
+  `MemoryConfiguration.from_yaml_data(normalized_data)` re-runs `model_validate` on the
+  already-validated `memory_space` sub-dict, rather than switching to RM5.0's `_wrap(validated.memory_space)`
+  factory. `_wrap` is deferred to the slice that actually retires `RegisterMap`'s own
+  `acquire_memory_space` closure (RM5.5), where identity-sharing the already-validated model
+  is what "retiring the closure" means; using it here while leaving the closure itself
+  unmodified would have been dead code with no observable benefit this slice.
+  **RED tests (both required, written in the specified order):** (a)
+  `tests/ci/integration/test_yaml_io.py::TestIoModelValidationGateOrdering::
+  test_from_yaml_data_validates_via_io_model_before_acquire_runs` -- a malformed document
+  (missing `resetValue`) proven, via a `monkeypatch` on `MemoryConfiguration.from_yaml_data`
+  (the first thing the legacy chain calls), to fail at `io_model.RegisterMap.load()` with
+  `pydantic.ValidationError` before any `acquire_*` closure runs at all -- confirmed RED first
+  (today's code has no `load()` call, so the monkeypatch trips instead). (b)
+  `TestIoModelDumpEmitsNullParentForOrdinaryGlobalField::
+  test_ordinary_document_with_global_field_decodes_and_resolves` -- an ordinary, otherwise-valid
+  document (local field with `parent` set + global field with `parent` omitted entirely +
+  a register constraints block with only one of three constraint types set) confirmed RED
+  against the shim-without-`exclude_none=True` intermediate state (`ParseError: Parent register
+  does not match YAML specification..., yaml(None)`), then GREEN once `exclude_none=True` was
+  added.
+  **Full suite (this slice's required end-to-end proof point):** `tests/ci/integration` 78
+  passed, 1 xfailed (0 failed) -- every existing fixture, `_PRE_006_YAML_FIXTURE` included, now
+  decodes through the real `io_model.RegisterMap.load()` gate for the first time in production
+  (previously exercised only by RM0's direct `IoModelRegisterMap.load()` test calls). Full
+  `tests/ci/unit` 1000 passed; coverage 95.59%; `ruff format --check`/`ruff check`/`mypy` clean.
+  **Section 6 sign-off -- resolved in this slice, not deferred to RM5.6.** Every divergence
+  below was reproduced empirically (a throwaway script exercising `RegisterMap.from_yaml_data`
+  against each malformed/edge-case document, not just reasoned about) before being recorded
+  here. **User sign-off GRANTED 2026-09-11** on the Category B item below: all fixtures in this
+  repo (and every document this library's own consumers load) are generated by this library's
+  own exporter, which always emits `constraints`/`bitFields`/`registers` even when empty, so the
+  permissiveness loss for a hand-edited/third-party document omitting those keys outright is
+  accepted -- everything else is either unchanged or an already-accepted precedent restated for
+  the per-slice record.
+  - *Category A -- detection point moves earlier, same before/after status (invalid stays
+    invalid), exception type changes:* a `bitFields` entry exceeding its declared size's
+    capacity (or negative size/reset value) previously raised `ConfigurationError` from
+    `FieldData`'s own bound checks reached via the legacy chain; now caught first by
+    `io_model.RegisterMap.load()`'s `FieldData._validate_reset_value_and_size` model validator
+    (a pre-existing B3-precedent check, already an approved tightening -- RM5.1 only changes
+    *when* it fires, not *whether*), surfacing as `pydantic.ValidationError`. Likewise a
+    malformed constraint value (e.g. a non-integer `fixedAddress`) previously reached
+    `ConstraintTable.from_yaml_data`, which caught its own inner `pydantic.ValidationError` and
+    re-raised as `ParseError`; the outer gate now catches the same malformed value first, so it
+    surfaces as a raw `pydantic.ValidationError` and the legacy wrap-to-`ParseError` code path
+    is no longer reached via `RegisterMap.from_yaml_data` (still reachable if
+    `ConstraintTable.from_yaml_data` is called directly). A completely missing required scalar
+    (e.g. `bitFields[].field.resetValue` entirely absent) previously raised `ParseError`
+    ("Parameter is not in yaml data, 'resetValue'"); now `pydantic.ValidationError` ("Field
+    required") at the gate. Memory-space validation is unaffected either way -- it was already
+    pydantic-`model_validate`-only (no `ConfigurationError` wrapping) before this slice, so
+    there is no new divergence there, just an earlier catch of the same exception type.
+  - *Category B -- new permissiveness loss (a document that previously decoded successfully now
+    raises; USER SIGN-OFF REQUESTED):* a register document that omits the `constraints` or
+    `bitFields` key ENTIRELY (not an empty `{}`/`[]`, the key missing outright) previously
+    decoded successfully with an empty constraint table / field set, because legacy
+    `acquire_constraints`/`acquire_bit_fields` pass `optional=True`; `RegisterData.constraints`/
+    `bit_fields` have no pydantic default, so this now raises `pydantic.ValidationError` ("Field
+    required") at the gate. Symmetrically for a module document omitting `constraints` or
+    `registers` entirely (`ModuleData.constraints`/`registers`, also no default; legacy
+    `acquire_constraints`/`acquire_registers` also `optional=True`). `bitmap` was already
+    required under the legacy chain (`acquire_bit_map` raises `ParseError` via a bare `KeyError`
+    catch if absent), so it is Category A, not Category B. **Risk assessment:** B7.6
+    (`specs/system/004-io-model-migration/design.md`, Group F) already audited this exact gap
+    and accepted it in principle -- "`RegisterData.constraints`/`bit_fields`/`bit_map` are safe
+    because legacy always emits `constraints: {}`/`bitFields: []`/`bitmap: []`", i.e. no
+    document ever produced by this library's own encoder can trigger Category B; only a
+    hand-edited or third-party-authored file omitting the key outright could. RM5.1 is simply
+    the first slice where that accepted gap becomes load-bearing for real production loads
+    (previously it only mattered for direct `io_model.RegisterMap.load()` calls in tests) --
+    restated here per the per-slice sign-off rule, not a new decision.
+  - *Verified NOT a divergence:* a module/register document that omits `name` entirely --
+    `ModuleData.name`/`RegisterData.name` are `Optional[str] = None`, so `io_model.RegisterMap.load()`
+    accepts it, but `exclude_none=True` then drops the omitted `name` key from
+    `normalized_data`, and the legacy `acquire_name` (still unmodified, still non-optional)
+    raises the exact same `ParseError` ("Parameter is not in yaml data, 'name'") as before --
+    the raise point moves from "gate" to `acquire_name`, invisible to any caller. Also
+    unaffected: the top-level "no `registermap` key at all" check
+    (`ParseError("RegisterMap is not defined in yaml data")`) runs before
+    `io_model.RegisterMap.load()` is ever reached (untouched code); a field's `parent` not
+    matching its actual containing register (`"Parent register does not match YAML
+    specification..."`) and a `bitmap` `destinationId` matching no known field (`"Destination
+    element not found..."`) are both cross-tree/cross-element semantic checks `io_model`
+    cannot perform at a single sub-model's validation scope, so both still raise the same
+    legacy `ParseError`, unchanged.
+  Tests: `tests/ci/integration/test_yaml_io.py::TestIoModelValidationGateOrdering`,
+  `TestIoModelDumpEmitsNullParentForOrdinaryGlobalField`. Sub-slice of Plan B (tasks.md §27.1);
+  next order: RM5.2 (retire `Field.from_yaml_data`/`acquire_*`).
 - **Group UD / Slice UD0 — `userDefined` model field + `io_model.RegisterMap.load()` upgrade
   sweep (landed 2026-09-10, staged).** `ModuleData` / `RegisterData` / `FieldData`
   (`core/io_model/_module.py` / `_register.py` / `_field.py`) each gain a declared

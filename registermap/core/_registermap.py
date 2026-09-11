@@ -354,15 +354,76 @@ class RegisterMap(yaml.Export, yaml.Import):
         if (not optional) and (cls.__key_name not in yaml_data.keys()):
             raise ParseError("RegisterMap is not defined in yaml data")
         elif cls.__key_name in yaml_data.keys():
+            # specs/system/004-io-model-migration/ RM5.1: io_model.RegisterMap
+            # is now the validation gate (FR-1), validating before any
+            # legacy acquire_* chain runs. normalized_data from model_dump()
+            # is passed to acquire_* instead of the raw yaml_data, ensuring
+            # consistent parsing. exclude_none=True is load-bearing: several
+            # io_model sub-models declare legitimately-absent-on-disk fields
+            # as Optional[...] = None, and the legacy acquire_*/string_parameter
+            # helpers gate on dict-key presence (not None value), so a None
+            # value serialized as key: null is misread as "present" and crashes.
+            validated = RegisterMapData.load(yaml_data[cls.__key_name])
+            # mode="json" is load-bearing: BitRangeData (io_model/_bitrange.py)
+            # and StructuredName (io_model/_names.py) both rely solely on a bare
+            # to_string_ser_schema() pydantic-core annotation (no explicit
+            # field_serializer), which only stringifies under json-mode dumping.
+            # Plain model_dump(by_alias=True, exclude_none=True) [pydantic's
+            # default "python" mode] would leave bitmap entries' destination/
+            # source (and any destinationId that resolved to a live
+            # StructuredName instance) as live Python objects instead of the
+            # plain strings the legacy acquire_bit_map closure
+            # (core/elements/register/_register.py) requires. (This is scoped to
+            # this shim's throwaway decode-side dict only — does not affect
+            # FieldData.reset_value's HexInt on-disk encoding, since the real
+            # encode path Field.__encode_core_parameters always re-wraps HexInt
+            # fresh from live state regardless of this intermediate dict's
+            # contents — and is unrelated to RM6's later differently-scoped
+            # model_dump(by_alias=True, exclude_none=True) encode call (no mode
+            # kwarg there), which serializes live __base state directly for
+            # on-disk output, not this decode-side normalization.)
+            normalized_data = validated.model_dump(
+                by_alias=True, exclude_none=True, mode="json"
+            )
+
+            # Flatten userDefined dicts back to top-level for legacy acquire_*
+            # functions, which expect user parameters at the top level (not
+            # nested under userDefined). Walk the nested structure and merge
+            # userDefined contents into parent dicts.
+            # DISPOSABLE SCAFFOLDING (RM5.1 shim): this whole
+            # normalize-then-reparse step (the `io_model.RegisterMap.load()` +
+            # `model_dump()` + `flatten_user_defined()` sequence) is RM5.1's
+            # shim, deleted in its entirety by slice RM5.5 once every level
+            # (Field/Register/Module/RegisterMap) reads the validated io_model
+            # objects directly instead of re-parsing a dict — see
+            # specs/system/004-io-model-migration/design.md's RM5 bullet
+            # ("Plan B: shim, then retire").
+            def flatten_user_defined(data: typing.Any) -> None:
+                if isinstance(data, dict):
+                    for key, value in list(data.items()):
+                        if key == "userDefined" and isinstance(value, dict):
+                            # Merge userDefined contents into parent
+                            for user_key, user_value in value.items():
+                                data[user_key] = user_value
+                            # Remove the now-empty userDefined dict
+                            del data[key]
+                        elif isinstance(value, (dict, list)):
+                            flatten_user_defined(value)
+                elif isinstance(data, list):
+                    for item in data:
+                        flatten_user_defined(item)
+
+            flatten_user_defined(normalized_data)
+
             # Memory space acquisition must occur first because it is used by
             # module acquisition
-            acquire_memory_space(yaml_data[cls.__key_name])
+            acquire_memory_space(normalized_data)
 
-            acquire_description(yaml_data[cls.__key_name])
-            acquire_summary(yaml_data[cls.__key_name])
+            acquire_description(normalized_data)
+            acquire_summary(normalized_data)
 
-            acquire_modules(yaml_data[cls.__key_name])
-            acquire_next_module_global_field_index(yaml_data[cls.__key_name])
+            acquire_modules(normalized_data)
+            acquire_next_module_global_field_index(normalized_data)
 
             this_map.review_address_change()
             this_map.review_size_change()
