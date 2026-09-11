@@ -482,3 +482,39 @@ class TestNextRegisterIndexMirroredToModuleData:
         )
 
         assert decoded_module.data.next_register_index == 2
+
+
+class TestModuleUserDefinedMirror:
+    """specs/system/004-io-model-migration/ slice UD3.
+
+    After a user-defined parameter is set, ``module.data.user_defined``
+    must reflect the live legacy ``__user_data`` (key -> Parameter.value).
+    Mirrors UD2's ``TestRegisterUserDefinedMirror``
+    (tests/ci/unit/core/elements/register/test_register_data.py), one level
+    up. Like Register, unlike Field, ModuleData is constructed exactly once
+    in Module.__init__ and never rebuilt elsewhere, so there is no "survives
+    rebuild" case to pin here.
+    """
+
+    def test_set_item_mirrors_onto_data(self):
+        under_test = Module(MemoryConfiguration(), SetCollection())
+
+        under_test["myKey"] = "v"
+
+        assert under_test.data.user_defined == {"myKey": "v"}
+
+    def test_from_yaml_data_mirrors_onto_data(self):
+        under_test = Module.from_yaml_data(
+            {
+                "module": {
+                    "name": "m",
+                    "constraints": {},
+                    "registers": [],
+                    "myKey": "v",
+                }
+            },
+            MemoryConfiguration(),
+            SetCollection(),
+        )
+
+        assert under_test.data.user_defined == {"myKey": "v"}

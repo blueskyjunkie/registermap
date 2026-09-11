@@ -280,6 +280,14 @@ class Module(
         # __mirror_next_field_index_to_base.
         self.__base.next_register_index = self.__next_register_index
 
+    def __mirror_user_params_to_base(self: _T) -> None:
+        # specs/system/004-io-model-migration/ UD3: clear-and-rebuild
+        # mirror of the live legacy __user_data dict onto ModuleData.
+        # user_defined, keeping insertion order via dict comprehension.
+        self.__base.user_defined = {
+            k: p.value for k, p in self.__user_data.items()
+        }
+
     @property
     def assigned_memory_units(self: _T) -> int:
         """
@@ -721,6 +729,9 @@ class Module(
                 )
             )
             self.__user_data[key] = Parameter(name=key, value=value)
+            # specs/system/004-io-model-migration/ UD3: mirror user params onto
+            # the pydantic model.
+            self.__mirror_user_params_to_base()
 
         # Assume that any change events in registers or constraints will be
         # taken care of using registered observers of the relevant objects.
@@ -869,6 +880,9 @@ class Module(
                     and (name not in _PHANTOM_USER_PARAM_ON_DISK_KEYS)
                 ):
                     self.__user_data[name] = Parameter(name=name, value=value)
+            # specs/system/004-io-model-migration/ UD3: mirror user params onto
+            # the pydantic model.
+            self.__mirror_user_params_to_base()
 
         def get_parameters(this_data: dict) -> bool:
             acquire_constraints(this_data)
@@ -904,6 +918,9 @@ class Module(
         # specs/system/004-io-model-migration/ MN9: defensive encode-time
         # symmetry, same as RN13 precedent (not a freshness fix).
         self.__mirror_next_register_index_to_base()
+        # specs/system/004-io-model-migration/ UD3: re-run the recompute-fresh
+        # user params mirror at encode time for the same reason.
+        self.__mirror_user_params_to_base()
 
         encoded_parameters = list()
         encoded_parameters.append(parameter("_address", self.base_address))

@@ -7,15 +7,15 @@ Implements: `requirements.md` in this directory
 Migration status as of 2026-09-11: `MemoryConfiguration` fully migrated;
 `Field` through **B10** (Group F complete); `Register` through **RN13** (RN14 gated on RM5);
 `Module` through **MN9** (MN10 gated on RM5); top-level `RegisterMap` through **RM4** (RM3b
-cancelled/folded into RM6); **Group UD slices UD0, UD1, UD2** landed (`userDefined` model
-field + `load()` sweep, plus the `Field`/`Register` encode mirrors). The mirrors alone do NOT
-make user params reach disk on the whole-map path — that is RM6-gated, see the UD0 "Pre-existing
-whole-map limitation" status bullet. Remaining: **UD3** (`Module`), then RM5–RM7. The forward
-plan is in "## Remaining migration slices" below — added and reviewed (`spec-reviewer` +
-`architecture-reviewer`, two rounds) and user-approved 2026-08-29; `tasks.md` in this
-directory implements it. Group UD as a whole spec-reviewed; §6 sign-off for UD0 granted
-2026-09-10 (UD3 still to run). Per-slice detail is in the "## Migration status" log
-further down.
+cancelled/folded into RM6); **Group UD complete — slices UD0, UD1, UD2, UD3 all landed**
+(`userDefined` model field + `load()` sweep, plus the `Field`/`Register`/`Module` encode
+mirrors). The mirrors alone do NOT make user params reach disk on the whole-map path — that is
+RM6-gated, see the UD0 "Pre-existing whole-map limitation" status bullet. Remaining: RM5–RM7.
+The forward plan is in "## Remaining migration slices" below — added and reviewed
+(`spec-reviewer` + `architecture-reviewer`, two rounds) and user-approved 2026-08-29;
+`tasks.md` in this directory implements it. Group UD as a whole spec-reviewed; §6 sign-off for
+UD0 granted 2026-09-10, restated for UD3 in that slice's own bullet. Per-slice detail is in the
+"## Migration status" log further down.
 
 ## Summary
 
@@ -1280,6 +1280,51 @@ As of this writing:
   docstring change — since it is not actually closed. See the corrected UD0 bullet above for the
   full mechanism and the empirical evidence (`register.data.user_defined` correctly shows
   `{"registerMeta": "rv"}`; the whole-map round trip still drops it).
+- **Group UD / Slice UD3 — `Module` user-param encode mirror (landed 2026-09-11, staged) —
+  Group UD complete.** Capability slice, exact UD1/UD2/RN13/MN9/RM4 shape, one level up from
+  `Register`. New private `Module.__mirror_user_params_to_base()`
+  (`core/elements/module/_module.py`) — clear-and-rebuild
+  `self.__base.user_defined = {k: p.value for k, p in self.__user_data.items()}` (dict
+  comprehension preserves the `__user_data` dict's insertion order). Called from three sites,
+  matching UD2: the `__setitem__` user-param branch, the `acquire_user_defined_parameters`
+  decode closure inside `__decode_module` (throwaway scaffolding — RM5's decode inversion
+  deletes it), and an encode-time re-run in `__encode_core_parameters` next to the existing
+  `__mirror_registers_to_base()` / `__mirror_next_register_index_to_base()` re-runs. **No
+  `_commit_base`-style carry needed, same asymmetry as UD2 (unlike UD1/`Field`)** —
+  `ModuleData` (`self.__base`) is constructed exactly once, in `Module.__init__`, and never
+  rebuilt from scratch elsewhere in `_module.py` — grep-confirmed only one `ModuleData(` call
+  site (architecture-reviewer independently re-confirmed this) — so there is no UD1-style
+  "rebuild wipes the mirror" gotcha to guard against; the RED tests correspondingly have 2
+  methods, not 3 (no "survives rebuild" case). `_PHANTOM_USER_PARAM_ON_DISK_KEYS` untouched
+  (legacy-decode-only, RM5 obviates it). Legacy `Module.__encode_user_parameters` /
+  `to_yaml_data` UNCHANGED — still emit from `__user_data` at top level.
+  Byte-identical YAML confirmed via `git worktree add` against HEAD (not `git stash` — avoided
+  per project guidance that stash has previously desynced the index on a staged slice) running
+  an identical map-construction script (module + register + field user params, a constraint,
+  nested fields) in both the HEAD worktree and the working tree and diffing the two
+  `to_yaml_data()`/`yaml.dump()` outputs byte-for-byte: empty diff.
+  `TestRegisterMapByteIdenticalRoundTrip` and MN8 `TestModuleRegistersSerializedRepresentation`
+  both green. RED (task 26d.1): unit assertions that `module.data.user_defined` stays `{}`
+  after `module["myKey"] = "v"` and after `Module.from_yaml_data(<module dict with a user
+  param>)` — both failed `assert {} == {'myKey': 'v'}`; landed as
+  `test_module_data.py::TestModuleUserDefinedMirror` (2 methods, appended to the existing
+  `ModuleData`-focused test module). Full `pytest tests/ci/unit tests/ci/integration`: 1074
+  passed, 2 xfailed; ruff/mypy clean; unit coverage 97.1% (floor 90); `pre-commit run
+  --all-files` green.
+  **Confirmed, not re-litigated: the whole-map xfail
+  `TestRegisterAndFieldUserParamsSurviveWholeMapRoundTrip` does NOT flip here either, and was
+  never expected to** — UD3 only mirrors `Module`'s own top-level user params (which already
+  survived the whole-map round trip before Group UD started; `Module`'s own
+  `__encode_user_parameters`/`to_yaml_data` was always unaffected by the MN8/RN11
+  `exclude={"user_defined": True, ...}` clauses, since those clauses only strip user params
+  nested *inside* the `registers`/`bit_fields` snapshot, not `Module`'s own top-level ones).
+  The xfail is about `Register`/`Field` user params specifically, and is closed only at RM6
+  (task 28.2 — see the UD2 bullet above for the exact mechanism and the flagged `exclude=`
+  clauses). The xfail test itself is left completely untouched.
+  **Group UD is now complete: UD0, UD1, UD2, UD3 all landed, staged as four separate commits**
+  (`11b1666`, `9bb8c9e`, `55d36d7`, and this slice). `userDefined:` isolation plus the
+  `Field`/`Register`/`Module` encode mirrors are all in place; RM5's decode inversion (task 27)
+  is unblocked to proceed next.
 - **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
   `Register`, `Field`, `BitMap` — but not every corresponding `core/elements/` class has
   been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for

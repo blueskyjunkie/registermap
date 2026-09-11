@@ -615,13 +615,27 @@ the RN13/MN9/RM4 write-site hooks).
 
 ### 26d. Slice UD3 — `Module` user-param encode mirror
 
-- [ ] 26d.1 RED: `module["myKey"] = "v"` → `module.data.user_defined == {"myKey": "v"}`; and
+- [x] 26d.1 RED: `module["myKey"] = "v"` → `module.data.user_defined == {"myKey": "v"}`; and
       after decode. Confirm RED.
-- [ ] 26d.2 GREEN: `Module.__mirror_user_params_to_base()`, same shape; call sites =
+      *(Landed in `test_module_data.py::TestModuleUserDefinedMirror` — 2 methods, appended to
+      the existing `ModuleData`-focused test module; no third "survives rebuild" case, same
+      reason as UD2. Both failed `assert {} == {'myKey': 'v'}` before GREEN.)*
+- [x] 26d.2 GREEN: `Module.__mirror_user_params_to_base()`, same shape; call sites =
       `__setitem__` user branch, `acquire_user_defined_parameters`, encode-time re-run in
       `__encode_core_parameters`.
-- [ ] 26d.3 Full suite green; byte-identical YAML; `design.md` bullet; **Group UD done**;
+      *(No `_commit_base`-style carry needed, same asymmetry as UD2 — `ModuleData` is
+      constructed exactly once, in `Module.__init__`, never rebuilt elsewhere
+      (grep-confirmed one `ModuleData(` call site) — architecture-reviewer confirmed.)*
+- [x] 26d.3 Full suite green; byte-identical YAML; `design.md` bullet; **Group UD done**;
       commit.
+      *(1074 passed / 2 xfailed; ruff/mypy clean; unit coverage 97.1%; `pre-commit run
+      --all-files` green; byte-identical YAML confirmed via `git worktree add` against HEAD
+      (not `git stash`) diffing `to_yaml_data()` output of an identically-constructed map.
+      Staged, not committed (GPG). The whole-map `TestRegisterAndFieldUserParamsSurviveWholeMapRoundTrip`
+      xfail does NOT flip here either, as expected — UD3 only mirrors `Module`'s own top-level
+      user params, which were never affected by the MN8/RN11 excludes that gate the
+      Register/Field case (see the UD2 design.md bullet); xfail test left completely
+      untouched. **Group UD is now complete: UD0, UD1, UD2, UD3 all landed.**)*
 
 ---
 
