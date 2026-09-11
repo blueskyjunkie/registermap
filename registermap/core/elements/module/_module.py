@@ -541,6 +541,19 @@ class Module(
             )
             self.size_change_notifier.notify_observers()
 
+        if (
+            len(self.__element) > 1
+            and self.__element[0].start_address is not None
+        ):
+            # specs/system/004-io-model-migration/ MN11: multi-instance
+            # address realization (instances[1:]'s start addresses) is
+            # otherwise only computed lazily via span_memory_units ->
+            # __calculate_total_span. Force it here once the first
+            # instance's address is known, so a decode-time instances count
+            # change (acquire_instances, above) is realized without relying
+            # on an external span_memory_units read.
+            self.__calculate_total_span()
+
     def review_address_change(self: _T) -> None:
         def update_first_register() -> None:
             nonlocal self
@@ -867,6 +880,35 @@ class Module(
                 this_data, "nextRegisterIndex", record_value, optional=True
             )
 
+        def acquire_instances(this_data: dict) -> None:
+            nonlocal self
+
+            def record_value(value: int) -> None:
+                nonlocal self
+                # A fresh, observer-less Parameter avoids re-triggering
+                # review_size_change() before this module has been chained to
+                # its previous_element (start_address still None) -- mirrors
+                # acquire_registers' wholesale-replace pattern and
+                # ConstraintTable.__apply_collection's documented rationale
+                # ("loading shouldn't re-trigger ... notifications"). Element
+                # growth and multi-instance address realization are deferred to
+                # the review_size_change() that module chaining
+                # (ElementList.__setitem__ -> Module.previous_element's setter
+                # -> review_address_change) already triggers once start_address
+                # is known -- see review_size_change's own extension below.
+                self.__core_data["instances"] = Parameter("instances", value)
+                self.__core_data["instances"].add_observer(self.__size_observer)
+                # specs/system/004-io-model-migration/ MN11: mirror onto the
+                # pydantic model too -- __read_instances() prefers
+                # __base.instances for any mirrored int value (MN4), so without
+                # this the legacy value is correct but reads back as the stale
+                # ModuleData default.
+                self.__base.instances = value
+
+            integer_parameter(
+                this_data, "instances", record_value, optional=True
+            )
+
         def acquire_user_defined_parameters(this_data: dict) -> None:
             nonlocal self
 
@@ -891,6 +933,7 @@ class Module(
             acquire_structured_name(this_data)
             acquire_next_register_index(this_data)
             acquire_registers(this_data)
+            acquire_instances(this_data)
             acquire_summary(this_data)
 
             acquire_user_defined_parameters(this_data)

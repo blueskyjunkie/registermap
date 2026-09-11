@@ -10,8 +10,10 @@ Migration status as of 2026-09-11: `MemoryConfiguration` fully migrated;
 cancelled/folded into RM6); **Group UD complete — slices UD0, UD1, UD2, UD3 all landed**
 (`userDefined` model field + `load()` sweep, plus the `Field`/`Register`/`Module` encode
 mirrors). The mirrors alone do NOT make user params reach disk on the whole-map path — that is
-RM6-gated, see the UD0 "Pre-existing whole-map limitation" status bullet. Remaining: RM5–RM7.
-The forward plan is in "## Remaining migration slices" below — added and reviewed
+RM6-gated, see the UD0 "Pre-existing whole-map limitation" status bullet. Remaining: **MN11**
+(bugfix, prerequisite for RM5), then **RM5** (Plan B, staged as RM5.0–RM5.6 — see the Group RM
+RM5 bullet), then RM6–RM7. The forward plan is in "## Remaining migration slices" below — added
+and reviewed
 (`spec-reviewer` + `architecture-reviewer`, two rounds) and user-approved 2026-08-29;
 `tasks.md` in this directory implements it. Group UD as a whole spec-reviewed; §6 sign-off for
 UD0 granted 2026-09-10, restated for UD3 in that slice's own bullet. Per-slice detail is in the
@@ -1527,6 +1529,80 @@ that omits an optional key:**
   `_next_register_structured_name` — read the counter value at mirror time, same as RN13. One
   of RM5's three counter prerequisites.
 - **MN10 — mark `Module.from_yaml_data`/`to_yaml_data` obsolete** (gated on RM5).
+- **MN11 — `Module.instances` decode fix (bugfix, prerequisite for RM5). Landed 2026-09-11.**
+  Found during RM5 scoping, pre-existing (predates this migration). `Module.__decode_module` had
+  no `instances` handler at all — a saved `instances > 1` silently reset to the default (1) on
+  reload (`_module.py:170-182`'s own in-code comment recorded this as "deferred — needs its own
+  fix" because a naive handler was thought to trip the `len(self.__element) ==
+  instances` assertion in `__recalculate_instance_start_addresses`).
+
+  **The feared assertion crash was not real — but the naive fix was still wrong, a different way.**
+  The pre-fix hypothesis (`self.__core_data["instances"].value = value`, routing decode through
+  the same path live `__setitem__` already uses) does NOT trip the
+  `__recalculate_instance_start_addresses` assertion. It is nonetheless a genuine regression, not
+  just a risk: `Parameter.value`'s setter unconditionally calls `notify_observers()` — even when
+  the decoded value equals the module's already-initialized default (`instances == 1`, true for
+  the overwhelming majority of real maps) — and `instances`'s `Parameter` already has
+  `self.__size_observer` wired straight to `review_size_change()`. Firing that at decode time,
+  before the module has been chained to its `previous_element` (chaining happens only after
+  `__decode_module` returns, via `ElementList.__setitem__`), reaches
+  `__calculate_single_module_span()` with `self.__element[0].start_address` still `None`. For any
+  module carrying a `fixedSizeMemoryUnits` constraint, that reaches
+  `FixedSizeMemoryUnits.calculate(None)`, which asserts `isinstance(value, int)` and crashes —
+  empirically confirmed (via a disposable `git worktree`, not stash) to break the existing,
+  previously-green
+  `TestModuleConstraintsSerializedRepresentation::test_module_constraints_round_trip_byte_identical`
+  integration test (a module with a `fixedSizeMemoryUnits` constraint and zero registers). This
+  is exactly the invariant `ConstraintTable.__apply_collection`
+  (`registermap/core/constraints/_constraint_table.py`) already protects with its own documented
+  "loading shouldn't re-trigger ... notifications" bypass of `__setitem__` — the naive `instances`
+  fix violated the same principle from a different angle. Separately, a genuinely multi-instance
+  module (`instances > 1`) hit a *second*, different crash than predicted: not the
+  `__recalculate_instance_start_addresses` assertion, but `RegisterMap.review_size_change()`
+  reading `this_module.end_address` as `TypeError: '>' not supported between instances of
+  'NoneType' and 'int'` — because multi-instance address realization
+  (`__recalculate_instance_start_addresses`, setting `start_address` for instances `1..N-1`) was
+  never wired into any observer chain at all; it was otherwise ONLY ever triggered lazily by an
+  external read of the `span_memory_units` property (e.g. at encode time via
+  `__encode_core_parameters`), and nothing in the decode/module-chaining path reads it before
+  `RegisterMap`'s own size review runs.
+
+  **Shipped fix (three parts, all in `registermap/core/elements/module/_module.py`):**
+  1. `acquire_instances` (new closure in `__decode_module`, called after `acquire_registers` —
+     registers must exist before instance-count-driven realization runs) replaces
+     `self.__core_data["instances"]` with a **fresh, observer-less `Parameter`** — mirroring
+     `acquire_registers`'s own existing wholesale-replace pattern
+     (`self.__core_data["registers"] = RegistersParameter.from_yaml_data(...)`) instead of
+     mutating `.value` on the already-observed object. A freshly-constructed `Parameter`'s own
+     constructor calls `notify_observers()` too, but its `.observers` list is still empty at that
+     point, so it is a safe no-op. `self.__size_observer` is re-attached immediately after, so
+     future live mutations (`module["instances"] = N` post-load) keep working correctly.
+  2. The same closure mirrors the decoded value onto `self.__base.instances` (the pydantic
+     `ModuleData`) — required because `__read_instances()` (MN4) prefers `self.__base.instances`
+     for any mirrored int value; without this the legacy value would be correct but reads back as
+     the stale `ModuleData` default (1).
+  3. `review_size_change()` gained a new guarded block: once `len(self.__element) > 1` **and**
+     `self.__element[0].start_address is not None` (i.e. once module chaining has actually run),
+     it now force-calls the existing private `__calculate_total_span()` to realize instances
+     `1..N-1`'s addresses, closing the "only ever lazy via `span_memory_units`" gap above. This
+     fires naturally the next time `review_address_change()` (already invoked by module chaining)
+     calls `review_size_change()` again, now that `start_address` is known — no new observer
+     wiring needed, no notification-storm risk (`AddressableMemoryElement.start_address`'s setter
+     has no notifier of its own).
+
+  Regression coverage: the pre-existing `xfail(strict=True)`-pinned
+  `tests/ci/integration/test_yaml_io.py::TestMultiInstanceModuleRoundTrip` had its marker removed
+  (now a real, passing assertion of the fixed behavior across a double round-trip, scalar count
+  AND realized multi-instance address/span layout), and
+  `tests/ci/unit/core/elements/module/test_module_data.py::TestModuleDataPopulatedOnYamlDecode::test_decoded_module_mirrors_instances_to_module_data`
+  (renamed/flipped from `test_decoded_module_does_not_yet_mirror_instances`) pins the corrected
+  decode behavior at the unit level. Full `pytest tests/ci/unit tests/ci/integration` green
+  (including the `fixedSizeMemoryUnits` regression test above); `ruff`/`mypy` clean. Landed as its
+  own bugfix slice (AGENTS.md "bug noticed during unrelated work") before RM5 touches `Module`
+  decode, so RM5 doesn't have to special-case a bug it would otherwise fix for free when building
+  `Module` from a validated `ModuleData` — **but RM5.4 (§27.4) must actively preserve these three
+  invariants when it rewrites `Module` construction, not assume `instances` is now a trivial
+  attribute read.** See `tasks.md` §26e for the checked-off task list.
 
 ### Group UD — isolate user-defined parameters under `userDefined:` (slices UD0–UD3)
 
@@ -1664,7 +1740,9 @@ dependency is as stated. Otherwise leaf-model work, same character as Groups F/R
   `RegisterMap.from_yaml_data`'s hand-rolled `acquire_*` closures with a call to
   `io_model.RegisterMap.load(yaml_data)` and build the wrapper object graph from the validated
   model. This makes `io_model` the single validation source of truth (FR-1) and retires the
-  per-element `from_yaml_data` chain. **Prerequisites (all must be done and verified first):**
+  per-element `from_yaml_data` chain. **Prerequisites (all must be done and verified first —
+  `tasks.md` §27's task `27.-1` is the explicit verify-and-STOP gate before any RM5 sub-slice
+  starts):**
   1. RM0 — `load()` actually round-trips the real camelCase format, proven against legacy
      fixtures.
   2. Every sub-model round-trips byte-identically: B8 (`Field.parent`), RN12 (`Register.bit_map`),
@@ -1682,11 +1760,66 @@ dependency is as stated. Otherwise leaf-model work, same character as Groups F/R
      raise.
   6. The legacy decoders' error types/messages are reproduced, or each divergence is explicitly
      accepted per §6 with user sign-off — the B3/B5/B6/RN4 approved-tightening precedent.
-  7. `core.MemoryConfiguration` has a construct-around-existing-model seam (RM1 forward note):
-     RM1's `acquire_memory_space` swap + manual `__base.memory_space` re-sync must collapse into
-     a `MemoryConfiguration._wrap(model)`-style factory RM5 can call with `validated.memory_space`
-     so the shared-instance invariant survives decode inversion.
-  Split further in `tasks.md` if it does not fit one reviewable slice (it likely does not).
+     (Now: resolved per-sub-slice as each one is found, RM5.1 through RM5.5 — RM5.6 is a final
+     consolidation audit, not the first or only resolution point. See below.)
+  7. **`MemoryConfiguration._wrap(model)` factory — now its own slice, RM5.0** (was a bare
+     forward-note; promoted to a task because scoping confirmed it doesn't exist yet). RM1's
+     `acquire_memory_space` swap + manual `__base.memory_space` re-sync must collapse into this
+     factory so the shared-instance invariant survives decode inversion.
+  8. **MN11 — `Module.instances` decode fix**, landed first (see the Group M MN11 bullet
+     above). Not originally a listed prerequisite; found during RM5 scoping 2026-09-11 — a
+     pre-existing decode bug RM5 would otherwise have to either perpetuate or collide with.
+
+  **Staging decision (2026-09-11, user-approved): Plan B, not Plan A.** Two strategies were
+  scoped:
+  - *Plan A (direct)* — new model-driven constructors per class (`Field`/`Register`/`Module`/
+    `RegisterMap`), each replacing `acquire_*` with direct typed-attribute reads off the
+    validated sub-model, retiring the closures in one motion per level. Matches the design's
+    original phrasing literally, but is one large, high-risk change per level with no
+    intermediate proof point.
+  - *Plan B (shim, then retire)* — **chosen.** First land a validation-only shim: `io_model.
+    RegisterMap.load()` validates + backfills the *whole* raw document, and its
+    `model_dump(by_alias=True, exclude_none=True)` — not the original raw dict — feeds the
+    existing, completely unmodified `acquire_*` chain. **`exclude_none=True` is load-bearing**
+    (spec-reviewer catch, 2026-09-11): several sub-models declare legitimately-absent-on-disk
+    fields `Optional[...] = None` (`FieldData.parent` for a global field, `ConstraintCollection`'s
+    three fields when unset), and the legacy `acquire_*` helpers gate "is this optional key
+    present" on key-presence, not on the value being `None` — without `exclude_none`, every
+    global field's `model_dump` emits `parent: null`, which the legacy `string_parameter(...,
+    optional=True)` sees as present and hands to `record_parent`, which raises `ParseError`
+    because a global field has no parent register. Every global-field decode would crash on
+    ordinary valid documents, not just malformed ones. `exclude_none=True` matches RM6's own
+    `model_dump` call (below) — same incantation, same reason. This proves FR-1 (`io_model` is
+    the actual validation gate) and surfaces every round-trip/backfill/§6-divergence issue
+    against real fixtures cheaply, with zero object-construction-logic risk. *Then*, bottom-up
+    (Field → Register → Module → RegisterMap — the plan's established ordering, applied one
+    level higher), retire `acquire_*` per level by swapping its dict-sourced construction for
+    direct reads off the already-validated model — now close to mechanical, since the shim
+    already proved the data's shape is right.
+    **Relationship to the "capability before flip" pattern:** similar in spirit to RN6→RN8 /
+    UD0→UD1-3 (prove a capability before relying on it), but not identical — those build a
+    *permanent* write-through mirror and then flip reads onto it; RM5.1's shim is *disposable*
+    (RM5.5 deletes its reparse step once every level reads the model directly). Prove-then-discard,
+    not build-then-flip. Don't over-read the parallel.
+
+  **Sub-slices (`tasks.md` §27, one commit each):** RM5.0 (`_wrap` factory) → RM5.1 (shim:
+  `load()` + `model_dump()` feeds unmodified `acquire_*`) → RM5.2 (retire `Field`) → RM5.3
+  (retire `Register`) → RM5.4 (retire `Module`) → RM5.5 (retire `RegisterMap`'s own `acquire_*`
+  + delete the RM5.1 shim's reparse step — this is where "the per-element chain is retired"
+  actually completes) → RM5.6 (final §6 audit).
+  **§6 sign-off is per-slice, not deferred to RM5.6 (spec-reviewer catch, 2026-09-11).** Every
+  prior slice in this migration got its §6 sign-off in the same slice that introduced the
+  divergence (B3/B5/B6/RN4/RM3a precedent) — RM5 does not get an exception just because it's
+  split into more sub-slices. RM5.1 onward, each sub-slice merges to `main`'s real load path
+  (RM5.1 replaces the validation gate for every load from that commit on; RM5.2 replaces every
+  field's construction from the next commit on; and so on) — an unreviewed decode-error
+  divergence in any of them is live for real users between commits, not staged behind a flag.
+  So: **any sub-slice (RM5.1–RM5.5) that introduces an observable divergence (an error
+  type/message, or anything touching on-disk shape) gets its own §6 sign-off in that same
+  slice's commit**, exactly like every other slice in this plan. RM5.6 is a **final consolidation
+  audit** — re-walk every sub-slice's `design.md` bullet, confirm each divergence found already
+  has a recorded sign-off, and catch anything missed — not the first or only point resolution
+  happens.
 - **RM6 — encode via `model_dump`.** Replace `RegisterMap.to_yaml_data` and the per-element
   `__encode_*` chain with `__base.model_dump(by_alias=True, exclude_none=True)` once RM5 has
   landed and every serializer is byte-identical-verified.
@@ -1740,7 +1873,10 @@ is deliberately last — it can only be safe once RM0 proves `load()` works, eve
 round-trips exactly, and Group UD (`userDefined:` isolation + encode mirrors) has landed.
 Group UD sits after RM4 / before RM5 for the same bottom-up reason: it is leaf-model work
 (`FieldData`/`RegisterData`/`ModuleData`) that RM5's decode inversion depends on, and RM0–RM4
-had already shipped when it was added.
+had already shipped when it was added. **MN11 sits after Group UD / before RM5** for the same
+reason again: it is a `Module`-level decode fix RM5 depends on (building `Module` from a
+validated `ModuleData` would otherwise collide with the pre-existing `instances` bug), found
+only once RM5 scoping actually started, after Group UD had already shipped.
 
 **Alternative rejected — top-down (invert `RegisterMap` decode first).** Would force every
 sub-model to be simultaneously round-trip-perfect to avoid breaking the whole load path in one

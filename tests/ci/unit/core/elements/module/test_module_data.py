@@ -337,10 +337,10 @@ class TestModuleDataPopulatedOnYamlDecode:
 
         assert decoded_module.data.name == "module"
 
-    def test_decoded_module_does_not_yet_mirror_instances(self):
-        # specs/system/004-io-model-migration/ MN3: instances YAML decode is
-        # deferred -- `instances` has no decode handler, so a decoded module
-        # does NOT read `instances` back from YAML yet.
+    def test_decoded_module_mirrors_instances_to_module_data(self):
+        # specs/system/004-io-model-migration/ MN11: instances YAML decode is
+        # now wired -- a decoded module reads `instances` back from YAML and
+        # mirrors it onto the pydantic ModuleData.
         memory_space = MemoryConfiguration()
         source_module = Module(memory_space, SetCollection())
         source_module["name"] = "module"
@@ -353,8 +353,8 @@ class TestModuleDataPopulatedOnYamlDecode:
             encoded_yaml_data, memory_space, SetCollection()
         )
 
-        assert decoded_module.data.instances == 1
-        assert decoded_module["instances"] == 1
+        assert decoded_module.data.instances == 3
+        assert decoded_module["instances"] == 3
 
     @pytest.mark.parametrize("key", ["description", "summary", "name"])
     def test_decode_non_str_scalar_raises(self, key):

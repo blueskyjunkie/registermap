@@ -8,7 +8,10 @@ its box here. Order is fixed by the design's bottom-up rationale: **Group F → 
 Group M → Group RM**, with the two prerequisite slices (B7.5, B7.6) first and the two
 top-level inversions (RM5, RM6) last. **Group UD** (`userDefined:` isolation, added 2026-09-10)
 sits between RM4 and RM5 — leaf-model work that gates the decode/encode inversions; see its
-section header for the placement rationale.
+section header for the placement rationale. **MN11** (bugfix, added 2026-09-11) sits after
+Group UD, immediately before RM5 — a pre-existing `Module.instances` decode bug found while
+scoping RM5, fixed first so RM5 doesn't inherit or collide with it. **RM5 itself is staged as
+RM5.0–RM5.6** (Plan B — see its section header), not one slice.
 
 Standing rules for every slice below (not repeated per task):
 - **Test-first.** Write the failing test, confirm it fails for the right reason, then the
@@ -639,35 +642,193 @@ the RN13/MN9/RM4 write-site hooks).
 
 ---
 
+### 26e. Slice MN11 — `Module.instances` decode fix (bugfix, prerequisite for RM5)
+
+Found during RM5 scoping (2026-09-11), not introduced by this migration. `Module.
+__decode_module` has **no `instances` handler at all** — a saved `instances > 1` silently
+resets to the default (1) on reload (`_module.py:170-182`'s own comment records this as
+"deferred — needs its own fix"). Bugfix slice per AGENTS.md ("bug noticed during unrelated
+work → regression test in the same change"), landed *before* RM5 touches `Module` decode:
+building `Module` from a validated `ModuleData` would otherwise either silently perpetuate
+this bug (RM5 has to special-case it) or hit it head-on and crash.
+
+**Root cause hypothesis (pre-fix) — PARTIALLY WRONG, corrected 2026-09-11 after landing:**
+the original hypothesis was that a naive `acquire_instances(this_data)` setting
+`self.__core_data["instances"].value = value` would work, routing decode through the same
+`Parameter.value` setter live `module["instances"] = N` already uses via `__setitem__`. The
+feared `len(self.__element) == instances` assertion crash in
+`__recalculate_instance_start_addresses` never actually happened. **But the naive approach was
+still wrong** — it is a *regression*, not just a risk: `Parameter.value`'s setter unconditionally
+calls `notify_observers()`, even when the decoded value equals the already-initialized default
+(`instances == 1`, true for the overwhelming majority of real maps), and `instances`'s
+`Parameter` already has `self.__size_observer` wired to `review_size_change()`. Firing that at
+decode time — before the module is chained to its `previous_element`, so
+`self.__element[0].start_address` is still `None` — crashes on `FixedSizeMemoryUnits.calculate(
+None)`'s `isinstance(value, int)` assert for any module with a `fixedSizeMemoryUnits`
+constraint, confirmed (via a disposable `git worktree`, not stash) to break the existing
+`TestModuleConstraintsSerializedRepresentation::test_module_constraints_round_trip_byte_identical`
+integration test. A genuinely multi-instance module also hit a *different* crash than predicted:
+`RegisterMap.review_size_change()`'s `this_module.end_address` comparison raises `TypeError:
+'&gt;' not supported between instances of 'NoneType' and 'int'`, because
+`__recalculate_instance_start_addresses` (which realizes instances `1..N-1`'s addresses) is
+otherwise ONLY ever triggered lazily via an external `span_memory_units` read — nothing in the
+decode/load path did that before `RegisterMap`'s own size review ran. Full diagnosis and the
+shipped three-part fix are recorded in `design.md`'s Group M "MN11" bullet — read that before
+touching this code again (RM5.4, §27.4 below, rebuilds `Module` construction and MUST preserve
+this fix's invariants, not just "instances is now a normal read").
+
+- [x] MN11.1 RED: `tests/ci/integration/test_yaml_io.py` — the pre-existing
+      `TestMultiInstanceModuleRoundTrip` test (already written, `xfail(strict=True)`-pinned)
+      had its marker removed; confirmed it fails with `assert first_loaded_module["instances"]
+      == 4` → `assert 1 == 4` (silent reset to 1, not a crash) pre-fix. A second RED test,
+      `tests/ci/unit/core/elements/module/test_module_data.py::TestModuleDataPopulatedOnYamlDecode::test_decoded_module_mirrors_instances_to_module_data`
+      (renamed/flipped from `test_decoded_module_does_not_yet_mirror_instances`), confirmed the
+      same failure mode (`assert 1 == 3`) at the unit level.
+- [x] MN11.2 GREEN: added `acquire_instances(this_data)` to `Module.__decode_module`
+      (`registermap/core/elements/module/_module.py`), called in `get_parameters` after
+      `acquire_registers`. The naive `.value = value` path DID still crash (see corrected root
+      cause above) — the real fix replaces `self.__core_data["instances"]` with a fresh,
+      observer-less `Parameter` (re-attaching `self.__size_observer` after), mirrors onto
+      `self.__base.instances`, and extends `review_size_change()` to force-realize
+      multi-instance addresses once `self.__element[0].start_address` is known. See `design.md`
+      for the full three-part mechanism.
+- [x] MN11.3 Regression tests from MN11.1 pass; full `pytest tests/ci/unit tests/ci/integration`
+      green (no regressions, `TestModuleConstraintsSerializedRepresentation` in particular
+      confirmed still green); `design.md` bullet updated with the actual fix mechanism and the
+      corrected (partially-wrong) root-cause story; commit pending (staged).
+
+---
+
 ## Group RM (continued)
 
-### 27. Slice RM5 — decode inversion
+### 27. Slice RM5 — decode inversion (**Plan B**: shim first, then bottom-up retirement)
 
-- [ ] 27.1 **Verify every prerequisite is done**: RM0, B8, RN12, MN4, MN8, RN13, MN9, RM4,
-      B7.6, MN0b, and **UD0** (`userDefined:` field + `load()` sweep — RM5's decode reads
-      `model.user_defined`; without it the inversion drops every module/register/field user
-      param). UD1–UD3 gate RM6, not RM5, but the plan lands all of Group UD before RM5 anyway
-      — if any of UD0–UD3 is not done, STOP.
-- [ ] 27.2 Decide the slice split (design RM5 says it likely needs more than one reviewable
-      commit). Candidate split: (a) replace `from_yaml_data` for a map with no modules; (b) add
-      modules; (c) add constraints/bit_maps; (d) legacy-backfill path. Add sub-tasks here once
-      chosen.
-      - **User-param decode read** (fold into whichever sub-slice builds each element): after
-        constructing a `Field`/`Register`/`Module` wrapper from its validated
-        `FieldData`/`RegisterData`/`ModuleData`, populate `element.__user_data` from
-        `model.user_defined` — a plain dict, no filtering (UD0's sweep already did it). Retire
-        that element's `acquire_user_*` closure. Round-trip integration test per level: a user
-        param on a module / register / field survives inverted decode.
-- [ ] 27.3 RED per sub-slice: an integration test that the inverted decode produces an
-      object graph equivalent to the legacy decode for a representative fixture (start with
-      `_PRE_006_YAML_FIXTURE`, then a post-006 fixture, then a constraint-heavy fixture).
-- [ ] 27.4 GREEN: `RegisterMap.from_yaml_data` calls `io_model.RegisterMap.load(yaml_data)` and
-      builds the wrapper graph from the validated model; retire the per-element
-      `acquire_*` / `from_yaml_data` calls it replaces.
-- [ ] 27.5 **§6 sign-off** on every error-type/message divergence from the legacy decoders
-      (enumerate them in the slice's `design.md` bullet).
-- [ ] 27.6 Full unit + integration suite green after each sub-slice; `design.md` bullet per
-      sub-slice; commit per sub-slice.
+**Staging decision (2026-09-11, user-approved).** Two strategies were scoped: Plan A (new
+model-driven constructors per class, replacing `acquire_*` in one motion each) and **Plan B**
+(land a validation-only shim first — `io_model.RegisterMap.load()` validates + backfills the
+whole raw document, its `model_dump(by_alias=True, exclude_none=True)` feeds the *existing,
+unmodified* `acquire_*` chain — proving FR-1 and surfacing every round-trip/backfill
+discrepancy against real fixtures at low risk; *then* retire `acquire_*` bottom-up, level by
+level, now mechanical because the shim already proved the data's shape). **Plan B chosen** —
+related to, but not identical to, the "capability before flip" pattern used elsewhere (RN6→RN8,
+UD0→UD1-3): those build a *permanent* mirror then flip reads onto it; RM5.1's shim is
+*disposable* (deleted at RM5.5). See the design.md RM5 bullet for the full comparison. Sub-slices
+below implement Plan B; each is its own red-green-review cycle and commit.
+
+- [ ] 27.-1 **Verify every prerequisite is done before starting RM5.0 — STOP if not.**
+      RM0, B8, RN12, MN4, MN8, RN13, MN9, RM4, B7.6, MN0b, **UD0** (Group UD's decode-critical
+      slice — UD1–UD3 gate RM6, not RM5, but land first regardless per the plan), and **MN11**
+      (`Module.instances` decode fix, §26e). If any is not done and verified, STOP and raise it
+      — RM5 is the highest-risk slice in the whole migration; do not start it on an unverified
+      foundation. (Restored 2026-09-11 — an earlier draft of this section dropped this explicit
+      gate when RM5 was rewritten into RM5.0–RM5.6; spec-reviewer caught the gap.)
+
+- [ ] 27.0 **Slice RM5.0 — `MemoryConfiguration._wrap(model)` factory (prerequisite #7).**
+      `core/memory/_configuration.py`'s `MemoryConfiguration.from_yaml_data` does
+      `cls()` then `model_validate`s a raw dict into `__base` — but RM5.1 onward needs to wrap
+      an *already-validated* `io_model.MemoryConfiguration` instance (from
+      `validated.memory_space`) without re-parsing it. Add `_wrap(model: MemoryConfigurationBase)`
+      classmethod: `instance = cls(); instance.__base = model; return instance` (no
+      `model_validate` call — the model is already validated). RED: a unit test that `_wrap`
+      returns an instance whose `.data is model` (identity, not a copy) and whose properties
+      read through correctly. GREEN: add `_wrap`. `from_yaml_data` can optionally be
+      rewritten as `cls._wrap(MemoryConfigurationBase.model_validate(...))` to share the
+      construction path (not required, but avoids duplicating `cls()`'s init cost — call it
+      the reviewers' judgment). Full suite green; `design.md` bullet; commit.
+- [ ] 27.1 **Slice RM5.1 — validation shim.** `RegisterMap.from_yaml_data` calls
+      `io_model.RegisterMap.load(yaml_data[cls.__key_name])` first. On success, build a
+      *normalized* dict via `validated.model_dump(by_alias=True, exclude_none=True)` — **the
+      `exclude_none=True` is load-bearing, not optional; get this wrong and the shim breaks
+      ordinary valid documents, not just malformed ones (spec-reviewer catch 2026-09-11, see
+      below)** — and feed **that**, not the original `yaml_data`, into the existing, completely
+      unmodified `acquire_*` chain (memory space via `RM5.0`'s `_wrap`, or continue
+      double-validating memory space this one slice if simpler — record the choice). No
+      `acquire_*` closure is touched or retired this slice; only the *source* of the dict they
+      parse changes.
+      **Why `exclude_none=True` is required:** several `io_model` sub-models declare
+      legitimately-absent-on-disk fields as `Optional[...] = None`
+      (`FieldData.parent` for a global field, `ConstraintCollection`'s three fields when unset,
+      `ModuleData`/`RegisterData.name`/`.structured_name` pre-backfill). The legacy `acquire_*`
+      helpers (`string_parameter`/`integer_parameter`/`complex_parameter`,
+      `export/io/yaml/parameters/parse.py`) gate "is this optional key present" on
+      `key_name in yaml_data`, never on the value being `None` — a plain `model_dump(by_alias=
+      True)` (no `exclude_none`) emits `parent: null` for every global field, which
+      `string_parameter(..., "parent", record_parent, optional=True)` sees as *present*,
+      computes `str(None)`, and `record_parent` then raises `ParseError` because a global field
+      has no parent register. Every global-field decode would crash under the shim, immediately,
+      on ordinary valid fixtures — not an edge case. `exclude_none=True` matches RM6's own
+      `model_dump(by_alias=True, exclude_none=True)` call (§28.1) — use the same incantation.
+      RED: (a) an integration test proving a malformed document now fails at
+      `io_model.RegisterMap.load()` with a `pydantic.ValidationError` (or a wrapped equivalent)
+      *before* any legacy `acquire_*` runs — i.e. `io_model` is genuinely the validation gate
+      now, not decoration; (b) an integration test with a **global field** and a register with
+      **fewer than all three constraint types set** proving the shim doesn't crash on ordinary
+      valid documents — write this test BEFORE adding `exclude_none=True` and confirm it fails
+      with the `ParseError` described above, to prove the fix is real, not assumed. GREEN as
+      above.
+      Run the **full** `tests/ci/integration/` suite against every existing fixture
+      (`_PRE_006_YAML_FIXTURE` included) — this is where MN11's fix and every prior
+      byte-identical-verified slice gets its first real end-to-end proof. Any discrepancy here
+      is cheaper to diagnose than after `acquire_*` retirement starts.
+      **§6 sign-off — resolved in THIS slice, not deferred** (spec-reviewer catch: this slice
+      replaces the validation gate for every real load from this commit on, so an unreviewed
+      divergence here is live for real users immediately, same as any other slice in this
+      plan). Enumerate every legacy `ParseError`/`ConfigurationError` case that a malformed
+      document used to raise, and what `io_model.RegisterMap.load()` raises instead
+      (`pydantic.ValidationError`, different message) — get explicit sign-off per divergence
+      before this commits, B3/B5/B6/RN4 precedent. If no divergence is found for a given error
+      case (message/type genuinely equivalent or wrapped to match), record that too. Full suite
+      green; `design.md` bullet (with the signed-off list); commit.
+- [ ] 27.2 **Slice RM5.2 — retire `Field.from_yaml_data`/`acquire_*`.** Bottom-up (Field first,
+      matching every other group). New construction path builds a `Field` directly from a
+      validated `FieldData` (attribute reads, not dict lookups + type coercion) — the RM5.1
+      shim already guarantees the `FieldData` reaching this level is validated/backfilled, so
+      this is now "read typed attributes and call the existing `_assign_structured_name`/
+      `convert_to_local` etc. primitives" rather than re-deriving parsing logic. User params:
+      `field.__user_data` populated from `model.user_defined` directly (UD0's sweep already
+      filtered it — no re-filtering here), retiring the `acquire_user_parameters` closure (task
+      §27's original 27.2 sub-note, carried forward). RED: integration test that decode via the
+      new path produces a `Field` object-graph-equivalent to the RM5.1-shim decode for a
+      representative fixture (structured + bare-parent + global field cases, B8's precedent
+      fixture). GREEN. `Field.from_yaml_data` (the legacy dict-parsing entry point) either
+      deleted or reduced to a thin call into the new path — record which; if callers outside
+      `Register` still need the dict-taking signature, keep a thin adapter and note it for MN10/
+      RN14/B11's obsolete-marker pass. **§6: if this slice's new construction path diverges in
+      any error type/message from RM5.1's shim-plus-legacy-`acquire_*` behavior for the same
+      malformed input, get sign-off in this commit — don't defer to RM5.6.** Full suite green;
+      `design.md` bullet; commit.
+- [ ] 27.3 **Slice RM5.3 — retire `Register.from_yaml_data`/`acquire_*`.** Same shape one level
+      up: build from validated `RegisterData` (bit_map destination-ID matching, constraints via
+      `ConstraintTable` construction from `RegisterData.constraints`, `next_field_index`,
+      structured-name backfill already done by `io_model.RegisterMap.load()` — this level
+      consumes the backfilled value, doesn't recompute it). Fields already retired in RM5.2, so
+      this level calls the new Field-construction path per `bit_fields` entry, not
+      `Field.from_yaml_data`. §6: same per-slice sign-off rule as RM5.2. RED/GREEN/gate/commit
+      as RM5.2.
+- [ ] 27.4 **Slice RM5.4 — retire `Module.from_yaml_data`/`acquire_*`.** Same shape: build from
+      validated `ModuleData` — registers via RM5.3's path, constraints, `next_register_index`,
+      `instances` (MN11 fixed decode, but RM5.4's rewrite MUST preserve MN11's invariants —
+      it is not simply "now a normal read": avoid re-triggering `review_size_change()` before
+      this module is chained to its `previous_element`, per `design.md`'s MN11 bullet), structured
+      name already backfilled. §6: same per-slice sign-off rule as RM5.2. RED/GREEN/gate/commit
+      as RM5.2/RM5.3.
+- [ ] 27.5 **Slice RM5.5 — retire `RegisterMap.from_yaml_data`'s remaining `acquire_*` +
+      delete the RM5.1 shim's normalize-then-reparse step.** Top-level `from_yaml_data` now
+      builds directly from `validated: io_model.RegisterMap` (modules via RM5.4's path, memory
+      space via RM5.0's `_wrap`, `next_module_global_field_index` from the counter RM4 already
+      persists) — no more `model_dump()`-then-reparse round-trip; the RM5.1 shim's job is done
+      and its code is deleted here, not kept. This is the slice where "the per-element
+      `from_yaml_data` chain is retired" (design's RM5 goal) actually completes. §6: same
+      per-slice sign-off rule as RM5.2. RED/GREEN/gate.
+- [ ] 27.6 **Final §6 consolidation audit — NOT the first or only sign-off point.** Every
+      divergence found across RM5.1–RM5.5 already has its own sign-off recorded in that slice's
+      `design.md` bullet (per-slice rule above, corrected from an earlier draft of this task
+      that deferred all sign-off to here — spec-reviewer catch 2026-09-11). This slice re-walks
+      every one of those bullets, confirms each divergence has a recorded sign-off, and catches
+      anything missed — a genuinely new divergence found only here still needs its own sign-off
+      before this commits. Full unit + integration suite green; `design.md` summary bullet
+      cross-referencing every per-slice sign-off; commit (doc-only, or bundled with 27.5 if the
+      reviewers prefer one commit).
 
 ### 28. Slice RM6 — encode via `model_dump`
 

@@ -1140,34 +1140,20 @@ class TestMultiInstanceModuleRoundTrip:
     with that instance count intact AND with its multi-instance address/span
     layout preserved -- not just the scalar.
 
-    It currently does NOT: `Module.__decode_module` has no `instances` decode
-    handler, so a saved `instances` count silently collapses to `1` on load.
-    This is a pre-existing latent bug, not introduced by MN3. The deferred fix
-    is non-trivial: a decode handler that sets the count before element
-    realization trips the `len(self.__element) == instances` assertion in
-    `Module.__recalculate_instance_start_addresses`.
-
-    MN3 (specs/system/004-io-model-migration/) added only the `__setitem__`
+    This enforces the fix landed in slice MN11
+    (specs/system/004-io-model-migration/): `Module.__decode_module` now has
+    an `instances` decode handler, so a saved `instances` count round-trips
+    through YAML load/save instead of silently collapsing to `1`. The bug was
+    pre-existing, not introduced by MN3. MN3 had added only the `__setitem__`
     write-through of `instances` onto the pydantic `ModuleData` (visible via
-    `module.data.instances`); the YAML-decode side is deferred -- a first
-    attempt surfaced a multi-instance-module load-realization crash that needs
-    its own fix. This test is xfail-pinned until that deferred slice lands, with
-    `strict=True` so it flips to a hard failure and forces removal of the marker
-    once the fix is in.
+    `module.data.instances`); the YAML-decode side -- including realizing the
+    multi-instance address/span layout before element realization -- was
+    deferred to this slice. This test was xfail-pinned (`strict=True`) until
+    MN11 landed; the marker has now been removed.
 
     Every pre-existing YAML round-trip test only ever exercises `instances: 1`.
     """
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason=(
-            "multi-instance module (`instances >= 2`) does not round-trip "
-            "through YAML -- `Module.__decode_module` has no `instances` "
-            "decode handler, so a saved `instances` count collapses to 1 on "
-            "load; deferred fix, see `specs/system/004-io-model-migration/` "
-            "MN3 design note."
-        ),
-    )
     def test_multi_instance_layout_survives_save_load_double_round_trip(
         self, tmp_path
     ):
