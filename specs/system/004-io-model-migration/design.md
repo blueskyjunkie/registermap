@@ -1252,6 +1252,82 @@ As of this writing:
   Tests: `tests/ci/integration/test_yaml_io.py::TestIoModelValidationGateOrdering`,
   `TestIoModelDumpEmitsNullParentForOrdinaryGlobalField`. Sub-slice of Plan B (tasks.md §27.1);
   next order: RM5.2 (retire `Field.from_yaml_data`/`acquire_*`).
+- **RM5.2 -- retire `Field.from_yaml_data`/`acquire_*` (landed 2026-09-11).** New classmethod
+  `Field.from_data(cls, model: FieldData, parent_register=None) -> Field`
+  (`core/elements/field/_field.py`) builds a `Field` directly from an already-validated
+  `io_model.FieldData` -- typed attribute reads (`model.name`, `.reset_value`, `.size`,
+  `.description`, `.summary`, `.parent`, `.structured_name`, `.user_defined`) feeding the SAME
+  existing private primitives the legacy decode path used
+  (`__write_through_to_base`, `_assign_structured_name`, `__mirror_parent_to_base`,
+  `__mirror_user_params_to_base`), instead of re-deriving parsing/validation from a raw dict.
+  A new private `__apply_parent` method is a straight lift of the deleted `record_parent`
+  closure's cross-element validation (structured_name-first, canonical_id-fallback matching,
+  identical `ParseError` messages), reading `model.parent` instead of a raw YAML string, then
+  still recomputing `__base.parent` fresh from the live `parent_register` (B8's
+  recompute-fresh mirror rule -- `model.parent` is only used for the *match check*, never
+  written directly onto `__base`). A `FieldData.parent is None` model leaves the field global
+  regardless of what `parent_register` the caller passes, matching the legacy rule that
+  `record_parent` never ran (and so never assigned `__parent_register`) when the on-disk
+  `parent` key was simply absent.
+
+  **`Field.from_yaml_data` reduced to a thin adapter, not deleted** -- `Register`'s
+  `BitFieldsParameter.from_yaml_data` (`core/elements/register/_parameters.py`, untouched this
+  slice, RM5.3 territory) still calls it with a dict, so the dict-taking entry point must keep
+  working. The adapter: unwraps the `field` key (preserving the legacy
+  `ParseError("Yaml data does not specify field...")` for a missing top-level key), tolerates an
+  explicit `description: null`/`summary: null` (deletes the key before validating -- legacy
+  silently treated an explicit `None` as absent for these two attributes only, never for `name`;
+  `FieldData.description`/`summary` are plain non-`Optional` `str` fields that would otherwise
+  reject `None` outright, a gratuitous behavior change unrelated to this slice's actual goal),
+  folds any flat unknown key into a `userDefined` sub-dict via a new private static
+  `__fold_user_defined` (the same "known keys = field names ∪ aliases ∪ {`userDefined`}"
+  technique as `io_model/_registermap.py::RegisterMap.load`'s local `_build_known_keys` --
+  necessary because by the time a dict reaches `Field.from_yaml_data` via `Register`'s
+  still-legacy chain, RM5.1's `flatten_user_defined()` has already flattened any `userDefined:`
+  back to flat sibling keys, and `FieldData`'s `extra="ignore"` would otherwise silently drop
+  them), then `FieldData.model_validate(...)` (any `pydantic.ValidationError` wrapped to
+  `ConfigurationError`, matching this same file's existing `__set_base_attribute`/`_commit_base`
+  precedent and the B3/B5 "harden to `ConfigurationError` at decode time" pattern), then
+  delegates to `from_data`. The old `__decode_field` method and all nine of its nested closures
+  (`acquire_description`, `record_parent`, `acquire_name`, `acquire_reset_value`, `record_size`,
+  `acquire_summary`, `acquire_structured_name`, `acquire_user_parameters`, `get_parameters`) are
+  deleted entirely -- this is the actual "retire `acquire_*`" for `Field`.
+
+  **§6 divergence audit (architecture-reviewer catch, resolved in this slice per the per-slice
+  rule).** One divergence found, Category A (RM5.1 precedent: same before/after status -- invalid
+  input still rejected either way -- only the exception *type* changes): a dict reaching
+  `Field.from_yaml_data` with a missing required scalar (`name`, `resetValue`, `size`) or a
+  malformed `structuredName`/`parent` shape now raises `ConfigurationError` (wrapped
+  `pydantic.ValidationError` from `FieldData.model_validate`) where the legacy chain raised
+  `ParseError` (`Parameter.from_yaml_data`/`string_parameter`/`integer_parameter`). No existing
+  test pinned the old exception type for this case (only the cross-element parent-mismatch/
+  missing-parent-register `ParseError`s were pinned, and those are unchanged -- `io_model` cannot
+  perform cross-element checks, so `__apply_parent` still raises the legacy `ParseError` for
+  those, verified by the preserved `TestLoadSaveLocalField` unit tests). This divergence is only
+  observable for a caller that invokes `Field.from_yaml_data`/`BitFieldsParameter.from_yaml_data`
+  directly, bypassing the top-level `RegisterMap.from_yaml_data` gate -- any document reaching
+  `Field.from_yaml_data` via the real production path (`RegisterMap.from_yaml_data`) already hits
+  this exact class of error earlier, at `io_model.RegisterMap.load()`'s own gate, as a raw
+  (unwrapped) `pydantic.ValidationError` -- a divergence already catalogued and signed off in
+  RM5.1's own Category A bullet. No fresh user sign-off requested (Category A, precedent-based,
+  recorded here per the per-slice rule); flagged to the user in this slice's report for
+  visibility regardless.
+
+  **Required proof of equivalence:** `tests/ci/integration/test_yaml_io.py::
+  TestFieldFromDataMatchesShimDecodedField` (2 methods) proves `Field.from_data`'s output is
+  object-graph-equivalent (`to_yaml_data()`, `core_parameters`, `user_parameters`,
+  `structured_name`, `["global"]`, live-collaborator `.parent` identity) to decoding the same
+  document through the full, already-`io_model`-validated `RegisterMap.from_yaml_data` chain --
+  Case A a structured-name parent (freshly built map, local + global field, global field carries
+  a user-defined param), Case B the canonical_id-fallback parent shape (reusing
+  `_RM5_1_ORDINARY_DOCUMENT_WITH_GLOBAL_FIELD_FIXTURE`). `tests/ci/unit/core/elements/field/
+  test_field_data.py::TestFieldFromData` (9 methods) pins `from_data`'s own behavior directly
+  (global/local/structured/bare-parent matching, missing/mismatched parent `ParseError`s,
+  reset_value/size wiring survives a later mutation, description/summary/user_defined copied).
+
+  Full `tests/ci/unit tests/ci/integration` green (1089 passed, 1 xfailed); `ruff format`/
+  `ruff check`/`mypy` clean. Sub-slice of Plan B (tasks.md §27.2); next order: RM5.3 (retire
+  `Register.from_yaml_data`/`acquire_*`).
 - **Group UD / Slice UD0 — `userDefined` model field + `io_model.RegisterMap.load()` upgrade
   sweep (landed 2026-09-10, staged).** `ModuleData` / `RegisterData` / `FieldData`
   (`core/io_model/_module.py` / `_register.py` / `_field.py`) each gain a declared

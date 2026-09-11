@@ -792,7 +792,7 @@ below implement Plan B; each is its own red-green-review cycle and commit.
       omitting `constraints`/`bitFields`/`registers` entirely) sign-off
       requested from the user, not yet confirmed at commit time — see
       design.md.
-- [ ] 27.2 **Slice RM5.2 — retire `Field.from_yaml_data`/`acquire_*`.** Bottom-up (Field first,
+- [x] 27.2 **Slice RM5.2 — retire `Field.from_yaml_data`/`acquire_*`.** Bottom-up (Field first,
       matching every other group). New construction path builds a `Field` directly from a
       validated `FieldData` (attribute reads, not dict lookups + type coercion) — the RM5.1
       shim already guarantees the `FieldData` reaching this level is validated/backfilled, so
@@ -810,6 +810,7 @@ below implement Plan B; each is its own red-green-review cycle and commit.
       any error type/message from RM5.1's shim-plus-legacy-`acquire_*` behavior for the same
       malformed input, get sign-off in this commit — don't defer to RM5.6.** Full suite green;
       `design.md` bullet; commit.
+      *(Landed 2026-09-11: `Field.from_data(model, parent_register=None)` added; `Field.from_yaml_data` reduced to a thin adapter (dict -> fold unknown keys into `userDefined` -> `FieldData.model_validate` -> `from_data`), kept (not deleted) since `Register`'s `BitFieldsParameter.from_yaml_data` still needs the dict-taking signature until RM5.3. `__decode_field` and its 9 nested closures deleted. One Category A §6 divergence found and recorded (missing-required-scalar decode now raises `ConfigurationError` instead of `ParseError` for a caller bypassing the top-level gate) -- no fresh sign-off needed, RM5.1 precedent. 1089 passed / 1 xfailed; ruff/mypy clean. See design.md's RM5.2 bullet.)*
 - [ ] 27.3 **Slice RM5.3 — retire `Register.from_yaml_data`/`acquire_*`.** Same shape one level
       up: build from validated `RegisterData` (bit_map destination-ID matching, constraints via
       `ConstraintTable` construction from `RegisterData.constraints`, `next_field_index`,

@@ -33,11 +33,6 @@ from ....core.observer import SizeChangeObserver
 from ....exceptions import ConfigurationError, ParseError
 from ....export.io import yaml
 from ....export.io.yaml.parameters.encode import HexInt, parameter
-from ....export.io.yaml.parameters.parse import (
-    complex_parameter,
-    integer_parameter,
-    string_parameter,
-)
 from ._parameters import (
     GlobalParameter,
     NameParameter,
@@ -372,62 +367,62 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
         self.size_change_notifier.notify_observers()
 
     @classmethod
-    def from_yaml_data(
+    def from_data(
         cls: typing.Type[_T],
-        yaml_data: dict,
+        model: FieldData,
         parent_register: typing.Optional[typing.Any] = None,
     ) -> _T:
         field = cls()
-        good_result = field.__decode_field(yaml_data, parent_register)
 
-        if not good_result:
-            raise ParseError(
-                "Processing field data failed. Check log for details. "
-                + repr(yaml_data)
-            )
+        field.__core_data["name"] = NameParameter(value=model.name)
+        field.__write_through_to_base("name")
+
+        field.__core_data["resetValue"] = ResetValueParameter(
+            value=model.reset_value, size=model.size
+        )
+        field.__core_data["size"] = SizeParameter(
+            field.__core_data["resetValue"]
+        )
+        field.__core_data["size"].size_change_notifier.add_observer(
+            field.__size_change_observer
+        )
+        field.__write_through_to_base("size")
+        field.__write_through_to_base("resetValue")
+
+        field.__core_data["description"] = StringParameter(
+            name="description", value=model.description
+        )
+        field.__write_through_to_base("description")
+
+        field.__core_data["summary"] = StringParameter(
+            name="summary", value=model.summary
+        )
+        field.__write_through_to_base("summary")
+
+        field.__apply_parent(model.parent, parent_register)
+
+        if model.structured_name is not None:
+            field._assign_structured_name(model.structured_name)
+
+        for name, value in model.user_defined.items():
+            field.__user_data[name] = Parameter(name=name, value=value)
+        field.__mirror_user_params_to_base()
 
         return field
 
-    def __decode_field(
+    def __apply_parent(
         self: _T,
-        yaml_data: dict,
+        model_parent: typing.Optional[typing.Any],
         parent_register: typing.Optional[typing.Any],
-    ) -> bool:
-        def acquire_description(this_data: dict) -> None:
-            nonlocal self
-            self.__core_data["description"] = StringParameter.from_yaml_data(
-                this_data, "description", optional=True
-            )
-            # specs/system/004-io-model-migration/ B3: description must be a
-            # string.
-            if self.__core_data[
-                "description"
-            ].value is not None and not isinstance(
-                self.__core_data["description"].value, str
-            ):
-                raise ConfigurationError(
-                    "Field description must be a string, not {0}".format(
-                        type(self.__core_data["description"].value).__name__
-                    )
-                )
-            self.__write_through_to_base("description")
-
-        def record_parent(value: str) -> None:
-            nonlocal parent_register
-
-            assert value is not None
-
+    ) -> None:
+        if model_parent is not None:
             if parent_register is None:
-                # Must specify a parent register for local fields.
                 raise ParseError(
                     "Parent register not specified for YAML acquisition of a "
                     "local field"
                 )
 
-            # Accept either the parent's structured_name (task 18, FR-7) or
-            # its canonical_id (pre-cutover data, or a parent that hasn't
-            # been migrated yet) -- whichever the YAML was actually
-            # encoded with.
+            value = str(model_parent)
             parent_structured_name = parent_register.structured_name
             matches_structured_name = (
                 parent_structured_name is not None
@@ -445,103 +440,77 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
 
             self.__parent_register = parent_register
 
-            # specs/system/004-io-model-migration/ B8: recompute-fresh mirror
-            # of the live parent register onto FieldData.parent (structured
-            # name if the register has one, else its canonical_id).
-            self.__mirror_parent_to_base()
+        # else: model_parent is None -> field stays global. The
+        # parent_register argument is intentionally ignored in this branch,
+        # matching the legacy decode behaviour of never running (and
+        # therefore never assigning __parent_register) when the on-disk
+        # "parent" key was absent, regardless of what parent_register the
+        # caller happened to pass.
 
-        def acquire_name(this_data: dict) -> None:
-            nonlocal self
-            self.__core_data["name"] = NameParameter.from_yaml_data(
-                this_data, "name"
-            )
-            self.__write_through_to_base("name")
+        self.__mirror_parent_to_base()
 
-        def acquire_reset_value(this_data: dict) -> None:
-            nonlocal self
-            self.__core_data["resetValue"] = ResetValueParameter.from_yaml_data(
-                this_data, "resetValue"
-            )
+    @staticmethod
+    def __fold_user_defined(field_data: dict) -> dict:
+        known = set(FieldData.model_fields.keys())
+        known |= {
+            f.alias
+            for f in FieldData.model_fields.values()
+            if f.alias is not None
+        }
+        known.add("userDefined")
 
-        def record_size(value: int) -> None:
-            nonlocal self
-            self.__core_data["size"] = SizeParameter(
-                self.__core_data["resetValue"]
-            )
-            self.__core_data["size"].value = value
+        folded: dict = {}
+        user_defined: dict = dict(field_data.get("userDefined") or {})
+        for key, value in field_data.items():
+            if key == "userDefined":
+                continue
+            if key in known or key.startswith("_"):
+                folded[key] = value
+            else:
+                user_defined[key] = value
 
-            # Make sure that we subscribe to notification of bit range size
-            # changes.
-            self.__core_data["size"].size_change_notifier.add_observer(
-                self.__size_change_observer
-            )
+        if user_defined:
+            folded["userDefined"] = user_defined
 
-            self.__write_through_to_base("size")
-            # resetValue mirrors after size (acquisition runs first and the
-            # field's size is unknown until record_size), so the cross-field
-            # bound is checked against the real capacity.
-            self.__write_through_to_base("resetValue")
+        return folded
 
-        def acquire_summary(this_data: dict) -> None:
-            nonlocal self
-            self.__core_data["summary"] = StringParameter.from_yaml_data(
-                this_data, "summary", optional=True
-            )
-            # specs/system/004-io-model-migration/ B3: summary must be a string.
-            if self.__core_data["summary"].value is not None and not isinstance(
-                self.__core_data["summary"].value, str
-            ):
-                raise ConfigurationError(
-                    "Field summary must be a string, not {0}".format(
-                        type(self.__core_data["summary"].value).__name__
-                    )
+    @classmethod
+    def from_yaml_data(
+        cls: typing.Type[_T],
+        yaml_data: dict,
+        parent_register: typing.Optional[typing.Any] = None,
+    ) -> _T:
+        if cls.__key_name not in yaml_data:
+            raise ParseError(
+                "Yaml data does not specify {0}.{1}".format(
+                    cls.__key_name, repr(yaml_data)
                 )
-            self.__write_through_to_base("summary")
-
-        def acquire_structured_name(this_data: dict) -> None:
-            nonlocal self
-
-            def record_value(value: str) -> None:
-                nonlocal self
-                self._assign_structured_name(StructuredName(value))
-
-            string_parameter(
-                this_data, "structuredName", record_value, optional=True
             )
 
-        def acquire_user_parameters(this_data: dict) -> None:
-            nonlocal self
-            for name, value in this_data.items():
-                if (name not in self.__core_data) and (
-                    not name.startswith("_")
-                ):
-                    # Assume a user defined parameter.
-                    self.__user_data[name] = Parameter(name=name, value=value)
-            # specs/system/004-io-model-migration/ UD1: mirror user params onto
-            # the pydantic model.
-            self.__mirror_user_params_to_base()
+        field_data = dict(yaml_data[cls.__key_name])
 
-        def get_parameters(this_data: dict) -> bool:
-            nonlocal self
+        # Legacy Field.__decode_field tolerated an explicit `description: null`
+        # / `summary: null` (present key, None value) by silently treating it
+        # as absent -- preserve that exact tolerance here, since FieldData's
+        # `description`/`summary` are plain (non-Optional) `str` fields and
+        # would otherwise reject None outright, a real behaviour change from
+        # the old dict-parsing path for no reason tied to this slice's actual
+        # goal.
+        for optional_key in ("description", "summary"):
+            if (
+                field_data.get(optional_key) is None
+                and optional_key in field_data
+            ):
+                del field_data[optional_key]
 
-            acquire_name(this_data)
-            acquire_reset_value(this_data)
+        field_data = cls.__fold_user_defined(field_data)
 
-            # The size record is tightly coupled to the reset value, but it
-            # needs a separate parsing implementation.
-            good_result = integer_parameter(this_data, "size", record_size)
+        try:
+            model = FieldData.model_validate(field_data)
+        except pydantic.ValidationError as e:
+            raise ConfigurationError(str(e)) from e
 
-            acquire_description(this_data)
-            acquire_summary(this_data)
-            acquire_structured_name(this_data)
-
-            string_parameter(this_data, "parent", record_parent, optional=True)
-
-            acquire_user_parameters(this_data)
-
-            return good_result
-
-        return complex_parameter(yaml_data, Field.__key_name, get_parameters)
+        return cls.from_data(model, parent_register=parent_register)
 
     def convert_to_local(
         self: _T,

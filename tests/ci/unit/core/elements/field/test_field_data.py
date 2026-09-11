@@ -28,7 +28,7 @@ from registermap.core.elements.register import Register, RegisterInstance
 from registermap.core.io_model import FieldData, StructuredName
 from registermap.core.memory import MemoryConfiguration
 from registermap.core.set import SetCollection
-from registermap.exceptions import ConfigurationError
+from registermap.exceptions import ConfigurationError, ParseError
 
 
 class TestFieldDelegatesToFieldData:
@@ -363,3 +363,135 @@ class TestFieldUserDefinedMirror:
         under_test["size"] = 8
 
         assert under_test.data.user_defined == {"meta": 1}
+
+
+class TestFieldFromData:
+    """specs/system/004-io-model-migration/ slice RM5.2 (RED).
+
+    `Field.from_data` builds a `Field` directly from an already-validated
+    `FieldData` instance (attribute reads), replacing the legacy
+    dict+parse-helpers `__decode_field` path used by `from_yaml_data`.
+    """
+
+    def test_global_field_has_no_parent(self):
+        model = FieldData(name="f", reset_value=0, size=4)
+
+        field = Field.from_data(model)
+
+        assert field["global"] is True
+        assert field.parent is None
+        assert field.data.parent is None
+        assert field["name"] == "f"
+        assert field.data.size == 4
+
+    def test_global_field_ignores_passed_parent_register(self):
+        # A FieldData.parent of None must never adopt a passed
+        # parent_register -- matches the legacy decode rule that a field
+        # with no on-disk `parent` key never becomes local regardless of
+        # what parent context the caller passes.
+        model = FieldData(name="f", reset_value=0, size=4)
+        register = Register(MemoryConfiguration(), SetCollection())
+        register["name"] = "r0"
+
+        field = Field.from_data(model, parent_register=register)
+
+        assert field.parent is None
+
+    def test_local_field_structured_parent_matched(self):
+        register = RegisterInstance(
+            MemoryConfiguration(), set_collection=SetCollection()
+        )
+        register._assign_structured_name(StructuredName("m0.r0"))
+        model = FieldData(
+            name="f",
+            reset_value=0,
+            size=4,
+            parent="m0.r0",
+            structured_name="m0.r0.f0",
+        )
+
+        field = Field.from_data(model, parent_register=register)
+
+        assert field.parent is register
+        assert field["global"] is False
+        assert str(field.data.parent) == "m0.r0"
+        assert field.structured_name == StructuredName("m0.r0.f0")
+        assert field.data.structured_name == StructuredName("m0.r0.f0")
+
+    def test_local_field_bare_parent_matched(self):
+        register = Register(MemoryConfiguration(), SetCollection())
+        register["name"] = "r0"
+        model = FieldData(name="f", reset_value=0, size=4, parent="r0")
+
+        field = Field.from_data(model, parent_register=register)
+
+        assert field.parent is register
+        assert field["global"] is False
+        assert str(field.data.parent) == "r0"
+        assert field.structured_name is None
+
+    def test_missing_parent_register_raises_parse_error(self):
+        model = FieldData(name="f", reset_value=0, size=4, parent="r0")
+
+        with pytest.raises(
+            ParseError,
+            match="^Parent register not specified for YAML acquisition of "
+            "a local field",
+        ):
+            Field.from_data(model)
+
+    def test_mismatched_parent_raises_parse_error(self):
+        register = Register(MemoryConfiguration(), SetCollection())
+        register["name"] = "otherRegister"
+        model = FieldData(name="f", reset_value=0, size=4, parent="r0")
+
+        with pytest.raises(
+            ParseError,
+            match="^Parent register does not match YAML specification",
+        ):
+            Field.from_data(model, parent_register=register)
+
+    def test_reset_value_and_size_wired_for_mutation(self):
+        model = FieldData(name="f", reset_value=5, size=4)
+
+        field = Field.from_data(model)
+
+        assert field["resetValue"] == 5
+        assert field["size"] == 4
+        assert field.data.reset_value == 5
+        assert field.data.size == 4
+
+        field["size"] = 8
+
+        assert field.data.size == 8
+
+    def test_description_and_summary_copied(self):
+        model = FieldData(
+            name="f",
+            reset_value=0,
+            size=4,
+            description="d",
+            summary="s",
+        )
+
+        field = Field.from_data(model)
+
+        assert field["description"] == "d"
+        assert field["summary"] == "s"
+        assert field.data.description == "d"
+        assert field.data.summary == "s"
+
+    def test_user_defined_copied_onto_field(self):
+        model = FieldData(
+            name="f",
+            reset_value=0,
+            size=4,
+            user_defined={"alpha": 1, "beta": "two"},
+        )
+
+        field = Field.from_data(model)
+
+        assert field["alpha"] == 1
+        assert field["beta"] == "two"
+        assert field.data.user_defined == {"alpha": 1, "beta": "two"}
+        assert field.user_parameters == {"alpha": 1, "beta": "two"}

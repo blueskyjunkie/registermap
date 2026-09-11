@@ -13,7 +13,9 @@ import pytest
 import yaml
 
 from registermap.core._registermap import ParseError, RegisterMap, load, save
+from registermap.core.elements.field import Field
 from registermap.core.elements.register import Register
+from registermap.core.io_model import FieldData
 from registermap.core.io_model import RegisterMap as IoModelRegisterMap
 from registermap.core.memory import MemoryConfiguration
 from registermap.core.set import SetCollection
@@ -708,6 +710,134 @@ class TestIoModelDumpEmitsNullParentForOrdinaryGlobalField:
         )
         assert decoded_global_field.parent is None
         assert decoded_register["constraints"]["fixedAddress"] == 0
+
+
+def _find_field_data_by_name(register_data, field_name: str) -> FieldData:
+    """The `FieldData` instance named `field_name` among `register_data`'s
+    `bit_fields` -- matched by name rather than relying on list order, since
+    that is the more robust and self-documenting way to pair a validated
+    `io_model` field with its corresponding legacy-decoded `Field`.
+    """
+    for encapsulation in register_data.bit_fields:
+        if encapsulation.field.name == field_name:
+            return encapsulation.field
+    raise AssertionError("field {0} not found in bit_fields".format(field_name))
+
+
+class TestFieldFromDataMatchesShimDecodedField:
+    """Slice RM5.2 (specs/system/004-io-model-migration/, tasks.md 27.2):
+    proves `Field.from_data(model, parent_register=...)` -- a new
+    typed-attribute-reading alternative to the legacy dict-based
+    `Field.from_yaml_data` -- builds a `Field` object-graph-equivalent to
+    decoding the SAME document through the existing, already-validated-by-
+    `io_model` `RegisterMap.from_yaml_data` chain. This is the required
+    "proof of behavioral equivalence" for RM5.2's new capability.
+
+    `Field.from_data` does not exist yet -- a parallel unit-test-writer pass
+    is adding failing unit tests for its low-level behaviour -- so this is
+    RED for the simplest possible reason: `AttributeError: type object
+    'Field' has no attribute 'from_data'`.
+
+    Case A exercises a structured-name parent (a freshly built map, matching
+    parent by `structured_name`); Case B reuses
+    `_RM5_1_ORDINARY_DOCUMENT_WITH_GLOBAL_FIELD_FIXTURE` -- a hand-written,
+    pre-structured-name document whose local field's on-disk `parent` is
+    still the bare `canonical_id` string `"myModule.myRegister"` -- to
+    exercise the canonical_id-fallback parent-matching path instead. Both
+    cases cover a local field (parent set) and a global field (parent
+    `None`, plus a user-defined parameter on the global field, to also
+    exercise `model.user_defined`).
+    """
+
+    def test_from_data_matches_shim_decoded_field_for_structured_name_parent(
+        self,
+    ):
+        this_map = RegisterMap()
+        module = this_map.add_module("myModule")
+        register = module.add_register("myRegister")
+        register.add_field("myLocalField", (0, 3))
+        global_field = register.add_field(
+            "myGlobalField", (4, 7), is_global=True
+        )
+        global_field["meta"] = "tag"
+
+        saved = this_map.to_yaml_data()
+
+        decoded_map = RegisterMap.from_yaml_data(saved)
+        decoded_register = decoded_map["modules"]["myModule"]["registers"][
+            "myRegister"
+        ]
+        shim_local = decoded_register["fields"]["myLocalField"]
+        shim_global = decoded_register["fields"]["myGlobalField"]
+
+        validated = IoModelRegisterMap.load(saved["registermap"])
+        validated_register = validated.modules[0].module.registers[0].register
+        local_field_data = _find_field_data_by_name(
+            validated_register, "myLocalField"
+        )
+        global_field_data = _find_field_data_by_name(
+            validated_register, "myGlobalField"
+        )
+
+        new_local = Field.from_data(
+            local_field_data, parent_register=shim_local.parent
+        )
+        new_global = Field.from_data(global_field_data)
+
+        self._assert_field_equivalence(new_local, shim_local)
+        self._assert_field_equivalence(new_global, shim_global)
+
+        assert new_local["global"] == shim_local["global"] == False  # noqa: E712
+        assert new_global["global"] == shim_global["global"] == True  # noqa: E712
+
+        # Live-collaborator identity: the new path attaches the field to the
+        # exact same live parent object the shim path did.
+        assert new_local.parent is shim_local.parent
+
+    def test_from_data_matches_shim_decoded_field_for_canonical_id_parent(
+        self,
+    ):
+        document = yaml.safe_load(
+            _RM5_1_ORDINARY_DOCUMENT_WITH_GLOBAL_FIELD_FIXTURE
+        )
+
+        decoded_map = RegisterMap.from_yaml_data(document)
+        decoded_register = decoded_map["modules"]["myModule"]["registers"][
+            "myRegister"
+        ]
+        shim_local = decoded_register["fields"]["myLocalField"]
+        shim_global = decoded_register["fields"]["myGlobalField"]
+
+        validated = IoModelRegisterMap.load(document["registermap"])
+        validated_register = validated.modules[0].module.registers[0].register
+        local_field_data = _find_field_data_by_name(
+            validated_register, "myLocalField"
+        )
+        global_field_data = _find_field_data_by_name(
+            validated_register, "myGlobalField"
+        )
+
+        new_local = Field.from_data(
+            local_field_data, parent_register=shim_local.parent
+        )
+        new_global = Field.from_data(global_field_data)
+
+        self._assert_field_equivalence(new_local, shim_local)
+        self._assert_field_equivalence(new_global, shim_global)
+
+        assert new_local["global"] == shim_local["global"] == False  # noqa: E712
+        assert new_global["global"] == shim_global["global"] == True  # noqa: E712
+
+        # Live-collaborator identity: the new path attaches the field to the
+        # exact same live parent object the shim path did.
+        assert new_local.parent is shim_local.parent
+
+    @staticmethod
+    def _assert_field_equivalence(new_field, shim_field):
+        assert new_field.to_yaml_data() == shim_field.to_yaml_data()
+        assert new_field.core_parameters == shim_field.core_parameters
+        assert new_field.user_parameters == shim_field.user_parameters
+        assert new_field.structured_name == shim_field.structured_name
 
 
 class TestBitMapDestinationMatchDoesNotCrossFieldIdentifierTypes:
