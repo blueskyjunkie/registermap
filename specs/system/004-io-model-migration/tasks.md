@@ -589,13 +589,29 @@ the RN13/MN9/RM4 write-site hooks).
 
 ### 26c. Slice UD2 — `Register` user-param encode mirror
 
-- [ ] 26c.1 RED: `register["myKey"] = "v"` → `register.data.user_defined == {"myKey": "v"}`;
+- [x] 26c.1 RED: `register["myKey"] = "v"` → `register.data.user_defined == {"myKey": "v"}`;
       and after decode. Confirm RED.
-- [ ] 26c.2 GREEN: `Register.__mirror_user_params_to_base()`, same shape as UD1; call sites =
+      *(Landed in `test_register_data.py::TestRegisterUserDefinedMirror` — 2 methods, appended to
+      the existing `RegisterData`-focused test module; no third "survives rebuild" case — see
+      26c.2 note. Both failed `assert {} == {'myKey': 'v'}` before GREEN.)*
+- [x] 26c.2 GREEN: `Register.__mirror_user_params_to_base()`, same shape as UD1; call sites =
       `__setitem__` user branch, `acquire_user_defined_parameters`, encode-time re-run in
       `__encode_core_parameters`. `_PHANTOM_USER_PARAM_ON_DISK_KEYS` untouched (legacy-decode
       path only; RM5 obviates it).
-- [ ] 26c.3 Full suite green; byte-identical YAML; `design.md` bullet; commit.
+      *(No `_commit_base`-style carry needed, unlike UD1/`Field` — `RegisterData` is constructed
+      exactly once, in `Register.__init__`, never rebuilt elsewhere in `_register.py`
+      (grep-confirmed one `RegisterData(` call site) — architecture-reviewer confirmed this is a
+      real asymmetry with UD1, not an oversight.)*
+- [x] 26c.3 Full suite green; byte-identical YAML; `design.md` bullet; commit.
+      *(1072 passed / 2 xfailed; ruff/mypy clean; unit coverage 95.6%; `pre-commit run --all-files`
+      green; byte-identical YAML confirmed HEAD-vs-working. Staged, not committed (GPG).
+      **The whole-map `TestRegisterAndFieldUserParamsSurviveWholeMapRoundTrip` xfail does NOT
+      flip here** — verified empirically with `--runxfail` (still genuinely `KeyError`, not just
+      xfail-marked). The UD1 status bullet's "UD2 flips it" claim was wrong; corrected in this
+      commit along with the UD0 status bullet. Root cause: MN8 (`_module.py`) and RN11
+      (`_register.py`) `model_dump(exclude={"user_defined": True, ...})` — load-bearing since UD0,
+      untouched by this slice, closed only at RM6 (see the new flag on tasks.md task 28.2 and the
+      UD2 design.md bullet). xfail test itself left completely untouched.)*
 
 ### 26d. Slice UD3 — `Module` user-param encode mirror
 
@@ -655,6 +671,21 @@ assembled the legacy way (`[m.to_yaml_data() for m in live]`); RM6's recursive r
         validated-model traversal (two parallel 3-deep walks today); drop the
         `bitFields`/`bit_fields` dual-key accommodation in the sweep — it exists only for
         snake_case test fixtures, not the on-disk shape RM0 pinned.
+      - **Flagged during UD2 (2026-09-11), do not lose before this lands:** `_module.py`'s MN8
+        `registers` branch and `_register.py`'s RN11 serialize-flip branch both currently call
+        `model_dump(..., exclude={"user_defined": True, ...})` — unconditionally, regardless of
+        content — to avoid emitting `userDefined: {}` on every register/field and breaking
+        byte-identical YAML (load-bearing since UD0). Deleting the per-element `__encode_*` chain
+        this task describes necessarily removes those two `exclude=` clauses along with everything
+        else they're part of; make sure the replacement whole-tree `model_dump` (task 28.4 already
+        specifies user params relocate under a `userDefined:` mapping, not flattened back to legacy
+        flat keys — that is the sanctioned §6 on-disk shape change, not a bug to avoid) actually
+        emits non-empty `user_defined` content and omits it (or emits `{}`, per whatever 28.3's
+        alias/`exclude_none` audit decides) when empty. Closes
+        `tests/ci/integration/test_yaml_io.py::TestRegisterAndFieldUserParamsSurviveWholeMapRoundTrip`
+        (`xfail(strict=True)` since UD0; UD1+UD2 populate the mirrors but do NOT flip this test —
+        verified empirically in UD2, see its design.md bullet) — remove the `xfail` marker as part
+        of this task's GREEN and confirm it passes as a normal assertion.
 - [ ] 28.3 §6 alias audit: assert every `io_model` field that legacy serialized under a
       camelCase key carries that alias (`FieldData` / `RegisterData` / `MemoryConfiguration` /
       `ConstraintCollection` / `BitMapData` / `ModuleData` / `io_model.RegisterMap`). Fix any

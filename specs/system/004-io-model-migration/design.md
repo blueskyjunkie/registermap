@@ -4,15 +4,17 @@ Status: Approved (retroactive, describes an ongoing migration — update "migrat
 below as it progresses)
 Implements: `requirements.md` in this directory
 
-Migration status as of commit `6483099` (2026-09-10): `MemoryConfiguration` fully migrated;
+Migration status as of 2026-09-11: `MemoryConfiguration` fully migrated;
 `Field` through **B10** (Group F complete); `Register` through **RN13** (RN14 gated on RM5);
 `Module` through **MN9** (MN10 gated on RM5); top-level `RegisterMap` through **RM4** (RM3b
-cancelled/folded into RM6); **Group UD slice UD0** landed 2026-09-10 (`userDefined` model
-field + `load()` sweep). Remaining: **UD1–UD3**, then RM5–RM7. The forward plan is in
-"## Remaining migration slices" below — added and reviewed (`spec-reviewer` +
+cancelled/folded into RM6); **Group UD slices UD0, UD1, UD2** landed (`userDefined` model
+field + `load()` sweep, plus the `Field`/`Register` encode mirrors). The mirrors alone do NOT
+make user params reach disk on the whole-map path — that is RM6-gated, see the UD0 "Pre-existing
+whole-map limitation" status bullet. Remaining: **UD3** (`Module`), then RM5–RM7. The forward
+plan is in "## Remaining migration slices" below — added and reviewed (`spec-reviewer` +
 `architecture-reviewer`, two rounds) and user-approved 2026-08-29; `tasks.md` in this
 directory implements it. Group UD as a whole spec-reviewed; §6 sign-off for UD0 granted
-2026-09-10 (UD1–UD3 still to run). Per-slice detail is in the "## Migration status" log
+2026-09-10 (UD3 still to run). Per-slice detail is in the "## Migration status" log
 further down.
 
 ## Summary
@@ -1154,20 +1156,36 @@ As of this writing:
     encoder emits those from live properties, never from `model_extra`. This pre-resolves the RM6
     task 28.4 stale-vs-omitted ambiguity for the computed `_` keys — post-UD0 `model_dump` never
     carries them, so RM6 must recompute-and-inject (or drop with §6 sign-off).
-  - **Pre-existing whole-map limitation (NOT a UD0 regression) — for UD1–UD3 / RM6.**
-    `Module.__encode_core_parameters`'s MN8 `registers` branch rebuilds the module-level register
-    list purely from the io_model (`RegisterData`), which pre-UD1/UD2 carries no user params — so
-    a user parameter set on a register or field via `element['x'] = …` is already dropped from a
-    whole-map `to_yaml_data()` at HEAD (only module-level params survive that path; isolated
-    `Field.to_yaml_data()` still round-trips them). UD0 is byte-identical to that lossy baseline.
-    UD1/UD2 mirror the params onto the models; RM6's `model_dump` encoder is where they reach
-    disk. Also: `Field._commit_base` (and the `Register`/`Module` `*Data` rebuild equivalents)
-    reconstruct `__base` without carrying `user_defined` — UD1 must add `user_defined=` there or a
-    later `size`/`resetValue` write wipes the mirrored params. **Tracked by
+  - **Pre-existing whole-map limitation (NOT a UD0 regression) — CLOSED ONLY AT RM6, NOT by
+    UD1+UD2.** `Module.__encode_core_parameters`'s MN8 `registers` branch rebuilds the
+    module-level register list purely from the io_model (`RegisterData`), which pre-UD1/UD2
+    carries no user params — so a user parameter set on a register or field via
+    `element['x'] = …` is already dropped from a whole-map `to_yaml_data()` at HEAD (only
+    module-level params survive that path; isolated `Field.to_yaml_data()` still round-trips
+    them). UD0 is byte-identical to that lossy baseline. UD1/UD2 mirror the params onto the
+    models (`field.data.user_defined` / `register.data.user_defined` are correctly populated
+    after UD1/UD2), but that alone does NOT flip this — the MN8 `registers` branch (`_module.py`)
+    and the RN11 serialize-flip branch (`_register.py`) both call `model_dump(...,
+    exclude={"user_defined": True, ...})` on the pydantic snapshot, and that exclude is
+    load-bearing (not defensive): `default_factory=dict` + `exclude_none` would otherwise emit
+    `userDefined: {}` on every register/field regardless of content, breaking byte-identical
+    YAML for the common no-user-params case. So the mirrored data exists but nothing reads it at
+    whole-map encode time until RM6 replaces this whole per-element `__encode_*`/`model_dump`-
+    with-excludes chain with a single recursive `model_dump` (task 28.2) — **that is the actual
+    fix**, verified empirically post-UD2 (2026-09-11): `register.data.user_defined` correctly
+    shows `{"registerMeta": "rv"}` but the whole-map round trip still raises `KeyError:
+    'Register parameter not in core or user data, registerMeta'` on reload. Also: `Field._commit_base`
+    (and the `Register`/`Module` `*Data` rebuild equivalents) reconstruct `__base` without
+    carrying `user_defined` — UD1 added `user_defined=` there for `Field`; `Register`/`Module`
+    have no equivalent rebuild site to fix (confirmed for `Register` in UD2 — `RegisterData` is
+    constructed exactly once, in `__init__`, never rebuilt). **Tracked by
     `tests/ci/integration/test_yaml_io.py::TestRegisterAndFieldUserParamsSurviveWholeMapRoundTrip`
-    — `xfail(strict=True)` added in UD0; promote it to a normal assertion when UD1/UD2 flip it
-    green** (independently reproduced 2026-09-10: module param survives, register + field params
-    `KeyError` on reload).
+    — `xfail(strict=True)` added in UD0; stays `xfail` through UD1 and UD2 (both correctly landed,
+    neither claims to close this); promote it to a normal assertion only at RM6, once the MN8/RN11
+    excludes are removed and the whole-tree `model_dump` actually emits the flattened/relocated
+    user params** (independently reproduced 2026-09-10 pre-UD1/UD2: module param survives,
+    register + field params `KeyError` on reload; re-confirmed 2026-09-11 post-UD1+UD2: identical
+    `KeyError` — the mirrors alone change nothing about this specific symptom, as expected).
   - **Tests.** RED (task 26a.1, confirmed failing on `AttributeError: 'RegisterData' object has
     no attribute 'user_defined'` / `KeyError: 'userDefined'`):
     `tests/ci/unit/core/io_model/test_registermap.py::TestRegisterMapLoadUserDefinedSweep` —
@@ -1209,9 +1227,59 @@ As of this writing:
   `test_user_defined_survives_commit_base_rebuild_on_size_write` pins the `_commit_base` carry — fails
   `assert {} == {'meta': 1}` without it, per change + architecture reviewers). Full
   `pytest tests/ci/unit tests/ci/integration`: 1070 passed, 2 xfailed; ruff/mypy clean; unit coverage
-  95.6% (floor 90); `pre-commit run --all-files` green. The xfail
-  `TestRegisterAndFieldUserParamsSurviveWholeMapRoundTrip` stays xfail — UD1 fixes the field half, UD2
-  flips it (register half).
+  95.6% (floor 90); `pre-commit run --all-files` green. **Correction (made during UD2, 2026-09-11):**
+  this bullet originally claimed "UD2 flips it (register half)" for the
+  `TestRegisterAndFieldUserParamsSurviveWholeMapRoundTrip` xfail — that was wrong, written before
+  either slice was checked against the actual whole-map encode path. See the corrected UD0 status
+  bullet above and the UD2 bullet below: the xfail is closed only at RM6, not by UD1+UD2.
+- **Group UD / Slice UD2 — `Register` user-param encode mirror (landed 2026-09-11, staged).**
+  Capability slice, exact UD1/RN13/MN9/RM4 shape, one level up. New private
+  `Register.__mirror_user_params_to_base()` (`core/elements/register/_register.py`) —
+  clear-and-rebuild `self.__base.user_defined = {k: p.value for k, p in self.__user_data.items()}`
+  (dict comprehension preserves the `__user_data` OrderedDict's insertion order). Called from
+  three sites, matching UD1: the `__setitem__` user-param branch, the
+  `acquire_user_defined_parameters` decode closure (throwaway scaffolding — RM5's decode inversion
+  deletes it), and an encode-time re-run in `__encode_core_parameters` next to the existing
+  `__mirror_bit_fields_to_base()` / `__mirror_bit_map_to_base()` / `__mirror_next_field_index_to_base()`
+  re-runs. **Difference from UD1: no `_commit_base`-style carry needed.** Unlike `Field`,
+  `RegisterData` (`self.__base`) is constructed exactly once, in `Register.__init__`, and never
+  rebuilt from scratch elsewhere in `_register.py` — grep-confirmed only one `RegisterData(` call
+  site — so there is no UD1-style "rebuild wipes the mirror" gotcha to guard against; the RED tests
+  correspondingly have 2 methods, not 3 (no "survives rebuild" case). `_PHANTOM_USER_PARAM_ON_DISK_KEYS`
+  untouched (legacy-decode-only, RM5 obviates it). Legacy `Register.__encode_user_parameters` /
+  `to_yaml_data` UNCHANGED — still emit from `__user_data` at top level.
+  Byte-identical YAML confirmed (HEAD-vs-working diff on an API-built map with a register user
+  param; `TestRegisterMapByteIdenticalRoundTrip` and MN8 `TestModuleRegistersSerializedRepresentation`
+  green). RED (task 26c.1): unit assertions that `register.data.user_defined` stays `{}` after
+  `register["myKey"] = "v"` and after `Register.from_yaml_data(<register dict with a user param>)`
+  — both failed `assert {} == {'myKey': 'v'}`; landed as
+  `test_register_data.py::TestRegisterUserDefinedMirror` (2 methods, appended to the existing
+  `RegisterData`-focused test module). Full `pytest tests/ci/unit tests/ci/integration`: 1072
+  passed, 2 xfailed; ruff/mypy clean; unit coverage 95.6% (floor 90); `pre-commit run --all-files`
+  green.
+  **Finding (verified empirically, not assumed from docs): the whole-map xfail
+  `TestRegisterAndFieldUserParamsSurviveWholeMapRoundTrip` does NOT flip after UD1+UD2 — it was
+  never going to.** The task brief for this slice inherited the UD1 bullet's incorrect "UD2 flips
+  it" claim; running the test with `--runxfail` shows it still genuinely fails with `KeyError:
+  'Register parameter not in core or user data, registerMeta (m1.r1)'`, not merely stays
+  xfail-marked. Root cause confirmed by direct inspection and a standalone repro script: the
+  whole-map encode path (`Module.__encode_core_parameters`'s MN8 `registers` branch, `_module.py`)
+  builds its register list via `register_encapsulation.model_dump(..., exclude={"register":
+  {"user_defined": True, "bit_fields": {"__all__": {"field": {"user_defined": True}}}}})` — it
+  unconditionally excludes `user_defined` from both the register and every nested field at the
+  pydantic-dump level, regardless of whether the mirror is populated. That exclude is load-bearing,
+  not defensive (see the UD0 status bullet above): removing it naively would emit `userDefined: {}`
+  on every register/field and break byte-identical YAML for the ordinary no-user-params case. Fixing
+  this for real requires RM6's planned rework (task 28.2: replace the whole per-element
+  `__encode_*`/`model_dump`-with-excludes chain with a single recursive `model_dump` of the whole
+  tree) — it is not a capability-slice-sized change, and doing it here would have meant redesigning
+  the MN8/RN11 encode branches mid-slice. Corrected in this same commit: the UD0 bullet's
+  "Tracked by ..." sentence and the UD1 bullet's "UD2 flips it" claim (both above), and a new note
+  on tasks.md task 28.2 (RM6) pointing at the exact `exclude=` clauses that must be replaced. The
+  whole-map xfail test itself is left completely untouched — still `xfail(strict=True)`, no
+  docstring change — since it is not actually closed. See the corrected UD0 bullet above for the
+  full mechanism and the empirical evidence (`register.data.user_defined` correctly shows
+  `{"registerMeta": "rv"}`; the whole-map round trip still drops it).
 - **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
   `Register`, `Field`, `BitMap` — but not every corresponding `core/elements/` class has
   been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for

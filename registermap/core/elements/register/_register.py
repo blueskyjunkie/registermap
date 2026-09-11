@@ -306,6 +306,15 @@ class Register(
         # the serialize-flip to read RegisterData is deferred to RM6.
         self.__base.next_field_index = self.__next_field_index
 
+    def __mirror_user_params_to_base(self: _T) -> None:
+        # specs/system/004-io-model-migration/ UD2: clear-and-rebuild
+        # mirror of the live legacy __user_data OrderedDict onto
+        # RegisterData.user_defined, keeping insertion order via dict
+        # comprehension.
+        self.__base.user_defined = {
+            k: p.value for k, p in self.__user_data.items()
+        }
+
     def review_size_change(self: _T) -> None:
         """
         Used by size change subscriptions to notify a Register object that it
@@ -839,6 +848,9 @@ class Register(
             )
 
             self.__user_data[key] = Parameter(name=key, value=value)
+            # specs/system/004-io-model-migration/ UD2: mirror user params onto
+            # the pydantic model.
+            self.__mirror_user_params_to_base()
         # Assume that any change events in bit fields or constraints will be
         # taken care of using registered observers of the relevant objects.
 
@@ -1102,6 +1114,9 @@ class Register(
                     and (name not in _PHANTOM_USER_PARAM_ON_DISK_KEYS)
                 ):
                     self.__user_data[name] = Parameter(name=name, value=value)
+            # specs/system/004-io-model-migration/ UD2: mirror user params onto
+            # the pydantic model.
+            self.__mirror_user_params_to_base()
 
         def get_parameters(this_data: dict) -> bool:
             acquire_constraints(this_data)
@@ -1153,6 +1168,9 @@ class Register(
         # `core_parameters`) -- no known staleness vector for this plain-int
         # counter, just a consistent hook for RM6's whole-tree re-mirror.
         self.__mirror_next_field_index_to_base()
+        # specs/system/004-io-model-migration/ UD2: re-run the recompute-fresh
+        # user params mirror at encode time for the same reason.
+        self.__mirror_user_params_to_base()
 
         encoded_parameters = list()
         encoded_parameters.append(
