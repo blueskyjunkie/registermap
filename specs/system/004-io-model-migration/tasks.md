@@ -723,7 +723,7 @@ below implement Plan B; each is its own red-green-review cycle and commit.
       foundation. (Restored 2026-09-11 — an earlier draft of this section dropped this explicit
       gate when RM5 was rewritten into RM5.0–RM5.6; spec-reviewer caught the gap.)
 
-- [ ] 27.0 **Slice RM5.0 — `MemoryConfiguration._wrap(model)` factory (prerequisite #7).**
+- [x] 27.0 **Slice RM5.0 — `MemoryConfiguration._wrap(model)` factory (prerequisite #7).**
       `core/memory/_configuration.py`'s `MemoryConfiguration.from_yaml_data` does
       `cls()` then `model_validate`s a raw dict into `__base` — but RM5.1 onward needs to wrap
       an *already-validated* `io_model.MemoryConfiguration` instance (from

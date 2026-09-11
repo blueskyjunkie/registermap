@@ -10,9 +10,11 @@ Migration status as of 2026-09-11: `MemoryConfiguration` fully migrated;
 cancelled/folded into RM6); **Group UD complete — slices UD0, UD1, UD2, UD3 all landed**
 (`userDefined` model field + `load()` sweep, plus the `Field`/`Register`/`Module` encode
 mirrors). The mirrors alone do NOT make user params reach disk on the whole-map path — that is
-RM6-gated, see the UD0 "Pre-existing whole-map limitation" status bullet. Remaining: **MN11**
-(bugfix, prerequisite for RM5), then **RM5** (Plan B, staged as RM5.0–RM5.6 — see the Group RM
-RM5 bullet), then RM6–RM7. The forward plan is in "## Remaining migration slices" below — added
+RM6-gated, see the UD0 "Pre-existing whole-map limitation" status bullet. **MN11 landed**
+(`Module.instances` decode fix — the shipped fix diverged from the design's original
+hypothesis, see its Group M bullet). All of RM5's prerequisites (task 27.-1's list) are now
+verified done. Remaining: **RM5** (Plan B, staged as RM5.0–RM5.6 — see the Group RM RM5
+bullet), then RM6–RM7. The forward plan is in "## Remaining migration slices" below — added
 and reviewed
 (`spec-reviewer` + `architecture-reviewer`, two rounds) and user-approved 2026-08-29;
 `tasks.md` in this directory implements it. Group UD as a whole spec-reviewed; §6 sign-off for
@@ -1098,6 +1100,27 @@ As of this writing:
   (with RN13, MN9) -- Group RM counter work now complete. Next order: **Group UD** (§26a–26d,
   `userDefined:` isolation — added 2026-09-10, replaces the `specs/features/012` dependency),
   then RM5.
+- **RM5.0 — `MemoryConfiguration._wrap(model)` factory (landed 2026-09-11).** RM5.0 is a
+  **prerequisite slice for RM5.1** (`RegisterMap.from_yaml_data` shim using `load()`) —
+  a new factory method wrapping an already-validated `io_model.MemoryConfiguration` by identity
+  (no re-parsing). The factory addresses a critical staleness bug in the naive approach (bare
+  `__base` swap): a direct instance `__base` assignment would leave the cached
+  `__maximum_memory_address` stuck at the `cls()` default (`None`) instead of reflecting the
+  wrapped model's `address_bits`, because only the `address_bits` property setter (not a direct
+  `__base` swap) recomputes it — the exact class of bug MN11 discovered and fixed for `instances`
+  (pre-existing decode-time observer firing gap). The `_wrap` factory computes `__maximum_memory_address`
+  afresh from the model's `address_bits` field, mirroring the `__init__` and `address_bits` setter
+  logic. This staleness was verified via the new `TestWrap` test class
+  (`tests/ci/unit/core/memory/test_memory_configuration.py::TestWrap`), which includes explicit
+  `maximum_memory_address` assertions that would fail under a naive bare-swap implementation.
+  `MemoryConfiguration.from_yaml_data` was also rewritten to delegate to `_wrap`, so both paths
+  now share the same bug fix — there is no longer a separate, deferred copy of this staleness bug.
+  **Forward note (architecture-reviewer, not to act on now):** `__maximum_memory_address` is now
+  computed independently in three places (`__init__`, the `address_bits` property setter, and
+  `_wrap`) — a future slice could consolidate this by making it a plain derived property instead
+  of a cached field, removing the duplication. Full `tests/ci/unit tests/ci/integration` green
+  (1076 passed, 1 xfailed); `ruff`/`mypy` clean. One of RM5's prerequisites (the forward-note
+  item 7 in the RM5 description below); RM5.1 depends on this landing first.
 - **Group UD / Slice UD0 — `userDefined` model field + `io_model.RegisterMap.load()` upgrade
   sweep (landed 2026-09-10, staged).** `ModuleData` / `RegisterData` / `FieldData`
   (`core/io_model/_module.py` / `_register.py` / `_field.py`) each gain a declared

@@ -325,15 +325,35 @@ class MemoryConfiguration(
         return this_page_base_address
 
     @classmethod
+    def _wrap(cls: typing.Type[_T], model: MemoryConfigurationBase) -> _T:
+        """Wrap an already-validated io_model.MemoryConfiguration by
+        identity.
+
+        The resulting instance's `.data` property will be the exact object
+        passed in. The cached `__maximum_memory_address` is recomputed from
+        the model's `address_bits` to avoid stale defaults.
+
+        Args:
+            model: The MemoryConfigurationBase instance to wrap.
+
+        Returns:
+            A MemoryConfiguration instance wrapping the model.
+        """
+        instance = cls()
+        instance.__base = model
+        instance.__maximum_memory_address = (
+            pow(2, model.address_bits) if model.address_bits else None
+        )
+        return instance
+
+    @classmethod
     def from_yaml_data(cls: typing.Type[_T], yaml_data: dict) -> _T:
         # TODO: Eventually transition fully to pydantic parsing and the
         #       from_yaml_data and to_yaml_data methods will be obsolete.
-        memory_space = cls()
-        memory_space.__base = MemoryConfigurationBase.model_validate(
-            yaml_data[memory_space.__key_name]
+        model = MemoryConfigurationBase.model_validate(
+            yaml_data[cls.__key_name]
         )
-
-        return memory_space
+        return cls._wrap(model)
 
     def to_yaml_data(self: _T) -> dict:
         # TODO: Eventually transition fully to pydantic parsing and the

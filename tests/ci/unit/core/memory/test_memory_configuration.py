@@ -31,6 +31,9 @@ import pytest
 from registermap.core.io_model._default_values import (
     DEFAULT_PAGE_SIZE_MEMORY_UNITS,
 )
+from registermap.core.io_model._memory import (
+    MemoryConfiguration as MemoryConfigurationBase,
+)
 from registermap.core.memory import MemoryConfiguration
 from registermap.exceptions import ConfigurationError
 from tests.ci.unit.core.elements.mock_observer import MockObserver
@@ -521,3 +524,40 @@ class TestYamlLoadSave:
         assert decoded_memory_space.base_address == 0x10
         assert decoded_memory_space.memory_unit_bits == 16
         assert decoded_memory_space.page_size_memory_units is None
+
+
+class TestWrap:
+    def test_wrap_recomputes_maximum_memory_address_from_wrapped_model(
+        self,
+    ):
+        """``_wrap`` must swap in the already-validated model by identity
+        (``.data is model``), expose its ordinary properties, and — the
+        point of this test — recompute the cached
+        ``maximum_memory_address`` from the wrapped model's
+        ``address_bits`` rather than leaving the ``cls()`` default (``None``)
+        stale. A naive ``_wrap`` that swaps ``__base`` without recomputing
+        the cache would pass the identity/read-through assertions but fail
+        the ``maximum_memory_address`` assertions below (specs/system/004
+        RM5.0).
+        """
+        model_with_address_bits = MemoryConfigurationBase(
+            base_address=0x10, memory_unit_bits=16, address_bits=16
+        )
+
+        wrapped = MemoryConfiguration._wrap(model_with_address_bits)
+
+        assert wrapped.data is model_with_address_bits
+        assert wrapped.base_address == model_with_address_bits.base_address
+        assert (
+            wrapped.memory_unit_bits == model_with_address_bits.memory_unit_bits
+        )
+        assert wrapped.maximum_memory_address == pow(2, 16)
+
+        model_without_address_bits = MemoryConfigurationBase()
+
+        wrapped_without_address_bits = MemoryConfiguration._wrap(
+            model_without_address_bits
+        )
+
+        assert wrapped_without_address_bits.data is model_without_address_bits
+        assert wrapped_without_address_bits.maximum_memory_address is None
