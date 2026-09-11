@@ -322,3 +322,44 @@ class TestFieldParentSerializeFlip:
 
         assert field.parent is register
         assert not isinstance(field.parent, StructuredName)
+
+
+class TestFieldUserDefinedMirror:
+    """specs/system/004-io-model-migration/ slice UD1.
+
+    After a user-defined parameter is set, ``field.data.user_defined``
+    must reflect the live legacy ``__user_data`` (key -> Parameter.value).
+    """
+
+    def test_set_item_mirrors_onto_data(self):
+        under_test = Field()
+
+        under_test["myKey"] = "v"
+
+        assert under_test.data.user_defined == {"myKey": "v"}
+
+    def test_from_yaml_data_mirrors_onto_data(self):
+        under_test = Field.from_yaml_data(
+            {
+                "field": {
+                    "name": "f",
+                    "size": 1,
+                    "resetValue": 0,
+                    "myKey": "v",
+                }
+            }
+        )
+
+        assert under_test.data.user_defined == {"myKey": "v"}
+
+    def test_user_defined_survives_commit_base_rebuild_on_size_write(self):
+        # slice UD1: a `size` write triggers a `_commit_base` rebuild of
+        # FieldData. The user_defined mirror must be carried across that
+        # rebuild (the `user_defined=base.user_defined` carry in
+        # `_field.py::_commit_base`). Without that carry this resets to {}.
+        under_test = Field()
+        under_test["meta"] = 1
+
+        under_test["size"] = 8
+
+        assert under_test.data.user_defined == {"meta": 1}

@@ -569,16 +569,23 @@ Capability slice, RN13/MN9/RM4 shape. Legacy encode/decode paths unchanged. The
 deletes that closure and populates `__user_data` from `model.user_defined` instead (same as
 the RN13/MN9/RM4 write-site hooks).
 
-- [ ] 26b.1 RED: unit in `tests/ci/unit/core/elements/field/` — `field["myKey"] = "v"` then
+- [x] 26b.1 RED: unit in `tests/ci/unit/core/elements/field/` — `field["myKey"] = "v"` then
       `field.data.user_defined == {"myKey": "v"}`; and after `Field.from_yaml_data(<field dict
       with a user param>)`, same. Confirm both RED (`field.data.user_defined` stays `{}`).
-- [ ] 26b.2 GREEN: `Field.__mirror_user_params_to_base()` — clear-and-rebuild
+      *(Landed in `test_field_data.py::TestFieldUserDefinedMirror` (consolidated next to B8's
+      `TestFieldParentSerializeFlip`), not a standalone file — cleanliness-reviewer. 3rd method
+      `test_user_defined_survives_commit_base_rebuild_on_size_write` pins the `_commit_base` `user_defined=`
+      carry.)*
+- [x] 26b.2 GREEN: `Field.__mirror_user_params_to_base()` — clear-and-rebuild
       `self.__base.user_defined = {k: p.value for k, p in self.__user_data.items()}`
       (insertion order preserved). Call from `__setitem__`'s user-param branch, from
       `acquire_user_parameters` on decode, and re-run at encode time in
       `__encode_core_parameters` (next to `__mirror_parent_to_base`). Legacy
       `__encode_user_parameters` still emits from `__user_data` — unchanged.
-- [ ] 26b.3 Full suite green; byte-identical YAML; `design.md` bullet; commit.
+- [x] 26b.3 Full suite green; byte-identical YAML; `design.md` bullet; commit.
+      *(1070 passed / 2 xfailed; ruff/mypy clean; unit coverage 95.6%; `pre-commit run --all-files`
+      green; byte-identical YAML confirmed HEAD-vs-working. Staged, not committed (GPG). `xfail`
+      `TestRegisterAndFieldUserParamsSurviveWholeMapRoundTrip` still xfail — UD2 flips it.)*
 
 ### 26c. Slice UD2 — `Register` user-param encode mirror
 

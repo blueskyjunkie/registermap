@@ -1186,6 +1186,32 @@ As of this writing:
     `load()` raw-dict sweep walk into the single validated-model traversal (two parallel 3-deep
     walks today); (ii) drop the `bitFields`/`bit_fields` dual-key accommodation in the sweep — it
     exists only for snake_case test fixtures, not the on-disk shape RM0 pinned.
+- **Group UD / Slice UD1 — `Field` user-param encode mirror (landed 2026-09-10, staged).**
+  Capability slice, exact RN13/MN9/RM4 shape. New private `Field.__mirror_user_params_to_base()`
+  (`core/elements/field/_field.py`) — clear-and-rebuild
+  `self.__base.user_defined = {k: p.value for k, p in self.__user_data.items()}` (dict comprehension
+  preserves the `__user_data` OrderedDict's insertion order). Called from three sites, matching the
+  `__mirror_parent_to_base` (B8) precedent directly above it: the `__setitem__` user-param branch, the
+  `acquire_user_parameters` decode closure (throwaway scaffolding — RM5's decode inversion deletes that
+  closure and populates `__user_data` from `model.user_defined`), and an encode-time re-run in
+  `__encode_core_parameters` next to the existing `__mirror_parent_to_base()` call. `Field._commit_base`
+  — which rebuilds `self.__base = FieldData(...)` from scratch on every `reset_value`/`size` write — now
+  carries `user_defined=base.user_defined`; without it a later `f["size"] = N` wiped the mirror (flagged
+  in the UD0 status-log bullet). `Field.__init__`'s `FieldData(...)` left as-is (constructs empty, no user
+  params yet). Legacy `Field.__encode_user_parameters` / `to_yaml_data` UNCHANGED — still emit from
+  `__user_data` at top level; RM6's `model_dump` is what makes `userDefined` the on-disk form.
+  Byte-identical YAML confirmed (HEAD-vs-working diff on an API-built map with field user params + a global
+  field; `TestRegisterMapByteIdenticalRoundTrip` and MN8 `TestModuleRegistersSerializedRepresentation`
+  green). RED (task 26b.1): unit assertions that `field.data.user_defined` stays `{}` after
+  `field["myKey"] = "v"` and after `Field.from_yaml_data(<field dict with a user param>)` — both failed
+  `assert {} == {'myKey': 'v'}`; landed as `test_field_data.py::TestFieldUserDefinedMirror` (3 methods,
+  consolidated next to B8's `TestFieldParentSerializeFlip` per cleanliness-reviewer; the third method
+  `test_user_defined_survives_commit_base_rebuild_on_size_write` pins the `_commit_base` carry — fails
+  `assert {} == {'meta': 1}` without it, per change + architecture reviewers). Full
+  `pytest tests/ci/unit tests/ci/integration`: 1070 passed, 2 xfailed; ruff/mypy clean; unit coverage
+  95.6% (floor 90); `pre-commit run --all-files` green. The xfail
+  `TestRegisterAndFieldUserParamsSurviveWholeMapRoundTrip` stays xfail — UD1 fixes the field half, UD2
+  flips it (register half).
 - **`io_model` schema exists** for `RegisterMap`, `MemoryConfiguration`, `ModuleEncapsulation`,
   `Register`, `Field`, `BitMap` — but not every corresponding `core/elements/` class has
   been switched to wrap it yet. Check `core/elements/{module,register,field}/*.py` for

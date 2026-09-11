@@ -159,6 +159,9 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
 
             # Assume user data
             self.__user_data[key] = Parameter(name=key, value=value)
+            # specs/system/004-io-model-migration/ UD1: mirror user params onto
+            # the pydantic model.
+            self.__mirror_user_params_to_base()
 
         if key in _KEY_TO_BASE_ATTRIBUTE:
             # value was validated by the legacy Parameter above; mirror it
@@ -230,6 +233,9 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
                 parent=str(base.parent) if base.parent is not None else None,
                 reset_value=base.reset_value,
                 size=base.size,
+                # specs/system/004-io-model-migration/ UD1: preserve mirrored
+                # user params across rebuild.
+                user_defined=base.user_defined,
             )
         except pydantic.ValidationError as e:
             raise ConfigurationError(str(e)) from e
@@ -248,6 +254,14 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
             parent_value = self.__parent_register.canonical_id
 
         self.__base.parent = parent_value
+
+    def __mirror_user_params_to_base(self: _T) -> None:
+        # specs/system/004-io-model-migration/ UD1: clear-and-rebuild mirror of
+        # the live legacy __user_data OrderedDict onto FieldData.user_defined,
+        # keeping insertion order via dict comprehension.
+        self.__base.user_defined = {
+            k: p.value for k, p in self.__user_data.items()
+        }
 
     @property
     def bit_map(self: _T) -> BitMap:
@@ -503,6 +517,9 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
                 ):
                     # Assume a user defined parameter.
                     self.__user_data[name] = Parameter(name=name, value=value)
+            # specs/system/004-io-model-migration/ UD1: mirror user params onto
+            # the pydantic model.
+            self.__mirror_user_params_to_base()
 
         def get_parameters(this_data: dict) -> bool:
             nonlocal self
@@ -591,6 +608,9 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
         # parent mirror at encode time -- mutation-site calls alone go stale
         # after e.g. a register rename or a _commit_base rebuild.
         self.__mirror_parent_to_base()
+        # specs/system/004-io-model-migration/ UD1: re-run the recompute-fresh
+        # user params mirror at encode time for the same reason.
+        self.__mirror_user_params_to_base()
 
         # specs/system/004-io-model-migration/ B8: after the parent serialize-
         # flip, `self.__base.parent is None` is ambiguous -- genuinely global
