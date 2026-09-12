@@ -289,6 +289,35 @@ class RegisterInstance(
         self.__register[key] = value
 
     @classmethod
+    def from_data(
+        cls: typing.Type[_T],
+        model: RegisterData,
+        memory_space: typing.Any,
+        set_collection: typing.Any,
+        parent: typing.Optional[typing.Any] = None,
+    ) -> _T:
+        """Build RegisterInstance from an already-validated RegisterData.
+
+        This is the typed-attribute-reading alternative to the legacy
+        dict-based from_yaml_data path, used after io_model validation
+        has already occurred. Mirrors from_yaml_data's shape one level up
+        (Register.from_data instead of Register.from_yaml_data).
+        (specs/system/004-io-model-migration/ RM5.4)
+        """
+        this_register = Register.from_data(
+            model, memory_space, set_collection, parent=parent
+        )
+        this_object = cls(
+            memory_space,
+            parent=parent,
+            register=this_register,
+            set_collection=set_collection,
+        )
+        set_collection.register_set.add(this_object)
+
+        return this_object
+
+    @classmethod
     def from_yaml_data(  # type: ignore[override]
         cls: typing.Type[_T],
         yaml_data: dict,

@@ -27,6 +27,7 @@ import pydantic
 from registermap.core.elements.base import (
     IdentityElement,
     SizeObservableInterface,
+    fold_user_defined,
 )
 from registermap.core.elements.base._parameter import (
     ConstraintsParameter,
@@ -886,37 +887,6 @@ class Register(
                 [entry.destination.start, entry.destination.end],
             )
 
-    @staticmethod
-    def __fold_user_defined(register_data: dict) -> dict:
-        """Fold unrecognized keys into user_defined for RegisterData validation.
-
-        Mirrors Field._fold_user_defined, adapted to RegisterData. Separates
-        known RegisterData fields from unknown keys that will become user
-        parameters.
-        """
-        known = set(RegisterData.model_fields.keys())
-        known |= {
-            f.alias
-            for f in RegisterData.model_fields.values()
-            if f.alias is not None
-        }
-        known.add("userDefined")
-
-        folded: dict = {}
-        user_defined: dict = dict(register_data.get("userDefined") or {})
-        for key, value in register_data.items():
-            if key == "userDefined":
-                continue
-            if key in known or key.startswith("_"):
-                folded[key] = value
-            else:
-                user_defined[key] = value
-
-        if user_defined:
-            folded["userDefined"] = user_defined
-
-        return folded
-
     @classmethod
     def from_data(
         cls: typing.Type[_T],
@@ -1019,7 +989,7 @@ class Register(
             ):
                 del register_data[optional_key]
 
-        register_data = cls.__fold_user_defined(register_data)
+        register_data = fold_user_defined(RegisterData, register_data)
 
         # Fold user-defined parameters in field data too, since
         # FieldData.model_validate expects them to be in the "userDefined" key.

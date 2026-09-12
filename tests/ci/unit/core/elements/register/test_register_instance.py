@@ -19,7 +19,9 @@
 
 import pytest
 
+from registermap.core.elements.module import Module
 from registermap.core.elements.register import RegisterInstance
+from registermap.core.io_model import ConstraintCollection
 from registermap.core.io_model._register import RegisterData
 from registermap.core.memory import MemoryConfiguration
 from registermap.core.set import SetCollection
@@ -127,3 +129,48 @@ class TestRegisterInstanceData:
 
         assert isinstance(data, RegisterData)
         assert data.description == "hi"
+
+
+class TestRegisterInstanceFromData:
+    """specs/system/004-io-model-migration/ next slice (RED).
+
+    `RegisterInstance.from_data` builds a `RegisterInstance` directly from
+    an already-validated `RegisterData`, mirroring the existing
+    `from_yaml_data` classmethod's shape (this same file, above): build the
+    wrapped `Register` via `Register.from_data`, wrap it in `cls(...)`, and
+    register it in `set_collection.register_set`. Mirrors
+    `TestRegisterFromData`'s style (test_register_data.py).
+    """
+
+    def test_basic_scalar_wiring_and_registered_in_set_collection(self):
+        model = RegisterData(
+            name="r0",
+            constraints=ConstraintCollection(),
+            bit_fields=[],
+            bit_map=[],
+        )
+        set_collection = SetCollection()
+
+        instance = RegisterInstance.from_data(
+            model, MemoryConfiguration(), set_collection
+        )
+
+        assert instance["name"] == "r0"
+        assert any(r.canonical_id == "r0" for r in set_collection.register_set)
+
+    def test_parent_module_is_wired(self):
+        memory_space = MemoryConfiguration()
+        set_collection = SetCollection()
+        parent_module = Module(memory_space, set_collection)
+        model = RegisterData(
+            name="r0",
+            constraints=ConstraintCollection(),
+            bit_fields=[],
+            bit_map=[],
+        )
+
+        instance = RegisterInstance.from_data(
+            model, memory_space, set_collection, parent=parent_module
+        )
+
+        assert instance.parent is parent_module

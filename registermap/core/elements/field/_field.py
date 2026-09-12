@@ -23,7 +23,10 @@ import typing
 
 import pydantic
 
-from registermap.core.elements.base import IdentityElement
+from registermap.core.elements.base import (
+    IdentityElement,
+    fold_user_defined,
+)
 
 from ....core._observable import Observable
 from ....core.bits import BitMap, BitStoreInterface
@@ -459,28 +462,7 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
         BitMap._remove_reciprocal_map precedent for a cross-class-but-restricted
         method.
         """
-        known = set(FieldData.model_fields.keys())
-        known |= {
-            f.alias
-            for f in FieldData.model_fields.values()
-            if f.alias is not None
-        }
-        known.add("userDefined")
-
-        folded: dict = {}
-        user_defined: dict = dict(field_data.get("userDefined") or {})
-        for key, value in field_data.items():
-            if key == "userDefined":
-                continue
-            if key in known or key.startswith("_"):
-                folded[key] = value
-            else:
-                user_defined[key] = value
-
-        if user_defined:
-            folded["userDefined"] = user_defined
-
-        return folded
+        return fold_user_defined(FieldData, field_data)
 
     @classmethod
     def from_yaml_data(

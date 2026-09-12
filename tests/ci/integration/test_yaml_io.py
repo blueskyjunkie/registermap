@@ -14,6 +14,7 @@ import yaml
 
 from registermap.core._registermap import ParseError, RegisterMap, load, save
 from registermap.core.elements.field import Field
+from registermap.core.elements.module import Module
 from registermap.core.elements.register import Register
 from registermap.core.io_model import FieldData
 from registermap.core.io_model import RegisterMap as IoModelRegisterMap
@@ -966,6 +967,197 @@ class TestRegisterFromDataMatchesShimDecodedRegister:
         assert set(
             f.canonical_id for f in new_register.bit_map.destinations
         ) == set(f.canonical_id for f in shim_register.bit_map.destinations)
+
+
+class TestModuleFromDataMatchesShimDecodedModule:
+    """Slice RM5.4 (specs/system/004-io-model-migration/, tasks.md 27.4):
+    proves `Module.from_data(model, memory_space, set_collection)` -- a new
+    typed-attribute-reading alternative to the legacy dict-based
+    `Module.from_yaml_data` -- builds a `Module` object-graph-equivalent to
+    decoding the SAME document through the existing, already-validated-by-
+    `io_model` `RegisterMap.from_yaml_data` chain (which itself already goes
+    through RM5.3's `Register.from_data` for each register, via a new
+    `RegisterInstance.from_data`). This is the required "proof of behavioral
+    equivalence" for RM5.4's new capability, one level up from
+    `TestRegisterFromDataMatchesShimDecodedRegister` above.
+
+    `Module.from_data` does not exist yet -- a parallel unit-test-writer pass
+    is adding failing unit tests for its low-level behaviour -- so this is
+    RED for the simplest possible reason: `AttributeError: type object
+    'Module' has no attribute 'from_data'`.
+
+    The multi-instance case below guards the MN11 bugfix (`Module.
+    __decode_module`'s `instances` decode handler, see
+    `TestMultiInstanceModuleRoundTrip` above): `Module.from_data` must accept
+    an `instances > 1` `ModuleData` without raising, and must read
+    `instances` straight off the model rather than silently collapsing back
+    to the historical default of 1.
+    """
+
+    def test_from_data_matches_shim_decoded_module_for_basic_case(self):
+        this_map = RegisterMap()
+        module = this_map.add_module("myModule")
+        register = module.add_register("myRegister")
+        register["constraints"]["fixedAddress"] = 0x0
+        # Module-level (not register-level) user-defined parameter: Module.
+        # to_yaml_data() already excludes register-level user_defined from
+        # its own encoding of each register (a pre-existing, unrelated gap
+        # noted in RM5.3's design.md, out of scope for this slice's
+        # equivalence test), but a module-level one round-trips fine.
+        module["myParam"] = "value"
+
+        saved = this_map.to_yaml_data()
+
+        decoded_map = RegisterMap.from_yaml_data(saved)
+        shim_module = decoded_map["modules"]["myModule"]
+
+        validated = IoModelRegisterMap.load(saved["registermap"])
+        validated_module = validated.modules[0].module
+
+        new_module = Module.from_data(
+            validated_module, shim_module.memory, SetCollection()
+        )
+
+        self._assert_module_equivalence(new_module, shim_module)
+
+    def test_from_data_does_not_raise_for_multi_instance_module(self):
+        # THE MN11 CASE. Reuses TestMultiInstanceModuleRoundTrip's exact
+        # register/field fixture shape: a field wide enough that a single
+        # instance spans multiple memory units, so `instances` genuinely
+        # enlarges the module rather than exercising a trivial 1*1 layout.
+        this_map = RegisterMap()
+        this_map.memory.address_bits = 32
+        this_map.memory.base_address = 0
+        this_map.memory.memory_unit_bits = 8
+
+        module1 = this_map.add_module("m1")
+        register1 = module1.add_register("r1")
+        register1.add_field("f1", [0, 15], (0, 15))
+
+        module1["instances"] = 4
+        assert module1["instances"] == 4
+
+        saved = this_map.to_yaml_data()
+
+        decoded_map = RegisterMap.from_yaml_data(saved)
+        shim_module = decoded_map["modules"]["m1"]
+
+        validated = IoModelRegisterMap.load(saved["registermap"])
+        validated_module = validated.modules[0].module
+
+        # `Module.from_data` is called standalone here, never chained to a
+        # `previous_element` (that only happens inside a full RegisterMap
+        # decode/build). Realizing the multi-instance address/span layout
+        # requires that chaining, so it is out of scope for this direct
+        # `from_data` call -- `TestMultiInstanceModuleRoundTrip` (above)
+        # already covers that, at the full `RegisterMap.from_yaml_data`
+        # level, and stays untouched by this slice. The critical assertion
+        # here is narrower: `Module.from_data` must not raise for an
+        # `instances > 1` model, and `instances` itself must round-trip
+        # correctly -- guarding the exact MN11 regression (a decode handler
+        # that set the count before element realization used to trip the
+        # `len(self.__element) == instances` assertion in
+        # `__recalculate_instance_start_addresses`).
+        new_module = Module.from_data(
+            validated_module, shim_module.memory, SetCollection()
+        )
+
+        assert new_module.data.instances == 4
+        assert new_module.data.instances == shim_module.data.instances
+
+    def test_from_data_matches_shim_module_no_registers_or_constraints(
+        self,
+    ):
+        this_map = RegisterMap()
+        this_map.add_module("myModule")
+
+        saved = this_map.to_yaml_data()
+
+        decoded_map = RegisterMap.from_yaml_data(saved)
+        shim_module = decoded_map["modules"]["myModule"]
+
+        validated = IoModelRegisterMap.load(saved["registermap"])
+        validated_module = validated.modules[0].module
+
+        new_module = Module.from_data(
+            validated_module, shim_module.memory, SetCollection()
+        )
+
+        self._assert_module_equivalence(new_module, shim_module)
+
+    def test_from_data_matches_shim_decoded_module_with_multiple_registers(
+        self,
+    ):
+        this_map = RegisterMap()
+        module = this_map.add_module("myModule")
+        module.add_register("myFirstRegister")
+        module.add_register("mySecondRegister")
+        module.add_register("myThirdRegister")
+        module["constraints"]["fixedAddress"] = 0x100
+
+        saved = this_map.to_yaml_data()
+
+        decoded_map = RegisterMap.from_yaml_data(saved)
+        shim_module = decoded_map["modules"]["myModule"]
+
+        validated = IoModelRegisterMap.load(saved["registermap"])
+        validated_module = validated.modules[0].module
+
+        new_module = Module.from_data(
+            validated_module, shim_module.memory, SetCollection()
+        )
+
+        self._assert_module_equivalence(new_module, shim_module)
+
+    @staticmethod
+    def _assert_module_equivalence(new_module, shim_module):
+        new_yaml_data = copy.deepcopy(new_module.to_yaml_data())
+        shim_yaml_data = copy.deepcopy(shim_module.to_yaml_data())
+
+        # `_address`/`_spanMemoryUnits` are always emitted by Module.
+        # to_yaml_data() (unlike Register, where `_address` is only added by
+        # the RegisterInstance wrapper) -- but `new_module` was never chained
+        # to a `previous_element` inside this test (that only happens via a
+        # full RegisterMap decode/build), so its own base_address/
+        # span_memory_units are not meaningfully comparable to shim_module's
+        # realized ones. Pop both keys from BOTH sides before comparing.
+        for yaml_data in (new_yaml_data, shim_yaml_data):
+            yaml_data["module"].pop("_address", None)
+            yaml_data["module"].pop("_spanMemoryUnits", None)
+            # Each embedded register entry likewise carries a live `_address`
+            # merged in from the corresponding live register object, which is
+            # equally unrealized for new_module's (also-unchained) registers.
+            for register_entry in yaml_data["module"]["registers"]:
+                register_entry["register"].pop("_address", None)
+
+        assert new_yaml_data == shim_yaml_data
+
+        assert new_module.structured_name == shim_module.structured_name
+
+        if len(shim_module["constraints"]) > 0:
+            assert (
+                new_module["constraints"]["fixedAddress"]
+                == shim_module["constraints"]["fixedAddress"]
+            )
+
+        assert set(new_module["registers"].keys()) == set(
+            shim_module["registers"].keys()
+        )
+        for name in shim_module["registers"].keys():
+            new_register_yaml = copy.deepcopy(
+                new_module["registers"][name].to_yaml_data()
+            )
+            shim_register_yaml = copy.deepcopy(
+                shim_module["registers"][name].to_yaml_data()
+            )
+            new_register_yaml["register"].pop("_address", None)
+            shim_register_yaml["register"].pop("_address", None)
+            assert new_register_yaml == shim_register_yaml
+
+        assert (
+            new_module.data.next_register_index
+            == shim_module.data.next_register_index
+        )
 
 
 class TestBitMapDestinationMatchDoesNotCrossFieldIdentifierTypes:

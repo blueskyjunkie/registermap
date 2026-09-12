@@ -1452,6 +1452,149 @@ As of this writing:
   Full `tests/ci/unit tests/ci/integration` green (1104 passed, 1 xfailed, 96.82% coverage);
   `ruff format`/`ruff check`/`mypy` clean. Sub-slice of Plan B (tasks.md §27.3); next order: RM5.4
   (retire `Module.from_yaml_data`/`acquire_*`).
+- **RM5.4 -- retire `Module.from_yaml_data`/`acquire_*` (landed 2026-09-12).** Same shape one
+  level up from RM5.3: new classmethod
+  `Module.from_data(cls, model: ModuleData, memory_space, set_collection) -> Module`
+  (`core/elements/module/_module.py`) builds a `Module` directly from an already-validated
+  `io_model.ModuleData` -- constraints via `ConstraintsParameter.from_data`/`ConstraintTable.from_data`
+  (the same helpers RM5.3 added, reused verbatim, no new constraint-parsing logic); scalars
+  (`description`, `summary`, `name`) mirrored via the EXISTING `Module.__setitem__` (MN1/MN2/MN4's
+  mirror-to-base logic already there); `name` is the one scalar handled specially --
+  `Module.__setitem__` raises `ConfigurationError` for a non-`str` value on `description`/
+  `summary`/`name` (MN4 hardening), and `ModuleData.name` is `Optional[str] = None` for a bare/
+  nameless module, so `from_data` only calls `module["name"] = model.name` when `model.name is not
+  None`, leaving the constructor's own already-correct `None` default in place otherwise (a bare
+  `module["name"] = None` would incorrectly raise); `structured_name` and `next_register_index`
+  CONSUMED directly from the model, never recomputed/backfilled -- both are already backfilled
+  upstream by `io_model.RegisterMap.load()` for any document reaching this point via the real
+  production path; the OLD `acquire_structured_name`'s own fallback backfill (using
+  `set_collection.next_module_global_field_index` when the on-disk `structuredName` key was
+  missing) is gone, on purpose -- same precedent RM5.3 established for `Register`'s analogous
+  parent-module backfill fallback. Registers built via a NEW `RegisterInstance.from_data(model:
+  RegisterData, memory_space, set_collection, parent=None) -> RegisterInstance`
+  (`core/elements/register/_instance.py`), mirroring `RegisterInstance.from_yaml_data`'s existing
+  shape one-for-one but calling `Register.from_data` instead of `Register.from_yaml_data` -- one
+  per entry in `model.registers` (a list of `RegisterEncapsulation`, each `.register: RegisterData`),
+  inserted directly into the `RegistersParameter` `ElementList` already created by `Module.__init__`
+  (no wholesale replacement of that parameter object needed, unlike the legacy `acquire_registers`
+  closure's own replace-then-repopulate pattern -- inserting into the constructor's already-fresh
+  `ElementList` is behaviorally identical since nothing has mutated it yet, and matches
+  `Register.from_data`'s own simpler "insert into the constructor's already-fresh `BitFieldsParameter`"
+  precedent one level down). User params copied from `model.user_defined` directly (UD3's sweep
+  already filtered it).
+
+  **The MN11 invariant -- preserved, not "simplified away."** `instances` is deliberately NOT
+  applied via `module["instances"] = model.instances`: `Module.__setitem__` mutates the
+  already-constructed, already-observed `Parameter` object's `.value`, which unconditionally calls
+  `notify_observers()` -- and that `Parameter` already has this module's own size-change observer
+  wired to it from `__init__`. Firing that before this module has been chained to a
+  `previous_element` (chaining happens later, only once the caller inserts the built module into an
+  `ElementList` -- `Module.from_data` never does this itself) reaches `review_size_change()` with
+  `self.__element[0].start_address` still `None`, which crashes for a module carrying a
+  `fixedSizeMemoryUnits` constraint (see the MN11 bullet above for the original empirically-confirmed
+  crash). `Module.from_data` reproduces MN11's exact three-part fix instead: replace
+  `self.__core_data["instances"]` with a fresh, observer-less `Parameter(_, model.instances)`, THEN
+  re-attach `self.__size_observer` to it, THEN mirror `model.instances` onto `self.__base.instances`
+  directly (bypassing the notifying setter entirely). `__decode_module` (the only other place this
+  three-part pattern used to live) is deleted in this slice, so `Module.from_data` is now the SOLE
+  site of this pattern -- confirmed via a full-codebase grep, not assumed.
+
+  **`Module.from_yaml_data` reduced to a thin adapter** (dict -> two decode-time strictness checks
+  -> fold unknown keys into `userDefined` (module level, then recursively for each `registers[]`
+  entry and each of ITS `bitFields[]` entries) -> `ModuleData.model_validate` -> `from_data`), same
+  shape as `Field.from_yaml_data`/`Register.from_yaml_data`. Two decode-time rules preserved
+  explicitly, same technique RM5.2/RM5.3 established:
+  - A module document missing the `name` key ENTIRELY still raises
+    `ParseError("Parameter is not in yaml data, 'name'")`, even though `ModuleData.name` is
+    `Optional[str] = None` -- without this explicit check, retiring `acquire_name` would have
+    silently turned an always-rejected input into an accepted one. A key present with an explicit
+    `null` value is untouched by this check (unchanged: still accepted).
+  - An explicit `null` for `description`/`summary`/`instances` (key present, value `None`) is
+    deleted from the dict before `model_validate`, falling back to each field's pydantic default,
+    matching legacy's tolerance for the exact same case -- `instances` is a THIRD such field beyond
+    the `description`/`summary` pair RM5.2/RM5.3 already handled, since legacy's
+    `integer_parameter(..., optional=True)` silently ignored (never raised on, never recorded) an
+    explicit `instances: null` rather than treating it as an error, leaving the constructor default
+    (`1`) in place -- the same end state as deleting the key and letting `ModuleData.instances: int
+    = 1`'s own default apply.
+  - A NEW third check beyond RM5.2/RM5.3's two: legacy `acquire_str_scalar` also explicitly
+    type-checked `description`/`summary`/`name`, raising `ConfigurationError("Module {0} must be a
+    string, not {1}")` for a non-`str` value (MN4 hardening, predates this slice) -- preserved
+    verbatim ahead of `model_validate`, since a bare `pydantic.ValidationError` (which is what
+    `ModuleData.model_validate` would raise instead, wrapped to `ConfigurationError(str(e))` by the
+    adapter's own catch-all) does not contain the substring `"must be a string"` that a pre-existing
+    test (`test_module_data.py`'s non-str-scalar regression test) asserts on -- without this check,
+    the exception TYPE would stay `ConfigurationError` (still Category A, not a new divergence) but
+    the MESSAGE would silently change, breaking that test's `match=` assertion. Recorded here as a
+    Category A precedent-extension (RM5.1/RM5.2/RM5.3 already established "same exception type,
+    different message, preserved explicitly where a test pins the message" as unremarkable), not a
+    fresh sign-off item.
+
+  **Fold-helper unification (prerequisite refactor, same commit).** RM5.3 flagged
+  `Register`'s own top-level `__fold_user_defined` as near-verbatim duplication of
+  `Field._fold_user_defined`'s algorithm, recommending a shared, model-class-parameterized helper
+  before a third near-copy was needed for `ModuleData` here. That extraction landed as this
+  slice's first step: `fold_user_defined(model_class: Type[pydantic.BaseModel], data: dict) -> dict`
+  (`core/elements/base/_fold_user_defined.py`, re-exported from `core/elements/base/__init__.py`)
+  generalizes the identical algorithm both classes had duplicated. `Field._fold_user_defined` is
+  now a one-line delegate (`return fold_user_defined(FieldData, field_data)`), kept under its
+  existing name/signature since `Register.from_yaml_data` still calls it cross-class for its own
+  nested field folding; `Register.__fold_user_defined` (the private duplicate) is deleted entirely,
+  its one call site now calling `fold_user_defined(RegisterData, register_data)` directly. New unit
+  test `tests/ci/unit/core/elements/base/test_fold_user_defined.py` (6 methods) pins the shared
+  helper's behavior directly against both `FieldData` and `RegisterData`. Pure refactor, no
+  behavior change -- confirmed via the full suite staying green before `Module.from_data` touched
+  anything.
+
+  Nested fold traversal (module -> each register -> each register's bit fields) calls the shared
+  `fold_user_defined(model_class, data)` helper directly for both `RegisterData` and `FieldData`,
+  rather than delegating to
+  `Register`'s or `Field`'s own fold entry points -- **architecture-reviewer flagged this as a
+  missed generalization**: `Register.from_yaml_data` already encapsulates "fold a register block
+  plus its nested field blocks" behind `Field._fold_user_defined` per field, and `Module.from_yaml_data`
+  reaching two levels down to call `fold_user_defined(FieldData, ...)` directly (importing `FieldData`
+  itself) breaks the one-level-of-knowledge layering RM5.2/RM5.3 established, and is a fourth
+  near-copy of the same fold-traversal shape the just-landed helper extraction was meant to prevent.
+  Suggested follow-up (not blocking, not done this slice): give `Register` its own
+  `_fold_user_defined(register_data)` classmethod (symmetric with `Field._fold_user_defined`) that
+  internally delegates to `Field._fold_user_defined` per `bitFields` entry, so `Module.from_yaml_data`
+  can call `Register._fold_user_defined(register_block)` per entry and drop its own `FieldData`/
+  `RegisterData` imports entirely. Tracked here for a later cleanup pass (RM5.5 or a dedicated
+  follow-up), same disposition RM5.3's own near-verbatim-duplication finding got before this slice
+  resolved it.
+
+  **Section 6 sign-off -- resolved in this slice, per the per-slice rule.** No fresh sign-off
+  required: the one Category B item (a module document omitting `constraints`/`registers` entirely)
+  is the same gap RM5.1 already audited and got explicit user sign-off for, now also reachable via
+  direct `Module.from_yaml_data` calls -- restated per precedent, not a new decision. The
+  `name`-missing preservation and the `must be a string` message preservation above were specifically
+  added to PREVENT new, un-signed-off divergences, not to request sign-off for a gratuitous
+  permissiveness change.
+
+  **Required proof of equivalence:** `tests/ci/integration/test_yaml_io.py::
+  TestModuleFromDataMatchesShimDecodedModule` (4 methods) proves `Module.from_data`'s output is
+  object-graph-equivalent (`to_yaml_data()` modulo live `_address`/`_spanMemoryUnits` keys that an
+  unchained module cannot meaningfully populate, `structured_name`, constraints, per-register
+  `to_yaml_data()`, `next_register_index`) to decoding the same document through the full,
+  already-`io_model`-validated `RegisterMap.from_yaml_data` chain -- a basic case (one register, a
+  `fixedAddress` constraint, a module-level user-defined parameter), **the MN11 case** (a
+  multi-instance module, `instances=4`, reusing `TestMultiInstanceModuleRoundTrip`'s own
+  wide-field fixture shape -- asserts `Module.from_data` does not raise and `instances` itself
+  round-trips; realized multi-instance addressing is intentionally NOT asserted here since that
+  requires chaining to a `previous_element`, which a standalone `from_data` call never does --
+  `TestMultiInstanceModuleRoundTrip` itself, unmodified, remains the end-to-end proof for realized
+  addressing and is confirmed still green), an empty case (no registers, no constraints), and a
+  multiple-registers case. `tests/ci/unit/core/elements/module/test_module_data.py::TestModuleFromData`
+  (11 methods) pins `from_data`'s own direct behavior (scalar wiring, `name=None` non-crash,
+  structured_name/next_register_index consumed-not-recomputed, constraints present/absent, registers
+  wired via `RegisterInstance.from_data`, multi-register ordering, user-defined mirroring, and the
+  MN11 regression case directly: `instances=2` plus a `fixedSize` constraint must not raise).
+  `tests/ci/unit/core/elements/register/test_register_instance.py::TestRegisterInstanceFromData`
+  (2 methods) pins the new `RegisterInstance.from_data` wrapper directly.
+
+  Full `tests/ci/unit tests/ci/integration` green (1127 passed, 1 xfailed, 96.44% coverage);
+  `ruff format`/`ruff check`/`mypy` clean. Sub-slice of Plan B (tasks.md §27.4); next order: RM5.5
+  (retire `RegisterMap`'s own remaining `acquire_*` + delete the RM5.1 shim's reparse step).
 - **Group UD / Slice UD0 — `userDefined` model field + `io_model.RegisterMap.load()` upgrade
   sweep (landed 2026-09-10, staged).** `ModuleData` / `RegisterData` / `FieldData`
   (`core/io_model/_module.py` / `_register.py` / `_field.py`) each gain a declared

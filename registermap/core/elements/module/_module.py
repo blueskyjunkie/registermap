@@ -26,6 +26,7 @@ from registermap.core.elements.base import (
     AddressObservableInterface,
     IdentityElement,
     SizeObservableInterface,
+    fold_user_defined,
 )
 from registermap.core.elements.base._parameter import (
     ConstraintsParameter,
@@ -40,6 +41,8 @@ from ....core.io_model import (
     RegisterEncapsulation,
     StructuredName,
 )
+from ....core.io_model._field import FieldData
+from ....core.io_model._register import RegisterData
 from ....core.memory import AddressableMemoryElement, BitsMemoryElement
 from ....core.observer import (
     AddressChangeObserver,
@@ -48,11 +51,6 @@ from ....core.observer import (
 )
 from ....exceptions import ConfigurationError, ParseError
 from ....export.io.yaml.parameters.encode import parameter
-from ....export.io.yaml.parameters.parse import (
-    complex_parameter,
-    integer_parameter,
-    string_parameter,
-)
 from ._interface import ModuleInterface
 from ._parameters import RegistersParameter
 
@@ -86,23 +84,6 @@ _BASE_READ_KEYS: typing.Dict[str, str] = {
 _BASE_SERIALIZE_ONLY_KEYS: typing.Dict[str, str] = {
     "constraints": "constraints",
 }
-
-# On-disk (camelCase) YAML keys that __encode_core_parameters emit AND that
-# an acquire_* helper does consume on decode -- but the parsed value is stored
-# somewhere other than __core_data under this key name, so
-# acquire_user_defined_parameters' "name not in __core_data" guard sees the
-# key as unclaimed and phantom-captures it:
-#   "structuredName" -> acquire_structured_name lands it on
-#                       self.__structured_name
-#   "nextRegisterIndex" -> acquire_next_register_index lands it on
-#                          self.__next_register_index
-# Without this exclusion the phantom user param is re-emitted as a stale
-# load-time copy over the freshly-mirrored core value. Distinct from
-# _BASE_*_KEYS above, whose keys are internal __core_data names. Reference
-# specs/system/004-io-model-migration/ MN9 / B7.5-followup.
-_PHANTOM_USER_PARAM_ON_DISK_KEYS: typing.FrozenSet[str] = frozenset(
-    {"structuredName", "nextRegisterIndex"}
-)
 
 
 class Module(
@@ -768,6 +749,88 @@ class Module(
             self.__base.instances = value
 
     @classmethod
+    def from_data(
+        cls: typing.Type[_T],
+        model: ModuleData,
+        memory_space: typing.Any,
+        set_collection: typing.Any,
+    ) -> _T:
+        """Build a Module directly from an already-validated ModuleData.
+
+        This is the typed-attribute-reading alternative to the legacy
+        dict-based from_yaml_data path, used after io_model validation has
+        already occurred. Mirrors Field.from_data/Register.from_data's
+        pattern (specs/system/004-io-model-migration/ RM5.4).
+        """
+        module = cls(memory_space, set_collection)
+        set_collection.module_set.add(module)
+
+        constraints_parameter = ConstraintsParameter.from_data(
+            model.constraints, memory_space
+        )
+        module.__core_data["constraints"] = constraints_parameter
+        module.__register_constraint_notifiers()
+        module.review_constraints_change()
+
+        module["description"] = model.description
+        module["summary"] = model.summary
+        if model.name is not None:
+            module["name"] = model.name
+
+        if model.structured_name is not None:
+            module._assign_structured_name(model.structured_name)
+
+        # specs/system/004-io-model-migration/ RM5.4: consume the counter the
+        # model already carries (backfilled upstream by
+        # io_model.RegisterMap.load() for any document reaching this point via
+        # the real production path) -- do NOT recompute/backfill it here,
+        # matching RM5.3's identical treatment of Register.next_field_index.
+        module.__next_register_index = model.next_register_index
+        module.__mirror_next_register_index_to_base()
+
+        for register_encapsulation in model.registers:
+            register_instance = RegisterInstance.from_data(
+                register_encapsulation.register,
+                memory_space,
+                set_collection,
+                parent=module,
+            )
+            module.__core_data["registers"].value[register_instance["name"]] = (
+                register_instance
+            )
+        module.__mirror_registers_to_base()
+
+        # specs/system/004-io-model-migration/ MN11: instances MUST NOT be
+        # applied via `module["instances"] = model.instances`.
+        # Module.__setitem__ mutates the ALREADY-CONSTRUCTED, ALREADY-OBSERVED
+        # `Parameter` object's `.value`, which unconditionally calls
+        # notify_observers() -- and that Parameter already has this module's
+        # own size-change observer wired to it from __init__. Firing that
+        # HERE, before this module has been chained to a previous_element
+        # (chaining happens later, when the caller inserts the built module
+        # into an ElementList), reaches review_size_change() with
+        # self.__element[0].start_address still None -- which crashes for a
+        # module carrying a fixedSizeMemoryUnits constraint (its constraint
+        # code asserts its input is an int). Replace with a fresh,
+        # observer-less Parameter instead (mirroring the legacy
+        # acquire_registers closure's own wholesale-replace pattern), THEN
+        # re-attach the size observer, THEN mirror onto the pydantic model --
+        # exactly the three-part fix MN11 established (see design.md's MN11
+        # bullet), preserved here rather than "simplified" to a plain
+        # attribute/item write.
+        module.__core_data["instances"] = Parameter(
+            "instances", model.instances
+        )
+        module.__core_data["instances"].add_observer(module.__size_observer)
+        module.__base.instances = model.instances
+
+        for name, value in model.user_defined.items():
+            module.__user_data[name] = Parameter(name=name, value=value)
+        module.__mirror_user_params_to_base()
+
+        return module
+
+    @classmethod
     def from_yaml_data(
         cls: typing.Type[_T],
         yaml_data: dict,
@@ -775,175 +838,88 @@ class Module(
         set_collection: typing.Any,
         optional: bool = False,
     ) -> _T:
-        module = cls(memory_space, set_collection)
-        set_collection.module_set.add(module)
-
-        good_result = module.__decode_module(yaml_data, optional)
-
-        if (not optional) and (not good_result):
-            raise ParseError("Error parsing Module YAML data")
-
-        return module
-
-    def __decode_module(self: _T, yaml_data: dict, optional: bool) -> bool:
-        def acquire_constraints(this_data: dict) -> None:
-            nonlocal self
-            self.__core_data["constraints"] = (
-                ConstraintsParameter.from_yaml_data(
-                    this_data, self.__memory, optional=True
+        if cls.__yaml_name not in yaml_data:
+            if optional:
+                module = cls(memory_space, set_collection)
+                set_collection.module_set.add(module)
+                return module
+            raise ParseError(
+                "Yaml data does not specify {0}.{1}".format(
+                    cls.__yaml_name, repr(yaml_data)
                 )
             )
-            self.__register_constraint_notifiers()
-            # specs/system/004-io-model-migration/ MN5: the load path bypasses
-            # __setitem__, so mirror the just-parsed table explicitly.
-            self.review_constraints_change()
 
-        def acquire_str_scalar(
-            this_data: dict, key: str, optional: bool
-        ) -> None:
-            nonlocal self
-            self.__core_data[key] = Parameter.from_yaml_data(
-                this_data, key, optional=optional
-            )
-            value = self.__core_data[key].value
-            # specs/system/004-io-model-migration/ MN4: description/summary/
-            # name must be str (Field B3 precedent). None means the optional
-            # key was omitted -- left for the read-flip to normalize to "".
-            if value is None:
-                return
-            if not isinstance(value, str):
-                raise ConfigurationError(
-                    "Module {0} must be a string, not {1}".format(
-                        key, type(value)
+        module_data = dict(yaml_data[cls.__yaml_name])
+
+        # Legacy acquire_name (optional=False) raised ParseError only when the
+        # "name" key was entirely absent -- never for a present key with a
+        # None value. ModuleData.name is Optional[str] = None (matching the
+        # live Module's own in-memory default), so pydantic alone would NOT
+        # reproduce this decode-time strictness; preserve it explicitly here
+        # (specs/system/004-io-model-migration/ RM5.4, same precedent RM5.3
+        # established for Register: without this check, a module document
+        # omitting "name" entirely would newly decode successfully with
+        # name=None, a permissiveness gap not covered by any prior slice's
+        # sign-off).
+        if "name" not in module_data:
+            raise ParseError("Parameter is not in yaml data, 'name'")
+
+        # Legacy tolerated an explicit null for these scalars (present key,
+        # None value) by silently treating it as absent/default -- preserve
+        # that exact tolerance here (same technique Field/Register's
+        # RM5.2/RM5.3 adapters use), since ModuleData's description/summary
+        # are plain (non-Optional) str fields, and instances is a plain
+        # (non-Optional) int field, that would otherwise reject None outright.
+        for optional_key in ("description", "summary", "instances"):
+            if (
+                module_data.get(optional_key) is None
+                and optional_key in module_data
+            ):
+                del module_data[optional_key]
+
+        # Legacy acquire_str_scalar also explicitly type-checked these keys.
+        # Preserve the same strictness here before calling model_validate
+        # (which would raise pydantic.ValidationError instead of the
+        # ConfigurationError with "must be a string" the tests expect).
+        for key in ("description", "summary", "name"):
+            if key in module_data and module_data[key] is not None:
+                if not isinstance(module_data[key], str):
+                    raise ConfigurationError(
+                        "Module {0} must be a string, not {1}".format(
+                            key, type(module_data[key])
+                        )
                     )
-                )
-            setattr(self.__base, key, value)
 
-        def acquire_description(this_data: dict) -> None:
-            acquire_str_scalar(this_data, "description", True)
+        module_data = fold_user_defined(ModuleData, module_data)
 
-        def acquire_name(this_data: dict) -> None:
-            acquire_str_scalar(this_data, "name", False)
+        # Fold user-defined parameters in each register (and its nested
+        # fields) too, since RegisterData.model_validate/FieldData.
+        # model_validate expect them under "userDefined" -- same technique
+        # Register.from_yaml_data uses one level down for its bitFields.
+        for register_entry in module_data.get("registers") or []:
+            if not isinstance(register_entry, dict):
+                continue
+            register_block = register_entry.get("register")
+            if not isinstance(register_block, dict):
+                continue
+            folded_register = fold_user_defined(RegisterData, register_block)
+            if "bitFields" in folded_register:
+                for field_encapsulation in folded_register["bitFields"]:
+                    if not isinstance(field_encapsulation, dict):
+                        continue
+                    field_block = field_encapsulation.get("field")
+                    if isinstance(field_block, dict):
+                        field_encapsulation["field"] = fold_user_defined(
+                            FieldData, field_block
+                        )
+            register_entry["register"] = folded_register
 
-        def acquire_summary(this_data: dict) -> None:
-            acquire_str_scalar(this_data, "summary", True)
+        try:
+            model = ModuleData.model_validate(module_data)
+        except pydantic.ValidationError as e:
+            raise ConfigurationError(str(e)) from e
 
-        def acquire_registers(this_data: dict) -> None:
-            nonlocal self
-            self.__core_data["registers"] = RegistersParameter.from_yaml_data(
-                this_data,
-                self,
-                self.__memory,
-                self.__set_collection,
-                optional=True,
-                parent=self,
-            )
-            # specs/system/004-io-model-migration/ MN7: the load path bypasses
-            # __setitem__, so mirror the just-parsed registers explicitly.
-            self.__mirror_registers_to_base()
-
-        def acquire_structured_name(this_data: dict) -> None:
-            nonlocal self
-
-            def record_value(value: str) -> None:
-                nonlocal self
-                self._assign_structured_name(StructuredName(value))
-
-            string_parameter(
-                this_data, "structuredName", record_value, optional=True
-            )
-
-            if self.__structured_name is None:
-                # Pre-006 YAML file: no structuredName key was present.
-                # Backfill using the same primitive RegisterMap.add_module
-                # uses at creation time.
-                structured_name, next_index = (
-                    StructuredName.next_module_global_field(
-                        self.__set_collection.next_module_global_field_index
-                    )
-                )
-                self._assign_structured_name(structured_name)
-                self.__set_collection.next_module_global_field_index = (
-                    next_index
-                )
-
-        def acquire_next_register_index(this_data: dict) -> None:
-            nonlocal self
-
-            def record_value(value: int) -> None:
-                nonlocal self
-                self.__next_register_index = value
-                # specs/system/004-io-model-migration/ MN9
-                self.__mirror_next_register_index_to_base()
-
-            integer_parameter(
-                this_data, "nextRegisterIndex", record_value, optional=True
-            )
-
-        def acquire_instances(this_data: dict) -> None:
-            nonlocal self
-
-            def record_value(value: int) -> None:
-                nonlocal self
-                # A fresh, observer-less Parameter avoids re-triggering
-                # review_size_change() before this module has been chained to
-                # its previous_element (start_address still None) -- mirrors
-                # acquire_registers' wholesale-replace pattern and
-                # ConstraintTable.__apply_collection's documented rationale
-                # ("loading shouldn't re-trigger ... notifications"). Element
-                # growth and multi-instance address realization are deferred to
-                # the review_size_change() that module chaining
-                # (ElementList.__setitem__ -> Module.previous_element's setter
-                # -> review_address_change) already triggers once start_address
-                # is known -- see review_size_change's own extension below.
-                self.__core_data["instances"] = Parameter("instances", value)
-                self.__core_data["instances"].add_observer(self.__size_observer)
-                # specs/system/004-io-model-migration/ MN11: mirror onto the
-                # pydantic model too -- __read_instances() prefers
-                # __base.instances for any mirrored int value (MN4), so without
-                # this the legacy value is correct but reads back as the stale
-                # ModuleData default.
-                self.__base.instances = value
-
-            integer_parameter(
-                this_data, "instances", record_value, optional=True
-            )
-
-        def acquire_user_defined_parameters(this_data: dict) -> None:
-            nonlocal self
-
-            for name, value in this_data.items():
-                # Only add user defined parameters if the YAML item is not in
-                # core data and doesn't begin with '_' '_' are ready only data
-                # that should always be ignored on import.
-                if (
-                    (name not in self.__core_data)
-                    and (not name.startswith("_"))
-                    and (name not in _PHANTOM_USER_PARAM_ON_DISK_KEYS)
-                ):
-                    self.__user_data[name] = Parameter(name=name, value=value)
-            # specs/system/004-io-model-migration/ UD3: mirror user params onto
-            # the pydantic model.
-            self.__mirror_user_params_to_base()
-
-        def get_parameters(this_data: dict) -> bool:
-            acquire_constraints(this_data)
-            acquire_description(this_data)
-            acquire_name(this_data)
-            acquire_structured_name(this_data)
-            acquire_next_register_index(this_data)
-            acquire_registers(this_data)
-            acquire_instances(this_data)
-            acquire_summary(this_data)
-
-            acquire_user_defined_parameters(this_data)
-
-            # Legacy artifact of not using exceptions to signal problems.
-            return True
-
-        return complex_parameter(
-            yaml_data, Module.__yaml_name, get_parameters, optional=optional
-        )
+        return cls.from_data(model, memory_space, set_collection)
 
     def __encode_core_parameters(self: _T) -> typing.List[dict]:
         """

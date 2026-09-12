@@ -820,13 +820,42 @@ below implement Plan B; each is its own red-green-review cycle and commit.
       `Field.from_yaml_data`. §6: same per-slice sign-off rule as RM5.2. RED/GREEN/gate/commit
       as RM5.2.
       *(Landed 2026-09-11: `Register.from_data(model, memory_space, set_collection, parent=None)` added; `Register.from_yaml_data` reduced to a thin adapter (dict -> preserve missing-`name`/null-tolerance decode-time strictness -> fold unknown keys into `userDefined` (recursively into each `bitFields[].field` entry, via `Field._fold_user_defined`, renamed from RM5.2's private `__fold_user_defined`) -> `RegisterData.model_validate` -> `from_data`). New `ConstraintTable.from_data`/`ConstraintsParameter.from_data` reuse the existing `__apply_collection` helper. `__decode_register` and its 12 nested closures, plus `_PHANTOM_USER_PARAM_ON_DISK_KEYS`, deleted entirely. One restated Category B sign-off (constraints/bitFields/bitmap missing entirely, already granted under RM5.1, now also reachable via direct `Register.from_yaml_data` calls) -- no fresh sign-off needed. New `RegisterInstance.parent` delegating property added (needed by the equivalence tests). architecture-reviewer flagged `Register`'s own top-level `__fold_user_defined` as near-verbatim duplication of `Field._fold_user_defined`'s algorithm -- non-blocking, recommended as a shared-helper refactor before RM5.4 needs the same fold a third time for `ModuleData`. `BitFieldsParameter.from_yaml_data`/`Field.from_yaml_data` have no remaining production caller after this slice (kept alive for their direct test callers only, full removal deferred). 1104 passed / 1 xfailed, 96.82% coverage; ruff/mypy clean. See design.md's RM5.3 bullet.)*
-- [ ] 27.4 **Slice RM5.4 — retire `Module.from_yaml_data`/`acquire_*`.** Same shape: build from
+- [x] 27.4 **Slice RM5.4 — retire `Module.from_yaml_data`/`acquire_*`.** Same shape: build from
       validated `ModuleData` — registers via RM5.3's path, constraints, `next_register_index`,
       `instances` (MN11 fixed decode, but RM5.4's rewrite MUST preserve MN11's invariants —
       it is not simply "now a normal read": avoid re-triggering `review_size_change()` before
       this module is chained to its `previous_element`, per `design.md`'s MN11 bullet), structured
       name already backfilled. §6: same per-slice sign-off rule as RM5.2. RED/GREEN/gate/commit
       as RM5.2/RM5.3.
+      *(Landed 2026-09-12: prerequisite refactor first — `fold_user_defined(model_class, data)`
+      shared helper extracted to `core/elements/base/_fold_user_defined.py` (RM5.3's own flagged
+      near-verbatim duplication between `Field._fold_user_defined`/`Register.__fold_user_defined`,
+      unified before a third copy was needed here); `Field._fold_user_defined` reduced to a
+      one-line delegate, `Register.__fold_user_defined` deleted. Then `Module.from_data(model,
+      memory_space, set_collection)` added; new `RegisterInstance.from_data(model, memory_space,
+      set_collection, parent=None)` added alongside it (mirrors `RegisterInstance.from_yaml_data`'s
+      shape, calling `Register.from_data` instead of `Register.from_yaml_data`); `Module.from_yaml_data`
+      reduced to a thin adapter (dict -> name-missing/null-tolerance/must-be-a-string strictness ->
+      fold unknown keys (module + nested registers + nested fields) -> `ModuleData.model_validate`
+      -> `from_data`); `__decode_module` and its 10 nested closures, plus
+      `_PHANTOM_USER_PARAM_ON_DISK_KEYS`, deleted entirely. MN11's three-part instances fix
+      reproduced exactly (fresh observer-less `Parameter`, re-attached observer, mirrored `__base`)
+      rather than a naive `module["instances"] = model.instances` — confirmed via a full-codebase
+      grep that `Module.from_data` is now the sole site of this pattern, and via both a new unit
+      regression (`TestModuleFromData::test_instances_with_fixed_size_constraint_does_not_raise`)
+      and a new integration regression (`TestModuleFromDataMatchesShimDecodedModule::
+      test_from_data_does_not_raise_for_multi_instance_module`), plus the pre-existing
+      `TestMultiInstanceModuleRoundTrip` confirmed still green end-to-end. One Category A §6
+      divergence found and recorded (a non-str `description`/`summary`/`name` still raises
+      `ConfigurationError`, message preserved verbatim ahead of `model_validate` so a pre-existing
+      test's `match="must be a string"` keeps passing) — no fresh sign-off needed, RM5.1/RM5.2/RM5.3
+      precedent. One restated Category B sign-off (module document omitting `constraints`/
+      `registers` entirely, already granted under RM5.1). architecture-reviewer flagged
+      `Module.from_yaml_data`'s own nested register/field fold traversal as a missed
+      generalization (reaches two levels down to `FieldData` directly instead of delegating to
+      `Register`'s own fold entry point) — non-blocking, deferred to RM5.5 or a follow-up, same
+      disposition as RM5.3's own duplication finding. 1127 passed / 1 xfailed, 96.44% coverage;
+      ruff/mypy clean. See design.md's RM5.4 bullet.)*
 - [ ] 27.5 **Slice RM5.5 — retire `RegisterMap.from_yaml_data`'s remaining `acquire_*` +
       delete the RM5.1 shim's normalize-then-reparse step.** Top-level `from_yaml_data` now
       builds directly from `validated: io_model.RegisterMap` (modules via RM5.4's path, memory
