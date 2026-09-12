@@ -3,7 +3,7 @@
 Status: Draft
 Author: Russell Smiley
 Date: 2026-08-08
-Related spec(s): [[010-register-field-numeric-type]] (a value's raw-bit encoding for a typed
+Related spec(s): [[010-register-field-data-type]] (a value's raw-bit encoding for a typed
 field uses that feature's rules), [[003-export-pipeline]] (this feature is a new, separate
 consumer of the resolved domain model, not a change to the existing `c`/`c++`/`svd` export
 pipeline), `specs/constitution.md`
@@ -30,7 +30,7 @@ before `export-map` existed.
    blob is always a complete, contiguous image over its span — partial customization never
    produces gaps the caller has to reason about.
 4. A value assigned to a field with a declared numeric type
-   ([[010-register-field-numeric-type]]) is written in the file as a natural literal for that type
+   ([[010-register-field-data-type]]) is written in the file as a natural literal for that type
    (a signed integer, a decimal for fixed-point/float) and encoded into the correct raw bit
    pattern automatically; a field with no declared numeric type is assigned a plain non-negative
    integer raw bit pattern, exactly matching how `resetValue` already works today.
@@ -105,7 +105,7 @@ blob = build.build_blob(values)  # -> bytes, one contiguous span
 - FR-2: A canonical name may identify a whole register (value applies across all its fields'
   combined bit range) or a single field (value applies to that field's bits only within its
   parent register).
-- FR-3: A field with a declared numeric type ([[010-register-field-numeric-type]] FR-1) accepts a
+- FR-3: A field with a declared numeric type ([[010-register-field-data-type]] FR-1) accepts a
   literal of the matching Python/YAML type (`int` for `uint`/`int`, a decimal for `fixed`/`float`)
   and is encoded to its raw bit pattern using that feature's type rules (two's complement for
   signed, Qm.n scaling for fixed-point, IEEE-754 for float). A field with no declared numeric type

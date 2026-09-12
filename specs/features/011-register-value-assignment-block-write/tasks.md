@@ -10,7 +10,7 @@ Implements: `design.md` in this directory
       (moving the relevant part of `export/base/register.py`'s `RegisterContiguousFieldIntervals`
       bit-interval math to sit under `core/` so both `export/` and `blockwrite/` depend downward
       on it, rather than `blockwrite/` reaching sideways into `export/base`). Depends on
-      [[010-register-field-numeric-type]] being far enough along that `field['numericType']`/
+      [[010-register-field-data-type]] being far enough along that `field['numericType']`/
       `fractionBits`/`signed` are actually readable.
 - [ ] 2. Create `registermap/blockwrite/` package skeleton: `__init__.py`, `model.py`,
       `assignment.py`, `encode.py`, `build.py`, `cli.py`.
@@ -30,7 +30,7 @@ Implements: `design.md` in this directory
       behavior at a time (per this project's `tdd` skill): `uint`/`int` range boundaries
       including the two's-complement negative case, `fixed`'s exact-fit-required scaling
       (precision-loss case rejected, not rounded), `float` at each of binary16/32/64 via
-      `struct.pack`. Depends on [[010-register-field-numeric-type]]'s `numericType`/
+      `struct.pack`. Depends on [[010-register-field-data-type]]'s `numericType`/
       `fractionBits`/`signed` read API (FR-7 there).
 - [ ] 6. Implement register-level raw-value resolution in `build.py`: a register assigned
       directly encodes as a plain raw value against its full width; a register not assigned
@@ -50,7 +50,7 @@ Implements: `design.md` in this directory
       before any byte is written, and a single failure aborts the whole build with no partial
       output. Unit tests: out-of-range raw integer, out-of-range signed/unsigned typed value,
       fixed-point precision loss, float literal on a mismatched field width (delegates to
-      [[010-register-field-numeric-type]]'s own FR-3 validation via `encode_float`).
+      [[010-register-field-data-type]]'s own FR-3 validation via `encode_float`).
 - [ ] 9. Implement `cli.py:entry()` (value-assignment path, output path, `--byte-order`
       option) and register the `build-block-write` console script in `pyproject.toml`'s
       `[project.scripts]`. Smoke-test via direct CLI invocation against a small fixture.

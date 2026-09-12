@@ -107,7 +107,7 @@ Each package's `__init__.py` keeps the same re-export shape it already has today
 | `specs/features/006-legacy-layer-structured-name-wiring/design.md`, `tasks.md` | Same path correction, needed before that paused work resumes |
 | `specs/features/007-cmsis-svd-import-export/design.md` | Same path correction (`structure/elements/module/instance.py` reference in particular) |
 | `specs/features/008-pdf-datasheet-register-import/design.md` | Same path correction |
-| `specs/features/010-register-field-numeric-type/{requirements,design,tasks}.md` | Same path correction |
+| `[[specs/features/010-register-field-data-type]]` | Same path correction |
 | `specs/features/011-register-value-assignment-block-write/design.md` | Same path correction |
 | `specs/templates/design-template.md` | Example paths updated to `core/elements/...` |
 | `CLAUDE.md` | "Architecture" and "Mixed naming/style conventions" sections updated: `structure/elements/` references become `core/elements/`; the "older/camelCase vs. newer/snake_case" framing is retired for these classes since they're now on the newer side (though the *public method* naming caveat from Open Questions may still apply — see below) |

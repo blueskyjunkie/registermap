@@ -8,7 +8,7 @@ Implements: `requirements.md` in this directory
 Add a new top-level `registermap/blockwrite/` package, a peer of `export/` and `svd/`. It parses a
 new, standalone value-assignment YAML file (validated via a small pydantic model), resolves each
 named canonical name against a loaded `RegisterMap`, encodes each assigned value to its raw bit
-pattern (via [[010-register-field-numeric-type]]'s rules where a numeric type is declared, or
+pattern (via [[010-register-field-data-type]]'s rules where a numeric type is declared, or
 directly as today's raw `resetValue`-style integer otherwise), fills every unassigned
 register/field from its own `resetValue`, and packs the result — one register at a time, using the
 same bit-interval math `export/base/register.py`'s `RegisterContiguousFieldIntervals` already uses
@@ -27,7 +27,7 @@ subcommand shape.
 |---|---|
 | `registermap/blockwrite/model.py` (new) | Pydantic model for the value-assignment file shape: `ValueAssignmentFile` (`registermap: str`, `values: dict[str, int \| float]`). |
 | `registermap/blockwrite/assignment.py` (new) | `parse(path) -> ValueAssignment`: loads the YAML, resolves `registermap:` relative to the file's own directory, loads that `RegisterMap`, and validates every `values` key resolves to a real canonical name (FR-6). |
-| `registermap/blockwrite/encode.py` (new) | Per-numeric-type-kind encode functions: `encode_uint`/`encode_int`/`encode_fixed`/`encode_float(value, field_or_register) -> int` (raw bit pattern as a plain Python int), consuming [[010-register-field-numeric-type]]'s `field['numericType']`/`fractionBits`/`signed`. |
+| `registermap/blockwrite/encode.py` (new) | Per-numeric-type-kind encode functions: `encode_uint`/`encode_int`/`encode_fixed`/`encode_float(value, field_or_register) -> int` (raw bit pattern as a plain Python int), consuming [[010-register-field-data-type]]'s `field['numericType']`/`fractionBits`/`signed`. |
 | `registermap/blockwrite/build.py` (new) | `build_blob(value_assignment: ValueAssignment, byte_order: str = "little") -> bytes`: walks the register map in address order, fills each register's raw integer (assigned or `resetValue`-derived), packs it to bytes at its resolved offset within the span. |
 | `registermap/blockwrite/cli.py` (new) | `entry()` for the new `build-block-write` console script: parses args (value-assignment path, output path, optional `--byte-order`), calls `assignment.parse` + `build.build_blob`, writes the result. |
 | `pyproject.toml` | New `[project.scripts]` entry: `build-block-write = "registermap.blockwrite.cli:entry"`. |
@@ -65,7 +65,7 @@ feature never sets or reads a constraint itself.
        untyped raw bit pattern (FR-3) against the register's full width.
      - Otherwise, for each of the register's fields: if the field was assigned a value, encode it
        via `encode.py`'s per-kind function (using the field's `numericType`/`fractionBits`/
-       `signed`, [[010-register-field-numeric-type]] FR-7's read API); otherwise use the field's
+       `signed`, [[010-register-field-data-type]] FR-7's read API); otherwise use the field's
        `resetValue` directly (FR-4) — already a raw bit pattern, no encoding step needed. Field
        raw values are then combined into the register's raw integer using the same bit-position
        math `export/base/register.py:RegisterContiguousFieldIntervals` already applies for C
@@ -98,7 +98,7 @@ returns a plain Python `int` raw bit pattern, raising on range/precision failure
   `fraction_bits` provides is a validation failure per the Acceptance Criteria example), then
   encoded as `encode_int`/`encode_uint`'s range check over the field's signed/unsigned integer
   bit-budget (`size - fraction_bits - (1 if signed else 0)` integer bits, per
-  [[010-register-field-numeric-type]] FR-2).
+  [[010-register-field-data-type]] FR-2).
 - `encode_float`: literal is `int | float`; encoded via `struct.pack` with a format character
   selected by `size` (`'e'`/`'f'`/`'d'` for 16/32/64 — Python's `struct` module already implements
   IEEE-754 binary16/32/64 packing, no need to hand-roll it), byte-order-neutral at this step (the
@@ -160,7 +160,7 @@ shape.
 **Encoding fixed-point/float values directly on `resetValue`** (extending
 `ResetValueParameter` itself to accept typed literals) instead of a separate value-assignment
 file's own encoding step was considered, since it would reuse `resetValue`'s existing storage.
-Rejected here (tracked as [[010-register-field-numeric-type]]'s own open question, not decided by
+Rejected here (tracked as [[010-register-field-data-type]]'s own open question, not decided by
 this design): `resetValue` is part of the register map's own YAML compatibility surface
 (constitution.md §6), and this feature's value-assignment file is deliberately a separate,
 lower-stakes-to-change format layered on top — conflating the two would tie this feature's
