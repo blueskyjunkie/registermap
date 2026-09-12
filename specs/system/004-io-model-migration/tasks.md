@@ -856,7 +856,7 @@ below implement Plan B; each is its own red-green-review cycle and commit.
       `Register`'s own fold entry point) — non-blocking, deferred to RM5.5 or a follow-up, same
       disposition as RM5.3's own duplication finding. 1127 passed / 1 xfailed, 96.44% coverage;
       ruff/mypy clean. See design.md's RM5.4 bullet.)*
-- [ ] 27.5 **Slice RM5.5 — retire `RegisterMap.from_yaml_data`'s remaining `acquire_*` +
+- [x] 27.5 **Slice RM5.5 — retire `RegisterMap.from_yaml_data`'s remaining `acquire_*` +
       delete the RM5.1 shim's normalize-then-reparse step.** Top-level `from_yaml_data` now
       builds directly from `validated: io_model.RegisterMap` (modules via RM5.4's path, memory
       space via RM5.0's `_wrap`, `next_module_global_field_index` from the counter RM4 already
@@ -864,6 +864,25 @@ below implement Plan B; each is its own red-green-review cycle and commit.
       and its code is deleted here, not kept. This is the slice where "the per-element
       `from_yaml_data` chain is retired" (design's RM5 goal) actually completes. §6: same
       per-slice sign-off rule as RM5.2. RED/GREEN/gate.
+      *(Landed 2026-09-12: new `RegisterMap.from_data(cls, model: RegisterMapData) ->
+      RegisterMap` classmethod added, mirroring `Module.from_data`'s shape; `from_yaml_data`
+      reduced to a thin adapter (key-presence check -> `RegisterMapData.load(...)` ->
+      `from_data`); the entire RM5.1 shim (`model_dump(by_alias=True, exclude_none=True,
+      mode="json")`, `flatten_user_defined()`, and all five `acquire_*` closures) deleted, plus
+      the now-unused `integer_parameter` import. No new §6 divergence — this slice only
+      relocates reads of already-validated, non-`Optional` top-level scalars/counters, so
+      nothing the old shim's `exclude_none=True` round trip could have changed is reachable
+      here (confirmed by change-reviewer/architecture-reviewer/cleanliness-reviewer, all clean).
+      Equivalence proof: `tests/ci/integration/test_yaml_io.py::
+      TestRegisterMapFromDataMatchesShimDecodedRegisterMap` (2 methods). Full `tests/ci/unit
+      tests/ci/integration` green (1129 passed, 1 xfailed), coverage 95.08%; `ruff
+      format`/`ruff check`/`mypy` clean. Two non-blocking notes recorded in design.md's RM5.5
+      bullet: a pre-existing (not introduced here) orphaned-observer wart in the
+      `cls()`-then-overwrite construction pattern, and one pre-existing test's docstring
+      (`TestIoModelValidationGateOrdering`) now describing a mechanism
+      (`MemoryConfiguration.from_yaml_data` as "first `acquire_*` closure called") that no
+      longer applies verbatim, though the test itself still passes for the right reason. See
+      design.md's RM5.5 bullet.)*
 - [ ] 27.6 **Final §6 consolidation audit — NOT the first or only sign-off point.** Every
       divergence found across RM5.1–RM5.5 already has its own sign-off recorded in that slice's
       `design.md` bullet (per-slice rule above, corrected from an earlier draft of this task

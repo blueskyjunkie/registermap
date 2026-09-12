@@ -1160,6 +1160,66 @@ class TestModuleFromDataMatchesShimDecodedModule:
         )
 
 
+class TestRegisterMapFromDataMatchesShimDecodedRegisterMap:
+    """Slice RM5.5 (specs/system/004-io-model-migration/, tasks.md 27.5):
+    proves `RegisterMap.from_data(model)` -- a new typed-attribute-reading
+    alternative to the legacy normalize-then-reparse "RM5.1 shim" inside the
+    existing `RegisterMap.from_yaml_data` -- builds a `RegisterMap` object-
+    graph-equivalent to decoding the SAME document through the current,
+    still-fully-working `RegisterMap.from_yaml_data` (which itself already
+    goes through RM5.4's `Module.from_data` for each module, via RM5.3's
+    `Register.from_data`/`RegisterInstance.from_data`). This is the required
+    "proof of behavioral equivalence" for RM5.5's new capability, one level
+    up from `TestModuleFromDataMatchesShimDecodedModule` above.
+
+    `RegisterMap.from_data` does not exist yet -- design.md's RM5.5 assigns
+    deleting the RM5.1 shim (the `model_dump`/`flatten_user_defined`/
+    `acquire_*` machinery in `RegisterMap.from_yaml_data`) to a separate,
+    parallel implementer step once this classmethod lands -- so this is RED
+    for the simplest possible reason: `AttributeError: type object
+    'RegisterMap' has no attribute 'from_data'`.
+    """
+
+    def test_from_data_matches_shim_decoded_register_map_for_basic_case(
+        self,
+    ):
+        this_map = RegisterMap()
+        module = this_map.add_module("myModule")
+        register = module.add_register("myRegister")
+        register["constraints"]["fixedAddress"] = 0x0
+        module["myParam"] = "value"
+
+        saved = this_map.to_yaml_data()
+
+        shim_map = RegisterMap.from_yaml_data(saved)
+
+        validated = IoModelRegisterMap.load(saved["registermap"])
+
+        new_map = RegisterMap.from_data(validated)
+
+        assert new_map.to_yaml_data() == shim_map.to_yaml_data()
+        assert (
+            new_map.data.next_module_global_field_index
+            == shim_map.data.next_module_global_field_index
+        )
+        assert new_map.memory.data is new_map.data.memory_space
+
+    def test_from_data_matches_shim_register_map_no_modules_or_constraints(
+        self,
+    ):
+        this_map = RegisterMap()
+
+        saved = this_map.to_yaml_data()
+
+        shim_map = RegisterMap.from_yaml_data(saved)
+
+        validated = IoModelRegisterMap.load(saved["registermap"])
+
+        new_map = RegisterMap.from_data(validated)
+
+        assert new_map.to_yaml_data() == shim_map.to_yaml_data()
+
+
 class TestBitMapDestinationMatchDoesNotCrossFieldIdentifierTypes:
     """Regression test: `acquire_bit_map` (task 19) must match a bitmap
     entry's `destinationId` against each candidate field's OWN preferred

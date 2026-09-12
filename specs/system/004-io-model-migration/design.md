@@ -4,17 +4,18 @@ Status: Approved (retroactive, describes an ongoing migration — update "migrat
 below as it progresses)
 Implements: `requirements.md` in this directory
 
-Migration status as of 2026-09-11: `MemoryConfiguration` fully migrated;
+Migration status as of 2026-09-12: `MemoryConfiguration` fully migrated;
 `Field` through **B10** (Group F complete); `Register` through **RN13** (RN14 gated on RM5);
-`Module` through **MN9** (MN10 gated on RM5); top-level `RegisterMap` through **RM4** (RM3b
-cancelled/folded into RM6); **Group UD complete — slices UD0, UD1, UD2, UD3 all landed**
-(`userDefined` model field + `load()` sweep, plus the `Field`/`Register`/`Module` encode
-mirrors). The mirrors alone do NOT make user params reach disk on the whole-map path — that is
-RM6-gated, see the UD0 "Pre-existing whole-map limitation" status bullet. **MN11 landed**
-(`Module.instances` decode fix — the shipped fix diverged from the design's original
-hypothesis, see its Group M bullet). All of RM5's prerequisites (task 27.-1's list) are now
-verified done. Remaining: **RM5** (Plan B, staged as RM5.0–RM5.6 — see the Group RM RM5
-bullet), then RM6–RM7. The forward plan is in "## Remaining migration slices" below — added
+`Module` through **MN9** (MN10 gated on RM5); top-level `RegisterMap` through **RM5.5**
+(RM3b cancelled/folded into RM6) — `RegisterMap.from_yaml_data`'s own `acquire_*` chain and
+the RM5.1 shim's normalize-then-reparse step are both retired; **Group UD complete — slices
+UD0, UD1, UD2, UD3 all landed** (`userDefined` model field + `load()` sweep, plus the
+`Field`/`Register`/`Module` encode mirrors). The mirrors alone do NOT make user params reach
+disk on the whole-map path — that is RM6-gated, see the UD0 "Pre-existing whole-map
+limitation" status bullet. **MN11 landed** (`Module.instances` decode fix — the shipped fix
+diverged from the design's original hypothesis, see its Group M bullet). All of RM5's
+prerequisites (task 27.-1's list) are now verified done. Remaining: **RM5.6** (final §6
+consolidation audit, doc-only unless a new divergence turns up), then RM6–RM7. The forward plan is in "## Remaining migration slices" below — added
 and reviewed
 (`spec-reviewer` + `architecture-reviewer`, two rounds) and user-approved 2026-08-29;
 `tasks.md` in this directory implements it. Group UD as a whole spec-reviewed; §6 sign-off for
@@ -1595,6 +1596,99 @@ As of this writing:
   Full `tests/ci/unit tests/ci/integration` green (1127 passed, 1 xfailed, 96.44% coverage);
   `ruff format`/`ruff check`/`mypy` clean. Sub-slice of Plan B (tasks.md §27.4); next order: RM5.5
   (retire `RegisterMap`'s own remaining `acquire_*` + delete the RM5.1 shim's reparse step).
+- **RM5.5 -- retire `RegisterMap.from_yaml_data`'s remaining `acquire_*` + delete the RM5.1
+  shim's normalize-then-reparse step (landed 2026-09-12).** New classmethod
+  `RegisterMap.from_data(cls, model: RegisterMapData) -> RegisterMap`
+  (`registermap/core/_registermap.py`) builds a `RegisterMap` directly from an already-validated
+  `io_model.RegisterMap` -- mirrors `Module.from_data`/`Register.from_data`/`Field.from_data`'s
+  established shape one level up: memory space via RM5.0's `_wrap(model.memory_space)`
+  (identity-sharing the already-validated model, graduating the RM5.1-deferred double-validation
+  -- RM5.1's own bullet explicitly deferred this exact swap to "the slice that actually retires
+  `RegisterMap`'s own `acquire_memory_space` closure", i.e. here), `description`/`summary` via the
+  existing `this_map["description"] = model.description` mirror-to-base setter (RM3a's
+  `__setitem__`, unchanged), `modules` built one `Module.from_data(module_encapsulation.module,
+  memory_space, set_collection)` call per `model.modules` entry, inserted into a fresh
+  `ModulesParameter(this_map)` (byte-for-byte the same "replace-then-repopulate" idiom the deleted
+  `acquire_modules`/`ModulesParameter.from_yaml_data` closure already used -- not a behavior
+  change, just relocated), `next_module_global_field_index` consumed directly off
+  `model.next_module_global_field_index` (RM4's counter, already backfilled upstream by
+  `io_model.RegisterMap.load()`), then `review_address_change()`/`review_size_change()` to
+  propagate the freshly-chained module list, same as before.
+
+  **`RegisterMap.from_yaml_data` reduced to a thin adapter**, same shape as
+  `Field`/`Register`/`Module`'s own `from_yaml_data` (`registermap` key presence check,
+  preserving the exact `ParseError("RegisterMap is not defined in yaml data")` message and the
+  exact `optional=True` + key-missing fallthrough to a bare `cls()` -> `RegisterMapData.load(...)`
+  -> `from_data(validated)`). **The RM5.1 shim is deleted in its entirety, not kept**: the
+  `validated.model_dump(by_alias=True, exclude_none=True, mode="json")` call, the nested
+  `flatten_user_defined()` walk, and all five `acquire_memory_space`/`acquire_description`/
+  `acquire_modules`/`acquire_next_module_global_field_index`/`acquire_summary` closures are gone
+  -- confirmed via a repo-wide grep that `flatten_user_defined` no longer appears anywhere except
+  as historical commentary in the new equivalence test's docstring. The now-unused
+  `from ..export.io.yaml.parameters.parse import integer_parameter` import (used only by the
+  deleted `acquire_next_module_global_field_index` closure) is removed too. This is the slice
+  where "the per-element `from_yaml_data` chain is retired" (design's stated RM5 goal) actually
+  completes: every level (`Field`, `Register`, `Module`, `RegisterMap`) now reads its own
+  already-validated `io_model` model directly, and no production decode path re-serializes a
+  validated model back to a dict just to re-parse it.
+
+  **Section 6 sign-off -- resolved in this slice, per the per-slice rule. No new divergence
+  found.** This slice is purely a mechanical relocation of already-validated-model reads (memory
+  space, `description`/`summary`, the module-count counter) that were previously round-tripped
+  through `model_dump(exclude_none=True, mode="json")` and back -- none of `RegisterMapData`'s
+  top-level fields are `Optional` (unlike the leaf-level `Optional` fields RM5.1-RM5.4 had to
+  reason about), so nothing that survived the old shim's `exclude_none=True` dance could possibly
+  produce a different accepted/rejected outcome now that the round trip is gone. The one pre-
+  existing gap already catalogued (a document missing the top-level `modules` key entirely, or
+  any `Optional`-typed leaf field) was already gated at RM5.1's `io_model.RegisterMap.load()` call
+  -- unaffected by this slice, since validation *timing* is untouched here; only what happens
+  *after* validation changes. `change-reviewer`/`architecture-reviewer`/`cleanliness-reviewer` each
+  confirmed no new divergence and no scope creep beyond `RegisterMap.from_data`/`from_yaml_data`
+  and the one new test class.
+
+  **Known pre-existing wart, faithfully preserved (architecture-reviewer catch, non-blocking):**
+  `RegisterMap.from_data` calls `cls()` first (running full `__init__`, including a throwaway
+  default `MemoryConfiguration()` and `ModulesParameter`) and then overwrites
+  `this_map.__memory_space`/`this_map.__data["modules"]` -- discarding the default-constructed
+  objects (including an orphaned `size_observer` inside the discarded `ModulesParameter`) without
+  unregistering their observers. This is byte-for-byte the same pattern the deleted
+  `acquire_memory_space`/`acquire_modules` closures already had (both also ran after `this_map =
+  cls()`), so it is not a regression this slice introduces -- just an existing wart faithfully
+  relocated, not "simplified away." Left as a follow-up cleanup candidate, not blocking.
+
+  **Stale docstring, not a regression (implementer catch, non-blocking):**
+  `tests/ci/integration/test_yaml_io.py::TestIoModelValidationGateOrdering::
+  test_from_yaml_data_validates_via_io_model_before_acquire_runs`'s docstring still describes
+  `acquire_memory_space`'s call to `MemoryConfiguration.from_yaml_data` as "the first `acquire_*`
+  closure `from_yaml_data` invokes" -- no longer literally true now that memory space is built via
+  `MemoryConfiguration._wrap`, which the test's `monkeypatch` on `MemoryConfiguration.from_yaml_data`
+  now simply never reaches. The test still passes unmodified: nothing calls the monkeypatched
+  method, and `io_model.RegisterMap.load()` still raises `pydantic.ValidationError` for the same
+  malformed document either way, so the assertion (`pytest.raises(pydantic.ValidationError)`)
+  still holds for the right reason. Left as-is per instruction; a future doc-consistency pass may
+  want to refresh the docstring's mechanism description.
+
+  **Required proof of equivalence:** `tests/ci/integration/test_yaml_io.py::
+  TestRegisterMapFromDataMatchesShimDecodedRegisterMap` (2 methods) proves `RegisterMap.from_data`'s
+  output is object-graph-equivalent (`to_yaml_data()`, `next_module_global_field_index`, and the
+  `memory.data is data.memory_space` identity-sharing invariant `TestRegisterMapDataMemorySpaceSharedAfterYamlDecode`
+  already pins one level up) to decoding the same document through the full, still-shimmed (at
+  RED-authorship time) `RegisterMap.from_yaml_data` chain -- a basic case (one module, one
+  register, a `fixedAddress` constraint, a module-level user-defined parameter) and an empty-map
+  edge case (no modules, no constraints). Deliberately minimal per this slice's own scope note:
+  the full `tests/ci/integration` fixture suite (`_PRE_006_YAML_FIXTURE`, `TestMultiInstanceModuleRoundTrip`,
+  every other whole-map round-trip test) already does most of the behavioral-equivalence proof
+  work at this level, since every one of them now exercises `RegisterMap.from_data` for real
+  (via the thin `from_yaml_data` adapter) on every load.
+
+  Full `tests/ci/unit tests/ci/integration` green (1129 passed, 1 xfailed); coverage 95.08%
+  (floor 90%); `ruff format`/`ruff check`/`mypy` clean. Sub-slice of Plan B (tasks.md §27.5); next
+  order: RM5.6/task 27.6, the final §6 consolidation audit -- re-walks every RM5.1-RM5.5 divergence
+  bullet to confirm each has a recorded sign-off and catches anything missed; doc-only unless a
+  genuinely new divergence turns up, in which case that divergence gets its own sign-off before
+  27.6 commits. This is the last RM5 sub-slice to touch `_registermap.py`'s decode path itself --
+  RM6 (encode via `model_dump`, tasks.md §28) is the next code-touching slice, absorbing the
+  cancelled RM3b.
 - **Group UD / Slice UD0 — `userDefined` model field + `io_model.RegisterMap.load()` upgrade
   sweep (landed 2026-09-10, staged).** `ModuleData` / `RegisterData` / `FieldData`
   (`core/io_model/_module.py` / `_register.py` / `_field.py`) each gain a declared
