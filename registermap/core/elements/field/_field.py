@@ -450,7 +450,15 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
         self.__mirror_parent_to_base()
 
     @staticmethod
-    def __fold_user_defined(field_data: dict) -> dict:
+    def _fold_user_defined(field_data: dict) -> dict:
+        """Fold unrecognized keys into user_defined for FieldData validation.
+
+        Separates known FieldData fields from unknown keys that will become
+        user parameters. Not double-underscore private because
+        Register.from_yaml_data needs to call it too, matching the
+        BitMap._remove_reciprocal_map precedent for a cross-class-but-restricted
+        method.
+        """
         known = set(FieldData.model_fields.keys())
         known |= {
             f.alias
@@ -503,7 +511,7 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
             ):
                 del field_data[optional_key]
 
-        field_data = cls.__fold_user_defined(field_data)
+        field_data = cls._fold_user_defined(field_data)
 
         try:
             model = FieldData.model_validate(field_data)

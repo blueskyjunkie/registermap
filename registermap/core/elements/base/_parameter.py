@@ -19,6 +19,7 @@ import typing
 
 from ....core._observable import Observable
 from ....core.constraints import ConstraintTable
+from ....core.io_model import ConstraintCollection
 from ....exceptions import ParseError
 from ....export.io import yaml
 from ....export.io.yaml.parameters.encode import (
@@ -103,6 +104,16 @@ class ConstraintsParameter(Parameter):
             self.__parameter_name,
             ConstraintTable(memory_space, valid_constraints=valid_constraints),
         )
+
+    @classmethod
+    def from_data(
+        cls: typing.Type[_U],
+        model: ConstraintCollection,
+        memory_space: typing.Any,
+    ) -> _U:
+        parameter = cls(memory_space)
+        parameter.value = ConstraintTable.from_data(model, memory_space)
+        return parameter
 
     @classmethod
     def from_yaml_data(  # type: ignore[override]

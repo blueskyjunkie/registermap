@@ -215,6 +215,14 @@ class RegisterInstance(
         self.__register._assign_structured_name(value)
 
     @property
+    def parent(self: _T) -> typing.Optional[typing.Any]:
+        """
+        Delegates to the wrapped Register's parent (the module that owns
+        this register).
+        """
+        return self.__register.parent
+
+    @property
     def previous_element(self: _T) -> typing.Optional[typing.Any]:
         """
         The previous register from which to derive the address of the current

@@ -45,11 +45,6 @@ from ....core.observer import ConstraintsChangeObserver, SizeChangeObserver
 from ....exceptions import ConfigurationError, ParseError
 from ....export.io import yaml
 from ....export.io.yaml.parameters.encode import parameter
-from ....export.io.yaml.parameters.parse import (
-    complex_parameter,
-    integer_parameter,
-    string_parameter,
-)
 from ._parameters import (
     BitFieldsParameter,
     GlobalParameter,
@@ -107,25 +102,6 @@ _BASE_SERIALIZE_ONLY_KEYS: typing.Dict[str, str] = {
     "constraints": "constraints",
     "fields": "bit_fields",
 }
-
-# On-disk (camelCase) YAML keys that __encode_core_parameters /
-# __bit_map.to_yaml_data() emit AND that an acquire_* helper does consume on
-# decode -- but the parsed value is stored somewhere other than __core_data
-# under this key name, so acquire_user_defined_parameters' "name not in
-# __core_data" guard sees the key as unclaimed and phantom-captures it:
-#   "bitFields"      -> acquire_fields lands the value in __core_data["fields"]
-#                       (a different key)
-#   "bitmap"         -> acquire_bit_map lands it on self.__bit_map
-#   "structuredName" -> acquire_structured_name lands it on
-#                       self.__structured_name
-#   "nextFieldIndex" -> acquire_next_field_index lands it on
-#                       self.__next_field_index
-# Without this exclusion the phantom user param is re-emitted as a stale
-# load-time copy over the freshly-mirrored core value. Distinct from
-# _BASE_*_KEYS above, whose keys are internal __core_data names.
-_PHANTOM_USER_PARAM_ON_DISK_KEYS: typing.FrozenSet[str] = frozenset(
-    {"bitFields", "bitmap", "structuredName", "nextFieldIndex"}
-)
 
 
 class Register(
@@ -869,6 +845,134 @@ class Register(
         elif (key == "public") and isinstance(value, bool):
             self.__base.is_public = value
 
+    def __apply_bit_map(
+        self: _T, bit_map_entries: typing.List[BitMapData]
+    ) -> None:
+        """Apply bit-map entries from already-validated BitMapData instances.
+
+        This replaces the legacy acquire_bit_map closure's logic, reading from
+        typed BitMapData entries instead of raw dicts.
+        """
+        for entry in bit_map_entries:
+            destination_id = str(entry.destination_id)
+
+            # Same structured_name-first, canonical_id-fallback matching rule
+            # the legacy acquire_bit_map used (see the long comment in the
+            # legacy code -- this IS that logic, just reading a typed
+            # BitMapData instead of a raw dict).
+            structured_name_matches = [
+                x
+                for x in self.__set_collection.field_set
+                if x.structured_name is not None
+                and str(x.structured_name) == destination_id
+            ]
+            found_objects = structured_name_matches or [
+                x
+                for x in self.__set_collection.field_set
+                if x.canonical_id == destination_id
+            ]
+
+            if len(found_objects) == 0:
+                raise ParseError(
+                    "Destination element not found in destination set, "
+                    "{0}".format(destination_id)
+                )
+
+            assert len(found_objects) == 1
+
+            self.__create_field_to_register_mapping(
+                found_objects[0],
+                [entry.source.start, entry.source.end],
+                [entry.destination.start, entry.destination.end],
+            )
+
+    @staticmethod
+    def __fold_user_defined(register_data: dict) -> dict:
+        """Fold unrecognized keys into user_defined for RegisterData validation.
+
+        Mirrors Field._fold_user_defined, adapted to RegisterData. Separates
+        known RegisterData fields from unknown keys that will become user
+        parameters.
+        """
+        known = set(RegisterData.model_fields.keys())
+        known |= {
+            f.alias
+            for f in RegisterData.model_fields.values()
+            if f.alias is not None
+        }
+        known.add("userDefined")
+
+        folded: dict = {}
+        user_defined: dict = dict(register_data.get("userDefined") or {})
+        for key, value in register_data.items():
+            if key == "userDefined":
+                continue
+            if key in known or key.startswith("_"):
+                folded[key] = value
+            else:
+                user_defined[key] = value
+
+        if user_defined:
+            folded["userDefined"] = user_defined
+
+        return folded
+
+    @classmethod
+    def from_data(
+        cls: typing.Type[_T],
+        model: RegisterData,
+        memory_space: typing.Any,
+        set_collection: typing.Any,
+        parent: typing.Optional[typing.Any] = None,
+    ) -> _T:
+        """Build a Register directly from an already-validated RegisterData.
+
+        This is the typed-attribute-reading alternative to the legacy
+        dict-based from_yaml_data path, used after io_model validation has
+        already occurred. Mirrors Field.from_data's pattern (specs/system/004-
+        io-model-migration/ RM5.3).
+        """
+        register = cls(memory_space, set_collection, parent=parent)
+
+        constraints_parameter = ConstraintsParameter.from_data(
+            model.constraints, memory_space
+        )
+        register.__core_data["constraints"] = constraints_parameter
+        register.__register_constraint_notifiers()
+        register.review_constraints_change()
+
+        register["description"] = model.description
+        register["mode"] = model.mode.value
+        register["name"] = model.name
+        register["public"] = model.is_public
+        register["summary"] = model.summary
+
+        if model.structured_name is not None:
+            register._assign_structured_name(model.structured_name)
+
+        # specs/system/004-io-model-migration/ RM5.3: consume the counter the
+        # model already carries (backfilled upstream by
+        # io_model.RegisterMap.load() for any document reaching this point via
+        # the real production path) -- do NOT recompute/backfill it here.
+        register.__next_field_index = model.next_field_index
+        register.__mirror_next_field_index_to_base()
+
+        for encapsulation in model.bit_fields:
+            field = Field.from_data(
+                encapsulation.field, parent_register=register
+            )
+            register.__set_collection.field_set.add(field)
+            register.__core_data["fields"].value[field["name"]] = field
+        register.__mirror_bit_fields_to_base()
+
+        register.__apply_bit_map(model.bit_map)
+
+        for name, value in model.user_defined.items():
+            register.__user_data[name] = Parameter(name=name, value=value)
+        register.__mirror_user_params_to_base()
+
+        return register
+
     @classmethod
     def from_yaml_data(  # type: ignore[override]
         cls: typing.Type[_T],
@@ -878,277 +982,61 @@ class Register(
         optional: bool = False,
         parent: typing.Optional[typing.Any] = None,
     ) -> _T:
-        register = cls(memory_space, set_collection, parent=parent)
-
-        good_result = register.__decode_register(yaml_data, optional=optional)
-
-        if (not good_result) and (not optional):
-            raise ParseError("Error parsing Register YAML data")
-
-        return register
-
-    def __decode_register(
-        self: _T, yaml_data: dict, optional: bool = True
-    ) -> bool:
-        def acquire_fields(this_data: dict) -> None:
-            nonlocal self
-            self.__core_data["fields"] = BitFieldsParameter.from_yaml_data(
-                this_data, optional=True, parent=self
-            )
-
-            for field in self.__core_data["fields"].value.values():
-                self.__set_collection.field_set.add(field)
-
-            # specs/system/004-io-model-migration/ RN6
-            self.__mirror_bit_fields_to_base()
-
-        def backfill_field_structured_names(this_data: dict) -> None:
-            nonlocal self
-
-            for field in self.__core_data["fields"].value.values():
-                if field.structured_name is not None:
-                    continue
-
-                if field["global"]:
-                    structured_name, next_global_index = (
-                        StructuredName.next_module_global_field(
-                            self.__set_collection.next_module_global_field_index
-                        )
-                    )
-                    field._assign_structured_name(structured_name)
-                    self.__set_collection.next_module_global_field_index = (
-                        next_global_index
-                    )
-                elif self.__structured_name is not None:
-                    structured_name, next_field_index = (
-                        StructuredName.next_field(
-                            self.__structured_name, self.__next_field_index
-                        )
-                    )
-                    field._assign_structured_name(structured_name)
-                    self.__next_field_index = next_field_index
-                    # specs/system/004-io-model-migration/ RN13
-                    self.__mirror_next_field_index_to_base()
-
-        def acquire_bit_map(this_data: dict) -> None:
-            """
-            Acquire the register to field bit interval mapping from YAML data.
-
-            :param this_data: Register YAML data
-            """
-            nonlocal self
-
-            try:
-                for this_interval_data in this_data["bitmap"]:
-                    source_range_data = this_interval_data["source"]
-                    destination_range_data = this_interval_data["destination"]
-                    destination_id = this_interval_data["destinationId"]
-
-                    # structured_name (task 19, FR-7) is preferred and
-                    # checked first: it's assigned by a global monotonic
-                    # counter scheme (spec 005 FR-8), so at most one field
-                    # can ever match by structured_name, and that match is
-                    # authoritative whenever present. canonical_id is only
-                    # consulted as a fallback, for data encoded before its
-                    # destination had a structured_name (pre-cutover data,
-                    # task 18/19) -- not as an equally-weighted alternative,
-                    # because canonical_id is a user-chosen, unconstrained
-                    # string that can coincidentally collide with an
-                    # unrelated field's structured_name (e.g. a field named
-                    # "m1.r1.f1" colliding with a different field's
-                    # counter-derived structured_name of the same text). A
-                    # per-field OR of both identifier types, checked with
-                    # equal weight, would surface both matches as
-                    # ambiguous; checking structured_name first and only
-                    # falling back to canonical_id when nothing matched
-                    # resolves that ambiguity correctly.
-                    structured_name_matches = [
-                        x
-                        for x in self.__set_collection.field_set
-                        if x.structured_name is not None
-                        and str(x.structured_name) == destination_id
-                    ]
-                    found_objects = structured_name_matches or [
-                        x
-                        for x in self.__set_collection.field_set
-                        if x.canonical_id == destination_id
-                    ]
-
-                    if len(found_objects) == 0:
-                        raise ParseError(
-                            "Destination element not found in destination set, "
-                            "{0}".format(destination_id)
-                        )
-
-                    assert len(found_objects) == 1
-
-                    source_range = BitRange.from_yaml_data(
-                        {"range": source_range_data}
-                    )
-                    destination_range = BitRange.from_yaml_data(
-                        {"range": destination_range_data}
-                    )
-
-                    self.__create_field_to_register_mapping(
-                        found_objects[0],
-                        list(source_range.value),  # type: ignore[arg-type]
-                        list(destination_range.value),  # type: ignore[arg-type]
-                    )
-
-            except KeyError as e:
-                raise ParseError("Mapping not specified in YAML") from e
-
-        def acquire_constraints(this_data: dict) -> None:
-            nonlocal self
-            self.__core_data["constraints"] = (
-                ConstraintsParameter.from_yaml_data(
-                    this_data, self.__memory, optional=True
+        if cls.__yaml_name not in yaml_data:
+            if optional:
+                return cls(memory_space, set_collection, parent=parent)
+            raise ParseError(
+                "Yaml data does not specify {0}.{1}".format(
+                    cls.__yaml_name, repr(yaml_data)
                 )
             )
-            self.__register_constraint_notifiers()
-            # specs/system/004-io-model-migration/ RN5: the load path bypasses
-            # __setitem__, so mirror the just-parsed table explicitly.
-            self.review_constraints_change()
 
-        def acquire_description(this_data: dict) -> None:
-            nonlocal self
-            self.__core_data["description"] = Parameter.from_yaml_data(
-                this_data, "description", optional=True
-            )
-            # specs/system/004-io-model-migration/ RN1
-            if isinstance(self.__core_data["description"].value, str):
-                self.__base.description = self.__core_data["description"].value
+        register_data = dict(yaml_data[cls.__yaml_name])
 
-        def acquire_mode(this_data: dict) -> None:
-            nonlocal self
-            self.__core_data["mode"] = ModeParameter.from_yaml_data(
-                this_data, optional=True
-            )
-            # specs/system/004-io-model-migration/ RN3
-            mode_value = self.__core_data["mode"].value
-            if isinstance(mode_value, str) and (
-                mode_value in Modes._value2member_map_
+        # Legacy acquire_name (optional=False) raised ParseError only when the
+        # "name" key was entirely absent -- never for a present key with a None
+        # value. RegisterData.name is Optional[str] = None (matching the live
+        # Register's own in-memory default), so pydantic alone would NOT
+        # reproduce this decode-time strictness; preserve it explicitly here
+        # (specs/system/004-io-model-migration/ RM5.3 sign-off: without this
+        # check, a register document omitting "name" entirely would newly
+        # decode successfully with name=None, a permissiveness gap not covered
+        # by any prior slice's sign-off).
+        if "name" not in register_data:
+            raise ParseError("Parameter is not in yaml data, 'name'")
+
+        # Legacy tolerated an explicit null for these four scalars (present key,
+        # None value) by silently treating it as absent/default -- preserve
+        # that exact tolerance here (same technique as Field.from_yaml_data's
+        # RM5.2 description/summary handling), since RegisterData's
+        # description/summary/mode/is_public are plain (non-Optional) fields
+        # that would otherwise reject None outright, a gratuitous behaviour
+        # change unrelated to this slice's actual goal.
+        for optional_key in ("description", "summary", "mode", "public"):
+            if (
+                register_data.get(optional_key) is None
+                and optional_key in register_data
             ):
-                self.__base.mode = Modes(mode_value)
+                del register_data[optional_key]
 
-        def acquire_name(this_data: dict) -> None:
-            nonlocal self
-            self.__core_data["name"] = Parameter.from_yaml_data(
-                this_data, "name", optional=False
-            )
-            # specs/system/004-io-model-migration/ RN2
-            if isinstance(self.__core_data["name"].value, str):
-                self.__base.name = self.__core_data["name"].value
+        register_data = cls.__fold_user_defined(register_data)
 
-        def acquire_public(this_data: dict) -> None:
-            nonlocal self
-            self.__core_data["public"] = PublicParameter.from_yaml_data(
-                this_data, optional=True
-            )
-            # specs/system/004-io-model-migration/ RN3
-            if isinstance(self.__core_data["public"].value, bool):
-                self.__base.is_public = self.__core_data["public"].value
+        # Fold user-defined parameters in field data too, since
+        # FieldData.model_validate expects them to be in the "userDefined" key.
+        if "bitFields" in register_data:
+            for field_encapsulation in register_data["bitFields"]:
+                field_data = field_encapsulation.get("field", {})
+                if isinstance(field_data, dict):
+                    field_encapsulation["field"] = Field._fold_user_defined(
+                        field_data
+                    )
 
-        def acquire_structured_name(this_data: dict) -> None:
-            nonlocal self
+        try:
+            model = RegisterData.model_validate(register_data)
+        except pydantic.ValidationError as e:
+            raise ConfigurationError(str(e)) from e
 
-            def record_value(value: str) -> None:
-                nonlocal self
-                self._assign_structured_name(StructuredName(value))
-
-            string_parameter(
-                this_data, "structuredName", record_value, optional=True
-            )
-
-            if (self.__structured_name is None) and (
-                self.__parent_module is not None
-            ):
-                # Pre-006 YAML file: no structuredName key was present.
-                # Backfill from the parent Module, if it has one -- getattr
-                # with a default, not hasattr/direct access, so this safely
-                # no-ops against lightweight MockModule/bare Module()
-                # parents used by some register-level unit tests that
-                # don't implement this concept.
-                next_register_structured_name = getattr(
-                    self.__parent_module,
-                    "_next_register_structured_name",
-                    None,
-                )
-                if next_register_structured_name is not None:
-                    backfilled_structured_name = next_register_structured_name()
-                    if backfilled_structured_name is not None:
-                        self._assign_structured_name(backfilled_structured_name)
-
-        def acquire_next_field_index(this_data: dict) -> None:
-            nonlocal self
-
-            def record_value(value: int) -> None:
-                nonlocal self
-                self.__next_field_index = value
-                # specs/system/004-io-model-migration/ RN13
-                self.__mirror_next_field_index_to_base()
-
-            integer_parameter(
-                this_data, "nextFieldIndex", record_value, optional=True
-            )
-
-        def acquire_summary(this_data: dict) -> None:
-            nonlocal self
-            self.__core_data["summary"] = Parameter.from_yaml_data(
-                this_data, "summary", optional=True
-            )
-            # specs/system/004-io-model-migration/ RN1
-            if isinstance(self.__core_data["summary"].value, str):
-                self.__base.summary = self.__core_data["summary"].value
-
-        def acquire_user_defined_parameters(this_data: dict) -> None:
-            nonlocal self
-
-            for name, value in this_data.items():
-                # Only add user defined parameters if the YAML item is not in
-                # core data and doesn't begin with '_' '_' are ready only data
-                # that should always be ignored on import.
-                if (
-                    (name not in self.__core_data)
-                    and (not name.startswith("_"))
-                    and (name not in _PHANTOM_USER_PARAM_ON_DISK_KEYS)
-                ):
-                    self.__user_data[name] = Parameter(name=name, value=value)
-            # specs/system/004-io-model-migration/ UD2: mirror user params onto
-            # the pydantic model.
-            self.__mirror_user_params_to_base()
-
-        def get_parameters(this_data: dict) -> bool:
-            acquire_constraints(this_data)
-            acquire_description(this_data)
-            acquire_mode(this_data)
-            acquire_name(this_data)
-            acquire_public(this_data)
-            acquire_structured_name(this_data)
-            acquire_next_field_index(this_data)
-            acquire_summary(this_data)
-
-            # Field acquisition must be done after the basic register data is
-            # acquired.
-            acquire_fields(this_data)
-
-            # Backfill any fields that didn't have a structuredName key
-            # (pre-006 YAML) before acquire_bit_map runs, since bit map
-            # destinationId matching (task 19) prefers structured_name.
-            backfill_field_structured_names(this_data)
-
-            # BitMap acquisition must come after the other parameters because it
-            # uses those parameters as part of the set up.
-            acquire_bit_map(this_data)
-
-            acquire_user_defined_parameters(this_data)
-
-            # Legacy artifact of not using exceptions to signal problems.
-            return True
-
-        return complex_parameter(
-            yaml_data, Register.__yaml_name, get_parameters, optional=optional
-        )
+        return cls.from_data(model, memory_space, set_collection, parent=parent)
 
     def __encode_core_parameters(self: _T) -> typing.List[dict]:
         """

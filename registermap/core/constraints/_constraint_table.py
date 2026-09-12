@@ -207,6 +207,23 @@ class ConstraintTable(
         return new_size
 
     @classmethod
+    def from_data(
+        cls: typing.Type[_T],
+        model: ConstraintCollectionBase,
+        memory_space: typing.Any,
+    ) -> _T:
+        """Build a ConstraintTable directly from an already-validated
+        io_model.ConstraintCollection (specs/system/004-io-model-migration/
+        RM5.3), reusing __apply_collection instead of re-deriving parsing/
+        validation logic that from_yaml_data needs (this path has no raw dict
+        to parse and no ParseError to catch/re-raise -- the model is already
+        valid).
+        """
+        this_constraints = cls(memory_space)
+        this_constraints.__apply_collection(model, memory_space)
+        return this_constraints
+
+    @classmethod
     def from_yaml_data(  # type: ignore[override]
         cls: typing.Type[_T],
         yaml_data: dict,

@@ -840,6 +840,134 @@ class TestFieldFromDataMatchesShimDecodedField:
         assert new_field.structured_name == shim_field.structured_name
 
 
+class TestRegisterFromDataMatchesShimDecodedRegister:
+    """Slice RM5.3 (specs/system/004-io-model-migration/, tasks.md 27.3):
+    proves `Register.from_data(model, memory_space, set_collection,
+    parent=...)` -- a new typed-attribute-reading alternative to the legacy
+    dict-based `Register.from_yaml_data` -- builds a `Register`
+    object-graph-equivalent to decoding the SAME document through the
+    existing, already-validated-by-`io_model` `RegisterMap.from_yaml_data`
+    chain (which itself already goes through RM5.2's `Field.from_data` for
+    each field). This is the required "proof of behavioral equivalence" for
+    RM5.3's new capability, one level up from `TestFieldFromDataMatchesShim
+    DecodedField` above.
+
+    `Register.from_data` does not exist yet -- a parallel unit-test-writer
+    pass is adding failing unit tests for its low-level behaviour -- so this
+    is RED for the simplest possible reason: `AttributeError: type object
+    'Register' has no attribute 'from_data'`.
+
+    Case A exercises a structured-name parent (a freshly built map, with a
+    `fixedAddress` constraint, a register-level user-defined parameter, one
+    local + one global field, and a field-level user-defined parameter on
+    the global field). Case B reuses
+    `_RM5_1_ORDINARY_DOCUMENT_WITH_GLOBAL_FIELD_FIXTURE` -- a hand-written,
+    pre-structured-name document whose local field's on-disk `parent` is
+    still the bare `canonical_id` string `"myModule.myRegister"` -- to
+    exercise the canonical_id-fallback parent-matching path instead, and its
+    own pre-existing `fixedAddress: 0` register-level constraint.
+    """
+
+    def test_from_data_matches_shim_decoded_register_for_structured_name_parent(
+        self,
+    ):
+        this_map = RegisterMap()
+        module = this_map.add_module("myModule")
+        register = module.add_register("myRegister")
+        register["constraints"]["fixedAddress"] = 0x0
+        register.add_field("myLocalField", (0, 3))
+        global_field = register.add_field(
+            "myGlobalField", (4, 7), is_global=True
+        )
+        global_field["meta"] = "tag"
+
+        saved = this_map.to_yaml_data()
+
+        decoded_map = RegisterMap.from_yaml_data(saved)
+        shim_register = decoded_map["modules"]["myModule"]["registers"][
+            "myRegister"
+        ]
+
+        validated = IoModelRegisterMap.load(saved["registermap"])
+        validated_register = validated.modules[0].module.registers[0].register
+
+        new_register = Register.from_data(
+            validated_register,
+            shim_register.memory,
+            SetCollection(),
+            parent=shim_register.parent,
+        )
+
+        # Register-level (and field-level) user-defined parameters do not
+        # currently survive `Module.to_yaml_data()`'s encoding -- it
+        # deliberately excludes `user_defined` when serializing each
+        # register, pending a later io_model-migration slice (RM5.4/5.5)
+        # that retires `Module`'s own legacy encoding -- so that round trip
+        # is out of scope for this test.
+        self._assert_register_equivalence(new_register, shim_register)
+
+    def test_from_data_matches_shim_decoded_register_for_canonical_id_parent(
+        self,
+    ):
+        document = yaml.safe_load(
+            _RM5_1_ORDINARY_DOCUMENT_WITH_GLOBAL_FIELD_FIXTURE
+        )
+
+        decoded_map = RegisterMap.from_yaml_data(document)
+        shim_register = decoded_map["modules"]["myModule"]["registers"][
+            "myRegister"
+        ]
+
+        validated = IoModelRegisterMap.load(document["registermap"])
+        validated_register = validated.modules[0].module.registers[0].register
+
+        new_register = Register.from_data(
+            validated_register,
+            shim_register.memory,
+            SetCollection(),
+            parent=shim_register.parent,
+        )
+
+        self._assert_register_equivalence(new_register, shim_register)
+
+    @staticmethod
+    def _assert_register_equivalence(new_register, shim_register):
+        shim_yaml_data = copy.deepcopy(shim_register.to_yaml_data())
+        shim_yaml_data["register"].pop("_address", None)
+        assert new_register.to_yaml_data() == shim_yaml_data
+        assert new_register.structured_name == shim_register.structured_name
+
+        if len(shim_register["constraints"]) > 0:
+            assert (
+                new_register["constraints"]["fixedAddress"]
+                == shim_register["constraints"]["fixedAddress"]
+            )
+
+        assert set(new_register["fields"].keys()) == set(
+            shim_register["fields"].keys()
+        )
+        for name in shim_register["fields"].keys():
+            assert (
+                new_register["fields"][name].to_yaml_data()
+                == shim_register["fields"][name].to_yaml_data()
+            )
+
+        assert (
+            new_register.data.next_field_index
+            == shim_register.data.next_field_index
+        )
+
+        assert new_register["fields"]["myLocalField"].parent is new_register
+        assert (
+            shim_register["fields"]["myLocalField"].parent.canonical_id
+            == shim_register.canonical_id
+        )
+
+        assert set(
+            f.canonical_id for f in new_register.bit_map.destinations
+        ) == set(f.canonical_id for f in shim_register.bit_map.destinations)
+
+
 class TestBitMapDestinationMatchDoesNotCrossFieldIdentifierTypes:
     """Regression test: `acquire_bit_map` (task 19) must match a bitmap
     entry's `destinationId` against each candidate field's OWN preferred

@@ -27,10 +27,17 @@ import pytest
 
 from registermap.core.bits import BitMap
 from registermap.core.elements.register import Register
-from registermap.core.io_model import ConstraintCollection, StructuredName
-from registermap.core.io_model._register import RegisterData
+from registermap.core.io_model import (
+    ConstraintCollection,
+    FieldData,
+    FieldEncapsulation,
+    StructuredName,
+)
+from registermap.core.io_model._bitmap import BitMapData
+from registermap.core.io_model._register import Modes, RegisterData
 from registermap.core.memory import MemoryConfiguration
 from registermap.core.set import SetCollection
+from registermap.exceptions import ParseError
 
 log = logging.getLogger(__name__)
 
@@ -510,9 +517,260 @@ class TestRegisterUserDefinedMirror:
 
     def test_from_yaml_data_mirrors_onto_data(self):
         under_test = Register.from_yaml_data(
-            {"register": {"name": "r", "bitmap": [], "myKey": "v"}},
+            {
+                "register": {
+                    "name": "r",
+                    "constraints": {},
+                    "bitFields": [],
+                    "bitmap": [],
+                    "myKey": "v",
+                }
+            },
             MemoryConfiguration(),
             SetCollection(),
         )
 
         assert under_test.data.user_defined == {"myKey": "v"}
+
+
+class TestRegisterFromData:
+    """specs/system/004-io-model-migration/ slice RM5.3 (RED).
+
+    `Register.from_data` builds a `Register` directly from an
+    already-validated `RegisterData` instance (attribute reads), replacing
+    the legacy dict+parse-helpers `__decode_register` path used by
+    `from_yaml_data`. Mirrors `TestFieldFromData`'s style (tests/ci/unit/
+    core/elements/field/test_field_data.py), pinning `from_data`'s own
+    direct behavior rather than going through YAML dicts.
+    """
+
+    def test_basic_scalar_wiring(self):
+        model = RegisterData(
+            name="r0",
+            structured_name=None,
+            constraints=ConstraintCollection(),
+            bit_fields=[],
+            bit_map=[],
+            description="a desc",
+            summary="a summary",
+            mode=Modes.RO,
+            is_public=False,
+            next_field_index=0,
+        )
+
+        register = Register.from_data(
+            model, MemoryConfiguration(), SetCollection()
+        )
+
+        assert register["name"] == "r0"
+        assert register["description"] == "a desc"
+        assert register["summary"] == "a summary"
+        assert register["mode"] == "ro"
+        assert register["public"] is False
+
+    def test_structured_name_consumed_not_recomputed(self):
+        # No `parent` module is passed to `from_data`, so a backfill-derived
+        # structured_name is impossible -- the only way `register.
+        # structured_name` can end up "m0.r0" is by `from_data` directly
+        # assigning whatever the model already carries.
+        model = RegisterData(
+            name="r0",
+            structured_name=str(StructuredName("m0.r0")),
+            constraints=ConstraintCollection(),
+            bit_fields=[],
+            bit_map=[],
+        )
+
+        register = Register.from_data(
+            model, MemoryConfiguration(), SetCollection()
+        )
+
+        assert register.structured_name == StructuredName("m0.r0")
+
+    def test_next_field_index_consumed_not_recomputed(self):
+        # Empty bit_fields would naively count to 0 if next_field_index were
+        # recomputed instead of read directly off the model.
+        model = RegisterData(
+            name="r0",
+            constraints=ConstraintCollection(),
+            bit_fields=[],
+            bit_map=[],
+            next_field_index=7,
+        )
+
+        register = Register.from_data(
+            model, MemoryConfiguration(), SetCollection()
+        )
+
+        assert register.data.next_field_index == 7
+
+    def test_constraints_present(self):
+        model = RegisterData(
+            name="r0",
+            constraints=ConstraintCollection(fixed_address=0x10),
+            bit_fields=[],
+            bit_map=[],
+        )
+
+        register = Register.from_data(
+            model, MemoryConfiguration(), SetCollection()
+        )
+
+        assert register["constraints"]["fixedAddress"] == 0x10
+
+    def test_constraints_absent_empty_table(self):
+        model = RegisterData(
+            name="r0",
+            constraints=ConstraintCollection(),
+            bit_fields=[],
+            bit_map=[],
+        )
+
+        register = Register.from_data(
+            model, MemoryConfiguration(), SetCollection()
+        )
+
+        assert len(register["constraints"]) == 0
+
+    def test_fields_wired_via_field_from_data(self):
+        model = RegisterData(
+            name="r0",
+            constraints=ConstraintCollection(),
+            bit_fields=[
+                FieldEncapsulation(
+                    field=FieldData(
+                        name="myGlobalField",
+                        parent=None,
+                        reset_value=0,
+                        size=4,
+                        structured_name=None,
+                    )
+                )
+            ],
+            bit_map=[],
+        )
+        set_collection = SetCollection()
+
+        register = Register.from_data(
+            model, MemoryConfiguration(), set_collection
+        )
+
+        assert "myGlobalField" in register["fields"]
+        assert register["fields"]["myGlobalField"]["size"] == 4
+        assert any(
+            f.canonical_id == "myGlobalField" for f in set_collection.field_set
+        )
+
+    def test_bit_map_wired_via_typed_bit_map_data(self):
+        model = RegisterData(
+            name="r0",
+            constraints=ConstraintCollection(),
+            bit_fields=[
+                FieldEncapsulation(
+                    field=FieldData(
+                        name="myGlobalField",
+                        parent=None,
+                        reset_value=0,
+                        size=4,
+                        structured_name=None,
+                    )
+                )
+            ],
+            bit_map=[
+                # BitMapData.create's `destination`/`source` params are
+                # type-hinted as BitRangeData, but the model field's
+                # pydantic core schema (BitRangeData.
+                # __get_pydantic_core_schema__) validates from a raw
+                # "[start:end]" string and constructs the BitRangeData
+                # itself -- passing an already-built BitRangeData instance
+                # fails validation (confirmed empirically). Match the
+                # project's own usage (_register.py's
+                # __mirror_bit_map_to_base passes
+                # `destination_interval.to_yaml_data()["range"]`, a str).
+                BitMapData.create(
+                    target="myGlobalField",
+                    destination="[0:3]",
+                    source="[0:3]",
+                )
+            ],
+        )
+        set_collection = SetCollection()
+
+        register = Register.from_data(
+            model, MemoryConfiguration(), set_collection
+        )
+
+        assert (
+            register["fields"]["myGlobalField"] in register.bit_map.destinations
+        )
+
+    def test_user_defined_parameters_mirrored(self):
+        model = RegisterData(
+            name="r0",
+            constraints=ConstraintCollection(),
+            bit_fields=[],
+            bit_map=[],
+            user_defined={"my-parameter": "some value"},
+        )
+
+        register = Register.from_data(
+            model, MemoryConfiguration(), SetCollection()
+        )
+
+        assert register["my-parameter"] == "some value"
+        assert register.user_parameters == {"my-parameter": "some value"}
+
+
+class TestRegisterYamlDataPreservesLegacyStrictnessAndNullTolerance:
+    """Regression locks for two CURRENT `Register.from_yaml_data` behaviors
+    that the upcoming RM5.3 rewrite (dict -> `RegisterData.model_validate`
+    -> `Register.from_data`) must not silently drop, even though
+    `RegisterData.name` is `Optional[str] = None` and would otherwise make
+    a missing "name" key validate cleanly. These already PASS against the
+    current, unmodified `__decode_register` path -- they exist purely to
+    catch a future regression.
+    """
+
+    def test_missing_name_key_raises_parse_error(self):
+        yaml_data = {
+            "register": {
+                "constraints": {},
+                "bitFields": [],
+                "bitmap": [],
+            }
+        }
+
+        with pytest.raises(
+            ParseError, match="Parameter is not in yaml data, 'name'"
+        ):
+            Register.from_yaml_data(
+                yaml_data, MemoryConfiguration(), SetCollection()
+            )
+
+    @pytest.mark.parametrize(
+        "key,null_value,expected_default",
+        [
+            ("description", None, ""),
+            ("summary", None, ""),
+            ("mode", None, "rw"),
+            ("public", None, True),
+        ],
+    )
+    def test_explicit_null_falls_back_to_default(
+        self, key, null_value, expected_default
+    ):
+        yaml_data = {
+            "register": {
+                "name": "r0",
+                "constraints": {},
+                "bitFields": [],
+                "bitmap": [],
+                key: null_value,
+            }
+        }
+
+        decoded = Register.from_yaml_data(
+            yaml_data, MemoryConfiguration(), SetCollection()
+        )
+
+        assert decoded[key] == expected_default

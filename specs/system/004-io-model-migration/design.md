@@ -1328,6 +1328,130 @@ As of this writing:
   Full `tests/ci/unit tests/ci/integration` green (1089 passed, 1 xfailed); `ruff format`/
   `ruff check`/`mypy` clean. Sub-slice of Plan B (tasks.md §27.2); next order: RM5.3 (retire
   `Register.from_yaml_data`/`acquire_*`).
+- **RM5.3 -- retire `Register.from_yaml_data`/`acquire_*` (landed 2026-09-11).** Same shape one
+  level up from RM5.2: new classmethod
+  `Register.from_data(cls, model: RegisterData, memory_space, set_collection, parent=None) -> Register`
+  (`core/elements/register/_register.py`) builds a `Register` directly from an already-validated
+  `io_model.RegisterData` -- constraints via a new `ConstraintTable.from_data(model, memory_space)`
+  (`core/constraints/_constraint_table.py`, reusing the existing private `__apply_collection`
+  helper -- no new parsing/validation logic, the model is already valid) wrapped by a matching new
+  `ConstraintsParameter.from_data` (`core/elements/base/_parameter.py`, mirroring
+  `ConstraintsParameter.from_yaml_data`'s existing shape); scalars (`description`, `mode`, `name`,
+  `public`, `summary`) mirrored via the EXISTING `Register.__setitem__` (RN1/RN2/RN3's
+  mirror-to-base logic already there, reused rather than duplicated -- the Register-level
+  equivalent of Field's `__write_through_to_base` reuse in RM5.2); `structured_name` and
+  `next_field_index` CONSUMED directly from the model, never recomputed/backfilled (both are
+  already backfilled upstream by `io_model.RegisterMap.load()` for any document reaching this
+  point via the real production path -- the old `acquire_structured_name`'s parent-module backfill
+  fallback and the `backfill_field_structured_names` closure are both gone, on purpose); fields
+  built via RM5.2's `Field.from_data` per `model.bit_fields` entry, added to `set_collection.field_set`
+  and mirrored via the existing `__mirror_bit_fields_to_base`; bit map applied via a new private
+  `__apply_bit_map(bit_map_entries)`, a straight port of the deleted `acquire_bit_map` closure's
+  structured_name-first/canonical_id-fallback destination matching, just reading typed `BitMapData`
+  attributes instead of a raw dict (no `KeyError`/`ParseError("Mapping not specified...")` wrapping
+  needed any more -- `BitMapData` is already fully validated, nothing left to `KeyError` on); user
+  params copied from `model.user_defined` directly (UD2's sweep already filtered it). Field
+  `size_change_notifier` observer wiring is deliberately NOT added here, matching the legacy
+  `acquire_fields` closure's own (pre-existing, unchanged) omission -- only the live `add_field`
+  public method wires that observer, and this slice preserves that gap rather than "fixing" it.
+
+  **`Register.from_yaml_data` reduced to a thin adapter** (dict -> preserve two decode-time
+  strictness rules -> fold unknown keys into `userDefined`, including recursively into each
+  `bitFields[].field` entry -> `RegisterData.model_validate` -> `from_data`), same shape as
+  `Field.from_yaml_data`. Two decode-time rules are explicitly preserved rather than left to
+  pydantic's own (more lenient) validation, to avoid two brand-new permissiveness gaps that only
+  `Register`'s own decode ever enforced (`FieldData`'s equivalents didn't need this, since its
+  `name`/`resetValue`/`size` are plain required fields already):
+  - A register document missing the `name` key ENTIRELY still raises
+    `ParseError("Parameter is not in yaml data, 'name'")`, even though `RegisterData.name` is
+    `Optional[str] = None` (matching the live `Register`'s own in-memory default) -- without this
+    explicit check, retiring `acquire_name` would have silently turned an always-rejected input
+    into an accepted one. A key present with an explicit `null` value is untouched by this check
+    (unchanged: still accepted, matching legacy `Parameter.from_yaml_data`'s "key presence, not
+    value" gate).
+  - An explicit `null` for `description`/`summary`/`mode`/`public` (key present, value `None`) is
+    deleted from the dict before `model_validate`, falling back to each field's pydantic default,
+    matching legacy's `Parameter.from_yaml_data`/`ModeParameter`/`PublicParameter` tolerance for
+    the exact same case -- the same technique RM5.2 established for `Field.description`/`summary`,
+    just applied to two more fields here.
+
+  Nested field-level `userDefined` folding needed a cross-class call: `Field.__fold_user_defined`
+  (private, RM5.2) is renamed to `Field._fold_user_defined` (single leading underscore -- this
+  project's established convention for "restricted but intentionally callable from a different
+  class," per `Field._assign_structured_name`'s own docstring precedent citing
+  `BitMap._remove_reciprocal_map`) and called as `Field._fold_user_defined(field_data)` per
+  `bitFields[].field` entry, instead of reaching into the old double-underscore name via manual
+  mangling (an intermediate draft of this slice did exactly that,
+  `Field._Field__fold_user_defined(...)`, and was corrected before landing). `Register` also grew
+  its OWN top-level `__fold_user_defined` static method (same algorithm, `RegisterData`'s own
+  fields/aliases) -- **architecture-reviewer flagged this as near-verbatim duplication** of the
+  same fold algorithm now living in two places, and recommended lifting it to a shared,
+  model-class-parameterized module-level helper before RM5.4 needs the same thing a third time for
+  `ModuleData`. Not blocking for this slice (both copies are correct and fully covered by tests);
+  deferred to RM5.4 as a refactor-first step rather than expanding this commit's scope.
+
+  A new `RegisterInstance.parent` delegating property (`core/elements/register/_instance.py`,
+  forwarding to the wrapped `Register`'s own `.parent`) was added, matching that file's existing
+  delegation style (`data`, `bit_map`, `canonical_id`, `structured_name`, `size_bits`, ...) --
+  needed so the equivalence tests below can obtain a real parent `Module` from a shim-decoded
+  `RegisterInstance` to pass into `Register.from_data`.
+
+  **`BitFieldsParameter.from_yaml_data` (and therefore `Field.from_yaml_data`, its dict-taking
+  adapter) has NO remaining production caller after this slice** -- `Register.from_data` calls
+  `Field.from_data` directly per `model.bit_fields` entry instead. Both are kept alive (not
+  deleted) because they still have direct test callers
+  (`tests/ci/unit/core/elements/register/test_register_parameter_types.py`,
+  `tests/ci/unit/core/elements/field/test_field_data.py`,
+  `tests/ci/unit/core/elements/field/test_yaml_io.py`, `tests/ci/integration/test_yaml_io.py`) --
+  full removal deferred to a later obsolete-marker/cleanup pass (MN10/RN14/B11, per RM5.2's own
+  note), not this slice.
+
+  **Section 6 sign-off -- resolved in this slice, per the per-slice rule.** One restated Category B
+  (already granted under RM5.1, now also reachable one level lower): a register document that
+  omits `constraints`/`bitFields`/`bitmap` ENTIRELY (key missing outright, not an empty
+  `{}`/`[]`) raises (`pydantic.ValidationError` wrapped to `ConfigurationError`) when reaching
+  `Register.from_yaml_data` directly, not just via the top-level `RegisterMap.from_yaml_data` gate
+  -- this is the exact same gap RM5.1's design.md bullet already audited and got explicit user
+  sign-off for ("all fixtures in this repo... always emit `constraints`/`bitFields`/`registers`
+  even when empty"), simply now load-bearing for a second entry point. No fresh sign-off
+  requested, per precedent. One pre-existing unit test
+  (`TestRegisterUserDefinedMirror::test_from_yaml_data_mirrors_onto_data`) had been incidentally
+  relying on the now-closed gap for a minimal fixture unrelated to what it actually tests (user-
+  param mirroring) -- its fixture dict was completed with `constraints: {}`/`bitFields: []` rather
+  than special-casing the decode to stay permissive. The `name`-missing preservation above was
+  specifically added to PREVENT a new, un-signed-off Category B (a register omitting `name`
+  entirely would otherwise have silently started decoding successfully with `name=None`) --
+  resolved by preserving the old behaviour exactly, not by requesting sign-off for a gratuitous
+  permissiveness change unrelated to this slice's goal.
+
+  **Required proof of equivalence:** `tests/ci/integration/test_yaml_io.py::
+  TestRegisterFromDataMatchesShimDecodedRegister` (2 methods) proves `Register.from_data`'s output
+  is object-graph-equivalent (`to_yaml_data()`, `structured_name`, constraints, per-field
+  `to_yaml_data()`, `next_field_index`, live-parent identity, bit-map destination set) to decoding
+  the same document through the full, already-`io_model`-validated `RegisterMap.from_yaml_data`
+  chain -- Case A a freshly-built map (structured-name parent, a `fixedAddress` constraint, one
+  local + one global field, a field-level user param), Case B the canonical_id-fallback parent
+  shape (`_RM5_1_ORDINARY_DOCUMENT_WITH_GLOBAL_FIELD_FIXTURE`, RM5.1's own fixture, reused). One
+  known, pre-existing, unrelated gap was hit and worked around while writing these tests, not
+  fixed: `Module.to_yaml_data()` already excludes `user_defined` (register- AND field-level) from
+  its own encoding of each register (`exclude={"register": {"user_defined": True, "bit_fields":
+  {"__all__": {"field": {"user_defined": True}}}}}`, predating this slice), so a register-level
+  user-defined parameter never survives a REAL `Module`/`RegisterMap` round trip today regardless
+  of `Register.from_data`'s own correctness -- confirmed independently against the current,
+  unmodified `Module.to_yaml_data()` before concluding this, out of scope for RM5.3 (`Module`'s own
+  retirement is RM5.4/5.5), and NOT something this slice's equivalence test asserts on. Register-
+  level user-defined-parameter handling is instead pinned directly and independently by
+  `tests/ci/unit/core/elements/register/test_register_data.py::TestRegisterFromData::
+  test_user_defined_parameters_mirrored`. That same unit test file's `TestRegisterFromData` (8
+  methods total) pins `from_data`'s own direct behavior (scalar wiring, structured_name/
+  next_field_index consumed-not-recomputed, constraints present/absent, fields wired via
+  `Field.from_data`, bit map matched via typed `BitMapData`, user-defined mirroring), and a new
+  `TestRegisterYamlDataPreservesLegacyStrictnessAndNullTolerance` (5 methods) locks in the two
+  decode-time-strictness preservations described above.
+
+  Full `tests/ci/unit tests/ci/integration` green (1104 passed, 1 xfailed, 96.82% coverage);
+  `ruff format`/`ruff check`/`mypy` clean. Sub-slice of Plan B (tasks.md §27.3); next order: RM5.4
+  (retire `Module.from_yaml_data`/`acquire_*`).
 - **Group UD / Slice UD0 — `userDefined` model field + `io_model.RegisterMap.load()` upgrade
   sweep (landed 2026-09-10, staged).** `ModuleData` / `RegisterData` / `FieldData`
   (`core/io_model/_module.py` / `_register.py` / `_field.py`) each gain a declared
