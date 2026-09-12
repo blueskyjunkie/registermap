@@ -6,16 +6,17 @@ Implements: `requirements.md` in this directory
 
 Migration status as of 2026-09-12: `MemoryConfiguration` fully migrated;
 `Field` through **B10** (Group F complete); `Register` through **RN13** (RN14 gated on RM5);
-`Module` through **MN9** (MN10 gated on RM5); top-level `RegisterMap` through **RM5.5**
+`Module` through **MN9** (MN10 gated on RM5); top-level `RegisterMap` through **RM5.6**
 (RM3b cancelled/folded into RM6) — `RegisterMap.from_yaml_data`'s own `acquire_*` chain and
-the RM5.1 shim's normalize-then-reparse step are both retired; **Group UD complete — slices
+the RM5.1 shim's normalize-then-reparse step are both retired; **Group RM5 complete**
+(RM5.0-RM5.6, including RM5.6's final §6 consolidation audit and the missing-`name` regression
+it found and fixed). **Group UD complete — slices
 UD0, UD1, UD2, UD3 all landed** (`userDefined` model field + `load()` sweep, plus the
 `Field`/`Register`/`Module` encode mirrors). The mirrors alone do NOT make user params reach
 disk on the whole-map path — that is RM6-gated, see the UD0 "Pre-existing whole-map
 limitation" status bullet. **MN11 landed** (`Module.instances` decode fix — the shipped fix
 diverged from the design's original hypothesis, see its Group M bullet). All of RM5's
-prerequisites (task 27.-1's list) are now verified done. Remaining: **RM5.6** (final §6
-consolidation audit, doc-only unless a new divergence turns up), then RM6–RM7. The forward plan is in "## Remaining migration slices" below — added
+prerequisites (task 27.-1's list) are now verified done. Remaining: RM6–RM7. The forward plan is in "## Remaining migration slices" below — added
 and reviewed
 (`spec-reviewer` + `architecture-reviewer`, two rounds) and user-approved 2026-08-29;
 `tasks.md` in this directory implements it. Group UD as a whole spec-reviewed; §6 sign-off for
@@ -1688,6 +1689,73 @@ As of this writing:
   genuinely new divergence turns up, in which case that divergence gets its own sign-off before
   27.6 commits. This is the last RM5 sub-slice to touch `_registermap.py`'s decode path itself --
   RM6 (encode via `model_dump`, tasks.md §28) is the next code-touching slice, absorbing the
+  cancelled RM3b.
+- **Bugfix (found during RM5.6 audit) — `ModuleData`/`RegisterData` name-presence validation
+  restored at model level (landed 2026-09-12).** RM5.5 (commit a0f52b9) moved the real
+  production YAML validation path to `RegisterMapData.load()`'s single `model_validate` call,
+  which bypassed the dict-level pre-checks in the previously-reachable `Module.from_yaml_data` /
+  `Register.from_yaml_data` paths (registermap/core/elements/module/_module.py:864-865;
+  registermap/core/elements/register/_register.py:975-976). With those checks unreachable, a
+  nested module/register document omitting the `name` key entirely silently decoded as
+  `name=None` (via the `name: Optional[str] = None` field default) instead of raising,
+  regressing from pre-RM5.1 legacy behavior. Root cause: the presence check lived only at each
+  class's separate direct-call dict entry-point, not in a pydantic model-level validator, so it
+  could never fire when `model_validate` processed the nested tree in one pass. Fix:
+  `@pydantic.model_validator(mode="before")` classmethod `_validate_name_present` added to both
+  `ModuleData` (core/io_model/_module.py:56) and `RegisterData` (core/io_model/_register.py:67),
+  checking `"name" in data` before pydantic's `Optional[str]` resolution can substitute `None`
+  for a missing key — a `mode="after"` validator cannot distinguish "key omitted" from "key
+  present with explicit null". The pre-existing dict-level checks in `Module.from_yaml_data` /
+  `Register.from_yaml_data` were deliberately kept (not removed as redundant), because the
+  passing unit test
+  `tests/ci/unit/core/elements/register/test_register_data.py::TestRegisterYamlDataPreservesLegacyStrictnessAndNullTolerance::test_missing_name_key_raises_parse_error`
+  calls `Register.from_yaml_data` directly with a missing-`name` dict and asserts the legacy
+  `ParseError` type specifically (not pydantic `ValidationError`); that path is otherwise
+  unreachable from production post-RM5.5 but still exercised by tests. This is a strictness
+  improvement (rejects something that became wrongly permissive), restoring already-established
+  pre-RM5.1 legacy behavior — not a new divergence. New integration tests
+  `tests/ci/integration/test_yaml_io.py::TestIoModelMissingNameRaisesThroughRealLoadPath`
+  (`test_missing_module_name_raises`, `test_missing_register_name_raises`) exercise the real
+  `RegisterMap.from_yaml_data` path.
+
+  Full `tests/ci/unit`/`tests/ci/integration` green (1041 passed, 90 passed + 1 xfailed); coverage
+  95.01% (floor 90%); `ruff format`/`ruff check`/`mypy` clean.
+- **RM5.6 -- final §6 consolidation audit (tasks.md §27.6, landed 2026-09-12).** Re-walked every
+  RM5.1-RM5.5 `design.md` bullet's own "Section 6 sign-off" paragraph to confirm each recorded
+  divergence has a disposition on file, per the per-slice rule (spec-reviewer catch, 2026-09-11):
+  - RM5.1 -- Category A (detection point moves earlier, same before/after accept/reject status,
+    exception type changes from `ParseError`/`ConfigurationError` to raw `pydantic.ValidationError`):
+    recorded, no sign-off required (precedent-setting). Category B (a module/register document
+    omitting `constraints`/`bitFields`/`registers` ENTIRELY, key missing outright, now rejected
+    where it previously decoded with an empty collection): **user sign-off GRANTED 2026-09-11**,
+    on the basis that this library's own exporter always emits those keys even when empty, so
+    only a hand-edited/third-party document can hit the gap.
+  - RM5.2 -- Category A restated one level down (`Field.from_yaml_data` reached directly, bypassing
+    the top-level gate): no fresh sign-off, same disposition as RM5.1's own Category A.
+  - RM5.3 -- Category B restated one level down (`Register.from_yaml_data` reached directly): no
+    fresh sign-off, covered by RM5.1's grant.
+  - RM5.4 -- Category B restated one level down (`Module.from_yaml_data` reached directly): no
+    fresh sign-off, covered by RM5.1's grant. Category A precedent-extension (a non-`str`
+    `description`/`summary`/`name` value's `ConfigurationError` message, not just its type,
+    preserved verbatim ahead of `model_validate` so an existing test's `match=` assertion keeps
+    passing): no fresh sign-off, same disposition as RM5.1's own Category A.
+  - RM5.5 -- no new divergence found; confirmed by `change-reviewer`/`architecture-reviewer`/
+    `cleanliness-reviewer` at the time.
+
+  All five slices' sign-offs are accounted for; none was missing or deferred. This audit did
+  surface one genuinely new item not caught by any prior slice's own review -- documented and
+  fixed immediately above as this section's own "Bugfix (found during RM5.6 audit)" bullet (the
+  `ModuleData`/`RegisterData` missing-`name` regression introduced by RM5.5's decode-path change).
+  That fix is a strictness *restoration* (rejects something RM5.5 had accidentally made
+  permissive again, back to the pre-RM5.1 legacy behavior already accounted for under RM5.1's own
+  "Verified NOT a divergence" `name`-omission analysis), not a new permissiveness change, so it
+  needed a regression test and a fix rather than a fresh §6 sign-off request.
+
+  No code changes beyond the bugfix bullet's own diff; this slice itself is doc-only (the
+  consolidation walk you are reading now) plus `tasks.md` §27.6 checked off. Full
+  `tests/ci/unit tests/ci/integration` green (1131 passed, 1 xfailed); coverage 96.49% (floor
+  90%); `ruff format`/`ruff check`/`mypy` clean. **Group RM5 (tasks.md §27, sub-slices
+  RM5.0-RM5.6) complete.** Next order: RM6 (encode via `model_dump`, tasks.md §28), absorbing the
   cancelled RM3b.
 - **Group UD / Slice UD0 — `userDefined` model field + `io_model.RegisterMap.load()` upgrade
   sweep (landed 2026-09-10, staged).** `ModuleData` / `RegisterData` / `FieldData`

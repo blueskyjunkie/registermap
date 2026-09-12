@@ -596,6 +596,57 @@ class TestIoModelValidationGateOrdering:
             RegisterMap.from_yaml_data(malformed_document)
 
 
+class TestIoModelMissingNameRaisesThroughRealLoadPath:
+    """Regression found during RM5.6's audit of the io_model migration
+    (specs/system/004-io-model-migration/): `ModuleData`/`RegisterData`
+    (`registermap/core/io_model/_module.py`,
+    `registermap/core/io_model/_register.py`) both declare `name:
+    Optional[str] = None`. As of RM5.5 (`a0f52b9`), the real production
+    top-level entry point `RegisterMap.from_yaml_data` validates the whole
+    document tree in one `RegisterMapData.load()` call, then builds objects
+    via `RegisterMap.from_data()` -> `Module.from_data()` ->
+    `Register.from_data()`. It no longer calls `Module.from_yaml_data`/
+    `Register.from_yaml_data`'s own dict-level pre-checks for nested
+    elements (those still exist at
+    `registermap/core/elements/module/_module.py:864-865` and
+    `registermap/core/elements/register/_register.py:975-976`, but are now
+    unreachable from this real path).
+
+    So a module (or register) document that omits the `name` key entirely
+    now silently decodes with `name=None` instead of raising, when loaded
+    via the real `RegisterMap.from_yaml_data` path. Before RM5.5 this always
+    raised `registermap.exceptions.ParseError("Parameter is not in yaml
+    data, 'name'")`. `pydantic.ValidationError` is asserted here (not
+    `ParseError`) to match the precedent set by
+    `TestIoModelValidationGateOrdering.
+    test_from_yaml_data_validates_via_io_model_before_acquire_runs` above,
+    for a different missing-key case via the same
+    `RegisterMap.from_yaml_data` path -- that is the exception type the
+    model-level fix for this regression is expected to produce.
+
+    Both tests below are RED against current code: a knock-on `ParseError` is
+    raised from parent-name matching in `Field.from_data.__apply_parent`,
+    rather than `pydantic.ValidationError` being raised during model
+    validation.
+    """
+
+    def test_missing_module_name_raises(self):
+        malformed_document = yaml.safe_load(_PRE_006_YAML_FIXTURE)
+        del malformed_document["registermap"]["modules"][0]["module"]["name"]
+
+        with pytest.raises(pydantic.ValidationError):
+            RegisterMap.from_yaml_data(malformed_document)
+
+    def test_missing_register_name_raises(self):
+        malformed_document = yaml.safe_load(_PRE_006_YAML_FIXTURE)
+        del malformed_document["registermap"]["modules"][0]["module"][
+            "registers"
+        ][0]["register"]["name"]
+
+        with pytest.raises(pydantic.ValidationError):
+            RegisterMap.from_yaml_data(malformed_document)
+
+
 _RM5_1_ORDINARY_DOCUMENT_WITH_GLOBAL_FIELD_FIXTURE = """
 registermap:
   description: ''

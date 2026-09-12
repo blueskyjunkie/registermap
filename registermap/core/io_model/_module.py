@@ -53,6 +53,28 @@ class ModuleData(pydantic.BaseModel):
         default_factory=dict, alias="userDefined"
     )
 
+    # specs/system/004-io-model-migration/ Bugfix (found during RM5.6 audit):
+    # RM5.5 (commit a0f52b9) moved the real production YAML validation path
+    # through `RegisterMapData.load()`'s single `model_validate` call,
+    # bypassing the dict-level pre-checks in the now-unreachable
+    # `Module.from_yaml_data` direct-call path (line 864-865 in
+    # registermap/core/elements/module/_module.py). This validator re-gates the
+    # missing-name case at the model level so `mode="before"` pydantic
+    # validators intercept the raw dict before `Optional[str] = None` silently
+    # substitutes None for any missing "name" key. A `mode="after"` validator
+    # cannot distinguish "key omitted" from "key present with explicit null"
+    # once Optional resolution has run.
+    @pydantic.model_validator(mode="before")
+    @classmethod
+    def _validate_name_present(cls, data: typing.Any) -> typing.Any:
+        # Defensive: pydantic mode="before" validators can receive non-dict
+        # input in edge cases (e.g., already a model instance during a
+        # field-level re-validation); only check the key if data is actually
+        # a dict.
+        if isinstance(data, dict) and "name" not in data:
+            raise ValueError("Parameter is not in yaml data, 'name'")
+        return data
+
     @classmethod
     def create(
         cls: typing.Type["ModuleData"],

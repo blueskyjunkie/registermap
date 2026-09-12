@@ -1,0 +1,62 @@
+registermap:
+  description: ''
+  memory_space:
+    address_bits: null
+    base_address: 0
+    memory_unit_bits: 8
+    page_size_memory_units: null
+  modules:
+  - module:
+      _address: 0
+      _spanMemoryUnits: 1
+      bool-parameter: true
+      constraints: {}
+      description: ''
+      float-parameter: 3.14
+      instances: 1
+      name: module1
+      nextRegisterIndex: 1
+      registers:
+      - register:
+          _address: 0
+          _size_memory_units: 1
+          bitFields:
+          - field:
+              description: ''
+              field-parameter: local field metadata
+              name: localField1
+              parent: m0.r0
+              resetValue: 0x0
+              size: 4
+              structuredName: m0.r0.f0
+              summary: ''
+          - field:
+              description: ''
+              field-parameter: global field metadata
+              name: globalField1
+              resetValue: 0x0
+              size: 4
+              structuredName: m1
+              summary: ''
+          bitmap:
+          - destination: '[0:3]'
+            destinationId: m0.r0.f0
+            source: '[0:3]'
+          - destination: '[0:3]'
+            destinationId: m1
+            source: '[4:7]'
+          constraints: {}
+          description: ''
+          global: false
+          int-parameter: 31
+          mode: rw
+          name: register1
+          nextFieldIndex: 1
+          public: true
+          string-parameter: some value
+          structuredName: m0.r0
+          summary: ''
+      structuredName: m0
+      summary: ''
+  nextModuleGlobalFieldIndex: 2
+  summary: ''

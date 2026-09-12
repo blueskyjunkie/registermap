@@ -883,7 +883,7 @@ below implement Plan B; each is its own red-green-review cycle and commit.
       (`MemoryConfiguration.from_yaml_data` as "first `acquire_*` closure called") that no
       longer applies verbatim, though the test itself still passes for the right reason. See
       design.md's RM5.5 bullet.)*
-- [ ] 27.6 **Final §6 consolidation audit — NOT the first or only sign-off point.** Every
+- [x] 27.6 **Final §6 consolidation audit — NOT the first or only sign-off point.** Every
       divergence found across RM5.1–RM5.5 already has its own sign-off recorded in that slice's
       `design.md` bullet (per-slice rule above, corrected from an earlier draft of this task
       that deferred all sign-off to here — spec-reviewer catch 2026-09-11). This slice re-walks
@@ -892,6 +892,15 @@ below implement Plan B; each is its own red-green-review cycle and commit.
       before this commits. Full unit + integration suite green; `design.md` summary bullet
       cross-referencing every per-slice sign-off; commit (doc-only, or bundled with 27.5 if the
       reviewers prefer one commit).
+      *(Landed 2026-09-12: all five slices' sign-offs confirmed accounted for, none missing. One
+      genuinely new item surfaced: RM5.5's decode-path change had silently bypassed the
+      `Module`/`Register` missing-`name` dict-level pre-check for nested elements reached via the
+      real `RegisterMap.from_yaml_data` path — fixed with a `mode="before"` pydantic model
+      validator on `ModuleData`/`RegisterData` (`core/io_model/_module.py`, `_register.py`), a
+      strictness restoration (not a new §6 divergence) with its own regression tests
+      (`tests/ci/integration/test_yaml_io.py::TestIoModelMissingNameRaisesThroughRealLoadPath`).
+      1131 passed, 1 xfailed; 96.49% coverage; ruff/mypy clean. See design.md's RM5.6 bullet and
+      the bugfix bullet immediately before it. **Group RM5 complete.**)*
 
 ### 28. Slice RM6 — encode via `model_dump`
 
