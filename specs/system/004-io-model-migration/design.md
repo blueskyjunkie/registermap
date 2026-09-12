@@ -16,7 +16,7 @@ UD0, UD1, UD2, UD3 all landed** (`userDefined` model field + `load()` sweep, plu
 disk on the whole-map path — that is RM6-gated, see the UD0 "Pre-existing whole-map
 limitation" status bullet. **MN11 landed** (`Module.instances` decode fix — the shipped fix
 diverged from the design's original hypothesis, see its Group M bullet). All of RM5's
-prerequisites (task 27.-1's list) are now verified done. Remaining: RM6–RM7. The forward plan is in "## Remaining migration slices" below — added
+prerequisites (task 27.-1's list) are now verified done. Remaining: RM7. The forward plan is in "## Remaining migration slices" below — added
 and reviewed
 (`spec-reviewer` + `architecture-reviewer`, two rounds) and user-approved 2026-08-29;
 `tasks.md` in this directory implements it. Group UD as a whole spec-reviewed; §6 sign-off for
@@ -1757,6 +1757,119 @@ As of this writing:
   90%); `ruff format`/`ruff check`/`mypy` clean. **Group RM5 (tasks.md §27, sub-slices
   RM5.0-RM5.6) complete.** Next order: RM6 (encode via `model_dump`, tasks.md §28), absorbing the
   cancelled RM3b.
+- **RM6 -- encode via `model_dump` (tasks.md §28, landed 2026-09-12).** Replaced
+  `RegisterMap.to_yaml_data()` and `Module.to_yaml_data()`'s hand-rolled per-element
+  `__encode_*` parameter-loop chains (`Module.__encode_core_parameters`/
+  `__encode_user_parameters`, deleted) with a whole-tree
+  `self.data.model_dump(by_alias=True, exclude_none=True)` on the pydantic `io_model`
+  backing store. `Register`/`Field`'s own standalone `to_yaml_data()`/
+  `__encode_core_parameters` are untouched except one targeted fix (below) --
+  retiring them is RN14/B11, separate slices gated on RM5, not RM6.
+  - **Field serializers added, not mode-switching.** `BitMapData`
+    (`destination_id`/`destination`/`source`), `RegisterData` (`structured_name`,
+    `mode`), `ModuleData` (`structured_name`) each got a plain
+    `@pydantic.field_serializer` forcing string output unconditionally (regardless
+    of dump mode) -- extending the same pattern `FieldData.reset_value`'s
+    `_serialize_reset_value` (HexInt) and `_serialize_parent`/
+    `_serialize_structured_name` already used. This means a SINGLE outer
+    python-mode `model_dump(by_alias=True, exclude_none=True)` renders the whole
+    tree correctly: `HexInt` survives because nothing forces json mode, and
+    `StructuredName`/`BitRangeData`/`Modes` are unconditionally stringified by
+    their own field's serializer -- no RN11/RN12-style two-mode-split
+    post-processing needed anywhere in the new code.
+  - **`userDefined` empty-omission needed an explicit post-model_dump strip, not
+    `exclude_none`.** Verified empirically: pydantic's `exclude_none=True` only
+    omits a field whose *actual validated attribute value* is `None` -- it does not
+    consult what a custom `field_serializer` returns. `user_defined` defaults to
+    `dict` (`{}`), never `None`, so a `field_serializer` returning `None` when empty
+    (the first approach tried) does NOT get excluded by `exclude_none=True`; the key
+    stays present with a literal `null`. Fix: no serializer on `user_defined` at all
+    (a plain dict serializes fine natively); instead, every `to_yaml_data()` call
+    site does an explicit `if x.get("userDefined") == {}: del x["userDefined"]`
+    after `model_dump()`, at module/register/field level. This closes
+    `tests/ci/integration/test_yaml_io.py::TestRegisterAndFieldUserParamsSurviveWholeMapRoundTrip`
+    (`xfail(strict=True)` since UD0/UD2; xfail marker removed, now a normal passing
+    assertion) and lands UD0's sanctioned `userDefined:` on-disk relocation for real
+    -- restating UD0's sign-off here per task 28.4's instruction, no fresh ask
+    needed for that part.
+  - **Computed keys: Option A, recompute-and-inject (user sign-off, task 28.4,
+    2026-09-12).** Legacy emits four freshly-computed, `_`-prefixed informational
+    keys on every save that no code reads back (Module: `_address`/
+    `_spanMemoryUnits`; Register, nested under a module: `_address`/
+    `_size_memory_units`); post-UD0 the models are `extra="ignore"` so a plain
+    `model_dump()` never carries them. User explicitly chose to keep them
+    byte-identical rather than drop-with-sign-off: both `to_yaml_data()` methods
+    inject all four from live properties (`self.base_address`/
+    `self.span_memory_units`/`live_register.start_address`/
+    `live_register.size_memory_units`) after `model_dump()`. No §6 sign-off needed
+    for this part -- output stays byte-identical.
+  - **`name` needs the same unconditional-emit treatment as legacy's
+    `_BASE_READ_KEYS` group.** Legacy's `name`/`description`/`summary`
+    (`Module`/`Register` `_BASE_READ_KEYS`) are unconditionally emitted via
+    `parameter(key, value)` even when the value is `None` (unlike `structuredName`/
+    `parent`, which are genuinely omitted when unset via an explicit
+    `if x is not None` guard) -- `description`/`summary` are never actually `None`
+    at the attribute level (default `""`), but `name` (`Optional[str] = None`)
+    genuinely can be, for a module/register that was never given one.
+    `exclude_none=True` would otherwise drop `"name"` entirely in that case, and
+    `from_yaml_data`'s `_validate_name_present` `mode="before"` validator (added
+    RM5.4/RM5.6) raises `ParseError` if the key is *absent* (not merely `null`) --
+    so both `to_yaml_data()` methods restore `dumped["name"]`/`register_dict["name"]`
+    from the live object if `model_dump` dropped it, matching legacy's
+    presence-not-value guarantee. Verified necessary (not defensive dead code) via
+    `tests/ci/unit/core/elements/module/test_module.py::TestModule::test_review_address_change_empty_module_from_yaml`,
+    a bare-module round trip that fails without this restoration.
+  - **Shared per-register post-processing.** The per-register injection/
+    restoration/strip block (above) is genuine duplication risk between
+    `Module.to_yaml_data()` and `RegisterMap.to_yaml_data()` (not the usual
+    acceptable per-class duplication this codebase tolerates, since it's the exact
+    same logic, not two similar-but-distinct things) -- factored into one shared
+    module-level function, `_encode_register_entry(register_entry, live_register)`
+    in `core/elements/module/_module.py`, imported by `core/_registermap.py`. Also
+    closed: `Module.to_yaml_data()` was redundantly re-running
+    `__mirror_registers_to_base`/`__mirror_next_register_index_to_base`/
+    `__mirror_user_params_to_base` explicitly immediately before reading
+    `self.data`, which already re-runs the first two internally (B7.5 pattern) and
+    the third is unconditionally fresh anyway (`Module.__setitem__` mirrors user
+    params immediately on every write) -- removed, now consistent with
+    `RegisterMap.to_yaml_data()`'s existing single-`self.data`-read style. This is
+    the consolidation this design.md's own earlier RM3a/RM3b bullets anticipated
+    ("RM6 should dump from `__base` after one explicit recursive pass ... not stack
+    them").
+  - **Absorbs the cancelled RM3b.** The top-level `modules` list is no longer
+    assembled via `[m.to_yaml_data() for m in live]` (`ModulesParameter.to_yaml_data()`'s
+    old call site) -- `RegisterMap.to_yaml_data()` now dumps
+    `self.data.model_dump(...)` directly, covering `modules` (and everything nested
+    under it) as part of the single whole-tree call, exactly as RM3b's cancellation
+    anticipated.
+  - **§6 alias audit (task 28.3): clean, no gaps found.** Every `io_model` field
+    legacy serialized under a camelCase key already carried the matching
+    `pydantic.Field(alias=...)` -- `FieldData`, `RegisterData`,
+    `MemoryConfiguration`, `ConstraintCollection`, `BitMapData`, `ModuleData`,
+    `io_model.RegisterMap` all audited, no fix needed.
+  - **RM6 consolidation checklist: partially deferred.** Folding
+    `io_model/_registermap.py`'s `load()` two parallel 3-level walks (the
+    pre-`model_validate` `userDefined`-sweep and the post-validate
+    `structured_name` backfill) into one traversal, and dropping the sweep's
+    `bitFields`/`bit_fields` dual-key accommodation, were both explicitly out of
+    scope for this slice's GREEN gate (decode-side readability cleanups, not
+    required for byte-identical encode output) and were not attempted -- left for a
+    future slice/cleanup pass.
+  - Full `tests/ci/unit`+`tests/ci/integration` green (1133 passed),
+    `ruff format`/`ruff check`/`mypy` clean, coverage 94.85% (floor 90%). Export
+    harness (`make -C tests/ci/export/{c,cpp} all`) fails identically with or
+    without this change (confirmed via `git stash`) -- pre-existing local
+    toolchain/platform issues (a stricter clang rejecting `volatile` anonymous
+    bitfields, and Catch's `int $3` x86 debugger-trap inline asm being unavailable
+    on this machine's architecture), not a regression; the exporter reads resolved
+    Python properties, not YAML, and is unaffected by this slice as expected.
+  - `docs/user-defined-parameters.rst` updated with one sentence noting the
+    on-disk `userDefined:` nesting (task 28.5).
+  - Next order: RM7 (retire the legacy layer, tasks.md §29) -- the shared
+    `_encode_register_entry` helper and the now-single-call-site `Module`/
+    `RegisterMap` `to_yaml_data()` methods are the end state RM7 inherits;
+    `Register`/`Field`'s own `to_yaml_data()`/`__encode_core_parameters` remain
+    live (still exercised standalone) until RN14/B11 retire them.
 - **Group UD / Slice UD0 — `userDefined` model field + `io_model.RegisterMap.load()` upgrade
   sweep (landed 2026-09-10, staged).** `ModuleData` / `RegisterData` / `FieldData`
   (`core/io_model/_module.py` / `_register.py` / `_field.py`) each gain a declared

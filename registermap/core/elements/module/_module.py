@@ -50,7 +50,6 @@ from ....core.observer import (
     SizeChangeObserver,
 )
 from ....exceptions import ConfigurationError, ParseError
-from ....export.io.yaml.parameters.encode import parameter
 from ._interface import ModuleInterface
 from ._parameters import RegistersParameter
 
@@ -71,19 +70,34 @@ _BASE_READ_KEYS: typing.Dict[str, str] = {
     "name": "name",
 }
 
-# specs/system/004-io-model-migration/ MN6: keys whose YAML-encoded
-# representation reads from ModuleData, but whose __getitem__ (live-object)
-# access must stay on the legacy path because other code depends on the live
-# collaborator object itself, not a snapshot -- code does
-# module["constraints"]["fixedAddress"] = ... item-assignment, which only
-# the live ConstraintTable supports. Unlike _BASE_READ_KEYS' scalar keys,
-# "constraints" identifies a live collaborator object, so only the
-# serialized representation can move to the pydantic snapshot -- not
-# __getitem__ itself. Module has no core_parameters property (MN4
-# retrospective note), so only __encode_core_parameters is in scope here.
-_BASE_SERIALIZE_ONLY_KEYS: typing.Dict[str, str] = {
-    "constraints": "constraints",
-}
+
+def _encode_register_entry(
+    register_entry: typing.Dict[str, typing.Any], live_register: typing.Any
+) -> None:
+    """Post-process one `model_dump()`-produced `{"register": {...}}` entry
+    in place: inject the computed `_address`/`_size_memory_units` keys from
+    the live register (no pydantic field backs them), restore `"name"` if
+    `exclude_none=True` dropped it (a `None` name only occurs for a register
+    that was never given one -- legacy's `_BASE_READ_KEYS` group emits
+    `name`/`description`/`summary` unconditionally, even as `null`, unlike
+    `structuredName`/`parent` which are genuinely omitted when unset), and
+    strip an empty `userDefined` mapping at the register level and on every
+    nested field (`user_defined` defaults to `{}`, never `None`, so
+    `exclude_none=True` alone never omits it).
+    (specs/system/004-io-model-migration/ RM6.) Shared by `Module.to_yaml_data`
+    and `RegisterMap.to_yaml_data` so the two encode paths can't drift apart.
+    """
+    register_dict = register_entry["register"]
+    if "name" not in register_dict:
+        register_dict["name"] = live_register["name"]
+    register_dict["_address"] = live_register.start_address
+    register_dict["_size_memory_units"] = live_register.size_memory_units
+    if register_dict.get("userDefined") == {}:
+        del register_dict["userDefined"]
+    for field_entry in register_dict.get("bitFields", []):
+        field_dict = field_entry["field"]
+        if field_dict.get("userDefined") == {}:
+            del field_dict["userDefined"]
 
 
 class Module(
@@ -921,172 +935,38 @@ class Module(
 
         return cls.from_data(model, memory_space, set_collection)
 
-    def __encode_core_parameters(self: _T) -> typing.List[dict]:
-        """
-        Encode Module core parameters ready for use with yaml.dump.
-
-        :return: List of encoded parameters.
-        """
-        # specs/system/004-io-model-migration/ MN7: re-mirror the live
-        # registers onto ModuleData.registers before encoding, following the
-        # defensive/belt-and-braces "mirror freshness is the mirror's job"
-        # pattern from RN13's __mirror_next_field_index_to_base. Unlike the
-        # original B7.5 case, this is NOT closing a known staleness bug -- it
-        # exists for structural consistency and to keep this hook ready for MN8.
-        self.__mirror_registers_to_base()
-        # specs/system/004-io-model-migration/ MN9: defensive encode-time
-        # symmetry, same as RN13 precedent (not a freshness fix).
-        self.__mirror_next_register_index_to_base()
-        # specs/system/004-io-model-migration/ UD3: re-run the recompute-fresh
-        # user params mirror at encode time for the same reason.
-        self.__mirror_user_params_to_base()
-
-        encoded_parameters = list()
-        encoded_parameters.append(parameter("_address", self.base_address))
-        encoded_parameters.append(
-            parameter("_spanMemoryUnits", self.span_memory_units)
-        )
-
-        for key, parameter_data in self.__core_data.items():
-            if key in _BASE_READ_KEYS:
-                # specs/system/004-io-model-migration/ MN4: serialize from
-                # the pydantic model (same insertion order as before). An
-                # omitted-on-decode description/summary was None on the legacy
-                # path (serialized null); __base normalizes it to "".
-                parameter_yaml_data = parameter(
-                    key, getattr(self.__base, _BASE_READ_KEYS[key])
-                )
-            elif key == "instances":
-                parameter_yaml_data = parameter(
-                    "instances", self.__read_instances()
-                )
-            elif key == "registers":
-                # specs/system/004-io-model-migration/ MN8: serialize the
-                # pydantic RegisterEncapsulation snapshot (kept fresh by MN7's
-                # write-through and __mirror_registers_to_base's freshness
-                # re-run) the same way RegistersParameter.to_yaml_data() did, so
-                # the encoded YAML stays byte-identical -- a dedicated branch
-                # (not _BASE_SERIALIZE_ONLY_KEYS) because each encapsulation is
-                # a RegisterEncapsulation-like list of objects needing per-item
-                # model_dump(), and because we must merge in _address /
-                # _size_memory_units from the live register (computed live
-                # properties never stored on RegisterData). The encoding uses a
-                # two-mode split (RN11/RN12 parallel): bit_fields in python mode
-                # (default) to preserve HexInt via field_serializers, bit_map in
-                # json mode to convert StructuredName/BitRangeData to strings.
-                registers_list: typing.List[dict] = []
-                for register_encapsulation, live_register in zip(
-                    self.__base.registers,
-                    self.__core_data["registers"].value.values(),
-                ):
-                    # Python mode dump excluding bit_map, to preserve HexInt
-                    # subclass in bit_fields resetValue. Exclude user_defined
-                    # from both register and fields (UD0 slice) to preserve
-                    # byte-identical legacy encoding.
-                    register_dict = register_encapsulation.model_dump(
-                        by_alias=True,
-                        exclude_none=True,
-                        exclude={
-                            "register": {
-                                "bit_map": True,
-                                "user_defined": True,
-                                "bit_fields": {
-                                    "__all__": {"field": {"user_defined": True}}
-                                },
-                            }
-                        },
-                    )
-                    # Json mode dump of just bit_map entries, to convert
-                    # StructuredName/BitRangeData to strings matching legacy
-                    # BitMap.to_yaml_data() emission
-                    register_dict["register"]["bitmap"] = [
-                        entry.model_dump(
-                            mode="json", by_alias=True, exclude_none=True
-                        )
-                        for entry in register_encapsulation.register.bit_map
-                    ]
-                    # Convert Modes enum to its string value (python-mode dump
-                    # preserves the enum object; we need the string form to
-                    # match legacy emission)
-                    if "mode" in register_dict["register"]:
-                        mode_value = register_dict["register"]["mode"]
-                        if hasattr(mode_value, "value"):
-                            register_dict["register"]["mode"] = mode_value.value
-                    # Convert structured_name object to string if present
-                    if "structuredName" in register_dict["register"]:
-                        sn_value = register_dict["register"]["structuredName"]
-                        if sn_value is not None:
-                            register_dict["register"]["structuredName"] = str(
-                                sn_value
-                            )
-                    # Merge _address and _size_memory_units from the live
-                    # register object into the "register" dict
-                    register_dict["register"].update(
-                        parameter("_address", live_register.start_address)
-                    )
-                    register_dict["register"].update(
-                        parameter(
-                            "_size_memory_units",
-                            live_register.size_memory_units,
-                        )
-                    )
-                    registers_list.append(register_dict)
-                parameter_yaml_data = {"registers": registers_list}
-            elif key in _BASE_SERIALIZE_ONLY_KEYS:
-                # specs/system/004-io-model-migration/ MN6: serialize the
-                # pydantic ConstraintCollection snapshot the same way
-                # ConstraintTable.to_yaml_data() does, so the encoded YAML
-                # stays byte-identical.
-                base_value = getattr(
-                    self.__base, _BASE_SERIALIZE_ONLY_KEYS[key]
-                )
-                parameter_yaml_data = parameter(
-                    key, base_value.model_dump(by_alias=True, exclude_none=True)
-                )
-            else:
-                parameter_yaml_data = parameter_data.to_yaml_data()
-            encoded_parameters.append(parameter_yaml_data)
-
-        # structured_name is None until assigned (RegisterMap.add_module, or
-        # task 15's backfill for pre-006 files); nextRegisterIndex is always
-        # a plain int, so it always round-trips.
-        if self.__structured_name is not None:
-            encoded_parameters.append(
-                parameter("structuredName", str(self.__structured_name))
-            )
-        encoded_parameters.append(
-            parameter("nextRegisterIndex", self.__next_register_index)
-        )
-
-        return encoded_parameters
-
-    def __encode_user_parameters(self: _T) -> typing.List[dict]:
-        """
-        Encode Module user parameters ready for use with yaml.dump.
-
-        :return: List of encoded parameters.
-        """
-        encoded_parameters = list()
-        for parameter_data in self.__user_data.values():
-            parameter_yaml_data = parameter_data.to_yaml_data()
-            encoded_parameters.append(parameter_yaml_data)
-
-        return encoded_parameters
-
     def to_yaml_data(self: _T) -> dict:
         """
         Encode Module ready for use with yaml.dump.
 
+        Replaces per-element __encode_core_parameters/__encode_user_parameters
+        chains (slice RM6). Routes through model_dump on pydantic io_model,
+        then injects the two module-level computed keys
+        (_address, _spanMemoryUnits), each nested register's computed keys
+        (_address, _size_memory_units), and strips an empty `userDefined`
+        mapping (specs/system/004-io-model-migration/ RM6: `user_defined`
+        defaults to `{}`, never `None`, so `exclude_none=True` never omits
+        it on its own -- only a real `None` attribute value is omitted by
+        `exclude_none`).
+
         :return: Encoded YAML data structure
         """
-        yaml_data: dict = {self.__yaml_name: {}}
+        base = self.data
+        dumped = base.model_dump(by_alias=True, exclude_none=True)
 
-        core_parameters = self.__encode_core_parameters()
-        user_parameters = self.__encode_user_parameters()
+        # Ensure "name" is always present (exclude_none may have removed it)
+        if "name" not in dumped:
+            dumped["name"] = base.name
 
-        parameters = core_parameters + user_parameters
+        dumped["instances"] = self.__read_instances()
+        dumped["_address"] = self.base_address
+        dumped["_spanMemoryUnits"] = self.span_memory_units
+        if dumped.get("userDefined") == {}:
+            del dumped["userDefined"]
 
-        for this_parameter in parameters:
-            yaml_data[self.__yaml_name].update(this_parameter)
+        for register_entry, live_register in zip(
+            dumped["registers"], self.__core_data["registers"].value.values()
+        ):
+            _encode_register_entry(register_entry, live_register)
 
-        return yaml_data
+        return {self.__yaml_name: dumped}

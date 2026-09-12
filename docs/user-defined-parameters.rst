@@ -9,7 +9,7 @@ More complex types may also be supported, but this should not be relied upon as 
 version of `pyyaml` package is updated.
 
 The names of user defined parameters must not begin with underscore ('_') as this is a special character that is ignored
-by register map YAML import.
+by register map YAML import. On disk, user-defined parameters are stored under a ``userDefined:`` mapping nested within each module, register, and field block (only the YAML storage shape changes; the Python API and the leading-underscore exclusion rule remain unchanged).
 
 .. code-block:: python
 

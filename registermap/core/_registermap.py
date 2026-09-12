@@ -31,11 +31,11 @@ from registermap.core.elements.base._parameter import Parameter
 
 from ..exceptions import ConfigurationError, ParseError
 from ..export.io import yaml
-from ..export.io.yaml.parameters.encode import parameter
 from ..export.io.yaml.stream import load as load_yaml_data
 from ..export.io.yaml.stream import save as save_yaml_data
 from ._parameters import ElementsParameter, ModulesParameter
 from .elements.module import Module
+from .elements.module._module import _encode_register_entry
 from .io_model import (
     ModuleEncapsulation,
     StructuredName,
@@ -339,43 +339,38 @@ class RegisterMap(yaml.Export, yaml.Import):
         return cls()
 
     def to_yaml_data(self: _T) -> dict:
-        # specs/system/004-io-model-migration/ RM2: defensive symmetry re-mirror
-        # (DEFENSIVE, NOT a staleness fix -- to_yaml_data still serializes
-        # `modules` from the legacy ModulesParameter, and the data property
-        # getter already self-refreshes). Matches MN7/MN8's encode-time re-run
-        # framing.
-        self.__mirror_modules_to_base()
-        # specs/system/004-io-model-migration/ RM4: defensive re-mirror of
-        # the counter at encode time (symmetry with RM2's pattern).
-        self.__mirror_next_module_global_field_index_to_base()
+        """
+        Encode RegisterMap ready for use with yaml.dump.
 
-        yaml_data: dict = {self.__key_name: {}}
+        Replaces the per-element legacy encode chain (slice RM6). Routes
+        through model_dump on the pydantic io_model backing store, then
+        injects each module's and register's computed keys and strips any
+        empty `userDefined` mapping (see Module.to_yaml_data for why
+        exclude_none=True alone cannot do this for `user_defined`).
 
-        parameters = list()
-        for key, parameter_data in self.__data.items():
-            if key in _BASE_READ_KEYS:
-                # specs/system/004-io-model-migration/ RM3a: serialize from
-                # the pydantic model (same insertion order as before). An
-                # omitted-on-decode description/summary was None on the legacy
-                # path (serialized null); __base normalizes it to "".
-                parameter_yaml_data = parameter(
-                    key, getattr(self.__base, _BASE_READ_KEYS[key])
-                )
-            else:
-                parameter_yaml_data = parameter_data.to_yaml_data()
+        :return: Encoded YAML data structure
+        """
+        base = self.data
+        dumped = base.model_dump(by_alias=True, exclude_none=True)
 
-            if parameter_yaml_data is not None:
-                parameters.append(parameter_yaml_data)
+        for module_entry, live_module in zip(
+            dumped["modules"], self["modules"].values()
+        ):
+            module_dict = module_entry["module"]
+            # Ensure "name" is always present (exclude_none may have removed it)
+            if "name" not in module_dict:
+                module_dict["name"] = live_module["name"]
+            module_dict["_address"] = live_module.base_address
+            module_dict["_spanMemoryUnits"] = live_module.span_memory_units
+            if module_dict.get("userDefined") == {}:
+                del module_dict["userDefined"]
 
-        yaml_data[self.__key_name].update(self.__memory_space.to_yaml_data())
-        for this_parameter in parameters:
-            yaml_data[self.__key_name].update(this_parameter)
+            for register_entry, live_register in zip(
+                module_dict["registers"], live_module["registers"].values()
+            ):
+                _encode_register_entry(register_entry, live_register)
 
-        yaml_data[self.__key_name]["nextModuleGlobalFieldIndex"] = (
-            self.set_collection.next_module_global_field_index
-        )
-
-        return yaml_data
+        return {self.__key_name: dumped}
 
     def __len__(self):
         this_length = (

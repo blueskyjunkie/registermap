@@ -1741,28 +1741,14 @@ registermap:
 
 
 class TestUserDefinedParametersRoundTrip:
-    """Slice UD0 (specs/system/004-io-model-migration/, tasks.md 26a.6;
-    constitution 8 whole-map round-trip guard). UD0 added a declared
-    `user_defined` field (alias `userDefined`) to the `io_model`
-    `ModuleData`/`RegisterData`/`FieldData` plus an
-    `io_model.RegisterMap.load()` pre-`model_validate` raw-dict sweep that
-    folds every non-declared, non-`_`-prefixed key on each
-    module/register/field block into that block's `userDefined` sub-mapping.
-
-    The legacy encode/decode path in `core/elements/*` is UNCHANGED this
-    slice -- `core.RegisterMap.from_yaml_data` does NOT call
-    `io_model.RegisterMap.load()` yet (that is RM5) -- so on-disk YAML is
-    still byte-identical pre-RM6. This is a guard for behaviour UD0 already
-    delivered, not a RED test.
-
-    Known pre-existing limitation (NOT a UD0 regression): `core.Module`'s
-    MN8 encode branch rebuilds the module-level `registers` list purely from
-    the io_model, which pre-UD1/UD2 carries no user params, so a user
-    parameter set on a REGISTER or FIELD is dropped by a whole-map
-    `to_yaml_data()`. Only MODULE-level user params survive that path. The
-    byte-identical assertion therefore compares save-N against save-N+1
-    (both consistently drop reg/field params), never asserts a reg/field
-    user param string reappears in the re-encoded YAML.
+    """RM6 (specs/system/004-io-model-migration/, tasks.md §28) completes the
+    pydantic io_model migration of user-defined parameters. UD0/UD1/UD2 added
+    the `user_defined` field and per-element mirrors; RM6 routes the whole-tree
+    encode through `model_dump(by_alias=True, exclude_none=True)`, placing
+    module/register/field user params in a nested `userDefined:` mapping (the
+    sanctioned RM6 on-disk shape change per tasks.md §28.2, not a bug to
+    suppress). This is the guard that module/register/field user params
+    survive the whole-map round trip after RM6 lands.
     """
 
     def test_legacy_user_params_load_readable_and_byte_identical(self):
@@ -1788,10 +1774,9 @@ class TestUserDefinedParametersRoundTrip:
 
         assert second == first
 
-        # The module-level user param is the one that survives the whole-map
-        # encode path (see the class docstring's known-limitation note).
+        # After RM6, module-level user params are nested under userDefined:
         first_module_yaml = first["registermap"]["modules"][0]["module"]
-        assert first_module_yaml["moduleMeta"] == "mv"
+        assert first_module_yaml["userDefined"]["moduleMeta"] == "mv"
 
     def test_io_model_load_sweeps_user_params_onto_nested_models(self):
         inner = yaml.safe_load(_UD0_LEGACY_USER_PARAMS_FIXTURE)["registermap"]
@@ -1808,29 +1793,27 @@ class TestUserDefinedParametersRoundTrip:
 
 
 class TestRegisterAndFieldUserParamsSurviveWholeMapRoundTrip:
-    """Pre-existing bug tracker, found during UD0 (specs/system/
-    004-io-model-migration/). `Module.__encode_core_parameters`'s MN8
-    (commit `6cfb217`) `registers` branch rebuilds the module-level register
-    list purely from the io_model `RegisterData`. Nothing mirrors a live
-    register's / field's `__user_data` onto its `__base`, so a user
-    parameter set via `register['x'] = ...` / `field['x'] = ...` is dropped
-    from a whole-map `RegisterMap.to_yaml_data()` -- a `docs/
-    user-defined-parameters.rst` / constitution.md 6 round-trip regression
-    that shipped with MN8. Module-level params survive (they are read from
-    the live `Module`), and an isolated `Register.to_yaml_data()` /
-    `Field.to_yaml_data()` still round-trips.
+    """RM6 (specs/system/004-io-model-migration/) regression test, closing a
+    bug found during UD0. `Module.__encode_core_parameters`'s MN8 (commit
+    `6cfb217`) `registers` branch rebuilds the module-level register list
+    purely from the io_model `RegisterData`, and `Register
+    .__encode_core_parameters`'s RN11 `fields` branch unconditionally
+    excludes `user_defined` from its own `model_dump` (to avoid emitting a
+    stray `userDefined: {}`). Nothing mirrored a live register's / field's
+    `__user_data` onto its `__base`, so a user parameter set via
+    `register['x'] = ...` / `field['x'] = ...` was dropped from a whole-map
+    `RegisterMap.to_yaml_data()` -- a `docs/user-defined-parameters.rst` /
+    constitution.md 6 round-trip regression that shipped with MN8. Module-
+    level params survived (they are read from the live `Module`), and an
+    isolated `Register.to_yaml_data()` / `Field.to_yaml_data()` still round-
+    tripped.
 
-    UD0 is byte-identical to this lossy baseline; the fix rides UD1/UD2 (the
-    per-class `__mirror_user_params_to_base()` encode mirrors) and reaches
-    disk at RM6. `strict=True` so this flips to a hard failure -- prompting
-    its promotion to a normal assertion -- the moment UD1/UD2 close it.
+    RM6 fixes this by routing the whole-tree encode through
+    `model_dump(by_alias=True, exclude_none=True)` on the pydantic
+    `io_model` backing store, so register/field `user_defined` content is no
+    longer dropped.
     """
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason="MN8 drops register/field user params from whole-map encode; "
-        "fixed by UD1/UD2",
-    )
     def test_register_and_field_user_params_round_trip_through_whole_map(self):
         this_map = RegisterMap()
         this_map.memory.address_bits = 32
@@ -1854,6 +1837,90 @@ class TestRegisterAndFieldUserParamsSurviveWholeMapRoundTrip:
         assert reloaded_module["moduleMeta"] == "mv"
         assert reloaded_register["registerMeta"] == "rv"
         assert reloaded_field["fieldMeta"] == "fv"
+
+
+class TestWholeMapEncodeRoutesThroughModelDump:
+    """RM6 (specs/system/004-io-model-migration/ tasks.md 28) drives
+    `RegisterMap.to_yaml_data()` / `Module.to_yaml_data()` off a whole-tree
+    `model_dump(by_alias=True, exclude_none=True)` on the pydantic
+    `io_model` backing store, replacing the hand-rolled per-element
+    `__encode_*` chains (MN8's `registers` branch, RN11's `fields` branch,
+    ...). This test pins the module-level encode's shape against an
+    independently computed `model_dump` of the same live `io_model`
+    `ModuleData` (via `RegisterMap.data`, the read-only io_model mirror
+    property), rather than re-deriving expectations from the legacy encode
+    path itself -- the same "pin against an independent source of truth"
+    technique `TestModuleConstraintsSerializedRepresentation` /
+    `TestModuleRegistersSerializedRepresentation` use against the live
+    legacy encoders, just on the other side of the RM6 flip.
+
+    The one legacy addition `model_dump` alone does not produce is the pair
+    of computed keys `_address`/`_spanMemoryUnits`, which the encode path
+    injects from the live `Module`'s computed `base_address`/
+    `span_memory_units` properties (there is no pydantic field backing
+    them); this test asserts those explicitly alongside the model_dump
+    parity check.
+    """
+
+    def test_module_encode_matches_model_dump_plus_computed_address_keys(
+        self,
+    ):
+        this_map = RegisterMap()
+        this_map.memory.address_bits = 32
+        this_map.memory.base_address = 0
+        this_map.memory.memory_unit_bits = 8
+
+        module = this_map.add_module("m1")
+        register = module.add_register("r1")
+        register.add_field("f1", [3, 0], (3, 0))
+
+        # User-defined content at every level, so a naive encode that (like
+        # the pre-RM6 MN8/RN11 chains) drops `user_defined` somewhere in the
+        # tree is caught here too, not just in
+        # TestRegisterAndFieldUserParamsSurviveWholeMapRoundTrip.
+        module["moduleMeta"] = "mv"
+        register["registerMeta"] = "rv"
+        module["registers"]["r1"]["fields"]["f1"]["fieldMeta"] = "fv"
+
+        encoded_module = this_map.to_yaml_data()["registermap"]["modules"][0][
+            "module"
+        ]
+
+        # Independently computed expectation: a plain model_dump of the same
+        # live io_model ModuleData, via the read-only `RegisterMap.data`
+        # mirror property -- no mock/spy on model_dump itself.
+        # RM6: Must also strip empty userDefined dicts and inject
+        # register-level computed keys.
+        module_data = this_map.data.modules[0].module
+        expected_dump = module_data.model_dump(by_alias=True, exclude_none=True)
+
+        if expected_dump.get("userDefined") == {}:
+            del expected_dump["userDefined"]
+
+        # Inject register-level computed keys (RM6 adds these at module level)
+        for register_entry, live_register in zip(
+            expected_dump["registers"], module["registers"].values()
+        ):
+            register_dict = register_entry["register"]
+            register_dict["_address"] = live_register.start_address
+            register_dict["_size_memory_units"] = (
+                live_register.size_memory_units
+            )
+            if register_dict.get("userDefined") == {}:
+                del register_dict["userDefined"]
+            for field_entry in register_dict.get("bitFields", []):
+                field_dict = field_entry["field"]
+                if field_dict.get("userDefined") == {}:
+                    del field_dict["userDefined"]
+
+        for key, value in expected_dump.items():
+            assert key in encoded_module
+            assert encoded_module[key] == value
+
+        # The two computed keys model_dump cannot produce (no pydantic field
+        # backs them) -- injected from the live Module's computed properties.
+        assert encoded_module["_address"] == module.base_address
+        assert encoded_module["_spanMemoryUnits"] == module.span_memory_units
 
 
 class TestMultiInstanceModuleRoundTrip:
@@ -2141,7 +2208,9 @@ class TestModuleRegistersSerializedRepresentation:
         # changed how Module assembles the "registers" list, not
         # RegisterInstance/Register.to_yaml_data themselves) -- its own
         # encoding is the pre-MN8 expected shape to pin against, the same
-        # technique MN6's own precedent test uses for constraints.
+        # technique MN6's own precedent test uses for constraints. RM6 adds
+        # _address and _size_memory_units computed keys at the module level
+        # during to_yaml_data.
         expected_registers_m1 = [
             register1a.to_yaml_data(),
             register1b.to_yaml_data(),
@@ -2150,6 +2219,36 @@ class TestModuleRegistersSerializedRepresentation:
             register2a.to_yaml_data(),
             register2b.to_yaml_data(),
         ]
+
+        # Strip empty userDefined dicts (specs/system/004-io-model-migration/
+        # RM6: user_defined defaults to {}, never None, so exclude_none=True
+        # never omits it on its own -- register encode path now strips it
+        # explicitly when empty)
+        for register_list in [expected_registers_m1, expected_registers_m2]:
+            for register_entry in register_list:
+                register_dict = register_entry["register"]
+                if register_dict.get("userDefined") == {}:
+                    del register_dict["userDefined"]
+                for field_entry in register_dict.get("bitFields", []):
+                    field_dict = field_entry["field"]
+                    if field_dict.get("userDefined") == {}:
+                        del field_dict["userDefined"]
+
+        # Inject computed keys that Module.to_yaml_data adds
+        for register_entry, live_register in zip(
+            expected_registers_m1, [register1a, register1b]
+        ):
+            register_entry["register"]["_address"] = live_register.start_address
+            register_entry["register"]["_size_memory_units"] = (
+                live_register.size_memory_units
+            )
+        for register_entry, live_register in zip(
+            expected_registers_m2, [register2a, register2b]
+        ):
+            register_entry["register"]["_address"] = live_register.start_address
+            register_entry["register"]["_size_memory_units"] = (
+                live_register.size_memory_units
+            )
 
         encoded = this_map.to_yaml_data()
         modules_yaml = encoded["registermap"]["modules"]

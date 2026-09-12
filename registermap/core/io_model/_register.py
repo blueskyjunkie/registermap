@@ -86,6 +86,18 @@ class RegisterData(pydantic.BaseModel):
             raise ValueError("Parameter is not in yaml data, 'name'")
         return data
 
+    # specs/system/004-io-model-migration/ RM6: field_serializers to force
+    # stringification of types that model_dump() leaves as objects.
+    @pydantic.field_serializer("structured_name")
+    def _serialize_structured_name(
+        self, value: OptionalStructuredName
+    ) -> typing.Optional[str]:
+        return str(value) if value is not None else None
+
+    @pydantic.field_serializer("mode")
+    def _serialize_mode(self, value: Modes) -> str:
+        return value.value
+
     @classmethod
     def create(
         cls: typing.Type["RegisterData"],

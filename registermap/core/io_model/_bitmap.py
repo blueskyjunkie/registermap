@@ -52,6 +52,25 @@ class BitMapData(pydantic.BaseModel):
     source: BitRangeData
     """Bit index map for the source element."""
 
+    # specs/system/004-io-model-migration/ RM6: field_serializers forcing
+    # plain-string output unconditionally (regardless of dump mode), matching
+    # the shape core/bits/_bitmap.py's legacy BitMap.to_yaml_data() already
+    # emits. A SINGLE outer python-mode model_dump(by_alias=True,
+    # exclude_none=True) will correctly render the entire tree.
+    @pydantic.field_serializer("destination_id")
+    def _serialize_destination_id(
+        self, value: typing.Union[StructuredName, str]
+    ) -> str:
+        return str(value)
+
+    @pydantic.field_serializer("destination")
+    def _serialize_destination(self, value: BitRangeData) -> str:
+        return str(value)
+
+    @pydantic.field_serializer("source")
+    def _serialize_source(self, value: BitRangeData) -> str:
+        return str(value)
+
     @classmethod
     def create(
         cls: typing.Type["BitMapData"],

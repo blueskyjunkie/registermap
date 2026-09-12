@@ -908,10 +908,10 @@ Absorbs the cancelled RM3b (§25b): the top-level `modules` list is the last col
 assembled the legacy way (`[m.to_yaml_data() for m in live]`); RM6's recursive re-mirror +
 `model_dump` of `__base` covers it directly.
 
-- [ ] 28.1 RED: `RegisterMap.to_yaml_data()` output is byte-identical to the pre-slice output
+- [x] 28.1 RED: `RegisterMap.to_yaml_data()` output is byte-identical to the pre-slice output
       for every `tests/ci/integration/` fixture, with encode now going through
       `__base.model_dump(by_alias=True, exclude_none=True)`.
-- [ ] 28.2 GREEN: add a recursive re-mirror of the whole tree (map → modules → registers →
+- [x] 28.2 GREEN: add a recursive re-mirror of the whole tree (map → modules → registers →
       fields) as the first step of `to_yaml_data`, then `model_dump`. Delete the per-element
       `__encode_*` chain it replaces.
       - **RM6 consolidation checklist:** Fold the `load()` raw-dict sweep walk into the single
@@ -933,11 +933,11 @@ assembled the legacy way (`[m.to_yaml_data() for m in live]`); RM6's recursive r
         (`xfail(strict=True)` since UD0; UD1+UD2 populate the mirrors but do NOT flip this test —
         verified empirically in UD2, see its design.md bullet) — remove the `xfail` marker as part
         of this task's GREEN and confirm it passes as a normal assertion.
-- [ ] 28.3 §6 alias audit: assert every `io_model` field that legacy serialized under a
+- [x] 28.3 §6 alias audit: assert every `io_model` field that legacy serialized under a
       camelCase key carries that alias (`FieldData` / `RegisterData` / `MemoryConfiguration` /
       `ConstraintCollection` / `BitMapData` / `ModuleData` / `io_model.RegisterMap`). Fix any
       gap.
-- [ ] 28.4 Computed informational keys — legacy DOES emit these on every save (verified
+- [x] 28.4 Computed informational keys — legacy DOES emit these on every save (verified
       2026-08-29): `_module.py` emits `_address` + `_spanMemoryUnits`, `_register.py` emits
       `_size_memory_units`, `_instance.py` emits `_address`. Post-UD0 the models are
       `extra="ignore"`, so `model_dump()` NEVER carries these keys (they are not declared and
@@ -948,14 +948,14 @@ assembled the legacy way (`[m.to_yaml_data() for m in live]`); RM6's recursive r
       **`userDefined` also `model_dump`s here** — this is where UD0's sanctioned §6
       relocation actually lands on disk (user params indent under `userDefined:`); the UD0
       sign-off covers it, restate it in this slice's bullet.
-- [ ] 28.5 Doc: add one line to `docs/user-defined-parameters.rst` noting that on disk, user
+- [x] 28.5 Doc: add one line to `docs/user-defined-parameters.rst` noting that on disk, user
       params now appear under a `userDefined:` mapping in each element's block (the Python API
       and the `_`-prefix rule it documents are unchanged). This is the slice where the shape
       actually lands on disk (constitution §6 — the doc describes the source format).
-- [ ] 28.6 Full unit + integration suite green; **run the export harness**
+- [x] 28.6 Full unit + integration suite green; **run the export harness**
       (`make -C tests/ci/export/c all`, `make -C tests/ci/export/cpp all`) — the exporter reads
       resolved properties, not YAML, so this should pass untouched; confirm.
-- [ ] 28.7 `design.md` bullet; commit.
+- [x] 28.7 `design.md` bullet; commit.
 
 ### 29. Slice RM7 — retire the legacy layer + set the dual-`__getitem__` end state
 

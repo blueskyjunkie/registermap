@@ -937,8 +937,9 @@ class Register(
 
         register.__apply_bit_map(model.bit_map)
 
-        for name, value in model.user_defined.items():
-            register.__user_data[name] = Parameter(name=name, value=value)
+        if model.user_defined:
+            for name, value in model.user_defined.items():
+                register.__user_data[name] = Parameter(name=name, value=value)
         register.__mirror_user_params_to_base()
 
         return register
@@ -1046,25 +1047,22 @@ class Register(
                     base_value = base_value.value
                 parameter_yaml_data = parameter(key, base_value)
             elif key == "fields":
-                # specs/system/004-io-model-migration/ RN11: serialize the
+                # specs/system/004-io-model-migration/ RN11/RM6: serialize the
                 # pydantic bit_fields snapshot the same way
-                # BitFieldsParameter.to_yaml_data() did, so the encoded YAML
-                # stays byte-identical -- a dedicated branch (not the
-                # _BASE_SERIALIZE_ONLY_KEYS one below) because the on-disk
-                # top-level key is "bitFields", not "fields", and the base
-                # value is a list of FieldEncapsulation, each dumped
-                # individually rather than a single model with .model_dump().
-                # UD0 slice: exclude user_defined to preserve legacy encoding.
-                parameter_yaml_data = {
-                    "bitFields": [
-                        encapsulation.model_dump(
-                            by_alias=True,
-                            exclude_none=True,
-                            exclude={"field": {"user_defined"}},
-                        )
-                        for encapsulation in self.__base.bit_fields
-                    ]
-                }
+                # BitFieldsParameter.to_yaml_data() did. user_defined now
+                # round-trips (RM6) via FieldData's own dict field, stripped
+                # here when empty for the same reason Module/RegisterMap
+                # strip it (exclude_none=True does not omit a field whose
+                # value is `{}`, only one that is `None`).
+                bit_fields_list = []
+                for encapsulation in self.__base.bit_fields:
+                    field_dict = encapsulation.model_dump(
+                        by_alias=True, exclude_none=True
+                    )
+                    if field_dict["field"].get("userDefined") == {}:
+                        del field_dict["field"]["userDefined"]
+                    bit_fields_list.append(field_dict)
+                parameter_yaml_data = {"bitFields": bit_fields_list}
             elif key in _BASE_SERIALIZE_ONLY_KEYS:
                 # specs/system/004-io-model-migration/ RN8: serialize the
                 # pydantic ConstraintCollection snapshot the same way
