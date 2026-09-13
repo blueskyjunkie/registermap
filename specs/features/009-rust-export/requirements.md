@@ -1,6 +1,6 @@
 # Requirements: Idiomatic Rust Export
 
-Status: Draft
+Status: Approved
 Author: Russell Smiley
 Date: 2026-08-03
 Related spec(s): [[003-export-pipeline]] (this feature extends it with a third language),
@@ -91,7 +91,7 @@ assert!(regs.module1.ctrl.read().enable().bit());
   (combines both, matching the standard svd2rust idiom).
 - FR-3: Each module groups its registers, addressed via byte offsets computed from the
   module's resolved base address — the same gap/padding information the C exporter already
-  derives (`precedingGapBytes` in `export/base/register.py`) is reused for Rust's offset
+  derives (`preceding_gap_bytes` in `export/base/register.py`) is reused for Rust's offset
   computation rather than recomputed independently.
 - FR-4: `Peripherals::take() -> Option<Self>` is the on-target singleton constructor,
   succeeding exactly once. A separate off-target constructor
@@ -118,7 +118,7 @@ assert!(regs.module1.ctrl.read().enable().bit());
   compilation/test harness (see `design.md`), not just unit tests of the Python rendering code.
 - Generated Rust *symbol* stability (struct/method/type names) becomes a compatibility surface
   for downstream firmware once shipped, the same way C/C++ generated symbols already are
-  (`specs/system/003-export-pipeline/design.md`'s export-impact note) — a later design changing
+  (`specs/system/003-export-pipeline/requirements.md`'s non-functional-requirements section) — a later design changing
   Rust output shape should call this out explicitly, same discipline as constitution.md §6
   applies to YAML.
 
@@ -140,11 +140,13 @@ assert!(regs.module1.ctrl.read().enable().bit());
 
 ## Constitution compliance
 
-- §7 (match surrounding convention): `export/c/` and `export/cpp/` are legacy camelCase; a new
-  `export/rust/` package has no existing convention to match, so per constitution.md §7's
-  closing note ("new names must comply with PEP-8"), it should default to `core/`'s modern
-  convention — snake_case, full type annotations, Google-style docstrings — not copy the
-  legacy C/C++ exporter's style.
+- §6 (YAML backward compatibility): N/A — no YAML schema/serialization change; Rust export
+  only reads the already-loaded domain model, same as the existing C/C++ exporters.
+- §7 (match surrounding convention): as of `016`, `export/c/` and `export/cpp/` are themselves
+  already snake_case with full type annotations (no legacy camelCase directories remain under
+  `export/`) — so a new `export/rust/` package follows that same, already-established `export/`
+  convention directly, not a "default to `core/`'s style since there's nothing to match"
+  fallback.
 - §8 (tests not optional): needs unit tests for new view/output classes *and* a real-toolchain
   reference harness, same as `c`/`c++`.
 - §9 (exporter reads, never recomputes): directly Goal 5 / FR-6 above.

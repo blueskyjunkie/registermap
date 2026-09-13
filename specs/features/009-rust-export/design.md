@@ -1,12 +1,12 @@
 # Design: Idiomatic Rust Export
 
-Status: Draft
+Status: Approved
 Implements: `requirements.md` in this directory
 
 ## Summary
 
 Add `export/rust/`, a new package mirroring the existing `export/c/`/`export/cpp/` structure
-(`arguments.py`, `options.py`, `registerMap.py`, `elements/`, `output/`) and wired into
+(`arguments.py`, `options.py`, `register_map.py`, `elements/`, `output/`) and wired into
 `export/exporters.py`/`export/arguments.py` exactly like the existing two languages. Where C
 renders one `#pragma pack`'d bitfield struct per register, Rust renders a reader/writer pair
 per register with explicit bit-shift/mask accessor methods, addressed via computed byte
@@ -20,7 +20,7 @@ confining the crate's one unavoidable `unsafe` block to the on-target constructo
 |---|---|
 | `registermap/export/exporters.py` | add `"rust": RustArgumentParser` to the `exporters` dict |
 | `registermap/export/arguments.py` | add `"rust"` to the `languages` list |
-| `registermap/export/rust/` (new) | `arguments.py` (`RustArgumentParser(LanguageParser)`), `options.py` (`RustOptions`), `registerMap.py` (top-level `Output`), `elements/{field,memory,module,register,registerMap}.py`, `output/{base,memory,module,peripherals,registerMap}.py`, `output/templates/idiomatic/*.rs.jinja2` |
+| `registermap/export/rust/` (new) | `arguments.py` (`RustArgumentParser(LanguageParser)`), `options.py` (`RustOptions`), `register_map.py` (top-level `Output`), `elements/{field,memory,module,register,register_map}.py`, `output/{base,memory,module,peripherals,register_map}.py`, `output/templates/idiomatic/*.rs.jinja2` |
 | `tests/ci/unit/export/rust/` (new) | unit tests for the new view/output classes |
 | `tests/ci/export/rust/` (new) | Cargo-based reference compilation/test harness, sibling to `tests/ci/export/c/`, `tests/ci/export/cpp/` |
 | `.gitlab-ci.yml` | new `rust-exporter-tests` stage, analogous to `c-exporter-tests`/`cpp-exporter-tests` |
@@ -46,7 +46,7 @@ None — per constitution.md §9, the exporter only reads resolved state; see
    field's bit offset *within its register* (needed because, unlike C, Rust generation does
    not get free compiler-defined bitfield packing — it must emit explicit shift amounts).
    Register/Module views reuse the same preceding-gap/byte-offset information the C exporter
-   already derives (`export/base/register.py`'s `precedingGapBytes` property) to compute each
+   already derives (`export/base/register.py`'s `preceding_gap_bytes` property) to compute each
    register's byte offset from its module's base address, rather than recomputing it.
 4. Rendering uses `TemplateBase`-style Jinja2 (`export/base/template.py`) with `.rs.jinja2`
    templates under `export/rust/output/templates/idiomatic/`; `output/*.py` classes decide
@@ -161,7 +161,7 @@ Rust — tracked explicitly in `tasks.md`, not performed as part of this design.
 
 ## Open questions / risks
 
-- Need to trace `export/c/output/registerMap.py`'s exact file-tree-construction wiring during
+- Need to trace `export/c/output/register_map.py`'s exact file-tree-construction wiring during
   implementation (not fully traced for this design) to replicate the same pattern faithfully
   for Rust rather than inventing a divergent one.
 - CI toolchain: whether the existing C/C++ exporter-test image can also host a Rust toolchain

@@ -2,11 +2,11 @@
 
 Implements: `design.md` in this directory
 
-- [ ] 1. Trace `export/c/output/registerMap.py` and `export/c/registerMap.py` to confirm the
+- [ ] 1. Trace `export/c/output/register_map.py` and `export/c/register_map.py` to confirm the
       exact file-tree-construction wiring pattern before replicating it for Rust (open
       question from `design.md`).
 - [ ] 2. Create `export/rust/` package skeleton: `__init__.py`, `arguments.py`
-      (`RustArgumentParser(LanguageParser)`), `options.py` (`RustOptions`), `registerMap.py`
+      (`RustArgumentParser(LanguageParser)`), `options.py` (`RustOptions`), `register_map.py`
       (top-level `Output`), empty `elements/__init__.py`, `output/__init__.py`.
 - [ ] 3. Register `"rust": RustArgumentParser` in `export/exporters.py`'s `exporters` dict and
       add `"rust"` to `export/arguments.py`'s `languages` list. Verify `export-map --help`
@@ -16,8 +16,8 @@ Implements: `design.md` in this directory
 - [ ] 5. Implement `export/rust/elements/register.py` (byte size, ordered fields with
       offsets) with unit tests.
 - [ ] 6. Implement `export/rust/elements/module.py` (registers with byte offsets/gaps from
-      resolved addresses, reusing `precedingGapBytes`) with unit tests.
-- [ ] 7. Implement `export/rust/elements/registerMap.py` and `memory.py` (top-level view +
+      resolved addresses, reusing `preceding_gap_bytes`) with unit tests.
+- [ ] 7. Implement `export/rust/elements/register_map.py` and `memory.py` (top-level view +
       memory space, including resolved span for the off-target buffer size) with unit tests.
 - [ ] 8. Implement the register reader/writer Jinja2 template (explicit shift/mask accessor
       methods per field) and confirm rendered output against a small hand-checked example.
