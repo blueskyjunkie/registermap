@@ -25,6 +25,7 @@ from .options import ExporterOptions
 languages = [
     "c++",
     "c",
+    "rust",
 ]
 
 

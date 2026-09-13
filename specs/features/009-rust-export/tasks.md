@@ -8,7 +8,7 @@ Implements: `design.md` in this directory
 - [x] 2. Create `export/rust/` package skeleton: `__init__.py`, `arguments.py`
       (`RustArgumentParser(LanguageParser)`), `options.py` (`RustOptions`), `register_map.py`
       (top-level `Output`), empty `elements/__init__.py`, `output/__init__.py`.
-- [ ] 3. Register `"rust": RustArgumentParser` in `export/exporters.py`'s `exporters` dict and
+- [x] 3. Register `"rust": RustArgumentParser` in `export/exporters.py`'s `exporters` dict and
       add `"rust"` to `export/arguments.py`'s `languages` list. Verify `export-map --help`
       lists `rust` alongside `c`/`c++` with no change to existing `c`/`c++` behavior.
 - [ ] 4. Implement `export/rust/elements/field.py` (bit width → smallest `u8`/`u16`/`u32`/`u64`,

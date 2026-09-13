@@ -19,8 +19,10 @@
 
 from .c import CArgumentParser
 from .cpp import CppArgumentParser
+from .rust import RustArgumentParser
 
 exporters = {
     "c++": CppArgumentParser,
     "c": CArgumentParser,
+    "rust": RustArgumentParser,
 }

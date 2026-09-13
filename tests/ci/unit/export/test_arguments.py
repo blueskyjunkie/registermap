@@ -20,6 +20,7 @@
 import pytest
 
 from registermap.export.arguments import parse_arguments
+from registermap.export.rust.options import RustOptions
 
 
 class TestExporterArgumentParser:
@@ -104,3 +105,16 @@ class TestExporterArgumentParser:
         options_under_test = parse_arguments(input_value)
 
         assert input_value[2] == options_under_test.registermap_name
+
+    def test_rust_language_parses(self):
+        input_value = [
+            "some/file",
+            "rust",
+            "some/output/path",
+        ]
+
+        options_under_test = parse_arguments(input_value)
+
+        assert "rust" == options_under_test.language
+        assert isinstance(options_under_test.language_options, RustOptions)
+        assert "some/output/path" == options_under_test.language_options.output
