@@ -4,20 +4,24 @@ Status: Approved (retroactive, describes an ongoing migration — update "migrat
 below as it progresses)
 Implements: `requirements.md` in this directory
 
-Migration status as of 2026-09-12: `MemoryConfiguration` fully migrated;
-`Field` through **B10** (Group F complete); `Register` through **RN13** (RN14 gated on RM5);
-`Module` through **MN9** (MN10 gated on RM5); top-level `RegisterMap` through **RM5.6**
-(RM3b cancelled/folded into RM6) — `RegisterMap.from_yaml_data`'s own `acquire_*` chain and
-the RM5.1 shim's normalize-then-reparse step are both retired; **Group RM5 complete**
-(RM5.0-RM5.6, including RM5.6's final §6 consolidation audit and the missing-`name` regression
-it found and fixed). **Group UD complete — slices
-UD0, UD1, UD2, UD3 all landed** (`userDefined` model field + `load()` sweep, plus the
-`Field`/`Register`/`Module` encode mirrors). The mirrors alone do NOT make user params reach
-disk on the whole-map path — that is RM6-gated, see the UD0 "Pre-existing whole-map
-limitation" status bullet. **MN11 landed** (`Module.instances` decode fix — the shipped fix
-diverged from the design's original hypothesis, see its Group M bullet). All of RM5's
-prerequisites (task 27.-1's list) are now verified done. Remaining: RM7. The forward plan is in "## Remaining migration slices" below — added
-and reviewed
+Migration status as of 2026-09-12: **complete.** `MemoryConfiguration`, `Field`, `Register`,
+`Module`, and top-level `RegisterMap` are all fully migrated; RN14/MN10 (gated on RM5) and
+B11 (gated on RM5) are marked superseded-by-RM7 rather than executed standalone, since RM7
+deleted the code they would have obsolete-marked. `RegisterMap.from_yaml_data`'s own
+`acquire_*` chain and the RM5.1 shim's normalize-then-reparse step are both retired (**Group
+RM5 complete**, RM5.0-RM5.6, including RM5.6's final §6 consolidation audit and the
+missing-`name` regression it found and fixed). **Group UD complete — slices UD0, UD1, UD2, UD3
+all landed** (`userDefined` model field + `load()` sweep, plus the `Field`/`Register`/`Module`
+encode mirrors) and the mirrors reach disk for real as of **RM6** (encode via `model_dump`,
+which also absorbed the cancelled RM3b and fixed a `memory_space` null-serialization
+regression it introduced). **MN11 landed** (`Module.instances` decode fix — the shipped fix
+diverged from the design's original hypothesis, see its Group M bullet). **RM7 landed**
+(retired the legacy YAML layer outright across `MemoryConfiguration`/the `Parameter`
+subclasses/`BitMap`/`Field`/`Register`/`RegisterInstance`/`Module`/`ConstraintTable`; see the
+"### End state (RM7, all slices landed)" subsection below and RM7's own "## Migration status"
+bullet for the full batch-by-batch account). **Migration complete — Groups F, R, M, RM, and UD
+all landed; no remaining slices.** The forward plan (now fully executed) is in "## Remaining
+migration slices" below — added and reviewed
 (`spec-reviewer` + `architecture-reviewer`, two rounds) and user-approved 2026-08-29;
 `tasks.md` in this directory implements it. Group UD as a whole spec-reviewed; §6 sign-off for
 UD0 granted 2026-09-10, restated for UD3 in that slice's own bullet. Per-slice detail is in the
@@ -86,9 +90,14 @@ The wrapper class:
 3. Computes any derived/cached values (e.g. `__maximum_memory_address`) in the wrapper based
    on the pydantic model's validated fields, rather than duplicating validation logic.
 4. Leaves the wrapper's own `from_yaml_data`/`to_yaml_data` in place but comments them as
-   obsolete once the pydantic model's own serialization fully covers the same shape
-   (`_configuration.py:311,321`) — they are not deleted immediately, since other code/tests
-   may still call them during the transition.
+   obsolete once the pydantic model's own serialization fully covers the same shape — they are
+   not deleted immediately, since other code/tests may still call them during the transition.
+   This describes each slice's own DURING-migration step, not the final state: RM7 later
+   deleted every one of these methods outright once nothing called them any more (including
+   `MemoryConfiguration`'s own, which this section originally cited by line number — that
+   citation is removed since the lines it pointed at no longer contain those methods). See the
+   "### End state (RM7, all slices landed)" subsection immediately below for what actually
+   shipped.
 
 ### End state (RM7, all slices landed)
 

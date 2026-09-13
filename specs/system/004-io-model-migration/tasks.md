@@ -989,10 +989,25 @@ assembled the legacy way (`[m.to_yaml_data() for m in live]`); RM6's recursive r
 
 ## Final gate
 
-- [ ] 90. `pre-commit run --all-files` clean (ruff format check, ruff check, mypy, unit tests,
+- [x] 90. `pre-commit run --all-files` clean (ruff format check, ruff check, mypy, unit tests,
       coverage ≥ 90% floor).
+      *(Confirmed clean 2026-09-13.)*
 - [ ] 91. `pytest tests/ci/integration` green; `make -C tests/ci/export/c all` and
       `make -C tests/ci/export/cpp all` green.
-- [ ] 92. `doc-consistency-adversary` pass over `AGENTS.md`, `specs/system/004-io-model-migration/`,
+      *(`pytest tests/ci/integration` confirmed green 2026-09-13. The C/C++ export harness
+      remains blocked by a pre-existing local toolchain issue unrelated to this migration
+      (stricter clang rejecting `volatile` anonymous bitfields; Catch's x86 debug-trap inline
+      asm unavailable on this machine) — confirmed via `git stash` to fail identically on
+      unmodified `main`, both at RM6 and again here. Left unchecked pending a working
+      toolchain, not a migration defect.)*
+- [x] 92. `doc-consistency-adversary` pass over `AGENTS.md`, `specs/system/004-io-model-migration/`,
       and `registermap/core/` docstrings/comments — catch stale `io_model` references,
       `structure/` mentions, and dead file:line citations left by the migration.
+      *(Landed 2026-09-13: found and fixed 4 real items — AGENTS.md's architecture section
+      still claimed every element supports `from_yaml_data`/`to_yaml_data` (only `RegisterMap`
+      does post-RM7); design.md's top migration-status header still said "Remaining: RM7"
+      after both RM6 and RM7 had landed; design.md's "Wrapping pattern" item 4 cited
+      `_configuration.py:311,321` for an obsolete-marked method RM7 deleted outright, now
+      pointing at unrelated code; `_registermap.py`'s `to_yaml_data` docstring referenced the
+      deleted `Module.to_yaml_data`, repointed to `_encode_register_entry`'s own docstring. No
+      `structure/` mentions or other dead file:line citations found on the sampled set.)*

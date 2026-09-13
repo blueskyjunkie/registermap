@@ -125,8 +125,12 @@ The core hierarchy is `RegisterMap` (`registermap/core/_registermap.py`) → `Mo
 (`core/elements/module/`) → `Register`/`RegisterInstance` (`core/elements/register/`) →
 `Field` (`core/elements/field/`). Every element stores its named attributes in an internal
 `Parameter`-object dict (`core/elements/base/_parameter.py`) accessed through `__getitem__`/
-`__setitem__`, and supports round-tripping to YAML via `from_yaml_data`/`to_yaml_data` classmethods
-(the legacy, hand-rolled serialization path — see the migration note below).
+`__setitem__`. Only `RegisterMap` itself still has `from_yaml_data`/`to_yaml_data` classmethods —
+the sole documented load/save entry points, now backed by `model_validate`/`model_dump` on the
+pydantic `io_model` tree rather than hand-rolled parsing (see the migration note below).
+`Module`, `Register`, `RegisterInstance`, and `Field` each used to have their own copies of
+these methods; the io_model migration's RM7 slice deleted them outright once nothing called
+them standalone any more.
 
 The library's headline feature — that changing one element's size or a constraint automatically
 shifts the address of everything after it — is implemented with an Observer/Observable pattern

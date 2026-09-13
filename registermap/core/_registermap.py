@@ -345,8 +345,9 @@ class RegisterMap(yaml.Export, yaml.Import):
         Replaces the per-element legacy encode chain (slice RM6). Routes
         through model_dump on the pydantic io_model backing store, then
         injects each module's and register's computed keys and strips any
-        empty `userDefined` mapping (see Module.to_yaml_data for why
-        exclude_none=True alone cannot do this for `user_defined`).
+        empty `userDefined` mapping (see `_encode_register_entry`'s own
+        docstring for why exclude_none=True alone cannot do this for
+        `user_defined`).
 
         :return: Encoded YAML data structure
         """
