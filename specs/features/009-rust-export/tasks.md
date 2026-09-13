@@ -11,7 +11,7 @@ Implements: `design.md` in this directory
 - [x] 3. Register `"rust": RustArgumentParser` in `export/exporters.py`'s `exporters` dict and
       add `"rust"` to `export/arguments.py`'s `languages` list. Verify `export-map --help`
       lists `rust` alongside `c`/`c++` with no change to existing `c`/`c++` behavior.
-- [ ] 4. Implement `export/rust/elements/field.py` (bit width → smallest `u8`/`u16`/`u32`/`u64`,
+- [x] 4. Implement `export/rust/elements/field.py` (bit width → smallest `u8`/`u16`/`u32`/`u64`,
       bit offset within register) with unit tests, one behavior at a time.
 - [ ] 5. Implement `export/rust/elements/register.py` (byte size, ordered fields with
       offsets) with unit tests.

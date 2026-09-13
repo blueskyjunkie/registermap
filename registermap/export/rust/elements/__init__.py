@@ -17,4 +17,6 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-"""Register map Rust export element view classes."""
+"""Register map element definitions for Rust export."""
+
+from .field import Field  # noqa: F401
