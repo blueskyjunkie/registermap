@@ -2,10 +2,10 @@
 
 Implements: `design.md` in this directory
 
-- [ ] 1. Trace `export/c/output/register_map.py` and `export/c/register_map.py` to confirm the
+- [x] 1. Trace `export/c/output/register_map.py` and `export/c/register_map.py` to confirm the
       exact file-tree-construction wiring pattern before replicating it for Rust (open
       question from `design.md`).
-- [ ] 2. Create `export/rust/` package skeleton: `__init__.py`, `arguments.py`
+- [x] 2. Create `export/rust/` package skeleton: `__init__.py`, `arguments.py`
       (`RustArgumentParser(LanguageParser)`), `options.py` (`RustOptions`), `register_map.py`
       (top-level `Output`), empty `elements/__init__.py`, `output/__init__.py`.
 - [ ] 3. Register `"rust": RustArgumentParser` in `export/exporters.py`'s `exporters` dict and
