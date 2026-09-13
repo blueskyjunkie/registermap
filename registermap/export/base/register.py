@@ -89,6 +89,14 @@ class RegisterBase(metaclass=abc.ABCMeta):
         return hex(self._element.module_offset)
 
     @property
+    def memory_unit_bytes(self) -> int:
+        """
+        The number of bytes in one memory unit, as configured for the register
+        map.
+        """
+        return int(self._element.memory.memory_unit_bits / 8)
+
+    @property
     def preceding_gap_bytes(self) -> int:
         """
         The size of any gap between the end address of the preceding register
@@ -97,12 +105,11 @@ class RegisterBase(metaclass=abc.ABCMeta):
         For sequential registers the start address would be one more than the
         end address of the preceding register, resulting in a gap of zero.
         """
-        memory_unit_bytes = int(self._element.memory.memory_unit_bits / 8)
         return (
             self._element.start_address
             - self._element.previous_element.end_address
             - 1
-        ) * memory_unit_bytes
+        ) * self.memory_unit_bytes
 
 
 class RegisterContiguousFieldIntervals(RegisterBase):

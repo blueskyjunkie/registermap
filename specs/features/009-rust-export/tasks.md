@@ -13,7 +13,7 @@ Implements: `design.md` in this directory
       lists `rust` alongside `c`/`c++` with no change to existing `c`/`c++` behavior.
 - [x] 4. Implement `export/rust/elements/field.py` (bit width → smallest `u8`/`u16`/`u32`/`u64`,
       bit offset within register) with unit tests, one behavior at a time.
-- [ ] 5. Implement `export/rust/elements/register.py` (byte size, ordered fields with
+- [x] 5. Implement `export/rust/elements/register.py` (byte size, ordered fields with
       offsets) with unit tests.
 - [ ] 6. Implement `export/rust/elements/module.py` (registers with byte offsets/gaps from
       resolved addresses, reusing `preceding_gap_bytes`) with unit tests.
