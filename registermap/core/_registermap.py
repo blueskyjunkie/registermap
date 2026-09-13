@@ -353,6 +353,19 @@ class RegisterMap(yaml.Export, yaml.Import):
         base = self.data
         dumped = base.model_dump(by_alias=True, exclude_none=True)
 
+        # specs/system/004-io-model-migration/ RM6 bugfix: exclude_none=True
+        # applies recursively, so it also drops memory_space's Optional
+        # addressBits/pageSizeMemoryUnits whenever they're unset. Legacy
+        # always emitted them explicitly as null (deleted
+        # MemoryConfiguration.to_yaml_data(), tests/ci/export/yaml/
+        # expected-export.yml) -- restore that unconditionally, unlike
+        # description/summary which the RN4/MN4/RM3a precedent lets
+        # normalize to "".
+        dumped["memory_space"]["addressBits"] = base.memory_space.address_bits
+        dumped["memory_space"]["pageSizeMemoryUnits"] = (
+            base.memory_space.page_size_memory_units
+        )
+
         for module_entry, live_module in zip(
             dumped["modules"], self["modules"].values()
         ):

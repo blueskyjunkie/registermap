@@ -2524,3 +2524,41 @@ class TestRegisterMapOmittedScalarsNormalizeOnRoundTrip:
         reloaded_map = load(str(resaved_path))
         assert reloaded_map["description"] == ""
         assert reloaded_map["summary"] == ""
+
+
+class TestMemorySpaceOptionalFieldsAlwaysSerializeExplicitly:
+    """Regression: RM6 (specs/system/004-io-model-migration/ tasks.md 28)
+    switched `RegisterMap.to_yaml_data()` to a single whole-tree
+    `model_dump(by_alias=True, exclude_none=True)`. `exclude_none=True`
+    applies recursively, so it also stripped `memory_space`'s two
+    `Optional` fields (`addressBits`, `pageSizeMemoryUnits`) whenever they
+    were unset -- legacy always emitted them explicitly as `null`
+    (`registermap/core/memory/_configuration.py`'s deleted
+    `to_yaml_data`, and `tests/ci/export/yaml/expected-export.yml`, both
+    pin this). Unlike `description`/`summary` (RN4/MN4/RM3a precedent:
+    omitted key normalizes to `""`), memory_space's optional fields keep
+    their pre-existing null-preserving shape -- no §6 sign-off requested
+    for a change here, this restores byte-identical legacy output.
+    """
+
+    def test_unset_address_bits_and_page_size_serialize_as_null(self):
+        this_map = RegisterMap()
+
+        encoded_memory_space = this_map.to_yaml_data()["registermap"][
+            "memory_space"
+        ]
+
+        assert encoded_memory_space["addressBits"] is None
+        assert encoded_memory_space["pageSizeMemoryUnits"] is None
+
+    def test_set_address_bits_and_page_size_still_serialize(self):
+        this_map = RegisterMap()
+        this_map.memory.address_bits = 32
+        this_map.memory.page_size_memory_units = 4
+
+        encoded_memory_space = this_map.to_yaml_data()["registermap"][
+            "memory_space"
+        ]
+
+        assert encoded_memory_space["addressBits"] == 32
+        assert encoded_memory_space["pageSizeMemoryUnits"] == 4

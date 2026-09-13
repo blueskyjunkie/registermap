@@ -1870,6 +1870,37 @@ As of this writing:
     `RegisterMap` `to_yaml_data()` methods are the end state RM7 inherits;
     `Register`/`Field`'s own `to_yaml_data()`/`__encode_core_parameters` remain
     live (still exercised standalone) until RN14/B11 retire them.
+  - **Bugfix (found during RM7 batch 1, landed 2026-09-12) -- `memory_space`'s
+    `addressBits`/`pageSizeMemoryUnits` silently stopped serializing when
+    unset.** `exclude_none=True` on the whole-tree `model_dump` call applies
+    recursively, so it also stripped `MemoryConfiguration`'s two `Optional`
+    fields (`address_bits`/`page_size_memory_units`, both default `None`)
+    whenever unset -- missed by this slice's own §6 alias audit (task 28.3
+    checked *aliases*, not null-preservation) and not caught by `tests/ci/unit`/
+    `tests/ci/integration` (no fixture asserted on the explicit-null shape),
+    only surfacing via `tests/ci/export/yaml`'s `expected-export.yml` diff,
+    which RM6's own verification pass never ran (it only ran the C/C++ export
+    harness, which is toolchain-gated and doesn't touch YAML shape). Legacy's
+    deleted `MemoryConfiguration.to_yaml_data()` (`model_dump(by_alias=True)`,
+    no `exclude_none`) always emitted both keys explicitly as `null` --
+    confirmed as the intended shape by `expected-export.yml`, which RM7 batch 1
+    would otherwise have silently gone out of sync with. Fix:
+    `RegisterMap.to_yaml_data()` unconditionally re-injects
+    `dumped["memory_space"]["addressBits"]`/`["pageSizeMemoryUnits"]` from
+    `base.memory_space.address_bits`/`.page_size_memory_units` immediately
+    after `model_dump()`, same pattern as the computed-key/`name` restoration
+    above. This is a byte-identical restoration, not a new §6 divergence --
+    unlike `description`/`summary` (RN4/MN4/RM3a precedent: omitted key
+    normalizes to `""`), memory_space's optional fields keep their
+    pre-existing null-preserving shape; no fresh sign-off needed. New
+    regression tests
+    `tests/ci/integration/test_yaml_io.py::TestMemorySpaceOptionalFieldsAlwaysSerializeExplicitly`
+    (2 methods, RED confirmed before the fix: `KeyError: 'addressBits'`)
+    pin both the unset-stays-null case and the set-value-still-serializes
+    case. `tests/ci/export/yaml`'s `test-export.yml`/`expected-export.yml`
+    diff independently re-verified matching byte-for-byte after the fix. Full
+    `tests/ci/unit`+`tests/ci/integration` green (1127 passed); `ruff format`/
+    `ruff check`/`mypy` clean.
 - **Group UD / Slice UD0 — `userDefined` model field + `io_model.RegisterMap.load()` upgrade
   sweep (landed 2026-09-10, staged).** `ModuleData` / `RegisterData` / `FieldData`
   (`core/io_model/_module.py` / `_register.py` / `_field.py`) each gain a declared
