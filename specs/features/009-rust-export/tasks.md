@@ -15,7 +15,7 @@ Implements: `design.md` in this directory
       bit offset within register) with unit tests, one behavior at a time.
 - [x] 5. Implement `export/rust/elements/register.py` (byte size, ordered fields with
       offsets) with unit tests.
-- [ ] 6. Implement `export/rust/elements/module.py` (registers with byte offsets/gaps from
+- [x] 6. Implement `export/rust/elements/module.py` (registers with byte offsets/gaps from
       resolved addresses, reusing `preceding_gap_bytes`) with unit tests.
 - [ ] 7. Implement `export/rust/elements/register_map.py` and `memory.py` (top-level view +
       memory space, including resolved span for the off-target buffer size) with unit tests.

@@ -20,4 +20,5 @@
 """Register map element definitions for Rust export."""
 
 from .field import Field  # noqa: F401
+from .module import Module  # noqa: F401
 from .register import Register  # noqa: F401
