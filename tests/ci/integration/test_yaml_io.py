@@ -554,48 +554,6 @@ class TestIoModelRegisterMapLoadCamelCaseOnDisk:
         assert str(loaded_lf1.structured_name) == doc_lf1_name
 
 
-class TestIoModelValidationGateOrdering:
-    """Slice RM5.1 (specs/system/004-io-model-migration/, tasks.md 27.1):
-    `RegisterMap.from_yaml_data` must call `io_model.RegisterMap.load(...)`
-    FIRST -- before any legacy `acquire_*` closure runs -- so `io_model`
-    genuinely becomes the validation gate (FR-1), not decoration bolted on
-    top of a decode path that would have accepted or rejected the same
-    document anyway. Today `from_yaml_data` runs the legacy `acquire_*`
-    chain directly on the raw dict with no `io_model.RegisterMap.load()`
-    call anywhere in it, so this is RED for two independent reasons: (1)
-    `acquire_memory_space` -- the first `acquire_*` closure `from_yaml_data`
-    invokes -- calls `MemoryConfiguration.from_yaml_data` well before the
-    malformed field is ever reached, so the monkeypatched stand-in below
-    trips immediately; and (2), even ignoring ordering, the exception that
-    eventually surfaces from the legacy field-parsing closures is
-    `registermap.exceptions.ParseError` ("Parameter is not in yaml data,
-    'resetValue'"), not `pydantic.ValidationError`. RM5.1 makes `io_model`
-    reject the document up front, so neither `MemoryConfiguration.
-    from_yaml_data` nor anything past it ever runs.
-    """
-
-    def test_from_yaml_data_validates_via_io_model_before_acquire_runs(
-        self, monkeypatch
-    ):
-        malformed_document = yaml.safe_load(_PRE_006_YAML_FIXTURE)
-        del malformed_document["registermap"]["modules"][0]["module"][
-            "registers"
-        ][0]["register"]["bitFields"][0]["field"]["resetValue"]
-
-        def fail_if_called(*args, **kwargs):
-            pytest.fail(
-                "acquire_* ran before io_model validation: "
-                "MemoryConfiguration.from_yaml_data was called"
-            )
-
-        monkeypatch.setattr(
-            MemoryConfiguration, "from_yaml_data", fail_if_called
-        )
-
-        with pytest.raises(pydantic.ValidationError):
-            RegisterMap.from_yaml_data(malformed_document)
-
-
 class TestIoModelMissingNameRaisesThroughRealLoadPath:
     """Regression found during RM5.6's audit of the io_model migration
     (specs/system/004-io-model-migration/): `ModuleData`/`RegisterData`

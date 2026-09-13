@@ -18,7 +18,6 @@ import math
 import typing
 
 from ...exceptions import ConfigurationError
-from ...export.io import yaml
 from .._core import AddressObservedElement, SizeObservedElement
 
 # WARNING: Explicit import of private module here to avoid circular import.
@@ -37,9 +36,7 @@ log = logging.getLogger(__name__)
 _T = typing.TypeVar("_T", bound="MemoryConfiguration")
 
 
-class MemoryConfiguration(
-    AddressObservedElement, SizeObservedElement, yaml.Export, yaml.Import
-):
+class MemoryConfiguration(AddressObservedElement, SizeObservedElement):
     """Define memory configuration parameters."""
 
     __key_name = "memory_space"
@@ -345,19 +342,3 @@ class MemoryConfiguration(
             pow(2, model.address_bits) if model.address_bits else None
         )
         return instance
-
-    @classmethod
-    def from_yaml_data(cls: typing.Type[_T], yaml_data: dict) -> _T:
-        # TODO: Eventually transition fully to pydantic parsing and the
-        #       from_yaml_data and to_yaml_data methods will be obsolete.
-        model = MemoryConfigurationBase.model_validate(
-            yaml_data[cls.__key_name]
-        )
-        return cls._wrap(model)
-
-    def to_yaml_data(self: _T) -> dict:
-        # TODO: Eventually transition fully to pydantic parsing and the
-        #       from_yaml_data and to_yaml_data methods will be obsolete.
-        yaml_data = {self.__key_name: self.__base.model_dump(by_alias=True)}
-
-        return yaml_data
