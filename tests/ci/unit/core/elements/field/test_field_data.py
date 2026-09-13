@@ -154,75 +154,18 @@ class TestFieldDelegatesToFieldData:
         with pytest.raises(ConfigurationError):
             self.field["size"] = 2
 
-    def test_yaml_decode_over_max_reset_value_rejected(self):
-        # specs/system/004-io-model-migration/ B3: a YAML reset value that
-        # exceeds the field's capacity is rejected at decode time (legacy
-        # silently accepted it).
-        with pytest.raises(ConfigurationError):
-            Field.from_yaml_data(
-                {"field": {"name": "f", "size": 2, "resetValue": 5}}
-            )
-
-    def test_yaml_decode_non_string_description_rejected(self):
-        # specs/system/004-io-model-migration/ B5: a YAML description that
-        # is not a string is rejected at decode time (legacy silently
-        # accepted it).
-        with pytest.raises(ConfigurationError):
-            Field.from_yaml_data(
-                {
-                    "field": {
-                        "name": "f",
-                        "size": 1,
-                        "resetValue": 0,
-                        "description": 42,
-                    }
-                }
-            )
-
-    def test_yaml_decode_non_string_summary_rejected(self):
-        # specs/system/004-io-model-migration/ B5: a YAML summary that is
-        # not a string is rejected at decode time (legacy silently accepted
-        # it).
-        with pytest.raises(ConfigurationError):
-            Field.from_yaml_data(
-                {
-                    "field": {
-                        "name": "f",
-                        "size": 1,
-                        "resetValue": 0,
-                        "summary": 42,
-                    }
-                }
-            )
-
-    def test_yaml_decode_string_description_accepted(self):
-        # specs/system/004-io-model-migration/ B5: a string description
-        # still decodes fine (guard against over-rejection).
-        field = Field.from_yaml_data(
-            {
-                "field": {
-                    "name": "f",
-                    "size": 1,
-                    "resetValue": 0,
-                    "description": "hi",
-                }
-            }
-        )
-
-        assert field["description"] == "hi"
-
 
 class TestFieldParentSerializeFlip:
     """specs/system/004-io-model-migration/ slice B8 (RED).
 
-    B8 moves the serialized `parent` representation off the fresh
-    recompute-from-live-register path in `Field.__encode_core_parameters`
-    onto a recompute-fresh mirror kept on `FieldData.parent` (`data.parent`),
-    fired from `record_parent` / `convert_to_local` / `convert_to_global` and
-    re-run at encode time. These tests pin the target behaviour: every path
-    that sets the live parent register must leave `data.parent` equal to what
-    the encoder emits (parent register's `structured_name` if it has one,
-    else its `canonical_id`, else absent for a global field).
+    B8 moves the serialized `parent` representation onto a recompute-fresh
+    mirror kept on `FieldData.parent` (`data.parent`), fired from mutation
+    paths (`record_parent` / `convert_to_local` / `convert_to_global`) and
+    re-run in Register's .data property getter via the B7.5 freshness pattern.
+    These tests pin the target behaviour: every path that sets the live parent
+    register must leave `data.parent` equal to what the encoder emits (parent
+    register's `structured_name` if it has one, else its `canonical_id`, else
+    absent for a global field).
     """
 
     @pytest.fixture()
@@ -258,60 +201,31 @@ class TestFieldParentSerializeFlip:
         assert field.data.parent is not None
         assert str(field.data.parent) == field.parent.canonical_id
 
-    def test_global_field_data_parent_is_none_and_absent_from_yaml(
+    def test_global_field_data_parent_is_none(
         self, structured_register_context
     ):
-        # A global field has no parent: data.parent is None and the "parent"
-        # key is omitted from YAML entirely (pin -- likely already green).
+        # A global field has no parent: data.parent is None (RM7: to_yaml_data
+        # method deleted; parent absence from YAML is tested via RegisterMap
+        # integration tests instead).
         field = self.register.add_field("f", [0, 4], (0, 4), is_global=True)
 
         assert field.data.parent is None
-        assert "parent" not in field.to_yaml_data()["field"]
 
-    def test_encoded_parent_matches_data_parent_after_convert_to_local(
+    def test_data_parent_matches_after_convert_to_local(
         self, structured_register_context
     ):
-        # convert_to_local then convert_to_global: the encoded "parent" value
-        # and data.parent must agree at every step.
+        # convert_to_local then convert_to_global: data.parent must reflect
+        # the parent register at every step (RM7: to_yaml_data method deleted;
+        # encoded form is tested via RegisterMap integration tests instead).
         field = self.register.add_field("f", [0, 4], (0, 4), is_global=True)
 
         field.convert_to_local(self.register)
 
-        assert (
-            field.to_yaml_data()["field"]["parent"]
-            == str(field.data.parent)
-            == "m0.r0"
-        )
+        assert str(field.data.parent) == "m0.r0"
 
         field.convert_to_global()
 
-        assert "parent" not in field.to_yaml_data()["field"]
         assert field.data.parent is None
-
-    def test_yaml_decode_local_field_on_bare_register_reflected_in_data_parent(
-        self,
-    ):
-        # YAML decode of a local field whose parent register has no
-        # structured_name must mirror the canonical_id onto data.parent.
-        # RED today: record_parent only mirrors when the parent register has
-        # a structured_name.
-        parent = Register(MemoryConfiguration(), SetCollection())
-        parent["name"] = "r0"
-
-        field = Field.from_yaml_data(
-            {
-                "field": {
-                    "name": "f",
-                    "size": 4,
-                    "resetValue": 0,
-                    "parent": parent.canonical_id,
-                }
-            },
-            parent_register=parent,
-        )
-
-        assert field.data.parent is not None
-        assert str(field.data.parent) == parent.canonical_id
 
     def test_parent_property_returns_live_register_object(self):
         # sub-task 3.3: Field.parent stays the live register object
@@ -335,20 +249,6 @@ class TestFieldUserDefinedMirror:
         under_test = Field()
 
         under_test["myKey"] = "v"
-
-        assert under_test.data.user_defined == {"myKey": "v"}
-
-    def test_from_yaml_data_mirrors_onto_data(self):
-        under_test = Field.from_yaml_data(
-            {
-                "field": {
-                    "name": "f",
-                    "size": 1,
-                    "resetValue": 0,
-                    "myKey": "v",
-                }
-            }
-        )
 
         assert under_test.data.user_defined == {"myKey": "v"}
 

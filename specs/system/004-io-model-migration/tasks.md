@@ -139,10 +139,10 @@ Surfaced by B7.5 review (architecture-reviewer, High). Not in the original plan;
 
 **Execute only after task 27 (RM5).** Listed here to keep it with its group.
 
-- [ ] 6.1 **Gated on RM5.** When RM5 has landed: add obsolete-marker comments to
-      `Field.from_yaml_data` / `to_yaml_data` (`_configuration.py:311,321` style), plus a test
-      asserting `io_model`-driven decode/encode of a field is equivalent to the legacy path.
-      Commit.
+- [x] 6.1 **SUPERSEDED by RM7 batch 4 (2026-09-12)** — RM7 deleted `Field.from_yaml_data` /
+      `to_yaml_data` outright instead of marking them obsolete-with-comment; this task's
+      original scope (obsolete-marker comment + equivalence test) no longer applies since the
+      code is gone. See RM7's design.md bullet.
 
 ---
 
@@ -180,8 +180,10 @@ Surfaced by B7.5 review (architecture-reviewer, High). Not in the original plan;
 
 **Execute only after task 27 (RM5).** Listed here to keep it with its group.
 
-- [ ] 9.1 **Gated on RM5.** Same shape as B11: obsolete-marker comments + equivalence test.
-      Commit.
+- [x] 9.1 **SUPERSEDED by RM7 batch 4 (2026-09-12)** — RM7 deleted `Register.from_yaml_data` /
+      `to_yaml_data` outright instead of marking them obsolete-with-comment; this task's
+      original scope (obsolete-marker comment + equivalence test) no longer applies since the
+      code is gone. See RM7's design.md bullet.
 
 ---
 
@@ -351,7 +353,10 @@ Two properties of the `Module` bug that shape the RED test here:
 
 **Execute only after task 27 (RM5).** Listed here to keep it with its group.
 
-- [ ] 21.1 **Gated on RM5.** Obsolete-marker comments + equivalence test. Commit.
+- [x] 21.1 **SUPERSEDED by RM7 batch 4 (2026-09-12)** — RM7 deleted `Module.from_yaml_data` /
+      `to_yaml_data` outright instead of marking them obsolete-with-comment; this task's
+      original scope (obsolete-marker comment + equivalence test) no longer applies since the
+      code is gone. See RM7's design.md bullet.
 
 ---
 
@@ -959,17 +964,26 @@ assembled the legacy way (`[m.to_yaml_data() for m in live]`); RM6's recursive r
 
 ### 29. Slice RM7 — retire the legacy layer + set the dual-`__getitem__` end state
 
-- [ ] 29.1 Inventory dead code: per-element `from_yaml_data`/`to_yaml_data`, `yaml.Export` /
+- [x] 29.1 Inventory dead code: per-element `from_yaml_data`/`to_yaml_data`, `yaml.Export` /
       `yaml.Import` mixins, `_parameters.py` `Parameter` subclasses with no remaining
       constructor. Grep-verify each is unreferenced (outside tests that only test it).
-- [ ] 29.2 Remove in reviewable batches, one commit per coherent batch; anything still used by
+      *(Landed 2026-09-12: dead surface was larger than this task's own phrasing assumed —
+      every `Parameter` subclass override, not just Field/Register's already-flagged
+      `from_yaml_data`/`to_yaml_data`, plus `Module`/`RegisterInstance`'s own copies and
+      `ConstraintTable.from_yaml_data`. See RM7's design.md bullet.)*
+- [x] 29.2 Remove in reviewable batches, one commit per coherent batch; anything still used by
       `export/` stays and is noted in the commit message.
-- [ ] 29.3 Update `design.md`'s "## Wrapping pattern" section to state the end state for the
+      *(Landed 2026-09-12: 5 batches, see RM7's design.md bullet for the full manifest.)*
+- [x] 29.3 Update `design.md`'s "## Wrapping pattern" section to state the end state for the
       live-collaborator keys (`constraints`, `bit_map`, `fields`, `registers`, `modules`): one
       source of truth (`__base`) behind the legacy `__getitem__` object, not parallel storage.
-- [ ] 29.4 Update `AGENTS.md`'s "Ongoing migration to pydantic" section — the migration is
+      *(Landed 2026-09-12: new "### End state (RM7, all slices landed)" subsection.)*
+- [x] 29.4 Update `AGENTS.md`'s "Ongoing migration to pydantic" section — the migration is
       substantially complete; adjust the guidance accordingly.
-- [ ] 29.5 Full suite green; `design.md` bullet marking the migration complete; commit.
+      *(Landed 2026-09-12.)*
+- [x] 29.5 Full suite green; `design.md` bullet marking the migration complete; commit.
+      *(Landed 2026-09-12: 1007 passed, ruff/mypy clean, 96.89% coverage; YAML export
+      byte-identical. **Migration complete.**)*
 
 ---
 

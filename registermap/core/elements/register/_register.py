@@ -27,7 +27,6 @@ import pydantic
 from registermap.core.elements.base import (
     IdentityElement,
     SizeObservableInterface,
-    fold_user_defined,
 )
 from registermap.core.elements.base._parameter import (
     ConstraintsParameter,
@@ -44,8 +43,6 @@ from ....core.io_model._register import Modes
 from ....core.memory import BitsMemoryElement
 from ....core.observer import ConstraintsChangeObserver, SizeChangeObserver
 from ....exceptions import ConfigurationError, ParseError
-from ....export.io import yaml
-from ....export.io.yaml.parameters.encode import parameter
 from ._parameters import (
     BitFieldsParameter,
     GlobalParameter,
@@ -87,17 +84,15 @@ _BASE_READ_KEYS: typing.Dict[str, str] = {
 # RN11: "fields" joins this dict for core_parameters (a plain getattr,
 # same as "constraints") -- export/base/register.py's __getitem__("fields")
 # usage (live Field objects, .values()/.items()) means __getitem__ itself
-# must stay legacy here too. __encode_core_parameters' YAML shape is NOT
-# driven generically off this dict, though: the on-disk top-level key is
-# "bitFields", not "fields" (BitFieldsParameter.__parameter_name), and the
-# base value is a list, not a single pydantic model with .model_dump() --
-# see __encode_core_parameters' dedicated "fields" branch.
+# must stay legacy here too. In core_parameters, the dict drives a generic
+# loop over __core_data keys, mapping them to pydantic model attributes
+# via getattr on self.__base.
 #
 # RN12: "bit_map"'s serialize-flip is deliberately NOT in this dict. This
 # dict is only consulted as `if key in _BASE_SERIALIZE_ONLY_KEYS` while
 # iterating self.__core_data, and "bit_map" is not a __core_data key, so a
 # dict entry would be dead. Its flip is handled by dedicated explicit
-# branches in core_parameters / __encode_core_parameters instead -- the
+# assignment in the core_parameters property getter instead -- the
 # RN8/RN11 dict pattern does not extend to it.
 _BASE_SERIALIZE_ONLY_KEYS: typing.Dict[str, str] = {
     "constraints": "constraints",
@@ -109,8 +104,6 @@ class Register(
     IdentityElement,
     BitStoreInterface,
     SizeObservableInterface,
-    yaml.Export,
-    yaml.Import,
 ):
     """
     Representation of the size of a register, it's fields and "core" and user
@@ -118,7 +111,6 @@ class Register(
     """
 
     __default_size_memory_units = 1
-    __yaml_name = "register"
 
     def __init__(
         self: _T,
@@ -220,13 +212,12 @@ class Register(
         # field's public `data` (a FieldData). RN11: since B8 gave Field its
         # own recompute-fresh __mirror_parent_to_base (fired at every
         # __parent_register reassignment -- including the plain add_field path
-        # via Field.__init__/_assign_structured_name -- and again at encode
-        # time), field.data.parent is normally already correct here. This
+        # via Field.__init__/_assign_structured_name -- and in the property
+        # getter), field.data.parent is normally already correct here. This
         # method still recomputes it independently to stay correct for the
         # "register.to_yaml_data() after a parent canonical_id change without
-        # the field itself being encoded" path (structured_name if assigned,
-        # else canonical_id), matching legacy Field.__encode_core_parameters'
-        # own live computation. Consolidating the two recompute paths is
+        # the field itself being refreshed" path (structured_name if assigned,
+        # else canonical_id). Consolidating the two recompute paths is
         # deferred.
         mirrored_bit_fields: typing.List[FieldEncapsulation] = []
         for field in self.__core_data["fields"].value.values():
@@ -943,198 +934,3 @@ class Register(
         register.__mirror_user_params_to_base()
 
         return register
-
-    @classmethod
-    def from_yaml_data(  # type: ignore[override]
-        cls: typing.Type[_T],
-        yaml_data: dict,
-        memory_space: typing.Any,
-        set_collection: typing.Any,
-        optional: bool = False,
-        parent: typing.Optional[typing.Any] = None,
-    ) -> _T:
-        if cls.__yaml_name not in yaml_data:
-            if optional:
-                return cls(memory_space, set_collection, parent=parent)
-            raise ParseError(
-                "Yaml data does not specify {0}.{1}".format(
-                    cls.__yaml_name, repr(yaml_data)
-                )
-            )
-
-        register_data = dict(yaml_data[cls.__yaml_name])
-
-        # Legacy acquire_name (optional=False) raised ParseError only when the
-        # "name" key was entirely absent -- never for a present key with a None
-        # value. RegisterData.name is Optional[str] = None (matching the live
-        # Register's own in-memory default), so pydantic alone would NOT
-        # reproduce this decode-time strictness; preserve it explicitly here
-        # (specs/system/004-io-model-migration/ RM5.3 sign-off: without this
-        # check, a register document omitting "name" entirely would newly
-        # decode successfully with name=None, a permissiveness gap not covered
-        # by any prior slice's sign-off).
-        if "name" not in register_data:
-            raise ParseError("Parameter is not in yaml data, 'name'")
-
-        # Legacy tolerated an explicit null for these four scalars (present key,
-        # None value) by silently treating it as absent/default -- preserve
-        # that exact tolerance here (same technique as Field.from_yaml_data's
-        # RM5.2 description/summary handling), since RegisterData's
-        # description/summary/mode/is_public are plain (non-Optional) fields
-        # that would otherwise reject None outright, a gratuitous behaviour
-        # change unrelated to this slice's actual goal.
-        for optional_key in ("description", "summary", "mode", "public"):
-            if (
-                register_data.get(optional_key) is None
-                and optional_key in register_data
-            ):
-                del register_data[optional_key]
-
-        register_data = fold_user_defined(RegisterData, register_data)
-
-        # Fold user-defined parameters in field data too, since
-        # FieldData.model_validate expects them to be in the "userDefined" key.
-        if "bitFields" in register_data:
-            for field_encapsulation in register_data["bitFields"]:
-                field_data = field_encapsulation.get("field", {})
-                if isinstance(field_data, dict):
-                    field_encapsulation["field"] = Field._fold_user_defined(
-                        field_data
-                    )
-
-        try:
-            model = RegisterData.model_validate(register_data)
-        except pydantic.ValidationError as e:
-            raise ConfigurationError(str(e)) from e
-
-        return cls.from_data(model, memory_space, set_collection, parent=parent)
-
-    def __encode_core_parameters(self: _T) -> typing.List[dict]:
-        """
-        Encode Register core parameters ready for use with yaml.dump.
-
-        :return: List of encoded parameters.
-        """
-
-        # specs/system/004-io-model-migration/ B7.5: re-run the bit_fields
-        # and bit_map mirrors before the `fields` / `bitmap` branches below
-        # read `self.__base` (rationale in `core_parameters`). RN12 added the
-        # bit_map re-run for the same reason.
-        self.__mirror_bit_fields_to_base()
-        self.__mirror_bit_map_to_base()
-        # specs/system/004-io-model-migration/ RN13: defensive symmetry with the
-        # bit_fields / bit_map re-runs above (see the fuller note in
-        # `core_parameters`) -- no known staleness vector for this plain-int
-        # counter, just a consistent hook for RM6's whole-tree re-mirror.
-        self.__mirror_next_field_index_to_base()
-        # specs/system/004-io-model-migration/ UD2: re-run the recompute-fresh
-        # user params mirror at encode time for the same reason.
-        self.__mirror_user_params_to_base()
-
-        encoded_parameters = list()
-        encoded_parameters.append(
-            parameter("_size_memory_units", self.size_memory_units)
-        )
-
-        for key, parameter_data in self.__core_data.items():
-            if key in _BASE_READ_KEYS:
-                # specs/system/004-io-model-migration/ RN4: serialize from
-                # the pydantic model (same insertion order as before). Modes
-                # is a str Enum, so emit .value -- a raw Enum would hit
-                # yaml's object representer instead of a plain string.
-                base_value = getattr(self.__base, _BASE_READ_KEYS[key])
-                if isinstance(base_value, Modes):
-                    base_value = base_value.value
-                parameter_yaml_data = parameter(key, base_value)
-            elif key == "fields":
-                # specs/system/004-io-model-migration/ RN11/RM6: serialize the
-                # pydantic bit_fields snapshot the same way
-                # BitFieldsParameter.to_yaml_data() did. user_defined now
-                # round-trips (RM6) via FieldData's own dict field, stripped
-                # here when empty for the same reason Module/RegisterMap
-                # strip it (exclude_none=True does not omit a field whose
-                # value is `{}`, only one that is `None`).
-                bit_fields_list = []
-                for encapsulation in self.__base.bit_fields:
-                    field_dict = encapsulation.model_dump(
-                        by_alias=True, exclude_none=True
-                    )
-                    if field_dict["field"].get("userDefined") == {}:
-                        del field_dict["field"]["userDefined"]
-                    bit_fields_list.append(field_dict)
-                parameter_yaml_data = {"bitFields": bit_fields_list}
-            elif key in _BASE_SERIALIZE_ONLY_KEYS:
-                # specs/system/004-io-model-migration/ RN8: serialize the
-                # pydantic ConstraintCollection snapshot the same way
-                # ConstraintTable.to_yaml_data() does, so the encoded YAML
-                # stays byte-identical.
-                base_value = getattr(
-                    self.__base, _BASE_SERIALIZE_ONLY_KEYS[key]
-                )
-                parameter_yaml_data = parameter(
-                    key, base_value.model_dump(by_alias=True, exclude_none=True)
-                )
-            else:
-                parameter_yaml_data = parameter_data.to_yaml_data()
-            encoded_parameters.append(parameter_yaml_data)
-
-        # structured_name is None until assigned (Module.add_register, or
-        # task 15's backfill for pre-006 files); nextFieldIndex is always a
-        # plain int, so it always round-trips.
-        if self.__structured_name is not None:
-            encoded_parameters.append(
-                parameter("structuredName", str(self.__structured_name))
-            )
-        encoded_parameters.append(
-            parameter("nextFieldIndex", self.__next_field_index)
-        )
-
-        # specs/system/004-io-model-migration/ RN12: serialize the pydantic
-        # bit_map snapshot instead of self.__bit_map.to_yaml_data() reading
-        # the live BitMap, mirroring RN11's "bitFields" branch. mode="json"
-        # (unlike RN11's python-mode dump, which it needs to preserve HexInt)
-        # is required here: python-mode model_dump leaves destination_id as a
-        # StructuredName and destination/source as BitRangeData objects,
-        # whereas mode="json" yields the plain-string shape legacy
-        # BitMap.to_yaml_data() emits ({'destinationId': <str>,
-        # 'destination': '[a:b]', 'source': '[c:d]'}). BitMapData carries no
-        # HexInt-style field, so there is nothing to lose in json mode.
-        encoded_parameters.append(
-            {
-                "bitmap": [
-                    entry.model_dump(
-                        mode="json", by_alias=True, exclude_none=True
-                    )
-                    for entry in self.__base.bit_map
-                ]
-            }
-        )
-
-        return encoded_parameters
-
-    def __encode_user_parameters(self: _T) -> typing.List[dict]:
-        """
-        Encode Register user parameters ready for use with yaml.dump.
-
-        :return: List of encoded parameters.
-        """
-        encoded_parameters = list()
-
-        for parameter_data in self.__user_data.values():
-            parameter_yaml_data = parameter_data.to_yaml_data()
-            encoded_parameters.append(parameter_yaml_data)
-
-        return encoded_parameters
-
-    def to_yaml_data(self: _T) -> dict:
-        yaml_data: dict = {self.__yaml_name: {}}
-
-        core_parameters = self.__encode_core_parameters()
-        user_parameters = self.__encode_user_parameters()
-
-        parameters = core_parameters + user_parameters
-
-        for this_parameter in parameters:
-            yaml_data[self.__yaml_name].update(this_parameter)
-
-        return yaml_data

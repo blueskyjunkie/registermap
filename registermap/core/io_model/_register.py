@@ -67,9 +67,8 @@ class RegisterData(pydantic.BaseModel):
     # specs/system/004-io-model-migration/ Bugfix (found during RM5.6 audit):
     # RM5.5 (commit a0f52b9) moved the real production YAML validation path
     # through `RegisterMapData.load()`'s single `model_validate` call,
-    # bypassing the dict-level pre-checks in the now-unreachable
-    # `Register.from_yaml_data` direct-call path (line 975-976 in
-    # registermap/core/elements/register/_register.py). This validator re-gates
+    # replacing the deleted `Register.from_yaml_data` direct-call path that
+    # previously performed dict-level pre-checks. This validator re-gates
     # the missing-name case at the model level so `mode="before"` pydantic
     # validators intercept the raw dict before `Optional[str] = None` silently
     # substitutes None for any missing "name" key. A `mode="after"` validator

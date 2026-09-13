@@ -37,7 +37,6 @@ from registermap.core.io_model._bitmap import BitMapData
 from registermap.core.io_model._register import Modes, RegisterData
 from registermap.core.memory import MemoryConfiguration
 from registermap.core.set import SetCollection
-from registermap.exceptions import ParseError
 
 log = logging.getLogger(__name__)
 
@@ -122,16 +121,6 @@ class TestRegisterDelegatesToRegisterData:
 
         assert self.register.canonical_id == "direct"
 
-    def test_yaml_encode_name_reads_from_base(self, this_context):
-        # RN9: to_yaml_data()'s encoded "name" also reads through
-        # RegisterData.__base, matching __getitem__/core_parameters.
-        # specs/system/004-io-model-migration/ RN9
-        self.register.data.name = "direct"
-
-        encoded_yaml_data = self.register.to_yaml_data()
-
-        assert encoded_yaml_data["register"]["name"] == "direct"
-
     def test_mode_writes_through_to_base(self, this_context):
         # RN3: the legacy `mode` dict write mirrors onto the pydantic model
         # (a legacy-valid mode; io_model Modes aligned to that vocabulary).
@@ -202,38 +191,17 @@ class TestRegisterDelegatesToRegisterData:
         assert len(bit_fields) == 1
         assert bit_fields[0].field.name == "myField"
 
-    def test_bit_fields_refresh_when_field_size_mutated_after_add(
-        self, this_context
-    ):
-        # B7.5: __mirror_bit_fields_to_base captures a FieldData snapshot at
-        # add_field time only. Field._commit_base reassigns a brand-new
-        # FieldData on every size write, so the snapshot in
-        # register.data.bit_fields goes stale the moment the field is
-        # mutated afterwards. RN11 made both to_yaml_data()'s "bitFields"
-        # and core_parameters["fields"] read that stale snapshot. The encode
-        # path must re-run the mirror so it reflects the live field size.
-        # specs/system/004-io-model-migration/ B7.5
-        field = self.register.add_field("myField", [0, 3], (0, 3))
-        assert field["size"] == 4
-
-        field["size"] = 32
-
-        encoded = self.register.to_yaml_data()
-
-        assert encoded["register"]["bitFields"][0]["field"]["size"] == 32
-        assert self.register.data.bit_fields[0].field.size == 32
-
     def test_bit_fields_parent_falls_back_to_canonical_id(self, this_context):
         # RN11: a local field's own FieldData.parent write-through only
         # updates when Field's YAML-decode/convert_to_local path runs with
         # an already-structured_name'd parent -- add_field alone (the
         # common path) never touches it, so it would stay None forever.
         # The mirror recomputes parent fresh from the live register instead
-        # (structured_name if assigned, else canonical_id, matching legacy
-        # Field.__encode_core_parameters' own live computation), so the
-        # snapshot is accurate regardless. This register has no parent
-        # module, so it never gets a structured_name.
-        # specs/system/004-io-model-migration/ RN11
+        # (structured_name if assigned, else canonical_id), via calls from
+        # mutation sites and from Register's .data property getter per the
+        # B7.5 freshness pattern. The snapshot is accurate regardless.
+        # This register has no parent module, so it never gets a
+        # structured_name. specs/system/004-io-model-migration/ RN11
         self.register["name"] = "reg0"
 
         self.register.add_field("myField", [0, 4], (4, 8))
@@ -265,51 +233,13 @@ class TestRegisterDelegatesToRegisterData:
         assert len(fields) == 1
         assert fields[0].field.name == "myField"
 
-    def test_yaml_encode_bit_fields_reads_from_base(self, this_context):
-        # RN11: to_yaml_data()'s "bitFields" list is built from
-        # RegisterData.bit_fields (each FieldEncapsulation.model_dump), not
-        # the legacy BitFieldsParameter.to_yaml_data() -- shape stays
-        # byte-identical (same "bitFields" key, same {"field": {...}} item
-        # shape, resetValue still hex via B7).
-        # specs/system/004-io-model-migration/ RN11
-        self.register._assign_structured_name(StructuredName("m0.r0"))
-        self.register.add_field("myField", [0, 4], (4, 8))
-
-        encoded = self.register.to_yaml_data()
-
-        bit_fields = encoded["register"]["bitFields"]
-        assert len(bit_fields) == 1
-        field_data = bit_fields[0]["field"]
-        assert field_data["name"] == "myField"
-        assert field_data["parent"] == "m0.r0"
-        assert field_data["resetValue"] == 0
-
-    def test_yaml_encode_bit_fields_omits_parent_for_global_field(
-        self, this_context
-    ):
-        # RN11: legacy Field.__encode_core_parameters omits "parent"
-        # entirely for a global field; the read-flip must match.
-        # specs/system/004-io-model-migration/ RN11
-        self.register.add_field("myGlobalField", [0, 4], (4, 8), is_global=True)
-
-        encoded = self.register.to_yaml_data()
-
-        field_data = encoded["register"]["bitFields"][0]["field"]
-        assert "parent" not in field_data
-
-    def test_core_parameters_and_yaml_encode_bitmap_read_from_base(
-        self, this_context
-    ):
-        # RN12: the register's serialized/introspected `bitmap` key is
+    def test_core_parameters_bitmap_read_from_base(self, this_context):
+        # RN12: the register's `bitmap` key in core_parameters is
         # sourced from the pydantic RegisterData.bit_map snapshot (kept
         # fresh by __mirror_bit_map_to_base, RN7/RN10), not the live BitMap
         # object -- mirrors RN8's "constraints" and RN11's
-        # "fields"/"bitFields" read-flips. core_parameters gains a "bitmap"
-        # key it does not emit today (the KeyError is the RED marker), and
-        # to_yaml_data()'s "bitmap" list is rebuilt from each
-        # BitMapData.model_dump(mode="json", by_alias=True,
-        # exclude_none=True) off data.bit_map instead of
-        # self.__bit_map.to_yaml_data() reading the live BitMap.
+        # "fields"/"bitFields" read-flips (RM7: to_yaml_data() deleted;
+        # encoded form tested via RegisterMap integration tests).
         # specs/system/004-io-model-migration/ RN12
         self.register.add_field("myField", [0, 4], (4, 8))
 
@@ -317,40 +247,6 @@ class TestRegisterDelegatesToRegisterData:
             self.register.core_parameters["bitmap"]
             == self.register.data.bit_map
         )
-
-        encoded = self.register.to_yaml_data()
-
-        # Literal on-disk shape: plain strings only. This register has no
-        # structured_name (no parent module), so destinationId is the
-        # canonical_id fallback "None.myField" (RN10).
-        assert encoded["register"]["bitmap"] == [
-            {
-                "destinationId": "None.myField",
-                "destination": "[4:8]",
-                "source": "[0:4]",
-            }
-        ]
-
-    def test_yaml_encode_bitmap_reruns_mirror_at_encode_time(
-        self, this_context
-    ):
-        # RN12: RegisterData.bit_map is mirrored at add_field time, but the
-        # serialize path must not trust a possibly-stale snapshot -- it re-runs
-        # __mirror_bit_map_to_base at encode time (B7.5 pattern), exactly as
-        # core_parameters / __encode_core_parameters already do for
-        # __mirror_bit_fields_to_base. Staling the snapshot behind the public
-        # API's back and confirming encode repairs it isolates the re-run.
-        # specs/system/004-io-model-migration/ RN12
-        self.register.add_field("myField", [0, 4], (4, 8))
-        real_entry_count = len(self.register.data.bit_map)
-        assert real_entry_count >= 1
-
-        self.register.data.bit_map.clear()  # stale it
-
-        encoded = self.register.to_yaml_data()
-
-        assert len(encoded["register"]["bitmap"]) == real_entry_count
-        assert len(self.register.core_parameters["bitmap"]) == real_entry_count
 
     def test_bit_map_property_returns_live_bitmap_object(self, this_context):
         # RN12 flips only the serialized/introspected representation; the
@@ -395,66 +291,6 @@ class TestRegisterDelegatesToRegisterData:
         assert bit_map[0].destination_id == "reg0.myField"
 
 
-class TestBitMapMirroredToRegisterDataOnDecode:
-    """RN7 (specs/system/004-io-model-migration/): decoding a register from
-    YAML (`Register.from_yaml_data`, `__decode_register`'s `acquire_bit_map`
-    calling `__create_field_to_register_mapping`) must mirror the loaded
-    bit-range mapping onto the pydantic `RegisterData.bit_map`
-    (`register.data.bit_map`), not just the legacy `Register.bit_map`
-    (`core/bits/_bitmap.py`'s live `BitMap`, which already worked before
-    RN7). Entered directly at the `Register` class boundary -- not via
-    `RegisterMap`/`Module` -- because `RegisterInstance` (what
-    `Module.add_register` returns) doesn't forward a `.data` accessor; this
-    still exercises the real `acquire_fields` ->
-    `backfill_field_structured_names` -> `acquire_bit_map` ->
-    `__create_field_to_register_mapping` decode sequence a whole-map load
-    goes through, just via `Register.from_yaml_data` directly, matching how
-    register-level YAML behaviour is tested elsewhere in
-    `tests/ci/unit/core/elements/register/`.
-    """
-
-    def test_decoded_register_mirrors_bit_map_to_register_data(self):
-        source_register = Register(MemoryConfiguration(), SetCollection())
-        source_register._assign_structured_name(StructuredName("m0.r0"))
-
-        source_register.add_field("f1", [3, 5], (3, 5))
-        source_register.add_field("f2", [7, 7], (7, 7))
-
-        encoded_yaml_data = source_register.to_yaml_data()
-        log.debug("Encoded yaml data: " + repr(encoded_yaml_data))
-
-        decoded_register = Register.from_yaml_data(
-            encoded_yaml_data, MemoryConfiguration(), SetCollection()
-        )
-
-        # RN7: the new pydantic-mirrored bit map.
-        bit_map = decoded_register.data.bit_map
-        assert len(bit_map) == 2
-
-        mirrored_by_destination = {
-            str(entry.destination_id): entry for entry in bit_map
-        }
-        assert set(mirrored_by_destination) == {"m0.r0.f0", "m0.r0.f1"}
-
-        f0_entry = mirrored_by_destination["m0.r0.f0"]
-        assert str(f0_entry.source) == "[3:5]"
-        assert str(f0_entry.destination) == "[3:5]"
-
-        f1_entry = mirrored_by_destination["m0.r0.f1"]
-        assert str(f1_entry.source) == "[7:7]"
-        assert str(f1_entry.destination) == "[7:7]"
-
-        # The pre-existing legacy path still works too, so this test
-        # demonstrates the old and new (RN7) mirrored data are consistent
-        # after a real YAML decode, guarding against the mirror silently
-        # drifting from the legacy source of truth.
-        assert len(decoded_register.bit_map.destinations) == 2
-        decoded_field_names = {
-            field["name"] for field in decoded_register.bit_map.destinations
-        }
-        assert decoded_field_names == {"f1", "f2"}
-
-
 class TestNextFieldIndexMirroredToRegisterData:
     """RN13 (specs/system/004-io-model-migration/): the register's real
     local-field-index counter `self.__next_field_index` -- bumped by
@@ -480,22 +316,6 @@ class TestNextFieldIndexMirroredToRegisterData:
 
         assert register.data.next_field_index == 2
 
-    def test_decoded_register_mirrors_counter_to_register_data(self):
-        # specs/system/004-io-model-migration/ RN13
-        source_register = Register(MemoryConfiguration(), SetCollection())
-        source_register._assign_structured_name(StructuredName("m0.r0"))
-
-        source_register.add_field("f1", [3, 5], (3, 5))
-        source_register.add_field("f2", [7, 7], (7, 7))
-
-        encoded_yaml_data = source_register.to_yaml_data()
-
-        decoded_register = Register.from_yaml_data(
-            encoded_yaml_data, MemoryConfiguration(), SetCollection()
-        )
-
-        assert decoded_register.data.next_field_index == 2
-
 
 class TestRegisterUserDefinedMirror:
     """specs/system/004-io-model-migration/ slice UD2.
@@ -512,23 +332,6 @@ class TestRegisterUserDefinedMirror:
         under_test = Register(MemoryConfiguration(), SetCollection())
 
         under_test["myKey"] = "v"
-
-        assert under_test.data.user_defined == {"myKey": "v"}
-
-    def test_from_yaml_data_mirrors_onto_data(self):
-        under_test = Register.from_yaml_data(
-            {
-                "register": {
-                    "name": "r",
-                    "constraints": {},
-                    "bitFields": [],
-                    "bitmap": [],
-                    "myKey": "v",
-                }
-            },
-            MemoryConfiguration(),
-            SetCollection(),
-        )
 
         assert under_test.data.user_defined == {"myKey": "v"}
 
@@ -719,58 +522,3 @@ class TestRegisterFromData:
 
         assert register["my-parameter"] == "some value"
         assert register.user_parameters == {"my-parameter": "some value"}
-
-
-class TestRegisterYamlDataPreservesLegacyStrictnessAndNullTolerance:
-    """Regression locks for two CURRENT `Register.from_yaml_data` behaviors
-    that the upcoming RM5.3 rewrite (dict -> `RegisterData.model_validate`
-    -> `Register.from_data`) must not silently drop, even though
-    `RegisterData.name` is `Optional[str] = None` and would otherwise make
-    a missing "name" key validate cleanly. These already PASS against the
-    current, unmodified `__decode_register` path -- they exist purely to
-    catch a future regression.
-    """
-
-    def test_missing_name_key_raises_parse_error(self):
-        yaml_data = {
-            "register": {
-                "constraints": {},
-                "bitFields": [],
-                "bitmap": [],
-            }
-        }
-
-        with pytest.raises(
-            ParseError, match="Parameter is not in yaml data, 'name'"
-        ):
-            Register.from_yaml_data(
-                yaml_data, MemoryConfiguration(), SetCollection()
-            )
-
-    @pytest.mark.parametrize(
-        "key,null_value,expected_default",
-        [
-            ("description", None, ""),
-            ("summary", None, ""),
-            ("mode", None, "rw"),
-            ("public", None, True),
-        ],
-    )
-    def test_explicit_null_falls_back_to_default(
-        self, key, null_value, expected_default
-    ):
-        yaml_data = {
-            "register": {
-                "name": "r0",
-                "constraints": {},
-                "bitFields": [],
-                "bitmap": [],
-                key: null_value,
-            }
-        }
-
-        decoded = Register.from_yaml_data(
-            yaml_data, MemoryConfiguration(), SetCollection()
-        )
-
-        assert decoded[key] == expected_default

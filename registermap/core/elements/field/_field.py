@@ -25,7 +25,6 @@ import pydantic
 
 from registermap.core.elements.base import (
     IdentityElement,
-    fold_user_defined,
 )
 
 from ....core._observable import Observable
@@ -34,8 +33,6 @@ from ....core.io_model import FieldData, StructuredName
 from ....core.memory import BitSize
 from ....core.observer import SizeChangeObserver
 from ....exceptions import ConfigurationError, ParseError
-from ....export.io import yaml
-from ....export.io.yaml.parameters.encode import HexInt, parameter
 from ._parameters import (
     GlobalParameter,
     NameParameter,
@@ -64,7 +61,7 @@ _BASE_ATTRIBUTE_TO_KEY: typing.Dict[str, str] = {
 }
 
 
-class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
+class Field(IdentityElement, BitStoreInterface):
     """
     Representation of a bit field in a register.
 
@@ -80,7 +77,6 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
     """
 
     __default_name = "unassigned"
-    __key_name = "field"
 
     __base: FieldData
 
@@ -241,9 +237,10 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
     def __mirror_parent_to_base(self: _T) -> None:
         # specs/system/004-io-model-migration/ B8: recompute-fresh mirror of
         # the live parent register onto FieldData.parent, mirroring
-        # Register.__mirror_bit_fields_to_base and the legacy encoder's own
-        # live computation. Fired at every __parent_register reassignment and
-        # re-run at encode time (mirror freshness is the mirror's job).
+        # Register.__mirror_bit_fields_to_base. Fired at every __parent_register
+        # reassignment (setters, YAML decode) and from Register's .data property
+        # getter as part of the B7.5 freshness pattern (mirror freshness is the
+        # mirror's job).
         if self.__parent_register is None:
             parent_value: typing.Optional[str] = None
         elif self.__parent_register.structured_name is not None:
@@ -452,56 +449,6 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
 
         self.__mirror_parent_to_base()
 
-    @staticmethod
-    def _fold_user_defined(field_data: dict) -> dict:
-        """Fold unrecognized keys into user_defined for FieldData validation.
-
-        Separates known FieldData fields from unknown keys that will become
-        user parameters. Not double-underscore private because
-        Register.from_yaml_data needs to call it too, matching the
-        BitMap._remove_reciprocal_map precedent for a cross-class-but-restricted
-        method.
-        """
-        return fold_user_defined(FieldData, field_data)
-
-    @classmethod
-    def from_yaml_data(
-        cls: typing.Type[_T],
-        yaml_data: dict,
-        parent_register: typing.Optional[typing.Any] = None,
-    ) -> _T:
-        if cls.__key_name not in yaml_data:
-            raise ParseError(
-                "Yaml data does not specify {0}.{1}".format(
-                    cls.__key_name, repr(yaml_data)
-                )
-            )
-
-        field_data = dict(yaml_data[cls.__key_name])
-
-        # Legacy Field.__decode_field tolerated an explicit `description: null`
-        # / `summary: null` (present key, None value) by silently treating it
-        # as absent -- preserve that exact tolerance here, since FieldData's
-        # `description`/`summary` are plain (non-Optional) `str` fields and
-        # would otherwise reject None outright, a real behaviour change from
-        # the old dict-parsing path for no reason tied to this slice's actual
-        # goal.
-        for optional_key in ("description", "summary"):
-            if (
-                field_data.get(optional_key) is None
-                and optional_key in field_data
-            ):
-                del field_data[optional_key]
-
-        field_data = cls._fold_user_defined(field_data)
-
-        try:
-            model = FieldData.model_validate(field_data)
-        except pydantic.ValidationError as e:
-            raise ConfigurationError(str(e)) from e
-
-        return cls.from_data(model, parent_register=parent_register)
-
     def convert_to_local(
         self: _T,
         parent_register: typing.Any,
@@ -556,96 +503,3 @@ class Field(IdentityElement, BitStoreInterface, yaml.Export, yaml.Import):
         # specs/system/004-io-model-migration/ B8: recompute-fresh mirror --
         # a global field has no parent register, so data.parent becomes None.
         self.__mirror_parent_to_base()
-
-    def __encode_core_parameters(self: _T) -> typing.List[dict]:
-        """
-        Prepare core parameters for output to YAML.
-
-        :return: List of encoded parameters.
-        """
-        # specs/system/004-io-model-migration/ B8: re-run the recompute-fresh
-        # parent mirror at encode time -- mutation-site calls alone go stale
-        # after e.g. a register rename or a _commit_base rebuild.
-        self.__mirror_parent_to_base()
-        # specs/system/004-io-model-migration/ UD1: re-run the recompute-fresh
-        # user params mirror at encode time for the same reason.
-        self.__mirror_user_params_to_base()
-
-        # specs/system/004-io-model-migration/ B8: after the parent serialize-
-        # flip, `self.__base.parent is None` is ambiguous -- genuinely global
-        # vs. a local field whose recompute-fresh mirror never fired. Check
-        # the positive invariant, keyed off the live __parent_register (not the
-        # model's structured_name, which is None for an unmigrated field the
-        # legacy encoder never wrote `structuredName` for). encode-time check
-        # (raises ConfigurationError, not a bare assert so it survives
-        # `python -O`).
-        if (self.__base.parent is None) != (self.__parent_register is None):
-            raise ConfigurationError(
-                "Field parent/global state is inconsistent on encode: "
-                "data.parent={0!r}, has parent register={1} ({2})".format(
-                    self.__base.parent,
-                    self.__parent_register is not None,
-                    self.canonical_id,
-                )
-            )
-
-        encoded_parameters = [
-            parameter("size", self.__base.size),
-            parameter("name", self.__base.name),
-            parameter("resetValue", HexInt(self.__base.reset_value)),
-            # Legacy output always carries description/summary (even empty).
-            parameter("description", self.__base.description),
-            parameter("summary", self.__base.summary),
-        ]
-
-        # structured_name is None until assigned (Register.add_field, or
-        # task 15's backfill for pre-006 files).
-        if self.__structured_name is not None:
-            encoded_parameters.append(
-                parameter("structuredName", str(self.__structured_name))
-            )
-
-        # specs/system/004-io-model-migration/ B8: read the mirrored model
-        # value instead of recomputing fresh here. A global field has
-        # `self.__base.parent is None` after the mirror, so `parent` stays
-        # absent from its YAML -- byte-identical with the legacy encoder. For
-        # a structured parent the mirror stored `str(structured_name)`, for a
-        # bare parent it stored `canonical_id`, so `str(self.__base.parent)`
-        # reproduces the legacy output.
-        if self.__base.parent is not None:
-            encoded_parameters.append(
-                parameter("parent", str(self.__base.parent))
-            )
-
-        return encoded_parameters
-
-    def __encode_user_parameters(self: _T) -> typing.List[dict]:
-        """
-        Prepare user parameters for output to YAML.
-
-        :return: List of encoded parameters.
-        """
-        encoded_parameters = list()
-        for name, element in self.__user_data.items():
-            encoded_parameters.append(parameter(name, element.value))
-
-        return encoded_parameters
-
-    def to_yaml_data(self: _T) -> dict:
-        """
-        Generate YAML data structure representation of Field ready for use with
-        yaml.dump.
-
-        :return: YAML data structure.
-        """
-        core_parameters = self.__encode_core_parameters()
-        user_parameters = self.__encode_user_parameters()
-
-        parameters = core_parameters + user_parameters
-
-        yaml_data: dict = {Field.__key_name: {}}
-
-        for this_parameter in parameters:
-            yaml_data[Field.__key_name].update(this_parameter)
-
-        return yaml_data

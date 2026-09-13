@@ -23,9 +23,7 @@ from registermap.core.elements.base import ElementList
 from registermap.core.elements.base._parameter import Parameter
 
 from ....core._observable import Observable
-from ....core.elements.register import RegisterInstance
 from ....core.observer import SizeChangeObserver
-from ....exceptions import ParseError
 
 _T = typing.TypeVar("_T", bound="RegistersParameter")
 _U = typing.TypeVar("_U", bound="RegistersParameter.FirstRegister")
@@ -75,36 +73,3 @@ class RegistersParameter(Parameter):
         self.first_element = RegistersParameter.FirstRegister(
             end_address=this_end_address
         )
-
-    @classmethod
-    def from_yaml_data(  # type: ignore[override]
-        cls: typing.Type[_T],
-        yaml_data: dict,
-        owner: typing.Any,
-        memory_space: typing.Any,
-        set_collection: typing.Any,
-        optional: bool = False,
-        parent: typing.Optional[typing.Any] = None,
-    ) -> _T:
-        parameter = cls(owner)
-        if (not optional) and (cls.__parameter_name not in yaml_data.keys()):
-            raise ParseError("Registers not defined in yaml data")
-        elif cls.__parameter_name in yaml_data.keys():
-            for register_yaml_data in yaml_data[cls.__parameter_name]:
-                register = RegisterInstance.from_yaml_data(
-                    register_yaml_data,
-                    memory_space,
-                    set_collection,
-                    parent=parent,
-                )
-                parameter.value[register["name"]] = register
-
-        return parameter
-
-    def to_yaml_data(self: _T) -> dict:
-        yaml_data: dict = {self.__parameter_name: list()}
-
-        for register in self.value.values():
-            yaml_data[self.__parameter_name].append(register.to_yaml_data())
-
-        return yaml_data

@@ -26,7 +26,6 @@ from registermap.core.elements.base import (
     AddressObservableInterface,
     IdentityElement,
     SizeObservableInterface,
-    fold_user_defined,
 )
 from registermap.core.elements.base._parameter import (
     ConstraintsParameter,
@@ -41,15 +40,13 @@ from ....core.io_model import (
     RegisterEncapsulation,
     StructuredName,
 )
-from ....core.io_model._field import FieldData
-from ....core.io_model._register import RegisterData
 from ....core.memory import AddressableMemoryElement, BitsMemoryElement
 from ....core.observer import (
     AddressChangeObserver,
     ConstraintsChangeObserver,
     SizeChangeObserver,
 )
-from ....exceptions import ConfigurationError, ParseError
+from ....exceptions import ConfigurationError
 from ._interface import ModuleInterface
 from ._parameters import RegistersParameter
 
@@ -84,8 +81,8 @@ def _encode_register_entry(
     strip an empty `userDefined` mapping at the register level and on every
     nested field (`user_defined` defaults to `{}`, never `None`, so
     `exclude_none=True` alone never omits it).
-    (specs/system/004-io-model-migration/ RM6.) Shared by `Module.to_yaml_data`
-    and `RegisterMap.to_yaml_data` so the two encode paths can't drift apart.
+    (specs/system/004-io-model-migration/ RM6.) Called by RegisterMap's
+    to_yaml_data.
     """
     register_dict = register_entry["register"]
     if "name" not in register_dict:
@@ -108,7 +105,6 @@ class Module(
 ):
     __default_number_instances = 1
     __default_module_size_memory_units = 0
-    __yaml_name = "module"
 
     def __init__(
         self: _T, memory_space: typing.Any, set_collection: typing.Any
@@ -353,13 +349,13 @@ class Module(
         """
         # specs/system/004-io-model-migration/ RM2: re-mirror registers to
         # capture any mutations deep in the register tree (MN8/B7.5 pattern --
-        # mirror freshness is the mirror's responsibility). The encode-time
-        # re-run in __encode_core_parameters is defensive/belt-and-braces
-        # symmetry, not a fix for a real staleness bug, as RegisterInstance.data
-        # returns the same live RegisterData object on every access.
+        # mirror freshness is the mirror's responsibility). Defensive re-run on
+        # every property access (not a fix for a real staleness bug), as
+        # RegisterInstance.data returns the same live RegisterData object on
+        # every access.
         self.__mirror_registers_to_base()
         # specs/system/004-io-model-migration/ MN9: defensive symmetry with the
-        # register encode-time re-run, matching the RN13 precedent.
+        # register mirror re-run above, matching the RN13 precedent.
         self.__mirror_next_register_index_to_base()
         return self.__base
 
@@ -843,130 +839,3 @@ class Module(
         module.__mirror_user_params_to_base()
 
         return module
-
-    @classmethod
-    def from_yaml_data(
-        cls: typing.Type[_T],
-        yaml_data: dict,
-        memory_space: typing.Any,
-        set_collection: typing.Any,
-        optional: bool = False,
-    ) -> _T:
-        if cls.__yaml_name not in yaml_data:
-            if optional:
-                module = cls(memory_space, set_collection)
-                set_collection.module_set.add(module)
-                return module
-            raise ParseError(
-                "Yaml data does not specify {0}.{1}".format(
-                    cls.__yaml_name, repr(yaml_data)
-                )
-            )
-
-        module_data = dict(yaml_data[cls.__yaml_name])
-
-        # Legacy acquire_name (optional=False) raised ParseError only when the
-        # "name" key was entirely absent -- never for a present key with a
-        # None value. ModuleData.name is Optional[str] = None (matching the
-        # live Module's own in-memory default), so pydantic alone would NOT
-        # reproduce this decode-time strictness; preserve it explicitly here
-        # (specs/system/004-io-model-migration/ RM5.4, same precedent RM5.3
-        # established for Register: without this check, a module document
-        # omitting "name" entirely would newly decode successfully with
-        # name=None, a permissiveness gap not covered by any prior slice's
-        # sign-off).
-        if "name" not in module_data:
-            raise ParseError("Parameter is not in yaml data, 'name'")
-
-        # Legacy tolerated an explicit null for these scalars (present key,
-        # None value) by silently treating it as absent/default -- preserve
-        # that exact tolerance here (same technique Field/Register's
-        # RM5.2/RM5.3 adapters use), since ModuleData's description/summary
-        # are plain (non-Optional) str fields, and instances is a plain
-        # (non-Optional) int field, that would otherwise reject None outright.
-        for optional_key in ("description", "summary", "instances"):
-            if (
-                module_data.get(optional_key) is None
-                and optional_key in module_data
-            ):
-                del module_data[optional_key]
-
-        # Legacy acquire_str_scalar also explicitly type-checked these keys.
-        # Preserve the same strictness here before calling model_validate
-        # (which would raise pydantic.ValidationError instead of the
-        # ConfigurationError with "must be a string" the tests expect).
-        for key in ("description", "summary", "name"):
-            if key in module_data and module_data[key] is not None:
-                if not isinstance(module_data[key], str):
-                    raise ConfigurationError(
-                        "Module {0} must be a string, not {1}".format(
-                            key, type(module_data[key])
-                        )
-                    )
-
-        module_data = fold_user_defined(ModuleData, module_data)
-
-        # Fold user-defined parameters in each register (and its nested
-        # fields) too, since RegisterData.model_validate/FieldData.
-        # model_validate expect them under "userDefined" -- same technique
-        # Register.from_yaml_data uses one level down for its bitFields.
-        for register_entry in module_data.get("registers") or []:
-            if not isinstance(register_entry, dict):
-                continue
-            register_block = register_entry.get("register")
-            if not isinstance(register_block, dict):
-                continue
-            folded_register = fold_user_defined(RegisterData, register_block)
-            if "bitFields" in folded_register:
-                for field_encapsulation in folded_register["bitFields"]:
-                    if not isinstance(field_encapsulation, dict):
-                        continue
-                    field_block = field_encapsulation.get("field")
-                    if isinstance(field_block, dict):
-                        field_encapsulation["field"] = fold_user_defined(
-                            FieldData, field_block
-                        )
-            register_entry["register"] = folded_register
-
-        try:
-            model = ModuleData.model_validate(module_data)
-        except pydantic.ValidationError as e:
-            raise ConfigurationError(str(e)) from e
-
-        return cls.from_data(model, memory_space, set_collection)
-
-    def to_yaml_data(self: _T) -> dict:
-        """
-        Encode Module ready for use with yaml.dump.
-
-        Replaces per-element __encode_core_parameters/__encode_user_parameters
-        chains (slice RM6). Routes through model_dump on pydantic io_model,
-        then injects the two module-level computed keys
-        (_address, _spanMemoryUnits), each nested register's computed keys
-        (_address, _size_memory_units), and strips an empty `userDefined`
-        mapping (specs/system/004-io-model-migration/ RM6: `user_defined`
-        defaults to `{}`, never `None`, so `exclude_none=True` never omits
-        it on its own -- only a real `None` attribute value is omitted by
-        `exclude_none`).
-
-        :return: Encoded YAML data structure
-        """
-        base = self.data
-        dumped = base.model_dump(by_alias=True, exclude_none=True)
-
-        # Ensure "name" is always present (exclude_none may have removed it)
-        if "name" not in dumped:
-            dumped["name"] = base.name
-
-        dumped["instances"] = self.__read_instances()
-        dumped["_address"] = self.base_address
-        dumped["_spanMemoryUnits"] = self.span_memory_units
-        if dumped.get("userDefined") == {}:
-            del dumped["userDefined"]
-
-        for register_entry, live_register in zip(
-            dumped["registers"], self.__core_data["registers"].value.values()
-        ):
-            _encode_register_entry(register_entry, live_register)
-
-        return {self.__yaml_name: dumped}

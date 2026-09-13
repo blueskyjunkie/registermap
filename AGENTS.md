@@ -163,25 +163,14 @@ logic shared by both (macros, memory, module rendering) since C++ export is a su
 
 ### Ongoing migration to pydantic (`core/io_model/`)
 
-`registermap/core/io_model/` is a newer pydantic-based data model (`RegisterMap`,
-`MemoryConfiguration`, `ModuleEncapsulation`, `Field`, `Register`, `BitMap`, ...) that is
-incrementally replacing the legacy `Parameter`-dict + `from_yaml_data`/`to_yaml_data` approach in
-`core/elements/`. Several `core/` classes already wrap a pydantic `*Base` model from `io_model`
-as their real source of truth while still exposing the old property-based API so `core/elements/`
-keeps working unmodified — see `core/memory/_configuration.py`, where `MemoryConfiguration` wraps
-`io_model.MemoryConfiguration` (aliased `MemoryConfigurationBase`) and its own
-`from_yaml_data`/`to_yaml_data` are explicitly marked as obsolete once the transition is complete.
-`core/constraints/_constraint_table.py`'s `ConstraintTable` follows a narrower variant of the same
-pattern: its live constraint objects (`AlignmentMemoryUnits`, `FixedAddress`, `FixedSizeMemoryUnits`)
-carry Observer-based behavior that has no pydantic equivalent, so `io_model.ConstraintCollection` is
-used only at the YAML serialization boundary (`ConstraintTable.to_yaml_data`/`from_yaml_data`), not as
-the constraints' internal storage. `ConstraintCollection`'s fields carry a legacy-key `pydantic.Field
-alias` (e.g. `fixed_address` ↔ `fixedAddress`) plus `populate_by_name=True`, so the on-disk YAML shape
-is unchanged — that aliasing technique is the way to preserve an existing on-disk format when adding a
-pydantic model for something with an established legacy YAML shape. When adding or changing
-memory/constraint-related fields, check whether `core/io_model/` already has (or should get) the
-corresponding pydantic model before extending the legacy path, and follow one of these wrapping
-patterns rather than adding new hand-rolled YAML parsing.
+`registermap/core/io_model/` is the pydantic-based data model (`RegisterMap`,
+`MemoryConfiguration`, `ModuleEncapsulation`, `Field` → `FieldData`, `Register` → `RegisterData`, `BitMap`, ...) that now serves as the authoritative storage for `core/elements/`. The migration is substantially complete (landed 2026-09-12 with RM7): all core element classes (`Field`, `Register`, `RegisterInstance`, `Module`, `RegisterMap`) now wrap a pydantic `*Data`/`*Base` model from `io_model` as their real source of truth while still exposing the legacy property-based API for backward compatibility — `core/elements/` callers see no change.
+
+The reference implementation is `core/memory/_configuration.py`, where `MemoryConfiguration` wraps `io_model.MemoryConfiguration` (aliased `MemoryConfigurationBase`) as its real source of truth. Its legacy `from_yaml_data`/`to_yaml_data` methods were removed once RM7 confirmed they had no remaining callers.
+
+`core/constraints/_constraint_table.py`'s `ConstraintTable` follows a narrower variant of the same pattern: its live constraint objects (`AlignmentMemoryUnits`, `FixedAddress`, `FixedSizeMemoryUnits`) carry Observer-based behavior that has no pydantic equivalent, so `io_model.ConstraintCollection` is used only at the YAML serialization boundary (its `to_yaml_data` method is still called live, for constraints mirror encoding), not as the constraints' internal storage. `ConstraintCollection`'s fields carry a legacy-key `pydantic.Field alias` (e.g. `fixed_address` ↔ `fixedAddress`) plus `populate_by_name=True`, so the on-disk YAML shape is unchanged — that aliasing technique is how to preserve an existing on-disk format when migrating to pydantic. Same approach is used throughout `io_model/` for all element types.
+
+When adding or changing fields to a pydantic model in `core/io_model/`, ensure every field that legacy serialized under a camelCase key carries that alias and the `populate_by_name=True` config (so both old and new code loading the file works). When adding or changing any core element's stored attributes, check whether `core/io_model/` already has (or should get) the corresponding pydantic model before extending via the legacy `Parameter`-dict path, and follow the wrapping pattern documented in `design.md` rather than adding new hand-rolled YAML parsing.
 
 ### Mixed naming/style conventions
 

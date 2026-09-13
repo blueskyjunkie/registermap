@@ -27,8 +27,6 @@ import collections
 import typing
 
 from ...exceptions import ConfigurationError
-from ...export.io import yaml
-from ...export.io.yaml.parameters import encode as rye
 from ..interval import is_overlap
 from ..io_model import StructuredName
 from ._bitrange import BitRange, ContainerValue
@@ -84,15 +82,13 @@ IntervalArg = typing.Union[BitRange, ContainerValue]
 _T = typing.TypeVar("_T", bound="BitMap")
 
 
-class BitMap(yaml.Export):
+class BitMap:
     """Map bits from a source to a destination.
 
     Assumes a single destination with multiple sources.
     eg. A register (source) maps its bits to multiple bit fields (destinations).
         A bit field (source) maps its bits to multiple registers (destinations).
     """
-
-    __key_name = "bitmap"
 
     __source: MapElement
     __destinations: DestinationSet
@@ -431,41 +427,3 @@ class BitMap(yaml.Export):
         del self.__map[range_key]
 
         return destination_object
-
-    def to_yaml_data(self: _T) -> dict:
-        yaml_data = rye.parameter("bitmap", dict())
-
-        def construct_destination_intervals_mapping() -> None:
-            nonlocal self, yaml_data
-
-            mapping_data = list()
-            for source_range, destination_data in self.__map.items():
-                source_range_data = source_range.to_yaml_data()
-                destination_range_data = destination_data[
-                    "interval"
-                ].to_yaml_data()
-
-                destination = destination_data["destination"]
-                # FR-7: prefer the destination's structured_name once it
-                # has one (task 19); fall back to canonical_id for a
-                # destination that hasn't been migrated yet (mirrors
-                # Field.parent's own fallback, task 18).
-                destination_structured_name = destination.structured_name
-                destination_id = (
-                    str(destination_structured_name)
-                    if destination_structured_name is not None
-                    else destination.canonical_id
-                )
-
-                interval_data = {
-                    "source": source_range_data["range"],
-                    "destination": destination_range_data["range"],
-                    "destinationId": destination_id,
-                }
-                mapping_data.append(interval_data)
-
-            yaml_data[self.__key_name] = mapping_data
-
-        construct_destination_intervals_mapping()
-
-        return yaml_data

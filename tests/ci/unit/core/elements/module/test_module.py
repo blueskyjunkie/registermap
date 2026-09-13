@@ -100,21 +100,6 @@ class TestModule:
 
         assert under_test.base_address is None
 
-    def test_review_address_change_empty_module_from_yaml(self, this_context):
-        under_test = Module(self.test_space, self.set_collection)
-
-        assert 0 == len(under_test["registers"])
-
-        yaml_data = under_test.to_yaml_data()
-        generated_module = Module.from_yaml_data(
-            yaml_data, self.test_space, self.set_collection
-        )
-
-        # No exceptions should be thrown
-        generated_module.review_address_change()
-
-        assert generated_module.base_address is None
-
 
 class TestModuleWithPreviousModule:
     @pytest.fixture()

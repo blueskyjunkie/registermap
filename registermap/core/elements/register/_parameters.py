@@ -22,7 +22,6 @@ import typing
 
 from registermap.core.elements.base._parameter import Parameter
 
-from ....core.elements.field import Field
 from ....exceptions import ConfigurationError
 
 _T = typing.TypeVar("_T", bound="BitFieldsParameter")
@@ -34,40 +33,11 @@ class BitFieldsParameter(Parameter):
     def __init__(self: _T) -> None:
         super().__init__(self.__parameter_name, collections.OrderedDict())
 
-    @classmethod
-    def from_yaml_data(  # type: ignore[override]
-        cls: typing.Type[_T],
-        yaml_data: dict,
-        optional: bool = False,
-        parent: typing.Optional[typing.Any] = None,
-    ) -> _T:
-        parameter = cls()
-        if (not optional) and (cls.__parameter_name not in yaml_data.keys()):
-            raise ConfigurationError("Bitfields not defined in yaml data")
-        elif cls.__parameter_name in yaml_data.keys():
-            for bit_field_yaml_data in yaml_data[cls.__parameter_name]:
-                bit_field = Field.from_yaml_data(
-                    bit_field_yaml_data, parent_register=parent
-                )
-                parameter.value[bit_field["name"]] = bit_field
-
-        return parameter
-
-    def to_yaml_data(self: _T) -> dict:
-        yaml_data: dict = {self.__parameter_name: list()}
-
-        for bit_field in self.value.values():
-            yaml_data[self.__parameter_name].append(bit_field.to_yaml_data())
-
-        return yaml_data
-
 
 _U = typing.TypeVar("_U", bound="ModeParameter")
 
 
 class ModeParameter(Parameter):
-    # The default to_yaml_data method implemented in Parameter is adequate for
-    # this child.
     valid_modes = ["ro", "rw", "wo", "w1c", "w0c"]
 
     __parameter_name = "mode"
@@ -84,22 +54,6 @@ class ModeParameter(Parameter):
                 + " valid value are, "
                 + repr(self.valid_modes)
             )
-
-    @classmethod
-    def from_yaml_data(  # type: ignore[override]
-        cls: typing.Type[_U],
-        yaml_data: dict,
-        optional: bool = False,
-    ) -> _U:
-        parameter = super(ModeParameter, cls).from_yaml_data(
-            yaml_data, cls.__parameter_name, optional=optional
-        )
-        if optional and (parameter.value is None):
-            parameter.value = "rw"
-        elif not optional:
-            parameter.validate(parameter.value)
-
-        return parameter
 
 
 _V = typing.TypeVar("_V", bound="GlobalParameter")
@@ -130,21 +84,11 @@ class GlobalParameter(Parameter):
         # parent class.
         assert False
 
-    @classmethod
-    def from_yaml_data(  # type: ignore[override]
-        cls: typing.Type[_V],
-        yaml_data: dict,
-        optional: bool = True,
-    ) -> None:
-        pass
-
 
 _W = typing.TypeVar("_W", bound="PublicParameter")
 
 
 class PublicParameter(Parameter):
-    # The default to_yaml_data method implemented in Parameter is adequate for
-    # this child.
     __parameter_name = "public"
 
     def __init__(self: _W, value: bool = True) -> None:
@@ -154,19 +98,3 @@ class PublicParameter(Parameter):
     def validate(self: _W, value: typing.Any) -> None:
         if not isinstance(value, bool):
             raise ConfigurationError("Public must be specified as boolean")
-
-    @classmethod
-    def from_yaml_data(  # type: ignore[override]
-        cls: typing.Type[_W],
-        yaml_data: dict,
-        optional: bool = False,
-    ) -> _W:
-        parameter = super(PublicParameter, cls).from_yaml_data(
-            yaml_data, cls.__parameter_name, optional=optional
-        )
-        if optional and (parameter.value is None):
-            parameter.value = True
-        elif not optional:
-            parameter.validate(parameter.value)
-
-        return parameter

@@ -16,12 +16,10 @@
 import logging
 import typing
 
-import pydantic
-
 from ...exceptions import IntervalError
 from ...export.io import yaml
 from .._core import SizeObservedElement
-from ..io_model import BitRangeData, OptionalBitRangeData
+from ..io_model import BitRangeData
 
 log = logging.getLogger(__name__)
 
@@ -31,10 +29,10 @@ ContainerValue = typing.Union[set, tuple, list]
 OptionalValue = typing.Optional[ContainerValue]
 
 
-class BitRange(SizeObservedElement, yaml.Export, yaml.Import):
+class BitRange(SizeObservedElement, yaml.Export):
     """Representation of a closed interval of bit indices.
 
-    The interval can be imported to, and exported from, a YAML file.
+    The interval can be exported to a YAML file.
 
     Wraps a `BitRangeData`, which owns the actual "[start:end]" YAML
     representation and its parsing/serialization; this class layers the
@@ -134,20 +132,9 @@ class BitRange(SizeObservedElement, yaml.Export, yaml.Import):
     def __hash__(self: T) -> int:
         return hash(self.value)
 
-    @classmethod
-    def from_yaml_data(cls: typing.Type[T], yaml_data: dict) -> T:
-        # TODO: Eventually transition fully to pydantic parsing and the
-        #       from_yaml_data and to_yaml_data methods will be obsolete.
-        bit_range = cls()
-        bit_range.__base = pydantic.TypeAdapter(
-            OptionalBitRangeData
-        ).validate_python(yaml_data[bit_range.__key_name])
-
-        return bit_range
-
     def to_yaml_data(self: T) -> dict:
         # TODO: Eventually transition fully to pydantic parsing and the
-        #       from_yaml_data and to_yaml_data methods will be obsolete.
+        #       to_yaml_data method will be obsolete.
         yaml_data = {
             self.__key_name: (
                 str(self.__base) if self.__base is not None else None

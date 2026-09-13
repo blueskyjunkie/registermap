@@ -28,8 +28,6 @@ from ....core._observable import Observable
 from ....core.io_model import RegisterData, StructuredName
 from ....core.memory import AddressableMemoryElement
 from ....core.observer import AddressChangeObserver, SizeChangeObserver
-from ....export.io import yaml
-from ....export.io.yaml.parameters.encode import parameter
 from ._interface import RegisterInterface
 from ._register import Register
 
@@ -40,8 +38,6 @@ class RegisterInstance(
     IdentityElement,
     RegisterInterface,
     AddressObservableInterface,
-    yaml.Export,
-    yaml.Import,
 ):
     """
     An instantiation of a register, which means assigning an address.
@@ -316,38 +312,3 @@ class RegisterInstance(
         set_collection.register_set.add(this_object)
 
         return this_object
-
-    @classmethod
-    def from_yaml_data(  # type: ignore[override]
-        cls: typing.Type[_T],
-        yaml_data: dict,
-        memory_space: typing.Any,
-        set_collection: typing.Any,
-        optional: bool = False,
-        parent: typing.Optional[typing.Any] = None,
-    ) -> _T:
-        this_register = Register.from_yaml_data(
-            yaml_data,
-            memory_space,
-            set_collection,
-            optional=optional,
-            parent=parent,
-        )
-        this_object = cls(
-            memory_space,
-            parent=parent,
-            register=this_register,
-            set_collection=set_collection,
-        )
-        set_collection.register_set.add(this_object)
-
-        return this_object
-
-    def to_yaml_data(self: _T) -> dict:
-        register_yaml = self.__register.to_yaml_data()
-
-        register_yaml["register"].update(
-            parameter("_address", self.start_address)
-        )
-
-        return register_yaml

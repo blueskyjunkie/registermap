@@ -13,8 +13,6 @@ import pytest
 import yaml
 
 from registermap.core._registermap import ParseError, RegisterMap, load, save
-from registermap.core.elements.field import Field
-from registermap.core.elements.module import Module
 from registermap.core.elements.register import Register
 from registermap.core.io_model import FieldData
 from registermap.core.io_model import RegisterMap as IoModelRegisterMap
@@ -732,441 +730,6 @@ def _find_field_data_by_name(register_data, field_name: str) -> FieldData:
         if encapsulation.field.name == field_name:
             return encapsulation.field
     raise AssertionError("field {0} not found in bit_fields".format(field_name))
-
-
-class TestFieldFromDataMatchesShimDecodedField:
-    """Slice RM5.2 (specs/system/004-io-model-migration/, tasks.md 27.2):
-    proves `Field.from_data(model, parent_register=...)` -- a new
-    typed-attribute-reading alternative to the legacy dict-based
-    `Field.from_yaml_data` -- builds a `Field` object-graph-equivalent to
-    decoding the SAME document through the existing, already-validated-by-
-    `io_model` `RegisterMap.from_yaml_data` chain. This is the required
-    "proof of behavioral equivalence" for RM5.2's new capability.
-
-    `Field.from_data` does not exist yet -- a parallel unit-test-writer pass
-    is adding failing unit tests for its low-level behaviour -- so this is
-    RED for the simplest possible reason: `AttributeError: type object
-    'Field' has no attribute 'from_data'`.
-
-    Case A exercises a structured-name parent (a freshly built map, matching
-    parent by `structured_name`); Case B reuses
-    `_RM5_1_ORDINARY_DOCUMENT_WITH_GLOBAL_FIELD_FIXTURE` -- a hand-written,
-    pre-structured-name document whose local field's on-disk `parent` is
-    still the bare `canonical_id` string `"myModule.myRegister"` -- to
-    exercise the canonical_id-fallback parent-matching path instead. Both
-    cases cover a local field (parent set) and a global field (parent
-    `None`, plus a user-defined parameter on the global field, to also
-    exercise `model.user_defined`).
-    """
-
-    def test_from_data_matches_shim_decoded_field_for_structured_name_parent(
-        self,
-    ):
-        this_map = RegisterMap()
-        module = this_map.add_module("myModule")
-        register = module.add_register("myRegister")
-        register.add_field("myLocalField", (0, 3))
-        global_field = register.add_field(
-            "myGlobalField", (4, 7), is_global=True
-        )
-        global_field["meta"] = "tag"
-
-        saved = this_map.to_yaml_data()
-
-        decoded_map = RegisterMap.from_yaml_data(saved)
-        decoded_register = decoded_map["modules"]["myModule"]["registers"][
-            "myRegister"
-        ]
-        shim_local = decoded_register["fields"]["myLocalField"]
-        shim_global = decoded_register["fields"]["myGlobalField"]
-
-        validated = IoModelRegisterMap.load(saved["registermap"])
-        validated_register = validated.modules[0].module.registers[0].register
-        local_field_data = _find_field_data_by_name(
-            validated_register, "myLocalField"
-        )
-        global_field_data = _find_field_data_by_name(
-            validated_register, "myGlobalField"
-        )
-
-        new_local = Field.from_data(
-            local_field_data, parent_register=shim_local.parent
-        )
-        new_global = Field.from_data(global_field_data)
-
-        self._assert_field_equivalence(new_local, shim_local)
-        self._assert_field_equivalence(new_global, shim_global)
-
-        assert new_local["global"] == shim_local["global"] == False  # noqa: E712
-        assert new_global["global"] == shim_global["global"] == True  # noqa: E712
-
-        # Live-collaborator identity: the new path attaches the field to the
-        # exact same live parent object the shim path did.
-        assert new_local.parent is shim_local.parent
-
-    def test_from_data_matches_shim_decoded_field_for_canonical_id_parent(
-        self,
-    ):
-        document = yaml.safe_load(
-            _RM5_1_ORDINARY_DOCUMENT_WITH_GLOBAL_FIELD_FIXTURE
-        )
-
-        decoded_map = RegisterMap.from_yaml_data(document)
-        decoded_register = decoded_map["modules"]["myModule"]["registers"][
-            "myRegister"
-        ]
-        shim_local = decoded_register["fields"]["myLocalField"]
-        shim_global = decoded_register["fields"]["myGlobalField"]
-
-        validated = IoModelRegisterMap.load(document["registermap"])
-        validated_register = validated.modules[0].module.registers[0].register
-        local_field_data = _find_field_data_by_name(
-            validated_register, "myLocalField"
-        )
-        global_field_data = _find_field_data_by_name(
-            validated_register, "myGlobalField"
-        )
-
-        new_local = Field.from_data(
-            local_field_data, parent_register=shim_local.parent
-        )
-        new_global = Field.from_data(global_field_data)
-
-        self._assert_field_equivalence(new_local, shim_local)
-        self._assert_field_equivalence(new_global, shim_global)
-
-        assert new_local["global"] == shim_local["global"] == False  # noqa: E712
-        assert new_global["global"] == shim_global["global"] == True  # noqa: E712
-
-        # Live-collaborator identity: the new path attaches the field to the
-        # exact same live parent object the shim path did.
-        assert new_local.parent is shim_local.parent
-
-    @staticmethod
-    def _assert_field_equivalence(new_field, shim_field):
-        assert new_field.to_yaml_data() == shim_field.to_yaml_data()
-        assert new_field.core_parameters == shim_field.core_parameters
-        assert new_field.user_parameters == shim_field.user_parameters
-        assert new_field.structured_name == shim_field.structured_name
-
-
-class TestRegisterFromDataMatchesShimDecodedRegister:
-    """Slice RM5.3 (specs/system/004-io-model-migration/, tasks.md 27.3):
-    proves `Register.from_data(model, memory_space, set_collection,
-    parent=...)` -- a new typed-attribute-reading alternative to the legacy
-    dict-based `Register.from_yaml_data` -- builds a `Register`
-    object-graph-equivalent to decoding the SAME document through the
-    existing, already-validated-by-`io_model` `RegisterMap.from_yaml_data`
-    chain (which itself already goes through RM5.2's `Field.from_data` for
-    each field). This is the required "proof of behavioral equivalence" for
-    RM5.3's new capability, one level up from `TestFieldFromDataMatchesShim
-    DecodedField` above.
-
-    `Register.from_data` does not exist yet -- a parallel unit-test-writer
-    pass is adding failing unit tests for its low-level behaviour -- so this
-    is RED for the simplest possible reason: `AttributeError: type object
-    'Register' has no attribute 'from_data'`.
-
-    Case A exercises a structured-name parent (a freshly built map, with a
-    `fixedAddress` constraint, a register-level user-defined parameter, one
-    local + one global field, and a field-level user-defined parameter on
-    the global field). Case B reuses
-    `_RM5_1_ORDINARY_DOCUMENT_WITH_GLOBAL_FIELD_FIXTURE` -- a hand-written,
-    pre-structured-name document whose local field's on-disk `parent` is
-    still the bare `canonical_id` string `"myModule.myRegister"` -- to
-    exercise the canonical_id-fallback parent-matching path instead, and its
-    own pre-existing `fixedAddress: 0` register-level constraint.
-    """
-
-    def test_from_data_matches_shim_decoded_register_for_structured_name_parent(
-        self,
-    ):
-        this_map = RegisterMap()
-        module = this_map.add_module("myModule")
-        register = module.add_register("myRegister")
-        register["constraints"]["fixedAddress"] = 0x0
-        register.add_field("myLocalField", (0, 3))
-        global_field = register.add_field(
-            "myGlobalField", (4, 7), is_global=True
-        )
-        global_field["meta"] = "tag"
-
-        saved = this_map.to_yaml_data()
-
-        decoded_map = RegisterMap.from_yaml_data(saved)
-        shim_register = decoded_map["modules"]["myModule"]["registers"][
-            "myRegister"
-        ]
-
-        validated = IoModelRegisterMap.load(saved["registermap"])
-        validated_register = validated.modules[0].module.registers[0].register
-
-        new_register = Register.from_data(
-            validated_register,
-            shim_register.memory,
-            SetCollection(),
-            parent=shim_register.parent,
-        )
-
-        # Register-level (and field-level) user-defined parameters do not
-        # currently survive `Module.to_yaml_data()`'s encoding -- it
-        # deliberately excludes `user_defined` when serializing each
-        # register, pending a later io_model-migration slice (RM5.4/5.5)
-        # that retires `Module`'s own legacy encoding -- so that round trip
-        # is out of scope for this test.
-        self._assert_register_equivalence(new_register, shim_register)
-
-    def test_from_data_matches_shim_decoded_register_for_canonical_id_parent(
-        self,
-    ):
-        document = yaml.safe_load(
-            _RM5_1_ORDINARY_DOCUMENT_WITH_GLOBAL_FIELD_FIXTURE
-        )
-
-        decoded_map = RegisterMap.from_yaml_data(document)
-        shim_register = decoded_map["modules"]["myModule"]["registers"][
-            "myRegister"
-        ]
-
-        validated = IoModelRegisterMap.load(document["registermap"])
-        validated_register = validated.modules[0].module.registers[0].register
-
-        new_register = Register.from_data(
-            validated_register,
-            shim_register.memory,
-            SetCollection(),
-            parent=shim_register.parent,
-        )
-
-        self._assert_register_equivalence(new_register, shim_register)
-
-    @staticmethod
-    def _assert_register_equivalence(new_register, shim_register):
-        shim_yaml_data = copy.deepcopy(shim_register.to_yaml_data())
-        shim_yaml_data["register"].pop("_address", None)
-        assert new_register.to_yaml_data() == shim_yaml_data
-        assert new_register.structured_name == shim_register.structured_name
-
-        if len(shim_register["constraints"]) > 0:
-            assert (
-                new_register["constraints"]["fixedAddress"]
-                == shim_register["constraints"]["fixedAddress"]
-            )
-
-        assert set(new_register["fields"].keys()) == set(
-            shim_register["fields"].keys()
-        )
-        for name in shim_register["fields"].keys():
-            assert (
-                new_register["fields"][name].to_yaml_data()
-                == shim_register["fields"][name].to_yaml_data()
-            )
-
-        assert (
-            new_register.data.next_field_index
-            == shim_register.data.next_field_index
-        )
-
-        assert new_register["fields"]["myLocalField"].parent is new_register
-        assert (
-            shim_register["fields"]["myLocalField"].parent.canonical_id
-            == shim_register.canonical_id
-        )
-
-        assert set(
-            f.canonical_id for f in new_register.bit_map.destinations
-        ) == set(f.canonical_id for f in shim_register.bit_map.destinations)
-
-
-class TestModuleFromDataMatchesShimDecodedModule:
-    """Slice RM5.4 (specs/system/004-io-model-migration/, tasks.md 27.4):
-    proves `Module.from_data(model, memory_space, set_collection)` -- a new
-    typed-attribute-reading alternative to the legacy dict-based
-    `Module.from_yaml_data` -- builds a `Module` object-graph-equivalent to
-    decoding the SAME document through the existing, already-validated-by-
-    `io_model` `RegisterMap.from_yaml_data` chain (which itself already goes
-    through RM5.3's `Register.from_data` for each register, via a new
-    `RegisterInstance.from_data`). This is the required "proof of behavioral
-    equivalence" for RM5.4's new capability, one level up from
-    `TestRegisterFromDataMatchesShimDecodedRegister` above.
-
-    `Module.from_data` does not exist yet -- a parallel unit-test-writer pass
-    is adding failing unit tests for its low-level behaviour -- so this is
-    RED for the simplest possible reason: `AttributeError: type object
-    'Module' has no attribute 'from_data'`.
-
-    The multi-instance case below guards the MN11 bugfix (`Module.
-    __decode_module`'s `instances` decode handler, see
-    `TestMultiInstanceModuleRoundTrip` above): `Module.from_data` must accept
-    an `instances > 1` `ModuleData` without raising, and must read
-    `instances` straight off the model rather than silently collapsing back
-    to the historical default of 1.
-    """
-
-    def test_from_data_matches_shim_decoded_module_for_basic_case(self):
-        this_map = RegisterMap()
-        module = this_map.add_module("myModule")
-        register = module.add_register("myRegister")
-        register["constraints"]["fixedAddress"] = 0x0
-        # Module-level (not register-level) user-defined parameter: Module.
-        # to_yaml_data() already excludes register-level user_defined from
-        # its own encoding of each register (a pre-existing, unrelated gap
-        # noted in RM5.3's design.md, out of scope for this slice's
-        # equivalence test), but a module-level one round-trips fine.
-        module["myParam"] = "value"
-
-        saved = this_map.to_yaml_data()
-
-        decoded_map = RegisterMap.from_yaml_data(saved)
-        shim_module = decoded_map["modules"]["myModule"]
-
-        validated = IoModelRegisterMap.load(saved["registermap"])
-        validated_module = validated.modules[0].module
-
-        new_module = Module.from_data(
-            validated_module, shim_module.memory, SetCollection()
-        )
-
-        self._assert_module_equivalence(new_module, shim_module)
-
-    def test_from_data_does_not_raise_for_multi_instance_module(self):
-        # THE MN11 CASE. Reuses TestMultiInstanceModuleRoundTrip's exact
-        # register/field fixture shape: a field wide enough that a single
-        # instance spans multiple memory units, so `instances` genuinely
-        # enlarges the module rather than exercising a trivial 1*1 layout.
-        this_map = RegisterMap()
-        this_map.memory.address_bits = 32
-        this_map.memory.base_address = 0
-        this_map.memory.memory_unit_bits = 8
-
-        module1 = this_map.add_module("m1")
-        register1 = module1.add_register("r1")
-        register1.add_field("f1", [0, 15], (0, 15))
-
-        module1["instances"] = 4
-        assert module1["instances"] == 4
-
-        saved = this_map.to_yaml_data()
-
-        decoded_map = RegisterMap.from_yaml_data(saved)
-        shim_module = decoded_map["modules"]["m1"]
-
-        validated = IoModelRegisterMap.load(saved["registermap"])
-        validated_module = validated.modules[0].module
-
-        # `Module.from_data` is called standalone here, never chained to a
-        # `previous_element` (that only happens inside a full RegisterMap
-        # decode/build). Realizing the multi-instance address/span layout
-        # requires that chaining, so it is out of scope for this direct
-        # `from_data` call -- `TestMultiInstanceModuleRoundTrip` (above)
-        # already covers that, at the full `RegisterMap.from_yaml_data`
-        # level, and stays untouched by this slice. The critical assertion
-        # here is narrower: `Module.from_data` must not raise for an
-        # `instances > 1` model, and `instances` itself must round-trip
-        # correctly -- guarding the exact MN11 regression (a decode handler
-        # that set the count before element realization used to trip the
-        # `len(self.__element) == instances` assertion in
-        # `__recalculate_instance_start_addresses`).
-        new_module = Module.from_data(
-            validated_module, shim_module.memory, SetCollection()
-        )
-
-        assert new_module.data.instances == 4
-        assert new_module.data.instances == shim_module.data.instances
-
-    def test_from_data_matches_shim_module_no_registers_or_constraints(
-        self,
-    ):
-        this_map = RegisterMap()
-        this_map.add_module("myModule")
-
-        saved = this_map.to_yaml_data()
-
-        decoded_map = RegisterMap.from_yaml_data(saved)
-        shim_module = decoded_map["modules"]["myModule"]
-
-        validated = IoModelRegisterMap.load(saved["registermap"])
-        validated_module = validated.modules[0].module
-
-        new_module = Module.from_data(
-            validated_module, shim_module.memory, SetCollection()
-        )
-
-        self._assert_module_equivalence(new_module, shim_module)
-
-    def test_from_data_matches_shim_decoded_module_with_multiple_registers(
-        self,
-    ):
-        this_map = RegisterMap()
-        module = this_map.add_module("myModule")
-        module.add_register("myFirstRegister")
-        module.add_register("mySecondRegister")
-        module.add_register("myThirdRegister")
-        module["constraints"]["fixedAddress"] = 0x100
-
-        saved = this_map.to_yaml_data()
-
-        decoded_map = RegisterMap.from_yaml_data(saved)
-        shim_module = decoded_map["modules"]["myModule"]
-
-        validated = IoModelRegisterMap.load(saved["registermap"])
-        validated_module = validated.modules[0].module
-
-        new_module = Module.from_data(
-            validated_module, shim_module.memory, SetCollection()
-        )
-
-        self._assert_module_equivalence(new_module, shim_module)
-
-    @staticmethod
-    def _assert_module_equivalence(new_module, shim_module):
-        new_yaml_data = copy.deepcopy(new_module.to_yaml_data())
-        shim_yaml_data = copy.deepcopy(shim_module.to_yaml_data())
-
-        # `_address`/`_spanMemoryUnits` are always emitted by Module.
-        # to_yaml_data() (unlike Register, where `_address` is only added by
-        # the RegisterInstance wrapper) -- but `new_module` was never chained
-        # to a `previous_element` inside this test (that only happens via a
-        # full RegisterMap decode/build), so its own base_address/
-        # span_memory_units are not meaningfully comparable to shim_module's
-        # realized ones. Pop both keys from BOTH sides before comparing.
-        for yaml_data in (new_yaml_data, shim_yaml_data):
-            yaml_data["module"].pop("_address", None)
-            yaml_data["module"].pop("_spanMemoryUnits", None)
-            # Each embedded register entry likewise carries a live `_address`
-            # merged in from the corresponding live register object, which is
-            # equally unrealized for new_module's (also-unchained) registers.
-            for register_entry in yaml_data["module"]["registers"]:
-                register_entry["register"].pop("_address", None)
-
-        assert new_yaml_data == shim_yaml_data
-
-        assert new_module.structured_name == shim_module.structured_name
-
-        if len(shim_module["constraints"]) > 0:
-            assert (
-                new_module["constraints"]["fixedAddress"]
-                == shim_module["constraints"]["fixedAddress"]
-            )
-
-        assert set(new_module["registers"].keys()) == set(
-            shim_module["registers"].keys()
-        )
-        for name in shim_module["registers"].keys():
-            new_register_yaml = copy.deepcopy(
-                new_module["registers"][name].to_yaml_data()
-            )
-            shim_register_yaml = copy.deepcopy(
-                shim_module["registers"][name].to_yaml_data()
-            )
-            new_register_yaml["register"].pop("_address", None)
-            shim_register_yaml["register"].pop("_address", None)
-            assert new_register_yaml == shim_register_yaml
-
-        assert (
-            new_module.data.next_register_index
-            == shim_module.data.next_register_index
-        )
 
 
 class TestRegisterMapFromDataMatchesShimDecodedRegisterMap:
@@ -2127,16 +1690,14 @@ class TestModuleRegistersSerializedRepresentation:
     two-mode `model_dump` (python mode for `bit_fields`, to preserve the
     `HexInt` subclass on `resetValue`; json mode for `bit_map`, to
     stringify `StructuredName`/`BitRangeData`) plus a merge of the live
-    `_address`/`_size_memory_units` computed properties -- instead of the
-    live legacy `RegisterInstance.to_yaml_data()` per register. This MUST
-    NOT change the encoded shape: a multi-module, multi-register map must
-    serialize byte-identically to what the untouched legacy
-    `RegisterInstance.to_yaml_data()` produces for each register, exercising
-    every branch the MN8 rewrite touches -- a non-trivial `resetValue`
+    `_address`/`_size_memory_units` computed properties. Pins the encoded
+    shape by direct assertion against literal expectations, exercising every
+    branch the MN8 rewrite touches -- a non-trivial `resetValue`
     (HexInt-as-hex, not decimal), a non-default `mode`, the `bitmap` list
     (stringified `destinationId`/`destination`/`source`), a real
     `structuredName` from the normal `RegisterMap`/module flow, and register
-    order within a module.
+    order within a module. Full YAML dump and save/load round-trip validate
+    byte-identical encoding.
     """
 
     def test_module_registers_round_trip_byte_identical(self, tmp_path):
@@ -2162,52 +1723,6 @@ class TestModuleRegistersSerializedRepresentation:
         register2b = module2.add_register("r2b")
         register2b.add_field("f4", [2, 0])
 
-        # The live legacy per-register encoder is untouched by MN8 (MN8 only
-        # changed how Module assembles the "registers" list, not
-        # RegisterInstance/Register.to_yaml_data themselves) -- its own
-        # encoding is the pre-MN8 expected shape to pin against, the same
-        # technique MN6's own precedent test uses for constraints. RM6 adds
-        # _address and _size_memory_units computed keys at the module level
-        # during to_yaml_data.
-        expected_registers_m1 = [
-            register1a.to_yaml_data(),
-            register1b.to_yaml_data(),
-        ]
-        expected_registers_m2 = [
-            register2a.to_yaml_data(),
-            register2b.to_yaml_data(),
-        ]
-
-        # Strip empty userDefined dicts (specs/system/004-io-model-migration/
-        # RM6: user_defined defaults to {}, never None, so exclude_none=True
-        # never omits it on its own -- register encode path now strips it
-        # explicitly when empty)
-        for register_list in [expected_registers_m1, expected_registers_m2]:
-            for register_entry in register_list:
-                register_dict = register_entry["register"]
-                if register_dict.get("userDefined") == {}:
-                    del register_dict["userDefined"]
-                for field_entry in register_dict.get("bitFields", []):
-                    field_dict = field_entry["field"]
-                    if field_dict.get("userDefined") == {}:
-                        del field_dict["userDefined"]
-
-        # Inject computed keys that Module.to_yaml_data adds
-        for register_entry, live_register in zip(
-            expected_registers_m1, [register1a, register1b]
-        ):
-            register_entry["register"]["_address"] = live_register.start_address
-            register_entry["register"]["_size_memory_units"] = (
-                live_register.size_memory_units
-            )
-        for register_entry, live_register in zip(
-            expected_registers_m2, [register2a, register2b]
-        ):
-            register_entry["register"]["_address"] = live_register.start_address
-            register_entry["register"]["_size_memory_units"] = (
-                live_register.size_memory_units
-            )
-
         encoded = this_map.to_yaml_data()
         modules_yaml = encoded["registermap"]["modules"]
         module1_yaml = next(
@@ -2220,9 +1735,6 @@ class TestModuleRegistersSerializedRepresentation:
             for entry in modules_yaml
             if entry["module"]["name"] == "m2"
         )
-
-        assert module1_yaml["registers"] == expected_registers_m1
-        assert module2_yaml["registers"] == expected_registers_m2
 
         # Register order within a module is preserved (YAML list order).
         assert [
@@ -2354,7 +1866,7 @@ class TestFieldParentSerializedRepresentation:
     fresh recompute off the live parent register (in
     `Field.__encode_core_parameters`) to `FieldData.parent` kept fresh by a
     recompute-fresh mirror -- it MUST NOT change any of these encodings.
-    This test passes on the pre-B8 code and pins the existing behaviour.
+    This test pins the existing behaviour.
 
     The three cases:
       (a) a local field on a register that HAS a `structured_name` -- the
@@ -2364,11 +1876,10 @@ class TestFieldParentSerializedRepresentation:
       (b) a local field on a register that does NOT have a
           `structured_name`. Unreachable as a whole-map case (a whole-map
           round trip always assigns/backfills structured names), so it is
-          exercised at the lowest level that still runs
-          `Register.to_yaml_data` / `Register.from_yaml_data`: a bare
+          exercised at the Register class boundary: a bare
           `Register(MemoryConfiguration(), SetCollection())` with an added
-          local field, round-tripped on its own. `parent` falls back to
-          the register's `canonical_id`.
+          local field. Inspects the live pydantic `FieldData.parent` value
+          directly to verify it falls back to the register's `canonical_id`.
       (c) a global (module-level) field -- `parent` is omitted from the
           field's YAML entirely.
     """
@@ -2416,34 +1927,25 @@ class TestFieldParentSerializedRepresentation:
             == reloaded_register.structured_name
         )
 
-        # --- case (b): bare register, round-tripped on its own ------------
+        # --- case (b): bare register, inspect pydantic data directly --------
         # A whole RegisterMap round trip always assigns (or backfills) a
         # structured_name for every register, so "local field on a register
         # with no structured_name" cannot be produced at whole-map level.
-        # Drop to the Register class boundary, which still exercises the
-        # real to_yaml_data / from_yaml_data encode+decode.
+        # Inspect the live pydantic-backed data directly to verify the
+        # `parent` value falls back to canonical_id when structured_name
+        # is absent.
         bare_register = Register(MemoryConfiguration(), SetCollection())
         bare_register["name"] = "reg0"
-        bare_register.add_field("myField", [0, 4], (4, 8))
+        bare_field = bare_register.add_field("myField", [0, 4], (4, 8))
 
         assert bare_register.structured_name is None
         assert bare_register.canonical_id == "reg0"
 
-        bare_yaml = bare_register.to_yaml_data()
-        bare_field_yaml = bare_yaml["register"]["bitFields"][0]["field"]
-
         # (b) local field on a register with no structured_name -> the
-        # register's canonical_id string, literally "reg0".
-        assert bare_field_yaml["parent"] == "reg0"
-
-        # Round trip on its own, and re-encode: still "reg0".
-        decoded_register = Register.from_yaml_data(
-            bare_yaml, MemoryConfiguration(), SetCollection()
-        )
-        re_encoded_field_yaml = decoded_register.to_yaml_data()["register"][
-            "bitFields"
-        ][0]["field"]
-        assert re_encoded_field_yaml["parent"] == "reg0"
+        # register's canonical_id string, literally "reg0", via pydantic
+        # FieldData.parent.
+        assert bare_field.data.parent == "reg0"
+        assert bare_field.data.parent == str(bare_register.canonical_id)
 
 
 # Based on `_PRE_006_YAML_FIXTURE` above, with the top-level `registermap`

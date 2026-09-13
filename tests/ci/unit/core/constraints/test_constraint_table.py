@@ -461,42 +461,6 @@ class TestConstraintTableLen:
         assert len(address_constraint_context.constraints) == 1
 
 
-class TestLoadSave:
-    def test_encode_decode(self, address_constraint_context: ElementsContext):
-        address_constraint_context.constraints["fixedAddress"] = 0x10
-        address_constraint_context.constraints["fixedSizeMemoryUnits"] = 0x7
-        address_constraint_context.constraints["alignmentMemoryUnits"] = 2
-
-        encoded_yaml_data = (
-            address_constraint_context.constraints.to_yaml_data()
-        )
-        log.debug("Encoded yaml data: " + repr(encoded_yaml_data))
-        decoded_data = ConstraintTable.from_yaml_data(
-            encoded_yaml_data, address_constraint_context.memory
-        )
-
-        assert (
-            decoded_data["fixedAddress"]
-            == address_constraint_context.constraints["fixedAddress"]
-        )
-        assert (
-            decoded_data["fixedSizeMemoryUnits"]
-            == address_constraint_context.constraints["fixedSizeMemoryUnits"]
-        )
-        assert (
-            decoded_data["alignmentMemoryUnits"]
-            == address_constraint_context.constraints["alignmentMemoryUnits"]
-        )
-
-    def test_decode_empty(self, address_constraint_context: ElementsContext):
-        empty_constraints_yaml_data = {"constraints": {}}
-        table = ConstraintTable.from_yaml_data(
-            empty_constraints_yaml_data, address_constraint_context.memory
-        )
-
-        assert table.is_empty
-
-
 class TestLimitedConstraintSet:
     def setUp(self):
         address_constraint_context.memory = MemoryConfiguration()

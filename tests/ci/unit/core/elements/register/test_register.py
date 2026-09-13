@@ -34,7 +34,6 @@ from .common import (
     CommonSizeBitsTests,
     CommonSummaryParameterTests,
     CommonUserDefinedParameterTests,
-    CommonYamlIoTests,
 )
 
 log = logging.getLogger(__name__)
@@ -86,26 +85,6 @@ class TestRegisterSummary(CommonSummaryParameterTests.TestRegisterSummary):
 
 class TestRegisterUserDefinedParameter(
     CommonUserDefinedParameterTests.TestRegisterUserDefinedParameter
-):
-    RegisterType = Register
-
-
-class TestRegisterYamlLoadSave(CommonYamlIoTests.TestRegisterYamlLoadSave):
-    RegisterType = Register
-
-
-class TestRegisterYamlLoadSaveCanonicalId(
-    CommonYamlIoTests.TestRegisterYamlLoadSaveCanonicalId
-):
-    RegisterType = Register
-
-
-class TestRegisterYamlParameters(CommonYamlIoTests.TestRegisterYamlParameters):
-    RegisterType = Register
-
-
-class TestLoadSaveUserDefinedParameter(
-    CommonYamlIoTests.TestLoadSaveUserDefinedParameter
 ):
     RegisterType = Register
 

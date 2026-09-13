@@ -90,6 +90,20 @@ The wrapper class:
    (`_configuration.py:311,321`) — they are not deleted immediately, since other code/tests
    may still call them during the transition.
 
+### End state (RM7, all slices landed)
+
+The migration reaches completion with RM7's retirement of the legacy layer. For the keys backed by live-collaborator objects (`constraints`, `bit_map`, `fields`, `registers`, `modules` at their respective class levels), the pattern achieves steady state:
+
+- **One source of truth:** a single pydantic `__base` model (`FieldData`, `RegisterData`, `ModuleData`, `io_model.RegisterMap`) is the authoritative store, constructed on element creation and mutated in place as needed.
+- **Legacy `__getitem__` unchanged for live objects:** a bare `element["constraints"]` / `element["fields"]` / `element["bit_map"]` / `element["registers"]` / `map["modules"]` still returns the live object (the `ConstraintTable`, `Field` dict, `BitMap`, `RegisterInstance` dict, `Module` dict) because `export/` and internal observer wiring require them. This is not a parallel independent storage — the live object *is* constructed/refreshed from `__base` on load and on demand (via property getters like `Module.data`, `RegisterInstance.data`, which call their own mirror-refresh methods before returning `__base`).
+- **Serialization reads from `__base`:** `to_yaml_data()` encode paths (now deleted — see below) previously called per-element `__encode_*` chains; RM6 replaced those with a single whole-tree `model_dump(by_alias=True, exclude_none=True)` call that reads every collection value from `__base` directly. The serialized YAML shape is byte-identical to legacy because `__base.model_dump(by_alias=True)` uses the same camelCase aliases legacy encoder keys used by construction.
+- **Legacy `from_yaml_data`/`to_yaml_data` deleted for all but `RegisterMap` and the narrow `ConstraintTable`/`BitRange` carve-outs:** Classes that used to implement both directions (`Field`, `Register`, `RegisterInstance`, `Module`) are now single-direction or gone entirely. `RegisterMap.from_yaml_data`/`to_yaml_data` (`core/_registermap.py`) remain the documented entry points — the sole pair implementing `yaml.Export` + `yaml.Import`. `ConstraintTable` and `BitRange` (`core/constraints/_constraint_table.py`, `core/bits/_bitrange.py`) each keep only `to_yaml_data` (their `yaml.Export` base remains), because the legacy encode path for constraints calls them by name from `Module`/`Register`'s own `review_constraints_change` observer-driven methods (RN5-era write-through mirrors), and bit-ranges similarly survive via `Register.__mirror_bit_map_to_base` — neither path is subsumed into the top-level `model_dump` the way the six element classes' methods were.
+
+**Two forward-looking notes, worth triggering on in a future slice:**
+
+- `yaml.Export`/`yaml.Import`'s two-mixin ABC split (`export/io/yaml/abstract.py`) now serves exactly one class (`RegisterMap`) for the `Import` half. Defensible to keep (it documents/enforces that a full-document class implements both directions), but if `RegisterMap` itself ever gets wrapped in a pydantic `io_model.RegisterMap`-backed decode path (following the same pattern the other classes went through), `yaml.Import` could become fully dead — the decode path would be pydantic all the way and no longer need the `Import` mixin.
+- `ConstraintTable.to_yaml_data`'s two direct call sites (the constraints-mirror code in `Module.review_constraints_change` and `Register.review_constraints_change`) are the last surviving "call a live collaborator's own serialization method by name" pattern in the codebase. This is expected to remain the shape unless/until a future slice gives `ConstraintCollection` (the pydantic model) first-class ownership of constraints serialization at the `Module`/`Register` level, but per AGENTS.md's note that `ConstraintTable`'s Observer-based behavior has no pydantic equivalent, this would require solving that architectural tension first.
+
 ## Migration status (update as classes move)
 
 As of this writing:
@@ -2654,17 +2668,15 @@ dependency is as stated. Otherwise leaf-model work, same character as Groups F/R
     into the single validated-model traversal (two parallel 3-deep walks today); (ii) drop the
     `bitFields`/`bit_fields` dual-key accommodation in the sweep — it exists only for snake_case
     test fixtures, not the on-disk shape RM0 pinned.
-- **RM7 — retire the legacy layer, and set the end state for the dual `__getitem__` split.**
-  Inventory what is now dead: per-element `from_yaml_data`/`to_yaml_data`, the
-  `yaml.Export`/`yaml.Import` mixins, and the `_parameters.py` `Parameter` subclasses nothing
-  still constructs. Remove in reviewable batches; anything still referenced (e.g. by `export/`)
-  stays and is noted. **End state for the live-collaborator keys** (`constraints`, `bit_map`,
-  `fields`, `registers`, `modules`): after RM5 the live object is built *from* `__base` on
-  load and rebuilt from `__base` on demand — it is not maintained as parallel independent
-  storage. `_BASE_SERIALIZE_ONLY_KEYS` and the legacy `__getitem__` path for these keys stay
-  (the live object is still the thing `export/` and the observer wiring need), but there is one
-  source of truth (`__base`) behind them, not two. State this explicitly in the "Wrapping
-  pattern" section as part of this slice.
+- **RM7 — retire the legacy layer, and set the end state for the dual `__getitem__` split. (Landed 2026-09-12.)**
+  Five batches, each a reviewable removal of dead code (no behavior changes, no on-disk YAML shape changes):
+  1. **Batch 1:** Deleted `MemoryConfiguration.from_yaml_data` / `to_yaml_data` (`core/memory/_configuration.py`), dropped its `yaml.Export` / `yaml.Import` bases.
+  2. **Batch 2:** Deleted `from_yaml_data` / `to_yaml_data` overrides on all eight `Parameter` subclasses (`ModulesParameter`, `RegistersParameter`, `BitFieldsParameter`, `ConstraintsParameter`, `ModeParameter`, `PublicParameter`, `GlobalParameter`), plus base `Parameter.from_yaml_data`; dropped `yaml.Export` / `yaml.Import` from `Parameter`'s own bases and `yaml.Import` from `BitRange`'s bases; deleted `BitRange.from_yaml_data`. (`Parameter.to_yaml_data` itself was kept at this point, deleted later in batch 4.)
+  3. **Batch 3:** Deleted `BitMap.to_yaml_data` (`core/bits/_bitmap.py`), dropped its `yaml.Export` base.
+  4. **Batch 4 (largest — deletion of 6 element-class methods + cleanup):** Deleted `Field.from_yaml_data` / `to_yaml_data`, `Register.from_yaml_data` / `to_yaml_data`, `RegisterInstance.from_yaml_data` / `to_yaml_data`, `Module.from_yaml_data` / `to_yaml_data`, and the now-orphaned base `Parameter.to_yaml_data`; dropped `yaml.Export` / `yaml.Import` from `Field` / `Register` / `RegisterInstance`'s bases (Module never had them); also cleaned up dead residue this deletion left behind (`Field._fold_user_defined`, `Field.__key_name`, `Register.__yaml_name`, `Module.__yaml_name`, several stale in-code comments). Also marked tasks.md's B11 (task 6.1), RN14 (task 9.1), MN10 (task 21.1) as superseded-by-RM7-batch-4 (already noted in tasks.md).
+  5. **Batch 5:** Deleted `ConstraintTable.from_yaml_data` (`core/constraints/_constraint_table.py`), dropped `yaml.Import` from its bases (kept `yaml.Export`, since `.to_yaml_data()` is still called live from `Module`'s/`Register`'s constraints-mirror code at encode time).
+  
+  **End state:** `RegisterMap.from_yaml_data` / `to_yaml_data` (`core/_registermap.py`) remain the sole documented load/save entry points and the sole class using BOTH `yaml.Export` and `yaml.Import`. `ConstraintTable` and `BitRange` each use only `yaml.Export` (their `to_yaml_data` remains, called directly by name from mirror code). Every other class that used to have its own `from_yaml_data` / `to_yaml_data` (`Field`, `Register`, `RegisterInstance`, `Module`, `MemoryConfiguration`, `BitMap`, `Parameter`) now has neither. Their live-collaborator classes (`ElementList` / `Parameter` subclasses like `BitFieldsParameter` / `RegistersParameter` / `ModulesParameter`, `BitMap`, `ConstraintTable`) remain constructed and used via `__getitem__` / `.value` for the Observer wiring and for `export/`'s reads, but serialization is now a single whole-tree `model_dump()` from `RegisterMap.to_yaml_data`, not a per-element method chain. See the "## Wrapping pattern" section's new "### End state" subsection for the architectural summary. Full `pytest tests/ci/unit tests/ci/integration` green: **1007 passed**, ruff/mypy clean, **96.89% coverage**. YAML export byte-identical throughout all 5 batches — no on-disk shape change (every deletion this pass made was already-unreachable code, not a behavior change; RM6 was the user-approved structural §6 change for the `userDefined:` relocation). **Group RM complete. Migration complete.**
 
 ### Ordering and why
 

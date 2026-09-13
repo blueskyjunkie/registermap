@@ -26,7 +26,6 @@ from .public import CommonPublicParameterTests
 from .size_bits import CommonSizeBitsTests
 from .summary import CommonSummaryParameterTests
 from .user_defined_parameters import CommonUserDefinedParameterTests
-from .yaml_io import CommonYamlIoTests
 
 __all__ = [
     "CommonDescriptionParameterTests",
@@ -38,5 +37,4 @@ __all__ = [
     "CommonSizeBitsTests",
     "CommonSummaryParameterTests",
     "CommonUserDefinedParameterTests",
-    "CommonYamlIoTests",
 ]

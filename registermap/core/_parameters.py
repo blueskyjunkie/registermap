@@ -12,10 +12,7 @@ import typing
 from registermap.core.elements.base import ElementList
 from registermap.core.elements.base._parameter import Parameter
 
-from ..exceptions import ParseError
 from ._core import AddressObservedElement, SizeObservedElement
-from .elements.module import Module
-from .memory import MemoryConfiguration
 from .observer import SizeChangeObserver
 from .set import SetCollection
 
@@ -117,35 +114,3 @@ class ModulesParameter(Parameter):
         )
 
         self.first_element = firstModule
-
-    @classmethod
-    def from_yaml_data(  # type: ignore[override]
-        cls: typing.Type[_U],
-        yamlData: dict,
-        owner: "RegisterMap",
-        memorySpace: MemoryConfiguration,
-        bitFieldSet: SetCollection,
-        optional: bool = False,
-    ) -> _U:
-        # `owner`/`memorySpace`/`bitFieldSet` are required here, unlike the
-        # base `Parameter.from_yaml_data(cls, yamlData, name, optional)`
-        # contract.
-        parameter = cls(owner)
-        if (not optional) and (cls.__parameter_name not in yamlData.keys()):
-            raise ParseError("Modules not defined in yaml data")
-        elif cls.__parameter_name in yamlData.keys():
-            for moduleYamlData in yamlData[cls.__parameter_name]:
-                module = Module.from_yaml_data(
-                    moduleYamlData, memorySpace, bitFieldSet
-                )
-                parameter.value[module["name"]] = module
-
-        return parameter
-
-    def to_yaml_data(self: _U) -> dict:
-        yamlData: dict = {self.__parameter_name: list()}
-
-        for register in self.value.values():
-            yamlData[self.__parameter_name].append(register.to_yaml_data())
-
-        return yamlData

@@ -36,7 +36,6 @@ from .common import (
     CommonSizeBitsTests,
     CommonSummaryParameterTests,
     CommonUserDefinedParameterTests,
-    CommonYamlIoTests,
 )
 
 
@@ -86,26 +85,6 @@ class TestRegisterSummary(CommonSummaryParameterTests.TestRegisterSummary):
 
 class TestRegisterUserDefinedParameter(
     CommonUserDefinedParameterTests.TestRegisterUserDefinedParameter
-):
-    RegisterType = RegisterInstance
-
-
-class TestRegisterYamlLoadSave(CommonYamlIoTests.TestRegisterYamlLoadSave):
-    RegisterType = RegisterInstance
-
-
-class TestRegisterYamlLoadSaveCanonicalId(
-    CommonYamlIoTests.TestRegisterYamlLoadSaveCanonicalId
-):
-    RegisterType = RegisterInstance
-
-
-class TestRegisterYamlParameters(CommonYamlIoTests.TestRegisterYamlParameters):
-    RegisterType = RegisterInstance
-
-
-class TestLoadSaveUserDefinedParameter(
-    CommonYamlIoTests.TestLoadSaveUserDefinedParameter
 ):
     RegisterType = RegisterInstance
 

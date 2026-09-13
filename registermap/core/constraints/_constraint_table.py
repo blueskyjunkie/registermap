@@ -23,9 +23,7 @@ import collections
 import logging
 import typing
 
-import pydantic
-
-from ...exceptions import ConstraintError, ParseError
+from ...exceptions import ConstraintError
 from ...export.io import yaml
 from .. import AddressObservedElement, SizeObservedElement
 from .._observable import Observable
@@ -57,9 +55,7 @@ _COLLECTION_FIELD_NAMES: typing.Dict[str, str] = {
 _T = typing.TypeVar("_T", bound="ConstraintTable")
 
 
-class ConstraintTable(
-    yaml.Import, yaml.Export, AddressObservedElement, SizeObservedElement
-):
+class ConstraintTable(yaml.Export, AddressObservedElement, SizeObservedElement):
     """Express constraints to be applied to elements.
 
     Valid for RegisterMap, Module, Register or Field.
@@ -212,46 +208,16 @@ class ConstraintTable(
         model: ConstraintCollectionBase,
         memory_space: typing.Any,
     ) -> _T:
-        """Build a ConstraintTable directly from an already-validated
-        io_model.ConstraintCollection (specs/system/004-io-model-migration/
-        RM5.3), reusing __apply_collection instead of re-deriving parsing/
-        validation logic that from_yaml_data needs (this path has no raw dict
-        to parse and no ParseError to catch/re-raise -- the model is already
-        valid).
+        """Construct a ConstraintTable from a validated pydantic model.
+
+        Takes an already-validated ConstraintCollectionBase and populates
+        the table directly. Constraints are applied in bulk via
+        __apply_collection; per-constraint address/size notifications are
+        suppressed to prevent spurious cascading updates during
+        initialization.
         """
         this_constraints = cls(memory_space)
         this_constraints.__apply_collection(model, memory_space)
-        return this_constraints
-
-    @classmethod
-    def from_yaml_data(  # type: ignore[override]
-        cls: typing.Type[_T],
-        yaml_data: dict,
-        memory_space: typing.Any,
-        optional: bool = False,
-    ) -> _T:
-        # `memory_space` is required here to construct the table, unlike the
-        # base `yaml.Import.from_yaml_data(cls, yamlData)` contract.
-        this_constraints = cls(memory_space)
-
-        if this_constraints.__key_name in yaml_data:
-            try:
-                collection = ConstraintCollectionBase.model_validate(
-                    yaml_data[this_constraints.__key_name]
-                )
-            except pydantic.ValidationError as e:
-                raise ParseError(
-                    "Processing constraint data failed. Check log for "
-                    "details. " + repr(yaml_data)
-                ) from e
-
-            this_constraints.__apply_collection(collection, memory_space)
-        elif not optional:
-            raise ParseError(
-                "Processing constraint data failed. Check log for details. "
-                + repr(yaml_data)
-            )
-
         return this_constraints
 
     def __apply_collection(

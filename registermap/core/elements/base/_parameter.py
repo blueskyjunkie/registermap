@@ -20,16 +20,11 @@ import typing
 from ....core._observable import Observable
 from ....core.constraints import ConstraintTable
 from ....core.io_model import ConstraintCollection
-from ....exceptions import ParseError
-from ....export.io import yaml
-from ....export.io.yaml.parameters.encode import (
-    parameter as YamlEncodedParameter,
-)
 
 _T = typing.TypeVar("_T", bound="Parameter")
 
 
-class Parameter(Observable, yaml.Export, yaml.Import):
+class Parameter(Observable):
     def __init__(
         self: _T,
         name: typing.Optional[str] = None,
@@ -61,33 +56,6 @@ class Parameter(Observable, yaml.Export, yaml.Import):
         # Notify any observers.
         self.notify_observers()
 
-    @classmethod
-    def from_yaml_data(  # type: ignore[override]
-        cls: typing.Type[_T],
-        yaml_data: dict,
-        name: str,
-        optional: bool = False,
-    ) -> _T:
-        # `name` is required here to select which key to read, unlike the
-        # base `yaml.Import.from_yaml_data(cls, yamlData)` contract.
-        parameter = cls()
-        parameter.name = name
-
-        if name in yaml_data.keys():
-            # Don't modify the data type discovered by yaml parsing.
-            parameter.__value = yaml_data[name]
-        elif optional:
-            parameter.__value = None
-        elif not optional:
-            raise ParseError("Parameter is not in yaml data, " + repr(name))
-
-        return parameter
-
-    def to_yaml_data(self: _T) -> typing.Any:
-        # Assume the data can be stored directly in yaml.
-        yaml_data = YamlEncodedParameter(self.name, self.value)
-        return yaml_data
-
 
 _U = typing.TypeVar("_U", bound="ConstraintsParameter")
 
@@ -114,19 +82,3 @@ class ConstraintsParameter(Parameter):
         parameter = cls(memory_space)
         parameter.value = ConstraintTable.from_data(model, memory_space)
         return parameter
-
-    @classmethod
-    def from_yaml_data(  # type: ignore[override]
-        cls: typing.Type[_U],
-        yaml_data: dict,
-        memory_space: typing.Any,
-        optional: bool = False,
-    ) -> _U:
-        parameter = cls(memory_space)
-        parameter.value = ConstraintTable.from_yaml_data(
-            yaml_data, memory_space, optional=optional
-        )
-        return parameter
-
-    def to_yaml_data(self: _U) -> typing.Any:
-        return self.value.to_yaml_data()

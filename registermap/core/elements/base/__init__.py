@@ -29,5 +29,4 @@ from ._observable import (  # noqa: F401
 from ._parameter import (  # noqa: F401
     ConstraintsParameter,
     Parameter,
-    ParseError,
 )
