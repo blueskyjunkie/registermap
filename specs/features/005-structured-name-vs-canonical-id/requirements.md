@@ -15,7 +15,7 @@ reference fields — `FieldData.parent` (the register a field belongs to) and
 `BitMapData.destination_id` (the field a bitmap references). But nothing in the codebase
 currently *generates* these tokens: no module, register, or field has its own
 `structured_name` identity, and no counter/index-assignment mechanism exists. In practice,
-today's only real stable identifier is `canonical_id` (legacy `structure/elements/` layer,
+today's only real stable identifier is `canonical_id` (legacy `core/elements/` layer,
 `docs/canonical-names.rst`), which is derived directly from each element's current
 user-chosen `name` — so any YAML-persisted reference built from it would break, or need to be
 hand-updated everywhere, whenever an element in the chain is renamed. That fragility is
@@ -56,9 +56,9 @@ subject of one (see Non-goal 6).
 1. No user-facing API for `structured_name` — no `addModule(structured_name=...)` parameter,
    no documented public property akin to `canonicalId`.
 2. No change to how `canonical_id` is computed or exposed
-   (`structure/elements/base/identity.py`) — this spec adds a parallel identity in
+   (`core/elements/base/_identity.py`) — this spec adds a parallel identity in
    `core/io_model/`, it doesn't touch the existing one.
-3. Not migrating the legacy `structure/elements/` layer's own hand-rolled YAML persistence to
+3. Not migrating the legacy `core/elements/` layer's own hand-rolled YAML persistence to
    use `structured_name` as part of *this* spec — scope is the `core/io_model/` pydantic layer
    and its existing `StructuredName`-typed reference fields. Wiring the legacy layer through is
    implementation work tracked in `tasks.md`, following the incremental per-class wrapping
@@ -128,7 +128,7 @@ lookups) reflects the new name immediately.
   required, not a hard error on old files.
 - Per constitution.md §4 (pydantic-first): `structured_name` as an element's own identity is
   added directly to `core/io_model/` models (`ModuleData`, `RegisterData`, `FieldData`); it has
-  no legacy `structure/elements/` equivalent to preserve compatibility with.
+  no legacy `core/elements/` equivalent to preserve compatibility with.
 - Counter state must be durably part of what's persisted with the register map — see FR-8 and
   `design.md` for why a derived-on-load approach is insufficient by itself.
 
@@ -157,7 +157,7 @@ lookups) reflects the new name immediately.
 ## Constitution compliance
 
 - §4 (pydantic-first): new identity fields land in `core/io_model/`, not hand-rolled in
-  `structure/elements/`.
+  `core/elements/`.
 - §5 (name scoping): the shared module/global-field structured-name counter directly mirrors
   the existing shared canonical-id namespace rule.
 - §6 (YAML backward compatibility): explicitly the subject of the migration requirement above.

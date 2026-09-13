@@ -45,9 +45,9 @@ depends on a neighbour's address or size registers an `AddressChangeObserver`/
 `SizeChangeObserver` adapter (`core/observer/`) on that neighbour's corresponding notifier.
 The adapter's `update()` calls back into the *owning* element's `review_address_change()` /
 `review_size_change()` (`core/elements/base/_observable.py` declares these; concrete
-elements implement them: `_module.py:250` (`review_size_change`)/`:272`
-(`review_address_change`), `_register.py:119` (`review_size_change`), `_field.py:176`
-(`review_size_change`), `register/_instance.py:93` (`review_address_change`)/`:122`
+elements implement them: `_module.py:513` (`review_size_change`)/`:548`
+(`review_address_change`), `_register.py:286` (`review_size_change`), `_field.py:365`
+(`review_size_change`), `register/_instance.py:90` (`review_address_change`)/`:119`
 (`review_size_change`)).
 
 Typical ripple, e.g. a field grows past its register's current span:
@@ -78,8 +78,8 @@ same propagation pass, rather than as a separate validation step.
 
 ## API surface
 
-Existing, stable Python API: `RegisterMap()`, `.addModule(name)`, `Module.addRegister(name)`,
-`Register.addField(name, register_bits, field_bits=None, isGlobal=False)`, and dict-style
+Existing, stable Python API: `RegisterMap()`, `.add_module(name)`, `Module.add_register(name)`,
+`Register.add_field(name, register_bits, field_bits=None, is_global=False)`, and dict-style
 attribute access (`element['constraints']['fixedAddress'] = ...`) — see
 `docs/getting-started-using-python.rst`. YAML format is the primary serialization surface
 (`docs/getting-started-using-yaml.rst`).

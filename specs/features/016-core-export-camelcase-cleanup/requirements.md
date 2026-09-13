@@ -1,6 +1,6 @@
 # Requirements: `core/`/`export/` camelCase → snake_case Cleanup
 
-Status: Draft
+Status: Approved
 Author:
 Date: 2026-08-13
 Related spec(s): `specs/features/013-structure-to-core-elements-migration/` (this spec resolves

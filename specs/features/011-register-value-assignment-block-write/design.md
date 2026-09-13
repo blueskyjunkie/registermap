@@ -27,7 +27,7 @@ subcommand shape.
 |---|---|
 | `registermap/blockwrite/model.py` (new) | Pydantic model for the value-assignment file shape: `ValueAssignmentFile` (`registermap: str`, `values: dict[str, int \| float]`). |
 | `registermap/blockwrite/assignment.py` (new) | `parse(path) -> ValueAssignment`: loads the YAML, resolves `registermap:` relative to the file's own directory, loads that `RegisterMap`, and validates every `values` key resolves to a real canonical name (FR-6). |
-| `registermap/blockwrite/encode.py` (new) | Per-numeric-type-kind encode functions: `encode_uint`/`encode_int`/`encode_fixed`/`encode_float(value, field_or_register) -> int` (raw bit pattern as a plain Python int), consuming [[010-register-field-data-type]]'s `field['numericType']`/`fractionBits`/`signed`. |
+| `registermap/blockwrite/encode.py` (new) | Per-numeric-type-kind encode functions: `encode_uint`/`encode_int`/`encode_fixed`/`encode_float(value, field_or_register) -> int` (raw bit pattern as a plain Python int), consuming [[010-register-field-data-type]]'s `field['dataType']`/`fractionBits`/`signed`. |
 | `registermap/blockwrite/build.py` (new) | `build_blob(value_assignment: ValueAssignment, byte_order: str = "little") -> bytes`: walks the register map in address order, fills each register's raw integer (assigned or `resetValue`-derived), packs it to bytes at its resolved offset within the span. |
 | `registermap/blockwrite/cli.py` (new) | `entry()` for the new `build-block-write` console script: parses args (value-assignment path, output path, optional `--byte-order`), calls `assignment.parse` + `build.build_blob`, writes the result. |
 | `pyproject.toml` | New `[project.scripts]` entry: `build-block-write = "registermap.blockwrite.cli:entry"`. |
@@ -64,7 +64,7 @@ feature never sets or reads a constraint itself.
      - If the register itself was assigned a value directly, encode.py encodes it as a plain
        untyped raw bit pattern (FR-3) against the register's full width.
      - Otherwise, for each of the register's fields: if the field was assigned a value, encode it
-       via `encode.py`'s per-kind function (using the field's `numericType`/`fractionBits`/
+       via `encode.py`'s per-kind function (using the field's `dataType`/`fractionBits`/
        `signed`, [[010-register-field-data-type]] FR-7's read API); otherwise use the field's
        `resetValue` directly (FR-4) — already a raw bit pattern, no encoding step needed. Field
        raw values are then combined into the register's raw integer using the same bit-position

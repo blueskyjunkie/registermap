@@ -156,10 +156,10 @@ blob = build.build_blob(values)  # -> bytes, one contiguous span
 - Given a register map with three registers and a value-assignment file assigning only the
   middle one, when the blob is built, then it spans all three registers' combined address range,
   with the unassigned two rendered as their `resetValue`.
-- Given a field with `numericType: float` (size 32) and an assigned value of `-3.5`, when the blob
+- Given a field with `dataType: float` (size 32) and an assigned value of `-3.5`, when the blob
   is built, then the corresponding 4 bytes equal the IEEE-754 binary32 encoding of `-3.5` in the
   configured byte order.
-- Given a field with `numericType: fixed`, `fractionBits: 4`, `signed: true` over 12 bits, and an
+- Given a field with `dataType: fixed`, `fractionBits: 4`, `signed: true` over 12 bits, and an
   assigned value that requires more precision than 4 fraction bits provide (e.g. `12.7333`), when
   the blob is built, then a validation error is raised identifying the offending canonical name —
   no silently-rounded output.

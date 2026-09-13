@@ -10,7 +10,7 @@ Implements: `design.md` in this directory
       (moving the relevant part of `export/base/register.py`'s `RegisterContiguousFieldIntervals`
       bit-interval math to sit under `core/` so both `export/` and `blockwrite/` depend downward
       on it, rather than `blockwrite/` reaching sideways into `export/base`). Depends on
-      [[010-register-field-data-type]] being far enough along that `field['numericType']`/
+      [[010-register-field-data-type]] being far enough along that `field['dataType']`/
       `fractionBits`/`signed` are actually readable.
 - [ ] 2. Create `registermap/blockwrite/` package skeleton: `__init__.py`, `model.py`,
       `assignment.py`, `encode.py`, `build.py`, `cli.py`.
@@ -30,7 +30,7 @@ Implements: `design.md` in this directory
       behavior at a time (per this project's `tdd` skill): `uint`/`int` range boundaries
       including the two's-complement negative case, `fixed`'s exact-fit-required scaling
       (precision-loss case rejected, not rounded), `float` at each of binary16/32/64 via
-      `struct.pack`. Depends on [[010-register-field-data-type]]'s `numericType`/
+      `struct.pack`. Depends on [[010-register-field-data-type]]'s `dataType`/
       `fractionBits`/`signed` read API (FR-7 there).
 - [ ] 6. Implement register-level raw-value resolution in `build.py`: a register assigned
       directly encodes as a plain raw value against its full width; a register not assigned

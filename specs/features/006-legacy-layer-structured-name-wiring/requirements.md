@@ -8,19 +8,29 @@ Related spec(s): `specs/features/005-structured-name-vs-canonical-id/` (introduc
 `design.md` "Open questions / risks" and `tasks.md` task 16), `specs/system/004-io-model-migration/`
 (the incremental per-class wrapping pattern this spec's design should follow)
 
+**Correction (post-implementation, spec-reviewer audit, 2026-09-13):** this document predates
+both `specs/features/013-structure-to-core-elements-migration/` and RM7 of
+`specs/system/004-io-model-migration/`. Every `addModule`/`addRegister`/`addField` (camelCase)
+below is `013`'s later `add_module`/`add_register`/`add_field` in current code, and every
+`structure/elements/` reference already updated above was itself a `013`-era rename (from
+`structure/elements/` to `core/elements/`) applied by this audit — the file:line citations at the
+old camelCase filenames could not be preserved and were removed rather than guessed at. See
+`design.md`'s own correction note for the deeper mechanism drift (RM7 replaced the
+`to_yaml_data`/`from_yaml_data`-based plan this spec assumed).
+
 ## Problem statement
 
 `specs/features/005-structured-name-vs-canonical-id/` gives every module, register, and field
 a permanent `structured_name` identity in `core/io_model/`, and wires internal references
 (`FieldData.parent`, `BitMapData.destination_id`) to use it instead of a renameable name. But
 that spec deliberately scoped its implementation to `core/io_model/` only (Non-goal 3) — the
-legacy `structure/elements/` layer, which is what the public Python API
+legacy `core/elements/` layer, which is what the public Python API
 (`RegisterMap()`, `.addModule()`, ...) and `registermap.load`/`save` actually run today, was
 left untouched.
 
 Confirmed while verifying `005`'s task 14 (exporter leak-check): the two layers are currently
 not connected at all for this purpose. `registermap.exporter.acquireRegisterMap` and the
-public `registermap.load`/`save` go through `structure/elements/`'s hand-rolled
+public `registermap.load`/`save` go through `core/elements/`'s hand-rolled
 `from_yamlData`/`to_yamlData`, which never calls `core.io_model.RegisterMap.load` (`005` task
 12's backfill/entry point). So today, no module/register/field a user actually creates via the
 public API or loads from a real YAML file gets a `structured_name` at all — the identity
@@ -33,14 +43,17 @@ fields are still name-derived, per `docs/getting-started-using-yaml.rst`).
 and `tests/` for `setName`/`rename`/`__delitem__`/`removeModule`/`removeRegister`/
 `removeField`/`discard`/`pop` on module/register/field paths): rename does not exist anywhere
 in the public API or its tests — the only rename-related hits at all are in `005`'s own new
-`core/io_model` tests, not `structure/elements/`. Delete/remove does not exist either: `core/
+`core/io_model` tests, not `core/elements/`. Delete/remove does not exist either: `core/
 set/_element_set.py`'s `OrderedSet`/`ElementSet` has `discard`/`remove`/`pop`, but nothing in
-`structure/elements/` or `core/_registermap.py`/`core/_parameters.py` calls them for module/
+`core/elements/` or `core/_registermap.py`/`core/_parameters.py` calls them for module/
 register/field removal — they're unused for that purpose today. The only mutating operations
-that exist are creation: `RegisterMap.add_module` (`core/_registermap.py:105`),
-`Module.addRegister` (`structure/elements/module/module.py:192`), and `Register.addField`/
-`RegisterInstance.addField` (`structure/elements/register/register.py:241`,
-`structure/elements/register/instance.py:217`). This means the stale-reference risk named
+that exist are creation: `RegisterMap.add_module` (`core/_registermap.py:190`),
+`Module.add_register` (`core/elements/module/_module.py`), and `Register.add_field`/
+`RegisterInstance.add_field` (`core/elements/register/_register.py`,
+`core/elements/register/_instance.py`) — line numbers omitted here (spec-reviewer audit,
+2026-09-13): `addRegister`/`addField` were also renamed to `add_register`/`add_field` by `013`'s
+PEP-8 cleanup, so the specific line numbers this requirements doc originally cited no longer
+correspond to the same code. This means the stale-reference risk named
 above isn't actually exercisable through the public API yet either — there is no rename to
 trigger it. It also means `005`'s FR-5 (rename doesn't change `structured_name`) and FR-6
 (delete retires an index permanently) have no legacy-layer operation to attach to right now;
@@ -50,7 +63,7 @@ questions).
 ## Goals
 
 Per `005`'s own leaning and `specs/system/004-io-model-migration/`'s established incremental
-philosophy: migrate `structure/elements/{module,register,field}/*.py` to wrap `core/io_model`'s
+philosophy: migrate `core/elements/{module,register,field}/*.py` to wrap `core/io_model`'s
 `structured_name`-bearing models class-by-class, reference example
 `core/memory/_configuration.py`, so each class's migration can be reviewed/shipped
 independently rather than as one large rewrite. Scoped to what the inventory above shows is
@@ -75,14 +88,14 @@ actually reachable today: creation-time assignment.
    matching `005` FR-7, for every reference the legacy layer currently serializes by name.
 5. Migration proceeds class-by-class per `004`'s pattern (Module, then Register, then Field —
    see Open questions for `BitMap` sequencing), each shipped and reviewed independently, with
-   `structure/elements/`'s existing property API (including `canonical_id`) unchanged for
+   `core/elements/`'s existing property API (including `canonical_id`) unchanged for
    existing callers.
 
 ## Non-goals
 
 1. Not adding rename or delete operations to the legacy public API. None exist today (see
    inventory above) — building them is a prerequisite feature in its own right (its own
-   `structure/elements/` mutation semantics, `ElementList`/`ElementSet` re-keying, etc.), not
+   `core/elements/` mutation semantics, `ElementList`/`ElementSet` re-keying, etc.), not
    something to bundle into a wiring spec. `005`'s FR-5/FR-6 (rename/delete stability) therefore
    have no legacy-layer counterpart to implement in this spec; they remain aspirational until a
    future spec adds rename/delete, at which point *that* spec is responsible for preserving
@@ -128,7 +141,7 @@ aspirational until a future spec adds those operations.
 - FR-5: `registermap.load` backfills `structured_name` for any module/register/field loaded from
   a pre-`006` YAML file (no `structured_name`/counter data present), by routing through
   `core.io_model.RegisterMap.load` (closing the gap `005` task 14 found) rather than continuing
-  to rely solely on `structure/elements/`'s hand-rolled `from_yamlData`.
+  to rely solely on `core/elements/`'s hand-rolled `from_yamlData`.
 - FR-6: `registermap.save` emits each element's `structured_name` and the counter state needed
   to resume it correctly on a later load (mirrors `005` FR-8's round-trip guarantee, now
   reachable from the public API).
@@ -184,7 +197,7 @@ with files that predate this spec, following the same backfill approach `005` ta
 - Given a register map loaded from a pre-`006` file, saved, and reloaded again, when a new
   module/register/field is then added, then its assigned index does not collide with any index
   already present in that scope's history (FR-6, round-trip of `005`'s FR-8 guarantee).
-- Given each migrated class's existing `tests/ci/unit/structure/elements/...` suite, when it's
+- Given each migrated class's existing `tests/ci/unit/core/elements/...` suite, when it's
   re-run after that class's migration, then it passes unchanged (FR-9 — proves the property API
   is unaffected).
 

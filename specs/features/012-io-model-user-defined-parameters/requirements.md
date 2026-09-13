@@ -21,7 +21,7 @@ gap affects)
 
 ## Problem statement
 
-`structure/elements/{module,register,field}` (and `register/register.py`'s `Register`) each
+`core/elements/{module,register,field}` (and `core/elements/register/_register.py`'s `Register`) each
 support arbitrary user-defined YAML parameters: any key present in a module/register/field's
 YAML block that isn't one of that class's recognized core keys, and doesn't start with `_`
 (reserved for computed/derived values, e.g. `_address`), is preserved verbatim as a generic

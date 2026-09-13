@@ -37,9 +37,9 @@ desyncs software from hardware.
 
 ```python
 myMap = registerMap.RegisterMap()
-module1 = myMap.addModule("module1")
-register1 = module1.addRegister("register1")
-field1 = register1.addField("field1", [0, 4])  # local field, register bits 0-4
+module1 = myMap.add_module("module1")
+register1 = module1.add_register("register1")
+field1 = register1.add_field("field1", [0, 4])  # local field, register bits 0-4
 
 # addresses are derived, never assigned directly
 assert module1.base_address == myMap.memory.base_address
@@ -62,7 +62,7 @@ anything beyond the mutation itself. See `docs/introduction.rst` and
 - FR-4: A `Module`'s size is the minimum number of memory units needed to span its registers;
   adding/growing a register grows the module.
 - FR-5: A `Field` may be *local* (bits allocated within a single register, default) or
-  *global* (bits spread across multiple registers, `isGlobal=True`), per
+  *global* (bits spread across multiple registers, `is_global=True`), per
   `docs/getting-started-using-python.rst`.
 - FR-6: When any element's address or size changes, every element whose address or size
   depends on it (directly or transitively) is notified and recomputes itself, without the

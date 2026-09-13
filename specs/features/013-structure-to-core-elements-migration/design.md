@@ -105,7 +105,7 @@ Each package's `__init__.py` keeps the same re-export shape it already has today
 | `specs/system/001-domain-model-and-propagation/design.md` | `structure/elements/...` paths corrected to `core/elements/...` (retroactive spec — bring in line with reality) |
 | `specs/system/004-io-model-migration/design.md`, `requirements.md` | Same path correction |
 | `specs/features/006-legacy-layer-structured-name-wiring/design.md`, `tasks.md` | Same path correction, needed before that paused work resumes |
-| `specs/features/007-cmsis-svd-import-export/design.md` | Same path correction (`structure/elements/module/instance.py` reference in particular) |
+| ~~`specs/features/007-cmsis-svd-import-export/design.md`~~ | **Stale (spec-reviewer audit)**: 007 no longer exists — it was later retired and split into `specs/features/014-cmsis-svd-export/` and `specs/features/015-cmsis-svd-import/`, both authored after this migration landed and already using `core/elements/...` paths throughout, so neither needed this correction |
 | `specs/features/008-pdf-datasheet-register-import/design.md` | Same path correction |
 | `[[specs/features/010-register-field-data-type]]` | Same path correction |
 | `specs/features/011-register-value-assignment-block-write/design.md` | Same path correction |

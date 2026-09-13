@@ -32,8 +32,8 @@ constraint types must follow this self-observing pattern via `ConstraintTable`.
 `registermap/core/io_model/` is the pydantic-based source of truth for the eventual data model.
 New structural or memory/constraint-related fields should get a corresponding pydantic model in
 `core/io_model/` (or extend an existing one) rather than adding new hand-rolled YAML parsing to
-the legacy `Parameter`/`from_yamlData`/`to_yamlData` path in `structure/elements/`. Where a
-legacy `structure/elements/` class still needs to exist, it wraps the pydantic model (see
+the legacy `Parameter`/`from_yamlData`/`to_yamlData` path in `core/elements/`. Where a
+legacy `core/elements/` class still needs to exist, it wraps the pydantic model (see
 `core/memory/_configuration.py` wrapping `io_model.MemoryConfiguration`) and keeps exposing its
 existing property API, so callers don't need to change.
 

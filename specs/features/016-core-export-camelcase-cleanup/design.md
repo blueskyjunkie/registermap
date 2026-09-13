@@ -1,6 +1,6 @@
 # Design: `core/`/`export/` camelCase → snake_case Cleanup
 
-Status: Draft
+Status: Approved
 Implements: `requirements.md` in this directory
 
 ## Summary

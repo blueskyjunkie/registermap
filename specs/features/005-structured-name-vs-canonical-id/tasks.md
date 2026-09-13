@@ -22,11 +22,11 @@ Implements: `design.md` in this directory
       tests per staticmethod (including a non-zero-start case, not just bumping from 0) in
       `tests/ci/unit/core/io_model/test_names.py`. This is what tasks 4–7 use instead of
       hand-formatting `structured_name` strings or bumping counters inline.
-- [x] 4. Add `next_module_global_field_index: int = 0` to `core/io_model/registermap.py`'s
+- [x] 4. Add `next_module_global_field_index: int = 0` to `core/io_model/_registermap.py`'s
       `RegisterMap`. Unit test: a fresh `RegisterMap` starts at 0
       (`tests/ci/unit/core/io_model/test_registermap.py`).
 - [x] 5. Add required `structured_name: StructuredName` to `ModuleData`
-      (`core/io_model/module.py`), plus a `ModuleData.create(next_module_global_field_index,
+      (`core/io_model/_module.py`), plus a `ModuleData.create(next_module_global_field_index,
       **kwargs) -> (ModuleData, int)` classmethod wrapping
       `StructuredName.next_module_global_field` — the caller passes the `RegisterMap`'s
       current counter and gets back the new module *and* the incremented value to store back
@@ -51,7 +51,7 @@ Implements: `design.md` in this directory
         rather than its string form (matching `test_names.py`'s own `test_pydantic_serialize`,
         which already used `mode="json"` for this reason) — `test_round_trip` needed the same.
 - [x] 6. Added required `structured_name: StructuredName` to `FieldData`
-      (`core/io_model/field.py`) — introduced now since both the global-field path here and
+      (`core/io_model/_field.py`) — introduced now since both the global-field path here and
       the local-field path (task 8) need it, not deferred to task 8 alone. Added
       `FieldData.create_global(next_module_global_field_index, **kwargs) -> (FieldData, int)`,
       which wraps `StructuredName.next_module_global_field` (FR-2) and hard-codes `parent=None`
@@ -75,7 +75,7 @@ Implements: `design.md` in this directory
 - [x] 7. Added `next_register_index: int = 0` to `ModuleData`, with its own default-value
       unit test (mirroring how `RegisterMap.next_module_global_field_index` was tested in
       task 4). Added required `structured_name: StructuredName` to `RegisterData`
-      (`core/io_model/register.py`) and `RegisterData.create(module_global_field,
+      (`core/io_model/_register.py`) and `RegisterData.create(module_global_field,
       next_register_index, **kwargs) -> (RegisterData, int)`, wrapping
       `StructuredName.next_register` against the parent module's counter (FR-3). Unit tests:
       first register in a module gets `m2.r0`, and registers in two different modules can both
@@ -93,7 +93,7 @@ Implements: `design.md` in this directory
       (`TestRegisterDataBitMap`), and `test_module.py`'s nested register fixture.
 - [x] 8. (`next_field_index` on `RegisterData` was already added in task 7.) Added
       `FieldData.create_local(register, next_field_index, **kwargs) -> (FieldData, int)`
-      (`core/io_model/field.py`), wrapping `StructuredName.next_field` against the parent
+      (`core/io_model/_field.py`), wrapping `StructuredName.next_field` against the parent
       register's counter (FR-4). Like `create_global` hard-codes `parent=None`, `create_local`
       hard-codes `parent=str(register)` internally (not accepted via kwargs) — since the
       register argument is already needed for `next_field`, this substantially satisfies task
@@ -131,7 +131,7 @@ Implements: `design.md` in this directory
        two places `parent=` is ever set for `core.io_model.FieldData` are `create_global`'s
        `parent=None` and `create_local`'s `parent=str(register)` (both from task 8). No other
        `.parent` read or reassignment exists anywhere in `core/io_model/`. Every other
-       `parent=` hit in the repo belongs to the unrelated legacy `structure/elements/` layer
+       `parent=` hit in the repo belongs to the unrelated legacy `core/elements/` layer
        (out of scope per Non-goal 3). So FR-7's field-creation-time wiring is fully satisfied
        by task 8's `create_local` — there is no other creation path in this spec's current
        scope that needed separate wiring here. (Loading an already-persisted `parent` value
@@ -148,7 +148,7 @@ Implements: `design.md` in this directory
        returns a plain `BitMapData`, not a `(BitMapData, int)` tuple. Unit test in
        `test_bitmap.py::TestBitMapDataCreate` asserts `destination_id == target` (using
        `StructuredName.__eq__` from task 5).
-- [x] 12. Added `RegisterMap.load(data: dict) -> RegisterMap` (`core/io_model/registermap.py`).
+- [x] 12. Added `RegisterMap.load(data: dict) -> RegisterMap` (`core/io_model/_registermap.py`).
        Scoping notes worth recording:
        - `next_module_global_field_index`/`next_register_index`/`next_field_index` never needed
          explicit backfill logic — they already default to `0` via pydantic. The only fields
@@ -187,7 +187,7 @@ Implements: `design.md` in this directory
        confirming `structured_name`-based references survive the rename intact.
 
        **Scoping decision (made by the user, not re-litigated here)**: `canonical_id` only
-       exists in the legacy `structure/elements/` layer — confirmed via
+       exists in the legacy `core/elements/` layer — confirmed via
        `grep -rliE "canonical" registermap/` returning zero hits under `core/io_model/`. Wiring
        the legacy layer to `structured_name` is out of scope for this spec (Non-goal 3,
        deferred to task 16), so this test is scoped to `core/io_model` only: no `canonical_id`
@@ -243,14 +243,14 @@ Implements: `design.md` in this directory
        the Export impact note's prediction:
        - `registermap/exporter.py::acquireRegisterMap` calls `RegisterMap.from_yamlData` from
          `registermap/registermap.py` (the top-level import is `from .registermap import
-         RegisterMap`) — the **legacy** `structure/elements/` layer, not `core/io_model`. This
+         RegisterMap`) — the **legacy** `core/elements/` layer, not `core/io_model`. This
          is the object every exporter (`export/exporters.py`'s `CArgumentParser`/
          `CppArgumentParser`) is handed and the only object `export/base/*`'s view classes
          (`RegisterMapBase`, `ModuleBase`, `RegisterBase`, `FieldBase`) ever wrap.
        - `grep -rn "structured_name" registermap/export/` and the same grep against
          `registermap/structure/` both return zero hits. `structured_name` exists nowhere in
          either the export pipeline or the legacy layer it consumes — confirming task 13's
-         finding (`canonical_id` only exists in `structure/elements/`) has a mirror-image
+         finding (`canonical_id` only exists in `core/elements/`) has a mirror-image
          counterpart: `structured_name` only exists in `core/io_model/` (`field.py`,
          `register.py`, `module.py`, `registermap.py`, `bitmap.py` — confirmed by `grep -rln
          "structured_name" registermap/`).
@@ -279,7 +279,7 @@ Implements: `design.md` in this directory
        - **Forward-looking risk for task 16**: this guardrail's premise — "exporters currently
          have no reason to touch `structured_name`" — holds only because the legacy layer isn't
          wired to `core/io_model`'s identity fields yet. The moment task 16 (or whatever spec
-         actually wires `structure/elements/` to `structured_name`, per `specs/system/
+         actually wires `core/elements/` to `structured_name`, per `specs/system/
          004-io-model-migration/`'s pattern) gives `export/base/*`'s view classes any reachable
          path to a `ModuleData`/`RegisterData`/`FieldData`/`BitMapData` instance, this
          investigation's "zero hits" result stops holding automatically and an explicit test
@@ -317,7 +317,7 @@ Implements: `design.md` in this directory
        permanent value and never hand-edit it to "fix" a rename. This keeps the note accurate
        today and still correct once task 16 eventually wires the legacy layer through, at
        which point the "doesn't yet appear" caveat is the one line that would need updating.
-- [x] 16. Decided: defer legacy `structure/elements/` layer wiring to a follow-up spec rather
+- [x] 16. Decided: defer legacy `core/elements/` layer wiring to a follow-up spec rather
        than pulling it into this one. Recorded as an actual spec reference, not just a
        sentence — created `specs/features/006-legacy-layer-structured-name-wiring/` (next
        unused number per `specs/features/README.md`'s single-sequence rule across
@@ -331,7 +331,7 @@ Implements: `design.md` in this directory
        exactly the "inline work" this task was scoped to avoid.
 
        Rationale for the decision itself (not just where to park it): `specs/system/
-       004-io-model-migration/` already establishes migrating `structure/elements/` classes
+       004-io-model-migration/` already establishes migrating `core/elements/` classes
        to wrap `core/io_model/` one class at a time, reviewed and shipped independently,
        specifically to avoid a large high-risk rewrite — the same reasoning applies here.
        Task 14's finding hardens this from a stylistic preference into a concrete scoping
