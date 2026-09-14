@@ -1,0 +1,3 @@
+#[cfg(not(feature = "off-target"))]
+pub(crate) const BASE_ADDRESS: usize = {{ memory.base_address }};
+pub const MEMORY_SPAN_BYTES: usize = {{ memory.span_bytes }};

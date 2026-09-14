@@ -23,7 +23,7 @@ Implements: `design.md` in this directory
       methods per field) and confirm rendered output against a small hand-checked example.
 - [x] 9. Implement the module template (`<module>.rs`: register block struct + byte-offset
       pointer arithmetic).
-- [ ] 10. Implement `memory.rs` and `peripherals.rs` templates: `Peripherals::take()` (atomic
+- [x] 10. Implement `memory.rs` and `peripherals.rs` templates: `Peripherals::take()` (atomic
       one-shot flag, single confined `unsafe` block) and `Peripherals::new_off_target()`
       (Cargo feature `off-target`, buffer-backed, no unsafe).
 - [ ] 11. Implement crate-root `lib.rs` template tying modules together; decide and implement

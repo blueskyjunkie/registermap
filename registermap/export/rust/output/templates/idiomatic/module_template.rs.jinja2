@@ -2,15 +2,35 @@
 {% include "register_template.rs.jinja2" -%}
 
 pub struct {{ register.name|pascal_case }} {
+    #[cfg(not(feature = "off-target"))]
     ptr: *mut {{ register.type }},
+    #[cfg(feature = "off-target")]
+    cell: core::cell::Cell<{{ register.type }}>,
 }
 
 impl {{ register.name|pascal_case }} {
+    #[cfg(not(feature = "off-target"))]
+    #[inline(always)]
+    pub(crate) fn new(ptr: *mut {{ register.type }}) -> Self {
+        {{ register.name|pascal_case }} { ptr }
+    }
+
+    #[cfg(feature = "off-target")]
+    #[inline(always)]
+    pub(crate) fn new_off_target() -> Self {
+        {{ register.name|pascal_case }} {
+            cell: core::cell::Cell::new(0),
+        }
+    }
+
     #[inline(always)]
     pub fn read(&self) -> {{ register.name|pascal_case }}R {
-        {{ register.name|pascal_case }}R {
-            bits: unsafe { core::ptr::read_volatile(self.ptr) },
-        }
+        #[cfg(not(feature = "off-target"))]
+        let bits = unsafe { core::ptr::read_volatile(self.ptr) };
+        #[cfg(feature = "off-target")]
+        let bits = self.cell.get();
+
+        {{ register.name|pascal_case }}R { bits }
     }
 
     #[inline(always)]
@@ -20,7 +40,12 @@ impl {{ register.name|pascal_case }} {
     {
         let mut w = {{ register.name|pascal_case }}W { bits: 0 };
         f(&mut w);
-        unsafe { core::ptr::write_volatile(self.ptr, w.bits) };
+        #[cfg(not(feature = "off-target"))]
+        unsafe {
+            core::ptr::write_volatile(self.ptr, w.bits);
+        }
+        #[cfg(feature = "off-target")]
+        self.cell.set(w.bits);
     }
 
     #[inline(always)]
@@ -28,11 +53,20 @@ impl {{ register.name|pascal_case }} {
     where
         F: for<'a> FnOnce(&'a {{ register.name|pascal_case }}R, &'a mut {{ register.name|pascal_case }}W) -> &'a mut {{ register.name|pascal_case }}W,
     {
+        #[cfg(not(feature = "off-target"))]
         let bits = unsafe { core::ptr::read_volatile(self.ptr) };
+        #[cfg(feature = "off-target")]
+        let bits = self.cell.get();
+
         let r = {{ register.name|pascal_case }}R { bits };
         let mut w = {{ register.name|pascal_case }}W { bits };
         f(&r, &mut w);
-        unsafe { core::ptr::write_volatile(self.ptr, w.bits) };
+        #[cfg(not(feature = "off-target"))]
+        unsafe {
+            core::ptr::write_volatile(self.ptr, w.bits);
+        }
+        #[cfg(feature = "off-target")]
+        self.cell.set(w.bits);
     }
 }
 
@@ -44,13 +78,24 @@ pub struct {{ module.name|pascal_case }} {
 }
 
 impl {{ module.name|pascal_case }} {
+    #[cfg(not(feature = "off-target"))]
     #[inline(always)]
     pub(crate) fn new(base: *mut u8) -> Self {
         {{ module.name|pascal_case }} {
 {%- for register in module.registers %}
-            {{ register.name }}: {{ register.name|pascal_case }} {
-                ptr: unsafe { base.add({{ register.module_offset_bytes }}) } as *mut {{ register.type }},
-            },
+            {{ register.name }}: {{ register.name|pascal_case }}::new(
+                unsafe { base.add({{ register.module_offset_bytes }}) } as *mut {{ register.type }},
+            ),
+{%- endfor %}
+        }
+    }
+
+    #[cfg(feature = "off-target")]
+    #[inline(always)]
+    pub(crate) fn new_off_target() -> Self {
+        {{ module.name|pascal_case }} {
+{%- for register in module.registers %}
+            {{ register.name }}: {{ register.name|pascal_case }}::new_off_target(),
 {%- endfor %}
         }
     }

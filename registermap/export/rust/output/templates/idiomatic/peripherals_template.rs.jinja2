@@ -1,0 +1,47 @@
+pub struct Peripherals {
+{%- for module in register_map.modules %}
+    pub {{ module.name }}: {{ module.name|pascal_case }},
+{%- endfor %}
+}
+
+#[cfg(not(feature = "off-target"))]
+static TAKEN: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
+
+#[cfg(not(feature = "off-target"))]
+impl Peripherals {
+    #[inline(always)]
+    pub fn take() -> Option<Self> {
+        use core::sync::atomic::Ordering;
+
+        if TAKEN
+            .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
+            .is_ok()
+        {
+            Some(unsafe { Self::steal() })
+        } else {
+            None
+        }
+    }
+
+    #[inline(always)]
+    unsafe fn steal() -> Self {
+        let base = BASE_ADDRESS as *mut u8;
+        Peripherals {
+{%- for module in register_map.modules %}
+            {{ module.name }}: {{ module.name|pascal_case }}::new(base),
+{%- endfor %}
+        }
+    }
+}
+
+#[cfg(feature = "off-target")]
+impl Peripherals {
+    #[inline(always)]
+    pub fn new_off_target() -> Self {
+        Peripherals {
+{%- for module in register_map.modules %}
+            {{ module.name }}: {{ module.name|pascal_case }}::new_off_target(),
+{%- endfor %}
+        }
+    }
+}

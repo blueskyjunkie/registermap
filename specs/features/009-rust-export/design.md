@@ -216,6 +216,67 @@ Rust — tracked explicitly in `tasks.md`, not performed as part of this design.
   work, building on top of task 9's on-target-only template rather than something task 9
   half-implements, but task 10 should expect to touch the struct/constructor shape, not only
   method bodies.
+- **Off-target storage: per-register `Cell<T>`, not a shared `[u8; SPAN]` buffer (design
+  refinement, task 10):** this design's "Peripherals singleton" section describes off-target as
+  backed by "an owned `[u8; SPAN]` buffer." Implementing that literally with raw-pointer/byte
+  arithmetic into one shared array would require *either* `unsafe` pointer arithmetic (defeating
+  FR-4's "no unsafe anywhere" off-target requirement — `.add()` and pointer dereference are
+  unsafe regardless of whether the backing memory is real hardware or a local buffer) *or* a
+  safe-Rust disjoint-mutable-borrow-splitting scheme (`slice::split_at_mut` chains) that's
+  substantially more complex to code-generate correctly for arbitrary register counts/widths, for
+  no behavioral benefit given the actual off-target use case is per-register read/write/modify
+  round-trip testing (design.md's own Test Plan), not contiguous-memory-image inspection. Task 10
+  instead gives each off-target register accessor its own `core::cell::Cell<{{ register.type }}>`
+  — completely safe (`Cell::get()`/`.set()` need no `unsafe`, no runtime borrow-panics like
+  `RefCell`), no heap allocation (stays `#![no_std]`-friendly, no `alloc` dependency), and keeps
+  the *public* types (`Peripherals`, `<Module>`, `<Register>`, `<Register>R`/`W`,
+  `.read()/.write()/.modify()` signatures) byte-for-byte identical to on-target — only the
+  register accessor's *internal* storage field differs
+  (`#[cfg(not(feature = "off-target"))] ptr: *mut T` vs. `#[cfg(feature = "off-target")] cell:
+  Cell<T>`), selected via `#[cfg]` on the field declaration, the constructor
+  (`new(ptr)`/`new_off_target()`, also `#[cfg]`-split since they initialize different fields),
+  and a `let bits = ...;` binding inside `read`/`modify` and a trailing statement inside
+  `write`/`modify` (both approaches keep `read`/`write`/`modify` as ordinary safe `fn`s with
+  internal `#[cfg]`-gated statements, not two full method-body duplicates). `Memory.span_bytes`
+  (task 7) is still used — exposed as a public `MEMORY_SPAN_BYTES` constant in `memory.rs` for
+  informational/documentation purposes — even though it's no longer a literal array bound.
+  Verified end to end with `rustc`: compiled and ran both the default (on-target,
+  `Peripherals::take()`'s one-shot semantics) and `--cfg feature="off-target"`
+  (`Peripherals::new_off_target()`, full read/write/modify round-trips with zero `unsafe` and
+  zero warnings) configurations against the same generated source.
+- **`Peripherals::take()`/`new_off_target()` are mutually cfg-exclusive, not both always
+  present (design refinement, task 10):** rather than defining both constructors unconditionally
+  and hoping the unused one's internals compile away cleanly, `take()`/`steal()`/the `TAKEN`
+  atomic flag are `#[cfg(not(feature = "off-target"))]` and `new_off_target()` is
+  `#[cfg(feature = "off-target")]` — matching the usage examples in requirements.md, where
+  on-target code calls `take()` and off-target code calls `new_off_target()` directly, never
+  both in the same build. This also avoids a `BASE_ADDRESS` "never used" dead-code warning under
+  the off-target feature, since that constant only has a reader (`steal()`) in the on-target
+  build.
+- **`steal()` is private, not `pub unsafe fn` like real svd2rust PAC crates (intentional,
+  narrower scope — confirmed during task 10 review):** design.md's task-9 addendum justifies
+  confining unsafety to one well-defined spot "consistent with real svd2rust-generated PAC crate
+  convention." Real svd2rust output makes `Peripherals::steal()` a *public* unsafe escape hatch
+  (so callers can bypass the one-shot `take()` guard deliberately, e.g. from an interrupt
+  handler). This project's generated `steal()` is private, reachable only through `take()`'s
+  `compare_exchange` gate — no public bypass at all. This is a deliberate, stricter choice, not
+  an incomplete port of the svd2rust convention: neither FR-3 nor FR-4 requires a public escape
+  hatch, and v1 has no stated use case (like interrupt-handler re-entry) that would need one.
+  Revisit only if a concrete need for a public `steal()` emerges later.
+- **Cross-file Rust scoping (`BASE_ADDRESS`, module types like `M1`) is unresolved as of task 10
+  — explicit flag for task 11 (found during task 10 review):** `peripherals_template.rs.jinja2`
+  references `BASE_ADDRESS` (defined in `memory.rs`) and each module's type (e.g. `M1`, defined
+  in `<module>.rs`) by bare, unqualified name. Per this design's rendering pipeline (step 4,
+  above), these are genuinely separate *files* in the generated crate, not textually `#include`'d
+  the way C's exporter avoids this problem entirely. Rust requires explicit `mod`/`use` wiring for
+  an unqualified name in one file to resolve against an item defined in another — nothing built so
+  far (including the task-9/task-10 `rustc` verifications, which only compiled each template's
+  output in isolation, never as a real multi-file crate) has exercised this. Task 11 (crate-root
+  `lib.rs` tying modules together) must design this deliberately — e.g. `lib.rs` declaring
+  `mod memory; mod peripherals; mod m1; pub use peripherals::Peripherals;` plus each generated
+  file gaining the `use crate::memory::BASE_ADDRESS;`/`use crate::m1::M1;`-equivalent lines it
+  needs — rather than discovering the gap as a `rustc` compile error during task 13's Cargo
+  harness.
 - **`modify`'s closure bound needs an explicit higher-ranked lifetime (discovered during task
   9):** `F: FnOnce(&mut W) -> &mut W` (single reference in, single reference out) elides fine
   under Rust's closure-sugar lifetime rules, but `modify`'s two-argument closure

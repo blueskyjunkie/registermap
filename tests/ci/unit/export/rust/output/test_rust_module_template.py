@@ -115,15 +115,35 @@ impl<'a> CtrlModeW<'a> {
     }
 }
 pub struct Ctrl {
+    #[cfg(not(feature = "off-target"))]
     ptr: *mut u8,
+    #[cfg(feature = "off-target")]
+    cell: core::cell::Cell<u8>,
 }
 
 impl Ctrl {
+    #[cfg(not(feature = "off-target"))]
+    #[inline(always)]
+    pub(crate) fn new(ptr: *mut u8) -> Self {
+        Ctrl { ptr }
+    }
+
+    #[cfg(feature = "off-target")]
+    #[inline(always)]
+    pub(crate) fn new_off_target() -> Self {
+        Ctrl {
+            cell: core::cell::Cell::new(0),
+        }
+    }
+
     #[inline(always)]
     pub fn read(&self) -> CtrlR {
-        CtrlR {
-            bits: unsafe { core::ptr::read_volatile(self.ptr) },
-        }
+        #[cfg(not(feature = "off-target"))]
+        let bits = unsafe { core::ptr::read_volatile(self.ptr) };
+        #[cfg(feature = "off-target")]
+        let bits = self.cell.get();
+
+        CtrlR { bits }
     }
 
     #[inline(always)]
@@ -133,7 +153,12 @@ impl Ctrl {
     {
         let mut w = CtrlW { bits: 0 };
         f(&mut w);
-        unsafe { core::ptr::write_volatile(self.ptr, w.bits) };
+        #[cfg(not(feature = "off-target"))]
+        unsafe {
+            core::ptr::write_volatile(self.ptr, w.bits);
+        }
+        #[cfg(feature = "off-target")]
+        self.cell.set(w.bits);
     }
 
     #[inline(always)]
@@ -141,11 +166,20 @@ impl Ctrl {
     where
         F: for<'a> FnOnce(&'a CtrlR, &'a mut CtrlW) -> &'a mut CtrlW,
     {
+        #[cfg(not(feature = "off-target"))]
         let bits = unsafe { core::ptr::read_volatile(self.ptr) };
+        #[cfg(feature = "off-target")]
+        let bits = self.cell.get();
+
         let r = CtrlR { bits };
         let mut w = CtrlW { bits };
         f(&r, &mut w);
-        unsafe { core::ptr::write_volatile(self.ptr, w.bits) };
+        #[cfg(not(feature = "off-target"))]
+        unsafe {
+            core::ptr::write_volatile(self.ptr, w.bits);
+        }
+        #[cfg(feature = "off-target")]
+        self.cell.set(w.bits);
     }
 }
 
@@ -203,15 +237,35 @@ impl<'a> FlagReadyW<'a> {
     }
 }
 pub struct Flag {
+    #[cfg(not(feature = "off-target"))]
     ptr: *mut u8,
+    #[cfg(feature = "off-target")]
+    cell: core::cell::Cell<u8>,
 }
 
 impl Flag {
+    #[cfg(not(feature = "off-target"))]
+    #[inline(always)]
+    pub(crate) fn new(ptr: *mut u8) -> Self {
+        Flag { ptr }
+    }
+
+    #[cfg(feature = "off-target")]
+    #[inline(always)]
+    pub(crate) fn new_off_target() -> Self {
+        Flag {
+            cell: core::cell::Cell::new(0),
+        }
+    }
+
     #[inline(always)]
     pub fn read(&self) -> FlagR {
-        FlagR {
-            bits: unsafe { core::ptr::read_volatile(self.ptr) },
-        }
+        #[cfg(not(feature = "off-target"))]
+        let bits = unsafe { core::ptr::read_volatile(self.ptr) };
+        #[cfg(feature = "off-target")]
+        let bits = self.cell.get();
+
+        FlagR { bits }
     }
 
     #[inline(always)]
@@ -221,7 +275,12 @@ impl Flag {
     {
         let mut w = FlagW { bits: 0 };
         f(&mut w);
-        unsafe { core::ptr::write_volatile(self.ptr, w.bits) };
+        #[cfg(not(feature = "off-target"))]
+        unsafe {
+            core::ptr::write_volatile(self.ptr, w.bits);
+        }
+        #[cfg(feature = "off-target")]
+        self.cell.set(w.bits);
     }
 
     #[inline(always)]
@@ -229,11 +288,20 @@ impl Flag {
     where
         F: for<'a> FnOnce(&'a FlagR, &'a mut FlagW) -> &'a mut FlagW,
     {
+        #[cfg(not(feature = "off-target"))]
         let bits = unsafe { core::ptr::read_volatile(self.ptr) };
+        #[cfg(feature = "off-target")]
+        let bits = self.cell.get();
+
         let r = FlagR { bits };
         let mut w = FlagW { bits };
         f(&r, &mut w);
-        unsafe { core::ptr::write_volatile(self.ptr, w.bits) };
+        #[cfg(not(feature = "off-target"))]
+        unsafe {
+            core::ptr::write_volatile(self.ptr, w.bits);
+        }
+        #[cfg(feature = "off-target")]
+        self.cell.set(w.bits);
     }
 }
 
@@ -243,15 +311,25 @@ pub struct M1 {
 }
 
 impl M1 {
+    #[cfg(not(feature = "off-target"))]
     #[inline(always)]
     pub(crate) fn new(base: *mut u8) -> Self {
         M1 {
-            ctrl: Ctrl {
-                ptr: unsafe { base.add(0x0) } as *mut u8,
-            },
-            flag: Flag {
-                ptr: unsafe { base.add(0x1) } as *mut u8,
-            },
+            ctrl: Ctrl::new(
+                unsafe { base.add(0x0) } as *mut u8,
+            ),
+            flag: Flag::new(
+                unsafe { base.add(0x1) } as *mut u8,
+            ),
+        }
+    }
+
+    #[cfg(feature = "off-target")]
+    #[inline(always)]
+    pub(crate) fn new_off_target() -> Self {
+        M1 {
+            ctrl: Ctrl::new_off_target(),
+            flag: Flag::new_off_target(),
         }
     }
 }
