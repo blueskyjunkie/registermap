@@ -21,7 +21,7 @@ Implements: `design.md` in this directory
       memory space, including resolved span for the off-target buffer size) with unit tests.
 - [x] 8. Implement the register reader/writer Jinja2 template (explicit shift/mask accessor
       methods per field) and confirm rendered output against a small hand-checked example.
-- [ ] 9. Implement the module template (`<module>.rs`: register block struct + byte-offset
+- [x] 9. Implement the module template (`<module>.rs`: register block struct + byte-offset
       pointer arithmetic).
 - [ ] 10. Implement `memory.rs` and `peripherals.rs` templates: `Peripherals::take()` (atomic
       one-shot flag, single confined `unsafe` block) and `Peripherals::new_off_target()`

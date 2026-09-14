@@ -189,6 +189,41 @@ Rust — tracked explicitly in `tasks.md`, not performed as part of this design.
 - `design.md`'s "Affected components" table should be updated to include `output/filters.py`
   once the `output/` package's final shape is known (currently slightly behind — noted here
   rather than blocking task 8).
+- **On-target/off-target fork is deeper than "one unsafe block" implies (discovered during task
+  9):** design.md's "Peripherals singleton" section frames the design as "confining the crate's
+  one unavoidable unsafe block to the on-target constructor." In practice, Rust's raw-pointer
+  `.add()` and `core::ptr::read_volatile`/`write_volatile` are each individually `unsafe fn` —
+  every register `.read()`/`.write()`/`.modify()` call site needs its own small `unsafe {}`
+  block around the volatile access (this is normal and matches how real svd2rust-generated PAC
+  crates work: the *public* API is safe to call, but the *generated library code* itself
+  contains many internal unsafe blocks, not literally one). Task 9's `export/rust/output/templates/idiomatic/module_template.rs.jinja2`
+  implements the **on-target path only**: each register accessor holds a raw `*mut <Type>`
+  computed via `unsafe { base.add(module_offset) }`, with `.read()`/`.write()`/`.modify()`
+  wrapping their `read_volatile`/`write_volatile` calls in their own `unsafe {}` blocks (all
+  three methods keep safe `fn` signatures — only their bodies use `unsafe`). Off-target
+  (task 10) cannot reuse this same pointer-arithmetic path and still satisfy FR-4's "no unsafe
+  anywhere" requirement, since `.add()` is unsafe regardless of whether the backing memory is
+  real hardware or an owned buffer — off-target needs a genuinely different, safe-indexing-based
+  internal implementation (e.g. indexing into an owned `[u8; SPAN]` buffer) behind the *same*
+  public register-accessor type, selected via `#[cfg(feature = "off-target")]`/
+  `#[cfg(not(feature = "off-target"))]`. **Correction (caught in task 9 review):** this cfg-gating
+  cannot be confined to just the `.read()`/`.write()`/`.modify()` method *bodies* as originally
+  phrased above — a bare `ptr: *mut T` field is itself only meaningful for the raw-pointer path,
+  and dereferencing/advancing a raw pointer is `unsafe` in Rust regardless of what it points at,
+  so an off-target build satisfying FR-4 ("no `unsafe` anywhere") needs the accessor struct's
+  *field* (or an equivalent safe index/handle into the owned buffer) cfg-gated too, alongside
+  `new()`/`new_off_target()`'s construction of it — not just the method bodies. This is task 10's
+  work, building on top of task 9's on-target-only template rather than something task 9
+  half-implements, but task 10 should expect to touch the struct/constructor shape, not only
+  method bodies.
+- **`modify`'s closure bound needs an explicit higher-ranked lifetime (discovered during task
+  9):** `F: FnOnce(&mut W) -> &mut W` (single reference in, single reference out) elides fine
+  under Rust's closure-sugar lifetime rules, but `modify`'s two-argument closure
+  `FnOnce(&R, &mut W) -> &mut W` does not — `rustc` rejects it with E0106 ("missing lifetime
+  specifier") because it can't infer which input the output borrows from. The fix, verified by
+  compiling the generated code, is an explicit higher-ranked trait bound:
+  `F: for<'a> FnOnce(&'a R, &'a mut W) -> &'a mut W`. Any future template touching a
+  multi-reference closure signature should expect the same requirement.
 
 - Need to trace `export/c/output/register_map.py`'s exact file-tree-construction wiring during
   implementation (not fully traced for this design) to replicate the same pattern faithfully

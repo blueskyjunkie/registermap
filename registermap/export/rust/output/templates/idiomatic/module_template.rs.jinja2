@@ -1,0 +1,57 @@
+{% for register in module.registers -%}
+{% include "register_template.rs.jinja2" -%}
+
+pub struct {{ register.name|pascal_case }} {
+    ptr: *mut {{ register.type }},
+}
+
+impl {{ register.name|pascal_case }} {
+    #[inline(always)]
+    pub fn read(&self) -> {{ register.name|pascal_case }}R {
+        {{ register.name|pascal_case }}R {
+            bits: unsafe { core::ptr::read_volatile(self.ptr) },
+        }
+    }
+
+    #[inline(always)]
+    pub fn write<F>(&self, f: F)
+    where
+        F: FnOnce(&mut {{ register.name|pascal_case }}W) -> &mut {{ register.name|pascal_case }}W,
+    {
+        let mut w = {{ register.name|pascal_case }}W { bits: 0 };
+        f(&mut w);
+        unsafe { core::ptr::write_volatile(self.ptr, w.bits) };
+    }
+
+    #[inline(always)]
+    pub fn modify<F>(&self, f: F)
+    where
+        F: for<'a> FnOnce(&'a {{ register.name|pascal_case }}R, &'a mut {{ register.name|pascal_case }}W) -> &'a mut {{ register.name|pascal_case }}W,
+    {
+        let bits = unsafe { core::ptr::read_volatile(self.ptr) };
+        let r = {{ register.name|pascal_case }}R { bits };
+        let mut w = {{ register.name|pascal_case }}W { bits };
+        f(&r, &mut w);
+        unsafe { core::ptr::write_volatile(self.ptr, w.bits) };
+    }
+}
+
+{% endfor -%}
+pub struct {{ module.name|pascal_case }} {
+{%- for register in module.registers %}
+    pub {{ register.name }}: {{ register.name|pascal_case }},
+{%- endfor %}
+}
+
+impl {{ module.name|pascal_case }} {
+    #[inline(always)]
+    pub(crate) fn new(base: *mut u8) -> Self {
+        {{ module.name|pascal_case }} {
+{%- for register in module.registers %}
+            {{ register.name }}: {{ register.name|pascal_case }} {
+                ptr: unsafe { base.add({{ register.module_offset_bytes }}) } as *mut {{ register.type }},
+            },
+{%- endfor %}
+        }
+    }
+}

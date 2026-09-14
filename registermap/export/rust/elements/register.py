@@ -37,6 +37,11 @@ class Register(RegisterBase):
         return self._element.size_memory_units * self.memory_unit_bytes
 
     @property
+    def module_offset_bytes(self) -> str:
+        """Register's byte offset within its module (hex string)."""
+        return hex(self._element.module_offset * self.memory_unit_bytes)
+
+    @property
     def type(self) -> str:
         """The Rust type corresponding to the register size."""
         __known_types = {
