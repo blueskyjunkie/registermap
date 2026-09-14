@@ -65,6 +65,18 @@ None — per constitution.md §9, the exporter only reads resolved state; see
    implementation-defined per the C standard; Rust's explicit masks are not), worth noting to
    reviewers as an intentional difference, not a shortcut.
 
+   **Constraint discovered during implementation (task 8):** because the whole register is
+   backed by a single scalar `bits: <Type>` field rather than C's per-bitfield struct layout,
+   a register's resolved `size_bits` must fit in the largest supported scalar (64 bits) —
+   `export/rust/elements/register.py`'s `Register.type` asserts this, mirroring the same
+   `assert`-based "smallest type that fits" precedent already used by `Field.type` and
+   `Memory.size_type`. Unlike C (which has no such ceiling — it packs arbitrarily-sized
+   registers into a bitfield struct), a >64-bit register cannot be represented by this Rust
+   design and will fail at export time. This is an accepted limitation for v1, consistent with
+   real hardware MMIO registers (which are essentially never wider than 64 bits in practice),
+   not a gap intended to be silently papered over; revisit if a concrete >64-bit register map
+   ever needs Rust export.
+
    Every generated reader/writer accessor method (`.field_name()`, `.bits()`, `.bit()`,
    `.set_bit()`, `.clear_bit()`, and `.read()`/`.write()`/`.modify()` themselves) must carry
    `#[inline(always)]`. C bitfield member access already compiles to this same load/shift/mask
@@ -160,6 +172,23 @@ Rust — tracked explicitly in `tasks.md`, not performed as part of this design.
   `cpp-exporter-tests`, run against a packaged wheel the same way.
 
 ## Open questions / risks
+
+- **Casing-derived identifier collisions/validity (discovered during task 8):**
+  `export/rust/output/filters.py`'s `pascal_case` helper (splits a register-map element's own
+  name on `_`, capitalizes each part, joins) has no uniqueness guarantee against the derived
+  Rust identifier namespace — e.g. `"ctrl_reg"` and `"ctrl__reg"` both fold to `"CtrlReg"` even
+  though the register-map's own name-uniqueness enforcement (constitution.md §5,
+  `core/set/ElementSet`/`FieldSet`) treats them as distinct, legal names. It can also produce
+  identifiers Rust itself rejects (e.g. a name starting with a digit after casing, like
+  `"2nd_status"` → `"2ndStatus"`). Neither case is currently validated anywhere in the Rust
+  export pipeline — it would only surface as a `rustc` compile error via the task-13 Cargo
+  harness, not from any Python-side test. Tracked as a task-12 concern (the `output/register_map.py`
+  driving code that walks the whole map and writes files is the natural place to validate
+  derived-identifier uniqueness/validity before generation, since only there is the full set of
+  sibling names visible at once) — not fixed as part of task 8's small `pascal_case` slice.
+- `design.md`'s "Affected components" table should be updated to include `output/filters.py`
+  once the `output/` package's final shape is known (currently slightly behind — noted here
+  rather than blocking task 8).
 
 - Need to trace `export/c/output/register_map.py`'s exact file-tree-construction wiring during
   implementation (not fully traced for this design) to replicate the same pattern faithfully

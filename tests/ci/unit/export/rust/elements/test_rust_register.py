@@ -61,6 +61,27 @@ class TestRustRegisterSizeBytes:
         assert expected_size_bytes == export_under_test.size_bytes
 
 
+class TestRustRegisterType:
+    @pytest.fixture()
+    def elements_context_default(self):
+        self.register_map = RegisterMap()
+        self.module1 = self.register_map.add_module("m1")
+
+        self.register1 = self.module1.add_register("r1")
+
+    def test_type_8_bit_register(self, elements_context_default):
+        export_under_test = Register(self.register1, Field)
+
+        assert "u8" == export_under_test.type
+
+    def test_type_32_bit_register(self, elements_context_default):
+        self.register1.add_field("f1", (0, 31))
+
+        export_under_test = Register(self.register1, Field)
+
+        assert "u32" == export_under_test.type
+
+
 class TestRustRegisterFieldsOrder:
     @pytest.fixture()
     def elements_context_default(self):

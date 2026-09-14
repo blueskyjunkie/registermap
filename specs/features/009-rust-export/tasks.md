@@ -19,7 +19,7 @@ Implements: `design.md` in this directory
       resolved addresses, reusing `preceding_gap_bytes`) with unit tests.
 - [x] 7. Implement `export/rust/elements/register_map.py` and `memory.py` (top-level view +
       memory space, including resolved span for the off-target buffer size) with unit tests.
-- [ ] 8. Implement the register reader/writer Jinja2 template (explicit shift/mask accessor
+- [x] 8. Implement the register reader/writer Jinja2 template (explicit shift/mask accessor
       methods per field) and confirm rendered output against a small hand-checked example.
 - [ ] 9. Implement the module template (`<module>.rs`: register block struct + byte-offset
       pointer arithmetic).
@@ -30,6 +30,8 @@ Implements: `design.md` in this directory
       the `--module-prefix`(or final name) flag behavior for multi-map coexistence.
 - [ ] 12. Implement `export/rust/output/*.py` classes driving template → file-path rendering;
       unit tests for output tree shape and rendered content under `tests/ci/unit/export/rust/`.
+      Includes validating `pascal_case`-derived identifier uniqueness/validity across sibling
+      names before generation (see design.md's Open questions/risks, discovered in task 8).
 - [ ] 13. Create `tests/ci/export/rust/` Cargo reference harness: `Cargo.toml`, a small sample
       register map, on-target `cargo build --target <embedded-triple>` check, off-target
       `cargo test --features off-target` behavioral tests of read/write/modify semantics.

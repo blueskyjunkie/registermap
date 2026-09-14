@@ -35,3 +35,21 @@ class Register(RegisterBase):
     def size_bytes(self) -> int:
         """The size of the register in bytes."""
         return self._element.size_memory_units * self.memory_unit_bytes
+
+    @property
+    def type(self) -> str:
+        """The Rust type corresponding to the register size."""
+        __known_types = {
+            8: "u8",
+            16: "u16",
+            32: "u32",
+            64: "u64",
+        }
+
+        assert self._element.size_bits <= max(__known_types.keys())
+
+        least_size = min(
+            x for x in __known_types.keys() if x >= self._element.size_bits
+        )
+
+        return __known_types[least_size]

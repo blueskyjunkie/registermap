@@ -1,0 +1,87 @@
+{%- set type_name = register.name|pascal_case -%}
+#[derive(Clone, Copy)]
+pub struct {{ type_name }}R {
+    bits: {{ register.type }},
+}
+
+impl {{ type_name }}R {
+{%- for field in register.fields %}
+    #[inline(always)]
+    pub fn {{ field.name }}(&self) -> {{ type_name }}{{ field.name|pascal_case }}R {
+        {{ type_name }}{{ field.name|pascal_case }}R {
+{%- if field.size == 1 %}
+            bits: ((self.bits >> {{ field.bit_offset }}) & {{ 2**field.size - 1 }}) != 0,
+{%- else %}
+            bits: (self.bits >> {{ field.bit_offset }}) & {{ 2**field.size - 1 }},
+{%- endif %}
+        }
+    }
+{% endfor -%}
+}
+
+{% for field in register.fields -%}
+pub struct {{ type_name }}{{ field.name|pascal_case }}R {
+{%- if field.size == 1 %}
+    bits: bool,
+{%- else %}
+    bits: {{ field.type }},
+{%- endif %}
+}
+
+impl {{ type_name }}{{ field.name|pascal_case }}R {
+{%- if field.size == 1 %}
+    #[inline(always)]
+    pub fn bit(&self) -> bool {
+        self.bits
+    }
+{%- else %}
+    #[inline(always)]
+    pub fn bits(&self) -> {{ field.type }} {
+        self.bits
+    }
+{%- endif %}
+}
+
+{% endfor -%}
+pub struct {{ type_name }}W {
+    bits: {{ register.type }},
+}
+
+impl {{ type_name }}W {
+{%- for field in register.fields %}
+    #[inline(always)]
+    pub fn {{ field.name }}(&mut self) -> {{ type_name }}{{ field.name|pascal_case }}W {
+        {{ type_name }}{{ field.name|pascal_case }}W { w: self }
+    }
+{% endfor -%}
+}
+
+{% for field in register.fields -%}
+pub struct {{ type_name }}{{ field.name|pascal_case }}W<'a> {
+    w: &'a mut {{ type_name }}W,
+}
+
+impl<'a> {{ type_name }}{{ field.name|pascal_case }}W<'a> {
+{%- if field.size == 1 %}
+    #[inline(always)]
+    pub fn set_bit(self) -> &'a mut {{ type_name }}W {
+        self.w.bits |= {{ 2**field.size - 1 }} << {{ field.bit_offset }};
+        self.w
+    }
+
+    #[inline(always)]
+    pub fn clear_bit(self) -> &'a mut {{ type_name }}W {
+        self.w.bits &= !({{ 2**field.size - 1 }} << {{ field.bit_offset }});
+        self.w
+    }
+{%- else %}
+    #[inline(always)]
+    pub fn bits(self, value: {{ field.type }}) -> &'a mut {{ type_name }}W {
+        self.w.bits = (self.w.bits & !({{ 2**field.size - 1 }} << {{ field.bit_offset }})) | ((value & {{ 2**field.size - 1 }}) << {{ field.bit_offset }});
+        self.w
+    }
+{%- endif %}
+}
+{% if not loop.last %}
+{% endif -%}
+{% endfor -%}
