@@ -17,7 +17,7 @@ Implements: `design.md` in this directory
       offsets) with unit tests.
 - [x] 6. Implement `export/rust/elements/module.py` (registers with byte offsets/gaps from
       resolved addresses, reusing `preceding_gap_bytes`) with unit tests.
-- [ ] 7. Implement `export/rust/elements/register_map.py` and `memory.py` (top-level view +
+- [x] 7. Implement `export/rust/elements/register_map.py` and `memory.py` (top-level view +
       memory space, including resolved span for the off-target buffer size) with unit tests.
 - [ ] 8. Implement the register reader/writer Jinja2 template (explicit shift/mask accessor
       methods per field) and confirm rendered output against a small hand-checked example.

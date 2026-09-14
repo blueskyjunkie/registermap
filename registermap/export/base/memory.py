@@ -57,6 +57,14 @@ class MemoryBase(metaclass=abc.ABCMeta):
         return self.__memory_size
 
     @property
+    def memory_unit_bytes(self) -> int:
+        """
+        The number of bytes in one memory unit, as configured for the register
+        map.
+        """
+        return int(self.memory_unit_bits / 8)
+
+    @property
     @abc.abstractmethod
     def size_type(self) -> str:
         """

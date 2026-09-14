@@ -65,3 +65,15 @@ class TestMemory:
             elements_context.memory_size
             == elements_context.memory_under_test.size
         )
+
+    def test_memory_unit_bytes_matches_default_memory_unit(
+        self, elements_context
+    ):
+        assert 1 == elements_context.memory_under_test.memory_unit_bytes
+
+    def test_memory_unit_bytes_scales_with_non_byte_memory_unit(
+        self, elements_context
+    ):
+        elements_context.memory_space.memory_unit_bits = 16
+
+        assert 2 == elements_context.memory_under_test.memory_unit_bytes
