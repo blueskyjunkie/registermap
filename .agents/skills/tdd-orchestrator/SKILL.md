@@ -82,6 +82,14 @@ Before any code:
    tests/ci/export/cpp all` if export output changed). All must pass before declaring the work done.
 3. If a `specs/features/<NNN>-<slug>/tasks.md` exists for this work, check off completed
    tasks and note any divergence from `design.md` directly in that file.
+4. Stage, in the shell, exactly the files this task added, changed, or removed — never sweep
+   in unrelated stray changes you happen to find sitting in the working tree; flag those to
+   the user instead of staging or discarding them. Then, in the shell, write a commit message
+   for the task to a file under `.git/` (never commit it as tracked repo content), following this repo's
+   existing commit style (see `git log`): a `<type>: <summary> (<NNN-slug> task <N>)` subject
+   line — or, for a spec-less bugfix with no `tasks.md`, just `<type>: <summary>` — plus a
+   short body explaining why, not just what. Never run the commit yourself; leave the staged
+   change and the message file for the user to commit from.
 
 ## Rules
 
