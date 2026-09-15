@@ -277,6 +277,22 @@ Rust — tracked explicitly in `tasks.md`, not performed as part of this design.
   file gaining the `use crate::memory::BASE_ADDRESS;`/`use crate::m1::M1;`-equivalent lines it
   needs — rather than discovering the gap as a `rustc` compile error during task 13's Cargo
   harness.
+- **`--module-prefix` file-layout consequence (design decision, task 11):** when non-empty,
+  `--module-prefix` causes `lib_template.rs.jinja2` to wrap all module declarations inline as
+  `pub mod {{ module_prefix }} { mod memory; mod peripherals; mod <module>; ... }`. Per Rust's
+  module system, file-backed `mod x;` declarations nested inside an inline module block are
+  resolved relative to `<containing-file-dir>/<inline-module-name>/x.rs` — meaning when
+  `--module-prefix` is non-empty, `memory.rs`, `peripherals.rs`, and every `<module>.rs` must
+  physically be written under `<output>/<module_prefix>/` (a subdirectory), not directly under
+  `<output>/`, for the generated crate to compile. Task 11 validates the template *content*
+  renders correctly in isolation (via unit tests in `tests/ci/unit/export/rust/output/test_rust_lib_template.py`),
+  but deliberately does not implement the directory-writing logic itself — that belongs to task 12
+  (`output/*.py` file-path/directory construction). Task 12 *must* branch its output-path
+  construction on `module_prefix` and write into that subdirectory when a prefix is given, or
+  the resulting crate will fail to compile with a real `--module-prefix` value. Note that
+  `super::`-relative imports (used in `peripherals_template.rs.jinja2`'s cross-file `use`
+  statements) make the sibling templates themselves agnostic to this nesting depth — only
+  `lib.rs`'s own `mod` declarations and task 12's file-writing need to know about `module_prefix`.
 - **`modify`'s closure bound needs an explicit higher-ranked lifetime (discovered during task
   9):** `F: FnOnce(&mut W) -> &mut W` (single reference in, single reference out) elides fine
   under Rust's closure-sugar lifetime rules, but `modify`'s two-argument closure

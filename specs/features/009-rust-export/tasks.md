@@ -26,7 +26,7 @@ Implements: `design.md` in this directory
 - [x] 10. Implement `memory.rs` and `peripherals.rs` templates: `Peripherals::take()` (atomic
       one-shot flag, single confined `unsafe` block) and `Peripherals::new_off_target()`
       (Cargo feature `off-target`, buffer-backed, no unsafe).
-- [ ] 11. Implement crate-root `lib.rs` template tying modules together; decide and implement
+- [x] 11. Implement crate-root `lib.rs` template tying modules together; decide and implement
       the `--module-prefix`(or final name) flag behavior for multi-map coexistence.
 - [ ] 12. Implement `export/rust/output/*.py` classes driving template → file-path rendering;
       unit tests for output tree shape and rendered content under `tests/ci/unit/export/rust/`.

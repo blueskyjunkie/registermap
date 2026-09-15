@@ -31,11 +31,24 @@ class RustArgumentParser(LanguageParser):
             help="Directory to place the generated files. Created if not "
             "present.",
         )
+        self.parser.add_argument(
+            "--module-prefix",
+            default=[""],
+            help="Rust module name to nest generated module declarations "
+            "under (a single valid Rust identifier, not a multi-segment "
+            "path). Default None.",
+            nargs=1,
+            type=str,
+        )
 
     def acquire_options(self, parser_processed_arguments):
         options = RustOptions()
 
         options.generator = Output
         options.output = parser_processed_arguments.output
+        if parser_processed_arguments.module_prefix is not None:
+            options.module_prefix = parser_processed_arguments.module_prefix[0]
+        else:
+            options.module_prefix = ""
 
         return options

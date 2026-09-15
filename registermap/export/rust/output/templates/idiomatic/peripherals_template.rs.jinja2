@@ -1,3 +1,9 @@
+#[cfg(not(feature = "off-target"))]
+use super::memory::BASE_ADDRESS;
+{%- for module in register_map.modules %}
+use super::{{ module.name }}::{{ module.name|pascal_case }};
+{%- endfor %}
+
 pub struct Peripherals {
 {%- for module in register_map.modules %}
     pub {{ module.name }}: {{ module.name|pascal_case }},

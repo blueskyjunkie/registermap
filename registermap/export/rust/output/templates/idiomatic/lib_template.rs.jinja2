@@ -1,0 +1,19 @@
+{% if module_prefix -%}
+pub mod {{ module_prefix }} {
+    pub mod memory;
+    pub mod peripherals;
+{%- for module in register_map.modules %}
+    pub mod {{ module.name }};
+{%- endfor %}
+
+    pub use peripherals::Peripherals;
+}
+{% else -%}
+pub mod memory;
+pub mod peripherals;
+{%- for module in register_map.modules %}
+pub mod {{ module.name }};
+{%- endfor %}
+
+pub use peripherals::Peripherals;
+{% endif -%}

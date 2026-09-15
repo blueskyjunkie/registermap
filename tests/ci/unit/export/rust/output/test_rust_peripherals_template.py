@@ -27,7 +27,11 @@ from registermap.export.rust.elements.register_map import (
 from registermap.export.rust.output.filters import pascal_case
 
 EXPECTED_RENDER = (
-    """pub struct Peripherals {
+    """#[cfg(not(feature = "off-target"))]
+use super::memory::BASE_ADDRESS;
+use super::m1::M1;
+
+pub struct Peripherals {
     pub m1: M1,
 }
 

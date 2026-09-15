@@ -53,3 +53,27 @@ class TestRustArgumentParser:
         ]
         with pytest.raises(SystemExit):
             self.argument_parser.parse_args(input_value)
+
+    def test_default_module_prefix(self, elements_context):
+        input_value = [
+            "rust",
+            "some/path",
+        ]
+        args = self.argument_parser.parse_args(input_value)
+
+        actual_value = self.parser_under_test.acquire_options(args)
+
+        assert "" == actual_value.module_prefix
+
+    def test_module_prefix(self, elements_context):
+        input_value = [
+            "rust",
+            "some/path",
+            "--module-prefix",
+            "vendor",
+        ]
+        args = self.argument_parser.parse_args(input_value)
+
+        actual_value = self.parser_under_test.acquire_options(args)
+
+        assert input_value[3] == actual_value.module_prefix
