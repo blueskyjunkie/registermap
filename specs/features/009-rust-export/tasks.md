@@ -28,10 +28,29 @@ Implements: `design.md` in this directory
       (Cargo feature `off-target`, buffer-backed, no unsafe).
 - [x] 11. Implement crate-root `lib.rs` template tying modules together; decide and implement
       the `--module-prefix`(or final name) flag behavior for multi-map coexistence.
-- [ ] 12. Implement `export/rust/output/*.py` classes driving template → file-path rendering;
+- [x] 12. Implement `export/rust/output/*.py` classes driving template → file-path rendering;
       unit tests for output tree shape and rendered content under `tests/ci/unit/export/rust/`.
       Includes validating `pascal_case`-derived identifier uniqueness/validity across sibling
       names before generation (see design.md's Open questions/risks, discovered in task 8).
+
+      Implemented as `output/{base,memory,peripherals,module,lib}.py` (`TemplateInterface`/
+      `TemplateBase`-based classes, same *shape* as `export/c/output/*.py`'s build_order pattern,
+      but not reusing `export/common_cpp_c/output/*Base` — that machinery exists for C/C++'s
+      header/source split, which Rust's one-file-per-artifact output doesn't have) plus
+      `output/identifiers.py` (`validate_identifiers`, called from `Output.generate()` before
+      any file is written). `--module-prefix` nests `memory.rs`/`peripherals.rs`/`<module>.rs`
+      under `<output>/<module_prefix>/` while `lib.rs` always stays at `<output>/lib.rs`, per
+      design.md's "`--module-prefix` file-layout consequence" note.
+
+      Divergence from design.md worth recording: `--license-file` is currently a silent no-op
+      for `rust` output — every new Templates class's constructor accepts and stores
+      `license_text_lines` (for shape-parity with `export/c/output/*.py`) but no `apply()`
+      passes it into `template.render(...)`, and none of the five `.rs.jinja2` templates
+      (built in tasks 8-11) have a license-comment block to feed. Neither `requirements.md` nor
+      `design.md` calls this out as an accepted v1 scope cut; flagged during task-12 review as
+      an oversight, not fixed here since it requires editing already-shipped template content
+      from an earlier task, not `output/*.py` file-path-driving code. Revisit before this
+      feature is considered complete.
 - [ ] 13. Create `tests/ci/export/rust/` Cargo reference harness: `Cargo.toml`, a small sample
       register map, on-target `cargo build --target <embedded-triple>` check, off-target
       `cargo test --features off-target` behavioral tests of read/write/modify semantics.

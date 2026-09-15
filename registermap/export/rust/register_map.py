@@ -17,9 +17,19 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+import os
 import typing
 
 from ..base import OutputBase
+from ..base.template import TemplateBase
+from .elements import RegisterMap as RustRegisterMap
+from .output import (
+    LibTemplates,
+    MemoryTemplates,
+    ModuleTemplates,
+    PeripheralsTemplates,
+    validate_identifiers,
+)
 
 
 class Output(OutputBase):
@@ -37,4 +47,51 @@ class Output(OutputBase):
         :param registermap_name: A public name for the register map used in
         source code file structure and object names.
         """
-        raise NotImplementedError("Rust export generation not yet implemented")
+        encapsulated_registermap = RustRegisterMap(
+            registermap_name, registermap
+        )
+
+        # Validate identifiers before writing any files
+        validate_identifiers(encapsulated_registermap)
+
+        # Build paths object
+        paths = TemplateBase.Paths()
+        paths.include_directory = self.output_directory
+
+        # When module_prefix is specified, source files go in a subdirectory
+        if self.output_options.module_prefix:
+            source_directory = os.path.join(
+                self.output_directory, self.output_options.module_prefix
+            )
+            self.create_directory(source_directory)
+            paths.source_directory = source_directory
+        else:
+            paths.source_directory = self.output_directory
+
+        # Render templates in order
+        build_order = [
+            MemoryTemplates(
+                paths,
+                encapsulated_registermap.memory,
+                license_text_lines=self.license_text_lines,
+            ),
+            PeripheralsTemplates(
+                paths,
+                encapsulated_registermap,
+                license_text_lines=self.license_text_lines,
+            ),
+            ModuleTemplates(
+                paths,
+                encapsulated_registermap,
+                license_text_lines=self.license_text_lines,
+            ),
+            LibTemplates(
+                paths,
+                encapsulated_registermap,
+                self.output_options.module_prefix,
+                license_text_lines=self.license_text_lines,
+            ),
+        ]
+
+        for build in build_order:
+            build.apply()
