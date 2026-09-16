@@ -29,7 +29,7 @@ namespace {{ registermapName }}
     {
       public:
       {%- for bitField in thisRegister.fields %}
-        {{ bitField.type }} volatile {{ bitField.name }}:{{ bitField.size }};
+        {{ bitField.type }} {% if bitField.name %}volatile {{ bitField.name }}{% endif %}:{{ bitField.size }};
       {%- endfor %}
     };
 
