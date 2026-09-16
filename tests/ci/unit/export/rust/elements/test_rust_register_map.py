@@ -18,15 +18,15 @@
 #
 
 import pytest
-from registermap.export.rust.elements.register_map import (
-    RegisterMap as RustRegisterMap,
-)
 
 from registermap import RegisterMap
 from registermap.export.rust.elements.field import Field
 from registermap.export.rust.elements.memory import Memory
 from registermap.export.rust.elements.module import Module
 from registermap.export.rust.elements.register import Register
+from registermap.export.rust.elements.register_map import (
+    RegisterMap as RustRegisterMap,
+)
 
 
 class TestRustRegisterMapMemory:
