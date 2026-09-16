@@ -114,6 +114,6 @@ Implements: `design.md` in this directory
 - [x] 16. Update `specs/system/003-export-pipeline/requirements.md` (remove Rust from
       Non-goals) and `design.md` (add Rust to the affected-components/language list) to keep
       that retroactive spec accurate now that Rust is supported.
-- [ ] 17. Full local gate: `ruff format`/`ruff check`/`mypy` on all new Python code,
+- [x] 17. Full local gate: `ruff format`/`ruff check`/`mypy` on all new Python code,
       `pytest --cov=registermap --cov-report=term-missing tests/ci/unit` (90% floor
       maintained), `tests/ci/integration` if touched, and the new Cargo harness — all green.
