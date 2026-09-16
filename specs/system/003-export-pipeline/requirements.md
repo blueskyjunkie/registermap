@@ -21,8 +21,8 @@ already models, and drifts out of sync whenever the map changes.
 
 ## Non-goals
 
-1. Languages other than C and C++ are not currently supported (`registermap/export/
-   exporters.py` only registers `c` and `c++`).
+1. Languages other than C, C++, and Rust are not currently supported (`registermap/export/
+   exporters.py`'s `exporters` dict only registers `c`, `c++`, and `rust`).
 2. The exporter does not perform its own address/size computation — it is a rendering layer
    over the domain model (constitution.md §9); anything it can't get from the domain model is
    out of scope for the exporter itself.

@@ -111,7 +111,7 @@ Implements: `design.md` in this directory
       10/10 off-target behavioral tests).
 - [x] 15. Document the `rust` language in `docs/exporter.rst` (CLI usage, default output tree,
       `off-target` feature) and add the harness command to `CLAUDE.md`.
-- [ ] 16. Update `specs/system/003-export-pipeline/requirements.md` (remove Rust from
+- [x] 16. Update `specs/system/003-export-pipeline/requirements.md` (remove Rust from
       Non-goals) and `design.md` (add Rust to the affected-components/language list) to keep
       that retroactive spec accurate now that Rust is supported.
 - [ ] 17. Full local gate: `ruff format`/`ruff check`/`mypy` on all new Python code,

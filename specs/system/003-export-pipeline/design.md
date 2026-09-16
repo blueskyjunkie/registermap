@@ -17,12 +17,13 @@ strict superset.
 |---|---|
 | `registermap/exporter.py` | Entry point (`entry`) — loads YAML, dispatches to the selected generator |
 | `registermap/export/arguments.py` | `MainParser` — top-level CLI arg parsing, language subcommands |
-| `registermap/export/exporters.py` | `exporters` dict — language name → `CArgumentParser`/`CppArgumentParser` |
+| `registermap/export/exporters.py` | `exporters` dict — language name → `CArgumentParser`/`CppArgumentParser`/`RustArgumentParser` |
 | `registermap/export/base/*` | `RegisterMapBase`, `ModuleBase` (`module.py`), `RegisterBase` (`register.py`), `FieldBase` (`field.py`), `MemoryBase` (`memory.py`), `TemplateBase` (`template.py`) — language-agnostic view/render layer |
 | `registermap/export/c/`, `registermap/export/cpp/` | Language-specific `elements/`, `output/`, and Jinja2 templates |
 | `registermap/export/common_cpp_c/` | Shared output logic between C and C++ (macros, memory, module rendering) |
+| `registermap/export/rust/` | Rust-specific `elements/`, `output/`, and Jinja2 templates — one-file-per-artifact output, not built on `common_cpp_c` |
 | `registermap/export/io/yaml/` | YAML load/save/parameter parsing used both for map loading and constraint YAML import/export |
-| `tests/ci/export/c/`, `tests/ci/export/cpp/` | Reference compilation/test harnesses exercising generated output |
+| `tests/ci/export/c/`, `tests/ci/export/cpp/`, `tests/ci/export/rust/` | Reference compilation/test harnesses exercising generated output |
 
 ## Domain model changes
 
@@ -32,7 +33,7 @@ None — the exporter only reads resolved state; see constitution.md §9.
 
 1. `exporter.py:entry` parses CLI args via `MainParser` (`export/arguments.py`), which builds
    one `ArgumentParser` subcommand per registered language from `exporters.py`'s `exporters`
-   dict (`{"c": CArgumentParser, "c++": CppArgumentParser}`).
+   dict (`{"c": CArgumentParser, "c++": CppArgumentParser, "rust": RustArgumentParser}`).
 2. The YAML file is loaded into a `RegisterMap` (`export/io/yaml/stream.py:load`), going
    through the same domain model as any other load — addresses/sizes are already resolved by
    the time export starts.
@@ -42,7 +43,7 @@ None — the exporter only reads resolved state; see constitution.md §9.
    templates consume (e.g. resolved address/size as plain template-friendly attributes).
 4. `TemplateBase` (`export/base/template.py:30`) builds a `jinja2.Environment` using
    `jinja2.PackageLoader` to load templates from the language-specific package
-   (`export/c/`/`export/cpp/`), and renders each output file.
+   (`export/c/`/`export/cpp/`/`export/rust/`), and renders each output file.
 5. Language-specific `output/` classes drive which templates get rendered to which paths under
    the output directory, following the default (or `--include-prefix`-adjusted) tree
    documented in `docs/exporter.rst`.
