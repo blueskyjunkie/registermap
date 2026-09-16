@@ -70,19 +70,23 @@ Implements: `design.md` in this directory
       `.modify()`-preserves-a-sibling-field, out-of-range-value mask truncation, and
       cross-register/cross-module independence. All 10 pass.
 
-      Divergence discovered by this harness, NOT fixed here (out of task-13 scope — a
-      production-code bug in already-shipped task-11 output, not a harness defect): the
-      on-target check currently fails. CLI-generated `lib.rs` (from
-      `registermap/export/rust/output/templates/idiomatic/lib_template.rs.jinja2`) has no
-      `#![no_std]` attribute, so `cargo build --target thumbv7em-none-eabihf` fails with
+      Divergence discovered by this harness, since fixed as a standalone bugfix (not part of
+      task 13/14, went straight through `tdd-orchestrator` per `AGENTS.md`'s "small bugfix"
+      path): the on-target check originally failed because CLI-generated `lib.rs` (from
+      `registermap/export/rust/output/templates/idiomatic/lib_template.rs.jinja2`) had no
+      `#![no_std]` attribute, so `cargo build --target thumbv7em-none-eabihf` failed with
       `error[E0463]: can't find crate for `std`` cascading into ~19 "cannot find X in this
       scope" errors for prelude items (`FnOnce`, `derive`, `Option`/`Some`/`None`) that
-      `std`'s implicit prelude normally supplies. Hand-verified that adding `#![no_std]` to
-      `lib.rs` fixes the on-target build cleanly and does not break the off-target host
-      build/`cargo test` (confirmed twice, independently, in this session). Needs a follow-up
-      task: add `#![no_std]` to `lib_template.rs.jinja2` through a proper red-green cycle (a
-      task-11-style unit test asserting the generated `lib.rs` contains `#![no_std]`, then the
-      one-line template fix) before this feature can be considered fully working on-target.
+      `std`'s implicit prelude normally supplies. Fixed by adding `#![no_std]` (plus a blank
+      separator line) unconditionally at the top of `lib_template.rs.jinja2`, ahead of its
+      `module_prefix` branching, through a proper red-green cycle: the three existing
+      `EXPECTED_RENDER*` cases in `tests/ci/unit/export/rust/output/test_rust_lib_template.py`
+      were updated to expect the new line first (RED), then the one-line template fix made them
+      pass (GREEN). Re-ran the task-13 Cargo harness end to end after the fix: `make -C
+      tests/ci/export/rust all` now succeeds on both tracks — `cargo build --target
+      thumbv7em-none-eabihf` builds cleanly, and `cargo test --features off-target` still passes
+      all 10 behavioral tests, confirming the off-target path was not regressed. This feature is
+      now fully working on-target as well as off-target.
 - [ ] 14. Add `rust-exporter-tests` stage to `.gitlab-ci.yml`, resolving the toolchain-image
       open question (extend existing C/C++ image vs. new image).
 - [ ] 15. Document the `rust` language in `docs/exporter.rst` (CLI usage, default output tree,

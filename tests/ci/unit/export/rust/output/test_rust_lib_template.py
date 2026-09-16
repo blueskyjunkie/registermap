@@ -26,14 +26,18 @@ from registermap.export.rust.elements.register_map import (
 )
 from registermap.export.rust.output.filters import pascal_case
 
-EXPECTED_RENDER = """pub mod memory;
+EXPECTED_RENDER = """#![no_std]
+
+pub mod memory;
 pub mod peripherals;
 pub mod m1;
 
 pub use peripherals::Peripherals;
 """
 
-EXPECTED_RENDER_WITH_PREFIX = """pub mod vendor {
+EXPECTED_RENDER_WITH_PREFIX = """#![no_std]
+
+pub mod vendor {
     pub mod memory;
     pub mod peripherals;
     pub mod m1;
@@ -42,7 +46,9 @@ EXPECTED_RENDER_WITH_PREFIX = """pub mod vendor {
 }
 """
 
-EXPECTED_RENDER_TWO_MODULES = """pub mod memory;
+EXPECTED_RENDER_TWO_MODULES = """#![no_std]
+
+pub mod memory;
 pub mod peripherals;
 pub mod m1;
 pub mod m2;
