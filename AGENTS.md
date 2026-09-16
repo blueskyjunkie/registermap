@@ -72,6 +72,13 @@ make -C tests/ci/export/c all
 make -C tests/ci/export/cpp all
 ```
 
+Exercise the generated Rust output against the reference Cargo harness (requires a Rust toolchain with
+the `thumbv7em-none-eabihf` target installed via `rustup target add thumbv7em-none-eabihf`; this is
+what CI's `rust-exporter-tests` stage does — on-target build plus `cargo test --features off-target`):
+```bash
+make -C tests/ci/export/rust all
+```
+
 CLI entry point for exporting a YAML register map to source code:
 ```bash
 export-map ...   # registermap.exporter:entry, see registermap/export/arguments.py for options

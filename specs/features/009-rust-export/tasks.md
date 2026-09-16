@@ -109,7 +109,7 @@ Implements: `design.md` in this directory
       is out of scope for this repo. Locally confirmed: `.gitlab-ci.yml` is valid YAML and `make
       -C tests/ci/export/rust all` — the exact script line added — passes (on-target build +
       10/10 off-target behavioral tests).
-- [ ] 15. Document the `rust` language in `docs/exporter.rst` (CLI usage, default output tree,
+- [x] 15. Document the `rust` language in `docs/exporter.rst` (CLI usage, default output tree,
       `off-target` feature) and add the harness command to `CLAUDE.md`.
 - [ ] 16. Update `specs/system/003-export-pipeline/requirements.md` (remove Rust from
       Non-goals) and `design.md` (add Rust to the affected-components/language list) to keep

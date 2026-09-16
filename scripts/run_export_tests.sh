@@ -9,7 +9,7 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-exporters=("c" "cpp" "yaml")
+exporters=("c" "cpp" "yaml" "rust")
 
 for exporter in "${exporters[@]}"; do
   make -C "tests/ci/export/${exporter}" all
