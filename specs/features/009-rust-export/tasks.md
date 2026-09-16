@@ -51,9 +51,38 @@ Implements: `design.md` in this directory
       an oversight, not fixed here since it requires editing already-shipped template content
       from an earlier task, not `output/*.py` file-path-driving code. Revisit before this
       feature is considered complete.
-- [ ] 13. Create `tests/ci/export/rust/` Cargo reference harness: `Cargo.toml`, a small sample
+- [x] 13. Create `tests/ci/export/rust/` Cargo reference harness: `Cargo.toml`, a small sample
       register map, on-target `cargo build --target <embedded-triple>` check, off-target
       `cargo test --features off-target` behavioral tests of read/write/modify semantics.
+
+      Implemented as `tests/ci/export/rust/{Cargo.toml,Makefile,.gitignore,src/.gitignore,
+      src/.empty,tests/off_target.rs}`, sibling to `tests/ci/export/c/`/`tests/ci/export/cpp/`
+      and reusing the same shared `tests/ci/export/yaml/define_simple_register_map.py` sample
+      map. `make -C tests/ci/export/rust all` runs `clean`, `export` (real `export-map ... rust
+      src` CLI invocation), then both `on-target` (`cargo build --target
+      thumbv7em-none-eabihf`) and `off-target-tests` (`cargo test --features off-target`)
+      unconditionally — each track's own pass/fail is always visible and `all`'s exit code is
+      non-zero if either fails, per `architecture-reviewer` finding during this task's review
+      (the first cut chained them serially, so `off-target-tests` never ran once `on-target`
+      failed). `tests/off_target.rs` has 10 tests exercising real `.read()`/`.write()`/
+      `.modify()` round-trip behavior against `Peripherals::new_off_target()`: every field
+      width class in the sample map (11/4/3/2/32-bit), `.write()`-zeroes-a-sibling-field vs.
+      `.modify()`-preserves-a-sibling-field, out-of-range-value mask truncation, and
+      cross-register/cross-module independence. All 10 pass.
+
+      Divergence discovered by this harness, NOT fixed here (out of task-13 scope — a
+      production-code bug in already-shipped task-11 output, not a harness defect): the
+      on-target check currently fails. CLI-generated `lib.rs` (from
+      `registermap/export/rust/output/templates/idiomatic/lib_template.rs.jinja2`) has no
+      `#![no_std]` attribute, so `cargo build --target thumbv7em-none-eabihf` fails with
+      `error[E0463]: can't find crate for `std`` cascading into ~19 "cannot find X in this
+      scope" errors for prelude items (`FnOnce`, `derive`, `Option`/`Some`/`None`) that
+      `std`'s implicit prelude normally supplies. Hand-verified that adding `#![no_std]` to
+      `lib.rs` fixes the on-target build cleanly and does not break the off-target host
+      build/`cargo test` (confirmed twice, independently, in this session). Needs a follow-up
+      task: add `#![no_std]` to `lib_template.rs.jinja2` through a proper red-green cycle (a
+      task-11-style unit test asserting the generated `lib.rs` contains `#![no_std]`, then the
+      one-line template fix) before this feature can be considered fully working on-target.
 - [ ] 14. Add `rust-exporter-tests` stage to `.gitlab-ci.yml`, resolving the toolchain-image
       open question (extend existing C/C++ image vs. new image).
 - [ ] 15. Document the `rust` language in `docs/exporter.rst` (CLI usage, default output tree,
