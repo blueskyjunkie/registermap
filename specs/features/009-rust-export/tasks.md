@@ -87,8 +87,28 @@ Implements: `design.md` in this directory
       thumbv7em-none-eabihf` builds cleanly, and `cargo test --features off-target` still passes
       all 10 behavioral tests, confirming the off-target path was not regressed. This feature is
       now fully working on-target as well as off-target.
-- [ ] 14. Add `rust-exporter-tests` stage to `.gitlab-ci.yml`, resolving the toolchain-image
+- [x] 14. Add `rust-exporter-tests` stage to `.gitlab-ci.yml`, resolving the toolchain-image
       open question (extend existing C/C++ image vs. new image).
+
+      Resolved as a new dedicated image, analogous to the existing `CPP_IMAGE_PATH`: added
+      `RUST_IMAGE_PATH: registry.gitlab.com/registermap/utility/registry-images/rust-build:0.1.0`
+      to the top-level `variables:` block, and a `rust-exporter-tests` job mirroring
+      `cpp-exporter-tests`/`c-exporter-tests` exactly (`stage: test`, `dependencies:
+      [build-wheel-package]`, `parallel: matrix: *exporter-python-versions`, `<<: [
+      *feature-restricted, *prepare-exporter ]`), running the real harness: `script: - 'make -C
+      tests/ci/export/rust all'`.
+
+      Divergence worth flagging: `rust-build:0.1.0` is a new pinned image in the separate
+      `registermap/utility/registry-images` GitLab project — nothing in this repo builds or
+      publishes it (same situation as the existing `gpp-build` image referenced by
+      `CPP_IMAGE_PATH`). Wiring `.gitlab-ci.yml` to reference it is correct and in scope for this
+      task, but the `rust-exporter-tests` stage will fail at pipeline run time with an image-pull
+      error until someone with access to that separate utility-images project builds and pushes
+      `rust-build:0.1.0` there (needs a Rust toolchain with `rustup target add
+      thumbv7em-none-eabihf`, matching what `tests/ci/export/rust/` needs). That publishing step
+      is out of scope for this repo. Locally confirmed: `.gitlab-ci.yml` is valid YAML and `make
+      -C tests/ci/export/rust all` — the exact script line added — passes (on-target build +
+      10/10 off-target behavioral tests).
 - [ ] 15. Document the `rust` language in `docs/exporter.rst` (CLI usage, default output tree,
       `off-target` feature) and add the harness command to `CLAUDE.md`.
 - [ ] 16. Update `specs/system/003-export-pipeline/requirements.md` (remove Rust from
