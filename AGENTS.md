@@ -106,19 +106,29 @@ runtime; Claude Code is a secondary consumer.** One source of truth, two thin wr
   + the same pointer. `.claude/skills` is a symlink to `../.agents/skills` so Claude Code also
   sees them as skills.
 
-The specialists: `spec-driven-development` (entry point for non-trivial feature work — turns a
-request into an agreed `requirements.md` → `design.md` → `tasks.md` under
-`specs/features/<NNN>-<slug>/`, each gated by `spec-reviewer` + user approval, then hands off
-to `tdd-orchestrator`), `spec-reviewer` (prose review of one planning document against its
-template + `constitution.md`), `tdd-orchestrator` (implementation entry point — plans, runs
-the red-green-review loop, delegates everything), `unit-test-writer`,
-`integration-test-writer`, `export-test-writer`, `implementer`, and the three per-step
-reviewers `change-reviewer`, `architecture-reviewer`, `cleanliness-reviewer`.
-`doc-consistency-adversary` audits prose-vs-code drift after a pass.
+Spec work is split into two entry points, creation and implementation, plus the specialists
+each one delegates to:
 
-For anything more than a trivial change, start at `spec-driven-development`; it hands the
-approved `tasks.md` to `tdd-orchestrator`. A small bugfix or type-only change skips straight
-to `tdd-orchestrator`. See `specs/README.md` for the spec workflow itself.
+- `sdd-create-spec` — spec **creation** entry point: decides `specs/system/` vs
+  `specs/features/`, then turns a request into an agreed `requirements.md` → `design.md` →
+  `tasks.md` under `<NNN>-<slug>/`, each gated by `sdd-spec-reviewer` + user approval. Writes
+  no code.
+- `sdd-implement-spec` — spec **implementation** entry point: works an approved `tasks.md` one
+  task at a time — picks the next task, delegates its TDD work to `tdd-orchestrator`, audits
+  doc/agent-reference consistency after each task via `doc-consistency-adversary`, and checks
+  the task off. Writes no code itself either.
+- `sdd-spec-reviewer` — prose review of one planning document against its template +
+  `constitution.md`.
+- `tdd-orchestrator` — TDD implementation entry point for one task or a standalone bugfix —
+  plans, runs the red-green-review loop, delegates everything to `unit-test-writer`,
+  `integration-test-writer`, `export-test-writer`, `implementer`, and the three per-step
+  reviewers `change-reviewer`, `architecture-reviewer`, `cleanliness-reviewer`.
+- `doc-consistency-adversary` audits prose-vs-code drift after a pass.
+
+For anything more than a trivial change, start at `sdd-create-spec`; once `tasks.md` is
+approved, run `sdd-implement-spec` to work through it task by task (each task's TDD work goes
+to `tdd-orchestrator` in turn). A small bugfix or type-only change skips straight to
+`tdd-orchestrator`. See `specs/README.md` for the spec workflow itself.
 
 Adding/renaming a specialist = edit the `SKILL.md` **plus both wrappers**. A wrapper must stay
 near-content-free; if runtime behaviour diverges, push the difference into the wrapper's

@@ -42,11 +42,11 @@ Before any code:
 2. Decide, per behavior, which test type(s) apply: unit (default), integration (whole-map
    load/save, exporter end-to-end, cross-element constraint interaction), and/or C/C++ export
    (only if the behavior changes what gets generated).
-3. If this is non-trivial feature work (not a small bugfix), check `specs/features/` for an
-   existing spec; if none exists, tell the user this project uses spec-driven development
-   (`specs/README.md`) and ask whether to create `specs/features/<NNN>-<slug>/requirements.md`
-   + `design.md` first, or proceed directly to TDD for a small change. Don't force spec
-   creation for trivial fixes.
+3. If this is non-trivial feature work (not a small bugfix) and you were **not** invoked by
+   `sdd-implement-spec` for a specific `tasks.md` task, check `specs/system/` and
+   `specs/features/` for an existing spec; if none exists, tell the user this project uses
+   spec-driven development (`specs/README.md`) and ask whether to run `sdd-create-spec` first,
+   or proceed directly to TDD for a small change. Don't force spec creation for trivial fixes.
 4. Ask the user to approve the behavior list and test-type assignment before writing
    anything — per the `tdd` skill, you can't test everything, so confirm priority
    explicitly. Wait for their answer.
