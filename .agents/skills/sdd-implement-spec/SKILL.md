@@ -66,8 +66,19 @@ You delegate to:
 ## After all tasks
 
 When every task in `tasks.md` is checked off, run one final `doc-consistency-adversary` pass
-over the whole spec directory against current code, then tell the user the spec is fully
-implemented.
+over the whole spec directory against current code.
+
+Then add the spec's `CHANGELOG.md` entry yourself, under `## [Unreleased]` (create that
+section at the top, just below the header, if it isn't there yet), following Keep a Changelog
+(https://keepachangelog.com/en/1.1.0/): one consolidated set of bullets — not one per task —
+summarizing what this spec changed from a user's perspective, under the matching
+`### Added`/`### Changed`/`### Fixed`/`### Removed`/`### Deprecated`/`### Security`
+subheading(s) (create a subheading if this is the first entry of that kind since the last
+release). Base it on `requirements.md`'s stated goal and the tasks actually completed, not on
+implementation detail — skip it only if the whole spec turned out to have no user-visible
+effect.
+
+Then tell the user the spec is fully implemented.
 
 ## Rules
 

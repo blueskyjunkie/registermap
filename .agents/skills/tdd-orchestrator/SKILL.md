@@ -82,7 +82,18 @@ Before any code:
    tests/ci/export/cpp all` if export output changed). All must pass before declaring the work done.
 3. If a `specs/features/<NNN>-<slug>/tasks.md` exists for this work, check off completed
    tasks and note any divergence from `design.md` directly in that file.
-4. Stage, in the shell, exactly the files this task added, changed, or removed — never sweep
+4. If this is spec-less work — a standalone feature/bugfix with no `tasks.md`, not a task
+   delegated to you by `sdd-implement-spec` — add an entry to `CHANGELOG.md` under
+   `## [Unreleased]` (create that section at the top, just below the header, if it isn't
+   there yet), following Keep a Changelog (https://keepachangelog.com/en/1.1.0/): one terse,
+   user-facing bullet under the matching `### Added`/`### Changed`/`### Fixed`/`### Removed`/
+   `### Deprecated`/`### Security` subheading (create the subheading if this is the first
+   entry of that kind since the last release). Describe the externally-visible behavior, not
+   the implementation — skip entirely for changes with no user-visible effect (pure refactors,
+   test-only changes, internal doc fixes). If you *were* delegated a single task by
+   `sdd-implement-spec`, skip this step — it adds one consolidated entry for the whole spec
+   once every task lands, rather than one per task.
+5. Stage, in the shell, exactly the files this task added, changed, or removed — never sweep
    in unrelated stray changes you happen to find sitting in the working tree; flag those to
    the user instead of staging or discarding them. Then, in the shell, write a commit message
    for the task to a file under `.git/` (never commit it as tracked repo content), following this repo's
