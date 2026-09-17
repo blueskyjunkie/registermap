@@ -11,17 +11,19 @@ implementation) and this repo's `CLAUDE.md` / `specs/constitution.md`.
 
 ## How delegation works here
 
-Each specialist below is registered as a sub-agent for both runtimes — opencode
-(`.opencode/agent/<name>.md`) and Claude Code (`.claude/agents/<name>.md`) — and each of
-those thin wrappers just loads its real instructions from the sibling skill file
-`.agents/skills/<name>/SKILL.md` (this file's directory's siblings).
+Each specialist's real instructions live in the sibling skill file
+`.agents/skills/<name>/SKILL.md` (this file's directory's siblings) — that file is the single
+source of truth regardless of runtime. Claude Code additionally registers each specialist as a
+named sub-agent (`.claude/agents/<name>.md`, a thin wrapper that just loads the skill file); to
+delegate there, spawn a sub-agent via the Task mechanism with the agent name set to the
+specialist's name, e.g. `unit-test-writer`.
 
-To delegate, spawn a sub-agent via your runtime's Task mechanism with `subagent_type`
-(opencode) / the agent name (Claude Code) set to the specialist's name, e.g.
-`unit-test-writer`. Give it a self-contained prompt: the paths, the single behavior in
-scope, and any prior review findings — sub-agents do not see this conversation. If your
-runtime cannot resolve the named sub-agent, fall back to a generic sub-agent and tell it in
-the prompt to read `.agents/skills/<name>/SKILL.md` first and follow it.
+Not every runtime registers every specialist as a named agent — this skill itself is invoked
+directly as `sdd-implement-spec`'s orchestrator on opencode, for instance, rather than through
+a separate `tdd-orchestrator` agent. When the named sub-agent doesn't resolve, spawn a generic
+sub-agent instead and tell it in the prompt to read `.agents/skills/<name>/SKILL.md` first and
+follow it exactly. Either way, give it a self-contained prompt: the paths, the single behavior
+in scope, and any prior review findings — sub-agents do not see this conversation.
 
 Fire the three reviewers as parallel sub-agent calls in a single message.
 

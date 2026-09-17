@@ -94,17 +94,34 @@ investigation (e.g. a bug noticed while doing unrelated work).
 ### TDD agent/skill system
 
 Feature/bugfix work is driven by a set of specialist agents. **`opencode` is the primary
-runtime; Claude Code is a secondary consumer.** One source of truth, two thin wrappers:
+runtime; Claude Code is a secondary consumer.** One source of truth, shaped differently per
+runtime because opencode has no built-in "delegate, get a report, loop until clean" primitive
+the way Claude Code's sub-agent model does, and an opencode conversation doesn't survive a
+restart:
 
-- `.agents/skills/<name>/SKILL.md` — the real instructions for every specialist. Runtime-neutral
-  prose ("run in the shell", "delegate a sub-agent"), no tool names hard-coded. Edit behaviour
-  here and nowhere else.
-- `.opencode/agent/<name>.md` — opencode wrapper: frontmatter (`mode`, `permission` — reviewers
-  get `edit: deny`/`write: deny`) + one line pointing at the skill. opencode also auto-discovers
-  the skills directly from `.agents/skills/` as `skill`-tool entries.
-- `.claude/agents/<name>.md` — Claude Code wrapper: frontmatter (`model`, restricted `tools:`)
-  + the same pointer. `.claude/skills` is a symlink to `../.agents/skills` so Claude Code also
-  sees them as skills.
+- `.agents/skills/<name>/SKILL.md` — the real instructions for every specialist, for both
+  runtimes. Runtime-neutral prose ("run in the shell", "delegate a sub-agent"), no tool names
+  hard-coded. Edit behaviour here first, always.
+- `.claude/agents/<name>.md` — one thin wrapper per specialist (12 of them): frontmatter
+  (`model`, restricted `tools:`) + one line pointing at the skill. `.claude/skills` is a
+  symlink to `../.agents/skills` so Claude Code also sees them as skills. Claude Code's own
+  sub-agent model handles delegation and the review/re-review loop natively, so these wrappers
+  stay near-content-free.
+- `.opencode/agent/` — only two agents are registered: `sdd-create-spec.md` and
+  `sdd-implement-spec.md`. Each embodies its entire workflow end-to-end inline: it still reads
+  and follows the matching skill (and, for `sdd-implement-spec`, the `tdd-orchestrator` skill
+  too, since there is no separate `tdd-orchestrator` opencode agent to delegate to — it runs
+  that loop itself), but the wrapper spells out, as literal steps, the spawn → review → fix →
+  re-review loop and a disk-based resume procedure (reconstructing progress from `tasks.md`
+  checkboxes, spec `Status:` lines, and git state, since the todo list and conversation don't
+  persist across a restart). These two are the deliberate exception to "wrappers stay
+  near-content-free" — the content they carry is runtime-loop mechanics, not a fork of the
+  skills' workflow content. No other specialist (`unit-test-writer`, `implementer`,
+  `change-reviewer`, `architecture-reviewer`, `cleanliness-reviewer`,
+  `export-test-writer`, `integration-test-writer`, `doc-consistency-adversary`,
+  `sdd-spec-reviewer`, `tdd-orchestrator`) is registered as an opencode agent; the two `sdd-*`
+  agents spawn them as generic sub-agents pointed at `.agents/skills/<name>/SKILL.md` instead.
+  opencode also auto-discovers skills directly from `.agents/skills/` as `skill`-tool entries.
 
 Spec work is split into two entry points, creation and implementation, plus the specialists
 each one delegates to:
@@ -130,9 +147,12 @@ approved, run `sdd-implement-spec` to work through it task by task (each task's 
 to `tdd-orchestrator` in turn). A small bugfix or type-only change skips straight to
 `tdd-orchestrator`. See `specs/README.md` for the spec workflow itself.
 
-Adding/renaming a specialist = edit the `SKILL.md` **plus both wrappers**. A wrapper must stay
-near-content-free; if runtime behaviour diverges, push the difference into the wrapper's
-"This runtime:" note, never fork the skill.
+Adding/renaming a specialist = edit the `SKILL.md`, plus its `.claude/agents/<name>.md`
+wrapper (stays near-content-free — push any runtime divergence into its "This runtime:" note,
+never fork the skill). There is no matching opencode wrapper to update per specialist — instead
+check both `.opencode/agent/sdd-{create,implement}-spec.md` for any inline step that names the
+old specialist (a spawn instruction, a delegation target, a per-step description) and update it
+to match.
 
 ## Architecture
 

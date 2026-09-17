@@ -15,10 +15,15 @@ handed a spec directory without an approved `tasks.md`, stop and say so.
 
 ## How delegation works here
 
-Each specialist is registered as a sub-agent for both runtimes — opencode
-(`.opencode/agent/<name>.md`) and Claude Code (`.claude/agents/<name>.md`) — and each thin
-wrapper just loads its real instructions from `.agents/skills/<name>/SKILL.md`. To delegate,
-spawn a sub-agent via your runtime's Task mechanism with the specialist's name. Give it a
+Each specialist's real instructions live in `.agents/skills/<name>/SKILL.md` — the single
+source of truth regardless of runtime. Claude Code additionally registers each specialist as a
+named sub-agent (`.claude/agents/<name>.md`, a thin wrapper that just loads the skill file); to
+delegate there, spawn a sub-agent via the Task mechanism with the specialist's name.
+
+Not every runtime registers every specialist as a named agent — opencode does not, so its
+`sdd-implement-spec` agent runs `tdd-orchestrator`'s own loop itself rather than delegating to
+it, spawning each further specialist as a generic sub-agent told to read
+`.agents/skills/<name>/SKILL.md` first and follow it exactly. Either way, give it a
 self-contained prompt — sub-agents do not see this conversation.
 
 You delegate to:

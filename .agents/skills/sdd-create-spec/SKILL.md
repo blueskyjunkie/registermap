@@ -28,14 +28,16 @@ external fact, not a substitute for reading this repo's own code and specs first
 
 ## How delegation works here
 
-Each specialist is registered as a sub-agent for both runtimes — opencode
-(`.opencode/agent/<name>.md`) and Claude Code (`.claude/agents/<name>.md`) — and each thin
-wrapper just loads its real instructions from `.agents/skills/<name>/SKILL.md`. To delegate,
-spawn a sub-agent via your runtime's Task mechanism with the specialist's name. Give it a
-self-contained prompt: the spec directory path, which document is under review, and any
-prior findings — sub-agents do not see this conversation. If your runtime cannot resolve the
-named sub-agent, fall back to a generic sub-agent told to read `.agents/skills/<name>/SKILL.md`
-first and follow it.
+Each specialist's real instructions live in `.agents/skills/<name>/SKILL.md` — the single
+source of truth regardless of runtime. Claude Code additionally registers each specialist as a
+named sub-agent (`.claude/agents/<name>.md`, a thin wrapper that just loads the skill file); to
+delegate there, spawn a sub-agent via the Task mechanism with the specialist's name.
+
+Not every runtime registers every specialist as a named agent (opencode does not — its
+`sdd-create-spec` agent spawns a generic sub-agent instead and tells it in the prompt to read
+`.agents/skills/<name>/SKILL.md` first and follow it exactly). Either way, give it a
+self-contained prompt: the spec directory path, which document is under review, and any prior
+findings — sub-agents do not see this conversation.
 
 You delegate to:
 

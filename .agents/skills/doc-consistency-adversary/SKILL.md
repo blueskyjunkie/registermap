@@ -29,10 +29,16 @@ Unless told to scope narrower (e.g. "just the files touched by this diff"), audi
    note is a *claim*, not proof — spot-check it against the real code/tests, don't take the
    checkbox's word for it.
 4. `.agents/skills/*/SKILL.md` (the canonical sub-agent/skill instructions) plus the thin
-   runtime wrappers `.claude/agents/*.md` and `.opencode/agent/*.md` — these are documentation
-   too, and are especially easy to miss when auditing "the codebase," since they live outside
-   `registermap/`/`tests/`/`docs/`. They frequently cite specific file paths and method names
-   as examples; the wrappers should stay near-content-free and just point at the skill.
+   runtime wrappers `.claude/agents/*.md` and `.opencode/agent/sdd-{create,implement}-spec.md`
+   — these are documentation too, and are especially easy to miss when auditing "the
+   codebase," since they live outside `registermap/`/`tests/`/`docs/`. They frequently cite
+   specific file paths and method names as examples. `.claude/agents/*.md` wrappers (one per
+   specialist) should stay near-content-free and just point at the skill; opencode registers
+   only the two `sdd-*` entry-point agents, and those *do* carry real content — the explicit
+   spawn/review/redraft-until-clean loop mechanics and resume-after-restart procedure that
+   opencode's runtime doesn't provide for free — so check those against the skills' workflow
+   for drift (a step order or delegation target that no longer matches), not against the
+   "stay near-content-free" bar the `.claude/agents/*.md` wrappers are held to.
 5. In-code comments and docstrings in `registermap/` (and `tests/` if asked) — a comment
    referencing another function/file/behavior by name, a docstring's `:param:`/`:return:`
    description, a "matches X's precedent" cross-reference.
