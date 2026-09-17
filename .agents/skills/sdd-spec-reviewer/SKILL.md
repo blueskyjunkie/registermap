@@ -57,39 +57,53 @@ Read `specs/README.md`, `specs/constitution.md`, and the matching template in
    design element that serves no stated requirement (scope creep).
 9. **Real file paths.** "Affected components" cites paths that exist (or are plausibly new in
    the right package) — not `structure/elements/...`, which has not existed since spec `013`.
-10. **Propagation mechanism** (constitution §1, §2). New address/size relationships go through
+10. **Real named symbols.** Every class, method, property, or enum value the design cites by
+    name — not just the file it lives in — actually exists with that exact spelling and
+    semantics in the current source. Grep or read the cited file yourself; do not accept a
+    plausible-looking name on faith. This applies doubly to anything describing *direction* or
+    *perspective* (e.g. a bidirectional map's "source" vs "destination" side, an enum's actual
+    member values, which object owns which attribute) — get the actual definition and its
+    docstring, don't infer semantics from the name alone. A design that cites a symbol you
+    cannot confirm gets a finding, even if the rest of the design reads plausibly; a symbol the
+    design flags itself as "to be confirmed during implementation" is fine and not a finding.
+11. **Propagation mechanism** (constitution §1, §2). New address/size relationships go through
     `Observable`/`add_observer`/`review_address_change`/`review_size_change`, not direct
     mutation. Addresses are derived from order + size + constraints, never assigned directly
     outside `FixedAddress`. If the design sketches a propagation path, sanity-check it reads
     plausibly against `specs/system/001-domain-model-and-propagation/`.
-11. **pydantic-first** (constitution §4). New persistent/structural/memory/constraint fields
+12. **pydantic-first** (constitution §4). New persistent/structural/memory/constraint fields
     get a `core/io_model/` model (new or extended); a legacy `core/elements/` class exposing
     them wraps that model per `core/memory/_configuration.py`. Flag new hand-rolled YAML
     parsing.
-12. **Constraints self-validate** (constitution §3) — a new constraint type attaches a
+13. **Constraints self-validate** (constitution §3) — a new constraint type attaches a
     `ConstraintObserver` via `ConstraintTable`, not a central validation pass.
-13. **Naming** (constitution §7) — new names are PEP-8 snake_case; the design states which
+14. **Naming** (constitution §7) — new names are PEP-8 snake_case; the design states which
     convention it follows and it matches the file being changed.
-14. **Exporter stays a consumer** (constitution §9) — if `export/` is touched, it renders
+15. **Exporter stays a consumer** (constitution §9) — if `export/` is touched, it renders
     values the domain model already produced, it does not recompute address/size/layout.
-15. **Alternatives considered** has at least one real alternative with a reason it lost, or a
+16. If the design adds an abstract method to a shared base class (e.g. anything under
+    `export/base/`), every existing concrete subclass is listed in "Affected components" with
+    an implementation plan — not just the subclasses this feature happens to care about. Grep
+    for the base class's other subclasses yourself; an abstract method with one subclass
+    missing breaks that subclass's instantiation entirely, not just this feature.
+17. **Alternatives considered** has at least one real alternative with a reason it lost, or a
     credible statement that only one approach applies.
-16. Every "Constitution compliance" claim from `requirements.md` still holds in the design;
+18. Every "Constitution compliance" claim from `requirements.md` still holds in the design;
     any newly-required violation is stated explicitly with its reason.
 
 ### tasks.md
 
-17. **Design traceability.** Every non-trivial design element has a task; no task introduces
+19. **Design traceability.** Every non-trivial design element has a task; no task introduces
     work the design does not describe.
-18. Tasks are small and independently testable — each is roughly one red-green slice or
+20. Tasks are small and independently testable — each is roughly one red-green slice or
     smaller, in a sensible implementation order (model before wrapper before wiring before
     integration test). Each task should be scoped so `sdd-implement-spec` can hand it to
     `tdd-orchestrator` as a single unit of work.
-19. **Tests are tasked** (constitution §8): explicit unit-test tasks under `tests/ci/unit/`
+21. **Tests are tasked** (constitution §8): explicit unit-test tasks under `tests/ci/unit/`
     mirroring package layout; integration-test tasks under `tests/ci/integration/` if
     whole-map load/save, the exporter, or cross-element constraint behaviour is touched;
     export-harness tasks if generated C/C++ output changes shape.
-20. A final task covers `ruff format` / `ruff check` / `mypy` clean and the 90% coverage
+22. A final task covers `ruff format` / `ruff check` / `mypy` clean and the 90% coverage
     floor maintained. A doc-update task exists if `requirements.md` describes user-facing
     behaviour change.
 

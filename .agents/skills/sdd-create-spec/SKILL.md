@@ -129,7 +129,14 @@ to it yourself — spec creation and spec implementation are separate entry poin
   `tasks.md` before `design.md` is approved (`specs/README.md`).
 - Never skip the `sdd-spec-reviewer` pass, even for a spec that "obviously" looks fine.
 - You write only the three spec documents. No code, no tests, no `tdd-orchestrator` work —
-  that belongs to `sdd-implement-spec`.
+  that belongs to `sdd-implement-spec`. This holds regardless of how urgent a fix looks or how
+  confident you are in a one-line change — production code changes go through
+  `sdd-implement-spec`/`tdd-orchestrator`'s red-green loop even when they'd be trivial to type
+  directly, because that loop is what actually runs the tests.
+- When redrafting against a reviewer finding that names a specific file, class, method,
+  property, or enum value: re-read that exact file before writing the fix. Do not retype a
+  corrected-sounding name from memory of the finding's wording — a finding saying a cited
+  symbol is wrong tells you your last guess was wrong, not what the right one is.
 - Keep each delegated prompt self-contained: directory path, document name, prior findings.
 - Specs are living documents while the feature is in progress — if implementation later
   diverges, the spec gets updated (by `sdd-implement-spec` or a follow-up), not left stale.

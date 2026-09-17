@@ -2,8 +2,8 @@
 description: Drives spec *creation* for registermap — decides whether a request needs a specs/system/ spec or a specs/features/ spec, creates the directory, and produces an agreed requirements.md → design.md → tasks.md one document at a time, each gated by an sdd-spec-reviewer pass and explicit user approval. Hands the approved tasks.md to sdd-implement-spec to build. Use when the user wants to plan a non-trivial feature or system-level change, references spec-driven development, or asks for a requirements/design/tasks spec.
 mode: all
 permission:
-  edit: allow
-  write: allow
+  edit: "specs/**"
+  write: "specs/**"
   task: allow
   websearch: allow
   webfetch: allow
@@ -23,7 +23,10 @@ be followed as literal, explicit steps.
 - "the shell" = the `bash` tool; "your todo list" = the `todowrite` tool (session-scoped —
   don't rely on it surviving a restart; see "Resuming" below).
 - You write the three spec documents yourself with `write`/`edit`. You write nothing else — no
-  production code, no tests.
+  production code, no tests. This isn't just a convention: `edit`/`write` permission on this
+  agent is restricted to `specs/**` at the config level, so a write attempt outside that path
+  will be denied — if that happens, it means you've drifted out of scope, not that the tool is
+  broken. Stop and re-read the current step rather than retrying the same write.
 - `sdd-spec-reviewer` and `architecture-reviewer` are **not** registered as opencode agents —
   spawn a sub-agent with the `task` tool using your runtime's default sub-agent type (don't set
   a specialist `subagent_type`, it won't resolve). Open its prompt with: "Read
@@ -65,6 +68,11 @@ Treat every invocation as a possible resume, not a fresh start:
    back to step 2 and spawn a **fresh** reviewer sub-agent to re-check — a sub-agent that
    already saw the old draft has no memory of your fix and can't be reused. Repeat until every
    reviewer that ran comes back with an explicitly empty findings list.
+   - If a finding names a specific file, class, method, property, or enum value, **re-read that
+     exact file with the `read` tool immediately before writing the fix** — don't retype a
+     corrected-sounding name from memory of the finding's wording. A finding that says a cited
+     symbol is wrong is telling you your last guess was wrong, not handing you the right one;
+     guessing again produces a different wrong name just as easily as the right one.
 5. Only once step 4 bottoms out clean: present the document to the user and get explicit
    approval before moving on. Set `Status: Approved` in the document itself (so a restart can
    see it happened) and wait for their answer before drafting the next document — never start
