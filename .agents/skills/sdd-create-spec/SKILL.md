@@ -112,6 +112,8 @@ You do **not** delegate to `tdd-orchestrator` yourself — that only happens ind
 2. Delegate to `sdd-spec-reviewer` with `document: tasks.md`.
 3. Redraft against findings; re-review until clean.
 4. Present to the user, get explicit approval.
+5. Once user has approved, stage files in git for commit & provide a commit message in a file
+   for the user to use with `git commit -F`
 
 ## Step 4: Hand off to implementation
 
