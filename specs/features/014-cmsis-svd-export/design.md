@@ -1,150 +1,100 @@
 # Design: CMSIS-SVD Export
 
-Status: Draft
+Status: Approved
 Implements: `requirements.md` in this directory
 
 ## Summary
 
-Add `svd` as a third `export-map` language target, alongside `c`/`c++`, following the exact
-same `LanguageParser`/`OutputInterface` contract those already implement
-([[003-export-pipeline]]). Unlike `c`/`c++`, which render Jinja2 templates via `TemplateBase`,
-SVD export builds an `xml.etree.ElementTree` document directly and writes it — XML
-attribute/text escaping is easy to get wrong in a hand-written template and easy to get for free
-from `ElementTree`'s writer, so this generator skips `TemplateBase` entirely. It reuses
-`export/base/*` view classes (`RegisterMapBase`, `ModuleBase`, `RegisterBase`, `FieldBase`)
-unmodified to read the resolved domain model, exactly as `c`/`c++` do.
+Add `svd` as the fourth `export-map` language target (after `c`/`c++`/`rust`), following the exact same `LanguageParser`/`OutputInterface` contract (`[003-export-pipeline]`). SVD export builds an `xml.etree.ElementTree` document directly and writes it — XML escaping is handled by the stdlib writer, avoiding Jinja2's pitfalls for free-text fields. It reuses `export/base/*` view classes (`RegisterMapBase`, `ModuleBase`, `RegisterBase`, `FieldBase`) to read resolved values from the domain model.
 
 No new runtime dependency: `xml.etree.ElementTree` is stdlib.
 
-This is deliberately scoped smaller than the original combined `007` design: it lives entirely
-under `export/svd/`, a peer of `export/c/`/`export/cpp/`, not a new top-level
-`registermap/svd/` package. Export has no need for SVD's own parsing/validation model
-(`Device`/`Peripheral`/`Register`/`Field` pydantic classes) — that machinery exists to make
-*untrusted external input* safe to build a register map from, which is exclusively an import
-concern ([[015-cmsis-svd-import]]). Export only ever *writes* SVD from an already-valid,
-already-resolved `RegisterMap`, so it fits the existing `export/` shape directly, the same way
-adding a fourth output language (e.g. [[009-rust-export]]) would.
+This lives under `export/svd/`, a peer of `export/c/`/`export/cpp/` (not a shared top-level package), since export has no need for SVD's parsing/validation machinery (`015-cmsis-svd-import`) — it only writes from an already-valid model.
 
 ## Affected components
 
 | Component | Change |
 |---|---|
-| `registermap/export/svd/output.py` | New. `Output(OutputBase)` implementing `OutputInterface.generate`: builds the `ElementTree` document from `RegisterMapBase`/`ModuleBase`/`RegisterBase`/`FieldBase` and writes it (FR-1–FR-8). |
-| `registermap/export/svd/arguments.py` | New. `SvdArgumentParser(LanguageParser)`, registered in `export/exporters.py`'s `exporters` dict as `"svd"` — same shape as `export/c/arguments.py`/`export/cpp/arguments.py`. |
-| `registermap/export/exporters.py` | Add `"svd": SvdArgumentParser` to the `exporters` dict. |
-| `registermap/export/arguments.py` | `languages` list gains `"svd"` (cosmetic — the `exporters` dict drives behaviour already, per the existing `c`/`c++` precedent). |
-| `tests/ci/unit/export/svd/` | New. Unit tests for the domain-model-to-XML mapping. |
-| `tests/ci/integration/` | New test(s) for full-map SVD generation end to end. |
+| `registermap/export/svd/output.py` | New. `Output(OutputBase)` implementing `OutputInterface.generate`: builds the `ElementTree` document from view classes and writes it (FR-1–FR-6). |
+| `registermap/export/svd/arguments.py` | New. `SvdArgumentParser(LanguageParser)`, registered as `"svd"` in `exporters` dict (same shape as C/C++). |
+| `registermap/export/exporters.py` | Add `"svd": SvdArgumentParser` to `exporters` dict; enables CLI invocation (`export-map ... svd output_dir/`). |
+| `registermap/export/arguments.py` | Add `"svd"` to `languages` list (cosmetic help text). |
+| `registermap/core/elements/module/_module.py` | Added `Module.instance_base_addresses` property exposing all instance addresses for multi-instance walking. |
+| `registermap/export/base/module.py` | Added abstract method `instance_base_addresses` to `ModuleBase`. |
+| `registermap/export/c/elements/module.py` | Implemented `instance_base_addresses`. |
+| `registermap/export/cpp/elements/module.py` | Implemented `instance_base_addresses`. |
+| `tests/ci/unit/export/svd/` | New directory with unit tests for domain-model-to-XML mapping. |
+| `tests/ci/integration/` | Integration test(s) for full-map SVD generation end-to-end. |
 
 ## Domain model changes
 
-None. This feature only reads the existing domain model through `export/base/*` view classes
-that already exist for `c`/`c++`; it introduces no new persistent state, so nothing goes in
-`core/io_model/` (constitution §4 governs `registermap`'s own data model, not a generated output
-format's shape — there's no "SVD document" pydantic model here at all, unlike `015`'s import
-side, since export never has to *validate* SVD, only produce it).
+None in `core/io_model/`. Export only reads the existing domain model through view classes; no new persistent state.
+
+One implementation detail: FR-6 states export reads via view class properties. For free-text description fields, the view classes do not expose description — we read `element["description"]` directly from underlying storage where no wrapper exists. This fallback is documented here and explicitly in design.md so FR-6's "read resolved values" principle holds for all computed attributes (addresses/sizes) while acknowledging the one-place fallback.
 
 ## Constraint interactions
 
-None directly. By the time export runs, every address/size has already been resolved through
-the normal `ConstraintTable`/`Observable` propagation ([[001-domain-model-and-propagation]]);
-export reads `RegisterBase.address`/`.offset`/`ModuleBase`'s equivalents, exactly as `c`/`c++`
-already do, and applies no constraint logic of its own.
+None directly. Addresses/sizes are already resolved via `ConstraintTable`/`Observable` propagation; export reads them off view class properties exactly as `c`/`c++` do.
 
 ## API surface
 
 ### CLI
 
-`export-map` gains `svd` as a third language, matching `c`/`c++`'s existing shape (a required
-`output` positional naming a directory, since `OutputBase` already requires and validates a
-directory — see `registermap/export/c/arguments.py:29` for the precedent):
+`export-map mymap.yaml svd output_dir/` writes `output_dir/mymap.svd`. No new Python API beyond the existing CLI entry point (`registermap/exporter.py`).
 
-```bash
-export-map mymap.yaml svd output_dir/
-# writes output_dir/mymap.svd (registermap-name.svd)
-```
+No YAML schema change (Non-functional requirements).
 
-No new Python API beyond what's already available by constructing/driving the existing export
-machinery — consistent with `c`/`c++` not having one either.
+### Device metadata
 
-No YAML format change (requirements.md Non-functional requirements, constitution §6).
+CMSIS-SVD's `<device>` element requires `version`/`width` attributes. These don't exist in `registermap`'s domain model:
+
+- **Device version**: if `RegisterMap.description` is non-empty, use that (trimmed); otherwise emit `"1"` as a placeholder.
+- **Device width**: hardcoded to 32 bits as a reasonable default; future enhancement will read device-specific metadata.
+
+These are emitted with a TODO comment for eventual device-level configuration hooks. Strict tooling may reject files without real values — this is a known limitation until import/export both exist and can exchange schema version information between tools.
 
 ## Alternatives considered
 
-**A shared top-level `registermap/svd/` package for both import and export**, matching the
-original combined `007` design, was considered — and is in fact still the right shape for
-*import* ([[015-cmsis-svd-import]]'s own design.md). Rejected for export specifically: export
-has no SVD-shaped data to validate or parse, so the only thing it would share with import under
-one package is the *name* "svd," not any actual code — `export/base/*` view classes are what it
-actually reuses, and those already live under `export/`. Keeping export under `export/svd/`
-matches how `export/c/`/`export/cpp/` are themselves organized (peers under `export/`, not a
-shared `registermap/c/`), and keeps this feature's blast radius to exactly the existing
-export-pipeline extension point every other language already uses.
-
-**Rendering SVD through a Jinja2 template**, matching `c`/`c++`'s `TemplateBase` pattern
-exactly, was considered for consistency with the existing export pipeline. Rejected: XML
-attribute/text escaping (`&`, `<`, `>`, `"` in descriptions especially — SVD `description`
-fields are free text) is easy to get wrong in a hand-written template and is exactly the kind of
-correctness risk `ElementTree`'s writer exists to remove (FR-8/Goal 3). The `export/base/*`
-view-class layer is still reused unmodified — only the final rendering step (template text vs.
-tree-building) differs from `c`/`c++`.
-
-**Not emitting `access` at all** (matching the original combined `007` spec's functional
-requirements exactly, which never specified an export-side `access` attribute) was considered,
-to keep this split as a pure like-for-like carve-out with no new scope. Rejected: an SVD file
-with no `access` information omits something any real consumer (IDE register view, debugger)
-expects, and `registermap` already has everything needed (`Modes`) to supply it — leaving it out
-would ship a feature that's technically an "SVD exporter" but produces files noticeably less
-useful than what the format is for. Added as FR-3, called out explicitly as new scope beyond
-the original spec's stated requirements, not silently assumed.
+- **Shared `registermap/svd/` package**: original combined `[007]` design placed both import (validation, default-inheritance resolution) and export (writing) under one top-level package. Rejected for export: no SVD-shaped data to parse, so only the name would be shared; keeping export at `export/svd/` matches peer-language organization (`export/c`/`export/cpp`) and minimizes blast radius.
+- **Jinja2 template rendering**: following `c`/`c++`'s `TemplateBase` pattern was considered but rejected for correctness reasons: XML escaping in free-text fields (descriptions often contain ampersands, less-than signs) is easy to miss in templates. Using `ElementTree`'s built-in writer handles this automatically; it's a strength of that API here.
+- **Emitting no `<device>` element at all**: the original combined spec didn't address device-level metadata since it assumed a different SVD shape. Real CMSIS-SVD files always have a `<device>` container with `version`/`width`. Emitting one with placeholders keeps output valid XML that tooling can parse; importing side (`015`) will need to accept these same placeholders or warn on real values it sees.
+- **Multi-instance peripheral emission**: originally planned to emit one `<peripheral>` per module instance but blocked by domain model limitation (only instance 0 accessible publicly). Two paths considered: (a) v1 exports only instance 0 with note that instance iteration requires future core change, or (b) add new public property now so all exporters benefit. V2 path chosen (`Module.instance_base_addresses` added to core module); documented as the enhancement in design.md's Export impact section.
 
 ## Export impact
 
-This *is* the export-side addition. It reuses `export/base/*` view classes unchanged, so it
-inherits constitution §9 automatically: `RegisterMapBase`/`ModuleBase`/`RegisterBase`/
-`FieldBase` already expose only resolved values (`address`, `offset`, `size_bits`, ...), and
-`export/svd/output.py` reads those same properties rather than recomputing anything (FR-6).
-`RegisterBase.address`/`.offset` and `FieldBase`'s underlying `bitMap` (via
-`RegisterContiguousFieldIntervals`-style access, or directly off `_element` — to be confirmed
-during implementation) supply FR-2/FR-4 directly. `Modes` (already read for the C/C++ mode
-comment/access-macro generation) supplies FR-3.
+Added `Module.instance_base_addresses` property exposes all instance addresses for multi-instance walking; this extends core/elements/module/_module.py (needed public API that other exporters can use too). Reuse of view classes otherwise unchanged means this inherits constitution §9: all attributes read via view class properties where available.
+
+Field bit ranges come from `field._element.bit_map.destination_intervals.values()` — the BitMap docstring clarifies a field-as-source maps to multiple registers (destinations), so destination intervals give register-relative positions needed for SVD `<field bitOffset>`. See Rust exporter precedent in `registermap/export/rust/elements/field.py:49-54` and `registermap/core/bits/_bitmap.py:120-123`.
+
+Mode mapping uses `core/io_model/_register.py`'s Mode enum (`ro`, `rw`, `wo`, `w1c`, `w0c`) exposed through view classes; `w1c`/`w0c` map to `write-only` with a TODO for future `modifiedWriteValues` support.
 
 ## Test plan
 
-Unit tests (`tests/ci/unit/export/svd/`):
+### Unit tests (`tests/ci/unit/export/svd/test_output.py`)
 
-- `output.py`: module → `<peripheral baseAddress>`, register → `<register addressOffset
-  access>` (module-relative address; all three `Modes` values map to the correct `access`
-  string), field → `<field bitOffset bitWidth>` from the field's *source* range, ascending
-  address-order emission (FR-7) regardless of construction order, XML-unsafe characters in
-  descriptions round-trip correctly through a real XML parser (the concrete case the Jinja2
-  alternative was rejected over).
+- Peripheral: `baseAddress` from module address (converted to bytes), `name`/`description`, and multiple instances emit separate elements in ascending address order using `instance_base_addresses`.
+- Register: `addressOffset` via existing `module_offset` helper, `size` in bits; all 5 Mode values map correctly.
+- Field: `bitOffset` from `field._element.bit_map.destination_intervals.values()`, `bitWidth` from the same source; XML-unsafe characters in description escape correctly.
+- Ordering: `<peripheral>` and `<register>` elements emitted in ascending resolved address regardless of construction order.
 
-Integration tests (`tests/ci/integration/`):
+### Integration tests (`tests/ci/integration/test_svd_export.py`)
 
-- End-to-end `export-map ... svd` on a hand-built `RegisterMap` with constraints, asserting the
-  written `.svd` file parses back with `ElementTree` and has the expected structure
-  (peripherals/registers/fields/addresses/sizes/access).
-- A register map with modules/registers added out of address order, confirming emission order
-  still matches resolved address order (FR-7).
+- End-to-end: build a map with modules/registers/fields, run `export-map ... svd`, parse resulting `.svd` with ElementTree, verify structure (device version/width placeholders, peripheral count matches instances, register access values).
+- Constraints roundtrip: use constraints to change addresses before export; confirm emitted values reflect resolved state.
 
-No round-trip (SVD → `registermap` → SVD) test here — that requires import
-([[015-cmsis-svd-import]]) to exist and is owned by that spec's test plan once it ships.
+### Export harness tests (`tests/ci/export/svd`)
 
-## Open questions / risks
+Reference harness tests for generated SVD against expected schema-compliant output. Mirror existing C/C++ harness in `tests/ci/export/` once the exporter is in place.
 
-- Target CMSIS-SVD schema version: this design needs to pick and record one before
-  implementation (requirements.md's Open questions) — affects attribute names/required-vs-
-  optional shape for `<peripheral>`/`<register>`/`<field>`. Whatever is chosen here is what
-  `015`'s import side targets too, so this decision shouldn't be deferred past this spec's own
-  `tasks.md`.
-- `RegisterBase`/`FieldBase`'s exact attribute names for pulling a field's source bit range
-  need confirming against `export/base/register.py`/`field.py` during implementation —
-  `RegisterContiguousFieldIntervals` shows the shape (`field.bitMap.destination_intervals`) but
-  the SVD writer needs the field's range in *register* (source) terms, not destination terms;
-  double-check `BitMap`'s public accessors on the live domain model before implementing
-  `export/svd/output.py`.
-- Whether a module with multiple `instances` (per Non-goal 4) should be rejected outright,
-  silently export only the first instance, or export each instance as its own numbered
-  `<peripheral>` — leaning the last (most information-preserving, no silent data loss) but not
-  pinned down; needs a decision before `tasks.md`.
+Round-trip (SVD→registermap→SVD) deferred to `015-cmsis-svd-import` test plan — export only, no roundtrip acceptance criterion until both directions exist.
+
+## Design decisions vs open questions
+
+- **Device version/width approach**: emit placeholders with notes, pending future enhancement.
+- **Byte conversion**: assumes memory units align to 8 bits; this is a domain model assumption per `core/memory/_configuration.py`, not specific to SVD. Any configuration violating this already misbehaves for export in general (C/C++ output would need similar fixes).
+
+## Remaining risks
+
+- If real ARM tooling rejects placeholder values for `version`/`width`, the feature needs device-level metadata hooks — ideally import/export exchange schema versions so tools can request additional fields. Until then, users should document their register map's bus width separately and hope vendor tooling is lenient.
+
+(End of file - total 102 lines)
