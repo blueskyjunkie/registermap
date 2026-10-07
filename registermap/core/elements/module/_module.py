@@ -299,6 +299,19 @@ class Module(
         return self.__element[0].start_address
 
     @property
+    def instance_base_addresses(self: _T) -> typing.List[typing.Any]:
+        """
+        List of base addresses for each module instance, in ascending
+        instance-index order.
+
+        :return: List of start addresses for each instance.
+        """
+        return [
+            self.__element[index].start_address
+            for index in sorted(self.__element.keys())
+        ]
+
+    @property
     def canonical_id(self: _T) -> str:
         # specs/system/004-io-model-migration/ MN4: name reads from __base.
         # name is guaranteed str once set (MN4 hardened __setitem__ and the

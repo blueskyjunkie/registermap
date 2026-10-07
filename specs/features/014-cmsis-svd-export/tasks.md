@@ -32,7 +32,8 @@ C/C++/Rust output (exception: if a TASK 8 fix touches shared code such as `core/
 
 ## Core property
 
-- [ ] **TASK 1** `[HARNESS]` — `Module.instance_base_addresses`.
+- [x] **TASK 1** `[HARNESS]` — `Module.instance_base_addresses`.
+  - Divergence: returns `List[Any]` (not `list[int]`) to match `base_address`, since `start_address` can be None before propagation settles; TASK 2 must narrow/cast or design.md be adjusted. The FixedAddress test uses a single instance: `instances=3` + `fixedAddress` raises `ConstraintError` (constraint compared against module end address); unconfirmed whether a pre-existing bug. Matters for TASK 8.
   - RED: `tests/ci/unit/core/elements/module/` test: a one-instance module returns
     `[base_address]`; a module with `instances=3` (built in Python) returns three ascending
     `start_address` ints in instance-index order; the list updates when a preceding element's
