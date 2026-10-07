@@ -802,6 +802,22 @@ class Register(
         return value
 
     def __setitem__(self: _T, key: str, value: typing.Any) -> None:
+        # specs/system/004-io-model-migration/ 15.5: mirrors Module MN4;
+        # reject non-str values for description/summary/name at the boundary
+        # instead of permissively normalizing on read.
+        if key in ("description", "summary") and not isinstance(value, str):
+            raise ConfigurationError(
+                "Register {0} must be a string, not {1}".format(
+                    key, type(value)
+                )
+            )
+        if key == "name" and value is not None and not isinstance(value, str):
+            raise ConfigurationError(
+                "Register {0} must be a string, not {1}".format(
+                    key, type(value)
+                )
+            )
+
         if key in self.__core_data:
             self.__core_data[key].validate(value)
 
@@ -822,19 +838,15 @@ class Register(
         # Assume that any change events in bit fields or constraints will be
         # taken care of using registered observers of the relevant objects.
 
-        # specs/system/004-io-model-migration/ RN1/RN2/RN3: mirror description/
-        # summary/name/mode onto the pydantic model when the value is the
-        # right type (str for description/summary/name/mode, bool for
-        # public); legacy permissive decode keeps working until a strict
-        # slice.
-        if (key in ("description", "summary", "name", "mode")) and isinstance(
-            value, str
-        ):
-            if key == "mode":
-                self.__base.mode = Modes(value)
-            else:
-                setattr(self.__base, key, value)
-        elif (key == "public") and isinstance(value, bool):
+        # specs/system/004-io-model-migration/ RN1/RN2: mirror description/
+        # summary/name onto the pydantic model (values now validated strict
+        # above). RN3: mirror mode/public when the value is the right type
+        # (str for mode, bool for public).
+        if key in ("description", "summary", "name"):
+            setattr(self.__base, key, value)
+        elif key == "mode" and isinstance(value, str):
+            self.__base.mode = Modes(value)
+        elif key == "public" and isinstance(value, bool):
             self.__base.is_public = value
 
     def __apply_bit_map(

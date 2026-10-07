@@ -735,7 +735,9 @@ As of this writing:
   the YAML decode (`acquire_str_scalar`, one shared nested helper) now raise
   `ConfigurationError("Module <key> must be a string, not <type>")`, matching Field B3's decode
   guard. RN4 instead let an out-of-type value silently normalize to the base default; **Register
-  is now the odd one out and should be aligned to raise (follow-up task 15.5).** **§6 (approved):**
+  was aligned to raise in follow-up task 15.5:** `Register.__setitem__` now raises the same
+  `ConfigurationError` for non-str `description`/`summary`/`name` (`name=None` allowed — Optional
+  in `RegisterData`); YAML decode already raised `pydantic.ValidationError` via the io_model gate. **§6 (approved):**
   a decoded module that OMITS optional `description`/`summary` previously re-serialized `null`;
   the read-flip normalizes it to `""` (`DEFAULT_EMPTY_TEXT`). Valid maps unaffected. Full
   `tests/ci/unit tests/ci/integration` green (1028 passed, 1 xfailed); `ruff` + `mypy` clean.

@@ -37,6 +37,7 @@ from registermap.core.io_model._bitmap import BitMapData
 from registermap.core.io_model._register import Modes, RegisterData
 from registermap.core.memory import MemoryConfiguration
 from registermap.core.set import SetCollection
+from registermap.exceptions import ConfigurationError
 
 log = logging.getLogger(__name__)
 
@@ -87,6 +88,21 @@ class TestRegisterDelegatesToRegisterData:
         self.register["name"] = "myreg"
 
         assert self.register.data.name == "myreg"
+
+    @pytest.mark.parametrize("key", ["description", "summary", "name"])
+    def test_non_str_scalar_setitem_raises(self, this_context, key):
+        # specs/system/004-io-model-migration/ 15.5: mirrors Module MN4; a
+        # non-str value is rejected at the boundary instead of being silently
+        # normalized on read.
+        with pytest.raises(ConfigurationError, match="must be a string"):
+            self.register[key] = 42
+
+    def test_none_name_setitem_does_not_raise(self, this_context):
+        # specs/system/004-io-model-migration/ 15.5: name=None stays allowed
+        # (legacy default; Register.from_data passes the Optional model.name).
+        self.register["name"] = None
+
+        assert self.register["name"] is None
 
     def test_default_name_is_none(self, this_context):
         # RN9: the "unassigned" placeholder is dropped -- RegisterData.name

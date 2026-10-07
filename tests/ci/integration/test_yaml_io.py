@@ -1608,6 +1608,23 @@ class TestModuleOmittedScalarsNormalizeOnRoundTrip:
         assert reloaded_module["summary"] == ""
 
 
+class TestRegisterNonStrScalarsRejectedAtDecode:
+    """specs/system/004-io-model-migration/ 15.5 characterization pin: a
+    register whose `description`/`summary`/`name` is a non-str in the YAML is
+    rejected at decode by pydantic.
+    """
+
+    @pytest.mark.parametrize("key", ["description", "summary", "name"])
+    def test_non_str_register_scalar_raises_at_decode(self, key):
+        yaml_data = yaml.safe_load(_MODULE_OMITS_DESCRIPTION_SUMMARY_FIXTURE)
+        module = yaml_data["registermap"]["modules"][0]["module"]
+        register = module["registers"][0]["register"]
+        register[key] = 42
+
+        with pytest.raises(pydantic.ValidationError):
+            RegisterMap.from_yaml_data(yaml_data)
+
+
 class TestModuleConstraintsSerializedRepresentation:
     """MN6 (specs/system/004-io-model-migration/) guard: `Module`'s
     `__encode_core_parameters` now serializes the `constraints` YAML key by
