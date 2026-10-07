@@ -7,8 +7,18 @@
     "*": "ask",
     "bash": "allow",
     "edit": "allow",
+//    "uv run mypy *": "allow",
+//    "uv run pip list *": "allow",
+//    "uv run pip show *": "allow",
+//    "uv run pytest *": "allow",
+//    "uv run ruff *": "allow",
+//    "uv sync *": "allow",
     "external_directory": {
-      "~/git/gitlab/registermap/**": "allow"
+      "~/git/gitlab/registermap/**": "allow",
+      "~/git/gitlab/registermap-gpp-build/**": "allow",
+      "~/git/gitlab/registermap-python-build/**": "allow",
+      "~/git/gitlab/registermap-rust-build/**": "allow",
+      "~/git/gitlab/registermap-zig-build/**": "allow"
     }
   }
 }
