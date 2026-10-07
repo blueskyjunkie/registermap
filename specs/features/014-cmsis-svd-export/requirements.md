@@ -1,6 +1,6 @@
 # Requirements: CMSIS-SVD Export
 
-Status: Draft
+Status: Approved
 Author: Russell Smiley
 Date: 2026-09-17
 Related spec(s): `specs/system/003-export-pipeline/` (fourth `export-map` language following `c`/`c++`/`rust` pattern), `specs/features/015-cmsis-svd-import/` (split out of the same original combined spec as import, import depends on export's XML approach here), `specs/features/009-rust-export/` (field bit-offset derivation precedent), `specs/constitution.md` §1, §6, §9
@@ -19,7 +19,7 @@ This split out as its own lower-priority feature: unlike import (`015`), export 
 
 ## Non-goals
 
-1. CMSIS-SVD concepts with no `registermap` equivalent: device version/bus width, interrupts, enumerated values, CPU models, clusters, `modifiedWriteValues` attributes, `readAction`/`writeConstraint`. Without source data in the domain model we emit minimal `<device>` metadata (version from RegisterMap.description or `"1"`, width hardcoded to 32).
+1. CMSIS-SVD concepts with no `registermap` equivalent: device version/bus width, interrupts, enumerated values, CPU models, clusters, `modifiedWriteValues` attributes, `readAction`/`writeConstraint`. Without source data in the domain model we emit minimal `<device>` metadata (`<version>` element present but with empty text with no fallback to RegisterMap.description, width hardcoded to 32).
 2. Preserving exact XML formatting/attribute ordering of an input SVD — export always generates a fresh document.
 3. CMSIS-SVD schema versions beyond the one we target. If import (`015`) would need to support older schemas, that must be handled via conditional attributes during parse time, not export time.
 4. Emitting `dim`/`dimIncrement` array peripherals from `Module.instances`. Each instance currently exports as its own `<peripheral>`; array-style output is a future extension.
@@ -30,22 +30,24 @@ This split out as its own lower-priority feature: unlike import (`015`), export 
 An addition alongside `export-map`'s existing `c`/`c++` targets (rust is already available per `009`, making SVD the fourth target total), using the same CLI shape:
 
 ```bash
-export-map mymap.yaml svd output_dir/
-# writes output_dir/mymap.svd
+export-map -n mymap mymap.yaml svd output_dir/
+# writes output_dir/mymap.svd (file stem is --registermap-name, default "registermap", not the YAML file name)
 ```
 
 No new Python API beyond what driving `export-map`'s existing machinery already provides.
 
 ## Functional requirements
 
-- FR-1: Export emits one `<peripheral>` per `Module`, with `name` from the module's name, `description` from the module's description (when non-empty), and `baseAddress` from each `Module.instance.base_address` (resolved via normal propagation mechanism, converted to bytes).
-- FR-2: Export emits one `<register>` per `Register` within its owning `<peripheral>`, with `name`/`description` from the register, `addressOffset` as the register's resolved address minus the module's base address (accessed via `RegisterBase.module_offset`, both converted to bytes), and `size` as the register's resolved size converted from memory units to bits.
+- FR-1: Export emits one `<peripheral>` per module instance, with `name` from the module's name (suffixed per FR-10 for multi-instance modules), `description` from the module's description (when non-empty), and `baseAddress` from each entry of `Module.instance_base_addresses` (resolved via normal propagation mechanism, converted to bytes).
+- FR-2: Export emits one `<register>` per `Register` within its owning `<peripheral>`, with `name`/`description` (when non-empty) from the register, `addressOffset` as the register's resolved address minus the module's base address (accessed via `RegisterBase.module_offset`, both converted to bytes), and `size` as the register's resolved size converted from memory units to bits.
 - FR-3: Export emits `access` on each `<register>`, derived from the register's Mode: `ro` → `read-only`, `rw` → `read-write`, `wo` → `write-only`. Modes `w1c`/`w0c` emit `write-only` (conservative approximation; `modifiedWriteValues` not currently supported by export, per Non-goal 1).
-- FR-4: Export emits one `<field>` per `Field` within its owning `<register>`, with `name`/`description` from the field, and `bitOffset`/`bitWidth` derived from `field._element.bit_map.destination_intervals.values()` (the Rust exporter for `009` uses this same pattern; destination intervals are register-relative positions, not cross-register/global data bus view).
+- FR-4: Export emits one `<field>` per `Field` within its owning `<register>`, with `name`/`description` (when non-empty) from the field, and `bitOffset`/`bitWidth` derived from `field._element.bit_map.destination_intervals.values()` (the Rust exporter for `009` uses this same pattern; destination intervals are register-relative positions, not cross-register/global data bus view).
 - FR-5: A register with exactly one field spanning its full declared width still emits that field explicitly — no special-casing to omit trivial single-field registers. Keeps exported structure a direct reflection of the domain model.
-- FR-6: Export reads resolved values via `export/base/*` view class properties or their core element backing for cases where view classes don't expose them (description). New `Module.instance_base_addresses` property (added in design phase) enables multi-instance support, so export can read all instance addresses directly without re-computation.
+- FR-6: Export reads resolved values via `export/base/*` view class properties or their core element backing for cases where view classes don't expose them (`description`, `mode`). New `Module.instance_base_addresses` property (added in design phase) enables multi-instance support, so export can read all instance addresses directly without re-computation.
 - FR-7: `<peripheral>` and `<register>` elements are emitted in ascending resolved-address order — not required by the SVD schema, but keeps output stable and readable per constitution §1 (order defines address).
 - FR-8: XML-unsafe characters in any emitted text (`name`, `description`) are correctly escaped.
+- FR-9: `<device>` emits a `<version>` element with empty text (present, not omitted) and `<width>` 32, regardless of `RegisterMap.description`; an XML comment inside `<device>` marks both as TODO for future device-level hooks.
+- FR-10: Peripheral names are unique. A module with a single instance emits its plain module name; a module with N>1 instances emits `<name>0` .. `<name>N-1` (instance index suffix); instance addresses ascend with instance index, so this agrees with FR-7.
 
 ## Non-functional requirements
 
@@ -55,20 +57,24 @@ No new Python API beyond what driving `export-map`'s existing machinery already 
 
 ## Acceptance criteria
 
-- Given a register map with modules whose addresses have been resolved, when exported to SVD, then emitted `<peripheral>` elements use each instance's resolved `base_address` directly.
+- Given a register map with modules whose addresses have been resolved, when exported to SVD, then emitted `<peripheral>` elements use each instance's resolved base address (from `instance_base_addresses`, in bytes).
 - Given a register with `mode="rw"`, export emits `<register access="read-write">`; `ro`/`wo` map correctly; `w1c`/`w0c` emit `write-only`.
 - Given a field's description containing XML-unsafe characters, the emitted XML is well-formed and parses back to the original text.
+- Given a module with one instance, its `<peripheral name>` is the plain module name; given a module with 3 instances, names are `<name>0`, `<name>1`, `<name>2`, and all peripheral names in the document are unique.
+- Given a register map with a non-empty `RegisterMap.description`, the exported `<device><version>` still has empty text and `<width>` is 32.
 - Given modules not stored in address order, emitted elements appear in ascending resolved-address order regardless of construction order.
 
 ## Constitution compliance
 
 - **§1** (order defines address): FR-7 addresses this — emission follows resolved address.
 - **§6** (YAML compatibility): no change to `registermap`'s own YAML schema for this output-only feature.
-- **§9** (exporter stays a consumer): FR-6 states we read via view class properties where available, direct storage access documented explicitly for description fields where no wrapper exists.
+- **§9** (exporter stays a consumer): FR-6 states we read via view class properties where available, direct storage access documented explicitly for `description` and `mode` where no view wrapper exists.
 
 ## Open questions
 
-- **Device metadata**: `<device>` requires `version`/`width` which don't exist in `RegisterMap`. Export emits placeholders (version from RegisterMap.description or `"1"`, width hardcoded to 32) with a TODO comment for future device-level hooks.
+- **Multi-instance peripheral naming**: resolved (user decision, 2026-10-07), see FR-10.
+
+- **Device metadata**: `<device>` requires `version`/`width` which don't exist in `RegisterMap`. Export emits minimal metadata (version left empty with no fallback to RegisterMap.description, width hardcoded to 32) with an XML TODO comment in `<device>` for future device-level hooks. Known trade-off (user decision): strict ARM tooling may reject an empty `version`.
 - **Byte conversion**: address/size values are assumed divisible by memory-unit-bits=8. This is an existing domain model limitation, not a new one for SVD.
 
 (End of file - total 95 lines)

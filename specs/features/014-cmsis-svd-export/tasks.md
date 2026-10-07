@@ -1,19 +1,143 @@
 # Tasks: CMSIS-SVD Export
 
+Status: Approved
 Implements: `design.md` in this directory
 
-- [ ] **TASK 0.0** — `registermap/export/svd/output.py`: write the SVD generator implementing `OutputInterface.generate`. Build `ElementTree` document with `<device><version><width>`, one `<peripheral>` per module instance (each uses its own resolved `.base_address`), one `<register>` per register using `RegisterBase.module_offset`, one `<field>` per field using `field._element.bit_map.destination_intervals.values()`. Emit `<register access>` from Mode enum (`ro`→read-only, `rw`→read-write, `wo`→write-only, `w1c`/`w0c`→write-only via conservative approximation). Handle XML escaping per FR-8. Add module-instance iteration logic; read description via `element["description"]` for fields where view class doesn't expose it (FR-6 fallback documented in design.md).
+Test-first throughout (project rule): every behavioural task is a RED test followed by the GREEN
+code that passes it (exceptions: TASK 8, characterization tests written after the code, see its
+note; and the docs/wrap-up TASKs 10-11), in layer order: core property, base view, SVD views, SVD generator, CLI registration,
+integration, harness. Execute via `tdd-orchestrator`, one task at a time. Task numbers are
+referenced from `design.md`; keep them in sync.
 
-- [ ] **TASK 0.1** — `registermap/export/svd/arguments.py`: write `SvdArgumentParser(LanguageParser)` with same CLI shape as C/C++ (`output` positional + standard flags like `-o`, `--help`). Register under `"svd"` key.
+**Harness gate.** Tasks marked `[HARNESS]` touch shared code or the exporter registry that
+the C, C++ and Rust exporters can reach: TASK 1 (`core/elements/module/`), TASK 2
+(`export/base/module.py`), TASK 7 (`exporters.py`, `export/arguments.py`), TASK 9 (the new svd
+harness, whose CI wiring is shared) and the final TASK 11. Before such a task is checked off it
+must pass all harnesses (C/C++/Rust output must be unchanged):
 
-- [ ] **TASK 0.2** — `registermap/export/exporters.py`: add `"svd": SvdArgumentParser` to `exporters` dict.
+```bash
+make -C tests/ci/export/c all
+make -C tests/ci/export/cpp all
+make -C tests/ci/export/rust all
+make -C tests/ci/export/yaml all  # core Module is on the YAML export path (TASKs 1, 11)
+make -C tests/ci/export/svd all   # from TASK 9 onwards, once it exists
+```
 
-- [ ] **TASK 0.3** — `registermap/export/arguments.py`: add `"svd"` to `languages` list (cosmetic help text).
+Rationale for narrowing: TASKs 3-6 only add new files under `registermap/export/svd/`, which
+no C/C++/Rust code imports until TASK 7 wires them into `exporters.py` (hence TASK 7 runs the
+full gate: an import-time error in TASK 3-6 modules would break every language), and TASKs 8 and 10 add only tests and docs, so none of them can change
+C/C++/Rust output (exception: if a TASK 8 fix touches shared code such as `core/`,
+`export/base/` or `exporters.py`, TASK 8 becomes `[HARNESS]` for that change). Every task, gated or not, still runs `pytest tests/ci/unit`,
+`pytest tests/ci/integration`, `ruff` and `mypy`.
 
-- [ ] **TASK 1.0** — unit tests in `tests/ci/unit/export/svd/test_output.py`: test all FR-1–FR-8 scenarios including Mode enum values, bitOffset via destination_intervals, instance iteration, and XML escaping.
+## Core property
 
-- [ ] **TASK 2.0** — integration tests in `tests/ci/integration/test_svd_export.py`: end-to-end export + ElementTree parse verification; one test with modules out of address order to confirm FR-7 ordering.
+- [ ] **TASK 1** `[HARNESS]` — `Module.instance_base_addresses`.
+  - RED: `tests/ci/unit/core/elements/module/` test: a one-instance module returns
+    `[base_address]`; a module with `instances=3` (built in Python) returns three ascending
+    `start_address` ints in instance-index order; the list updates when a preceding element's
+    size changes (propagation) and when a `FixedAddress` constraint is applied.
+  - GREEN: add the property to `registermap/core/elements/module/_module.py`, reading the
+    private instance dict.
 
-- [ ] **TASK 3.0** — run `ruff format` / `ruff check --fix` / `mypy`. Confirm coverage floor maintained across full unit suite.
+## Base view
 
-(End of file - total 18 lines)
+- [ ] **TASK 2** `[HARNESS]` — concrete `ModuleBase.instance_base_addresses`.
+  - RED: `tests/ci/unit/export/base/` test: returns the core list; the C, C++ and Rust
+    `Module` views (`export/{c,cpp,rust}/elements/module.py`) can still be instantiated and
+    expose the property (guards the abstract-method breakage found in the implementation attempt).
+  - `tests/ci/unit/export/base/` already exists with `__init__.py`; add the test there.
+  - GREEN: add the non-abstract property to `registermap/export/base/module.py`. No C/C++/Rust
+    edits.
+
+## SVD views
+
+- [ ] **TASK 3** — `export/svd/elements/` views with numeric byte accessors.
+  - RED: `tests/ci/unit/export/svd/` tests: module instance base addresses in bytes,
+    register `addressOffset` in bytes (resolved address minus module base), register size in
+    bits, field `bitOffset`/`bitWidth` from `field._element.bit_map.destination_intervals`,
+    for a field at a non-zero offset and a full-width field; name/description accessors and a `mode` accessor on the `Register` view returning the enum's string `.value` (the FR-6 `element["description"]` fallback lives in the view, not the generator). Create `tests/ci/unit/export/svd/` with `__init__.py`.
+  - GREEN: add `RegisterMap`/`Module`/`Register`/`Field` view subclasses under
+    `registermap/export/svd/elements/`.
+
+## SVD generator
+
+- [ ] **TASK 4a** — peripheral skeleton and naming (FR-1, FR-10). Own red-green-review cycle;
+  tests in `tests/ci/unit/export/svd/test_register_map.py`, code in
+  `registermap/export/svd/register_map.py` (`Output(OutputBase).generate`) and `options.py`.
+  - RED: the document root is `<device>` containing a `<peripherals>` container (asserts the container
+    exists, not that `<device>` has no other children; this task creates it; TASK 6 later fills `<device>` metadata); one `<peripheral>` per module instance
+    with `name`, `description` and `baseAddress`; naming (FR-10): a 1-instance module emits the
+    plain name, a 3-instance module emits `<name>0`..`<name>2`, and all peripheral names are
+    unique; a module with an empty description emits no `<description>` element.
+  - GREEN: skeleton and naming.
+
+- [ ] **TASK 4b** — registers (FR-2). Own cycle.
+  - RED: one `<register>` per register with `name`, `description`, `addressOffset`, `size`; a
+    register with an empty description emits no `<description>` element.
+  - GREEN: register emission.
+
+- [ ] **TASK 4c** — register access (FR-3). Own cycle.
+  - RED: `access` for `ro`, `rw`, `wo`, and `w1c`/`w0c` -> `write-only` (user-confirmed, TODO
+    comment in code).
+  - GREEN: mode mapping.
+
+- [ ] **TASK 4d** — ordering (FR-7). Own cycle.
+  - RED: modules and registers constructed out of address order are emitted in ascending
+    resolved-address order; a multi-instance module emits instances ascending; equal addresses
+    tie-break by module name then instance index.
+  - GREEN: sorting.
+
+- [ ] **TASK 5** — fields and escaping (FR-4, FR-5, FR-8).
+  - RED: tests: one `<field>` per field with `name`, `description`, `bitOffset`, `bitWidth`;
+    a single full-width field is still emitted (FR-5); names/descriptions containing `&`, `<`,
+    `>` produce well-formed XML that parses back to the original text; a field with an empty
+    description emits no `<description>` element.
+  - GREEN: extend the generator.
+
+- [ ] **TASK 6** — `<device>` metadata.
+  - RED: test pinning that `<device>` contains a `<version>` element with empty text even when
+    `RegisterMap.description` is non-empty (no fallback, no `"1"`; user decision), `width` 32,
+    and an XML TODO comment inside `<device>` for future device-level hooks (asserted on the in-memory tree or via `XMLParser(target=TreeBuilder(insert_comments=True))`; default `ET.parse` drops comments).
+  - GREEN: extend the generator.
+
+## CLI registration
+
+- [ ] **TASK 7** `[HARNESS]` — `svd` language target.
+  - RED: unit tests: `SvdArgumentParser` accepts `svd <output>` and yields `SvdOptions`
+    (`generator`, `output`); `exporters["svd"]` exists; `--help` lists `svd`; the
+    options object carries the output directory (end-to-end file writing is covered in TASK 8).
+  - GREEN: `registermap/export/svd/arguments.py`, `__init__.py`, plus the `exporters.py` and
+    `arguments.py` `languages` entries.
+
+## Integration and harness
+
+- [ ] **TASK 8** — integration tests, `tests/ci/integration/test_svd_export.py`.
+  - Tests: (a) end-to-end build-map -> `export-map -n <name> ... svd` -> output file is `<output>/<name>.svd` -> parse with `ElementTree` -> verify
+    structure, peripheral count equals instance count, register `access` values, empty
+    `<version>`; (b) constraints round-trip:
+    map with `FixedAddress` and `AlignmentMemoryUnits`, save to YAML, reload, export, and assert
+    emitted `baseAddress`/`addressOffset` equal the original map's resolved values. These are characterization/regression tests
+    written after the code they cover (all units exist by TASK 7), not RED-first tests; a
+    failure here means fix the code or fix the test, and any production-code fix found here must
+    first get its own failing unit test (bugfix regression-test rule). FR-7 is already covered in TASK 4d.
+  - Fix whatever the tests expose.
+
+- [ ] **TASK 9** `[HARNESS]` — `tests/ci/export/svd/` harness.
+  - RED: `Makefile` (`all: clean export check`, mirroring `tests/ci/export/rust/Makefile`; exports with `-n myRegisterMap`, so output and expected file are `myRegisterMap.svd`)
+    and a check script comparing parsed output against a not-yet-existing expected `.svd`, so
+    `make -C tests/ci/export/svd all` fails.
+  - GREEN: add the expected `.svd` (for `tests/ci/export/yaml/test-export.yml`, hand-reviewed
+    against the register map, not just pasted from tool output; the check script compares
+    elements and ignores comments) so it passes. Add an
+    `svd-exporter-tests` job to `.gitlab-ci.yml` modelled on `rust-exporter-tests`. The svd
+    harness gate applies only after GREEN (RED fails by design).
+
+## Wrap-up
+
+- [ ] **TASK 10** — docs: update `docs/*.rst` and the `export-map` help text for the `svd`
+  target; note the `instance_base_addresses` addition.
+
+- [ ] **TASK 11** `[HARNESS]` — `ruff format` / `ruff check --fix` / `mypy registermap`; coverage floor
+  (`pytest --cov=registermap --cov-report=term-missing tests/ci/unit`, >= 90%); full harness
+  gate above (c, cpp, rust, yaml, svd); `doc-consistency-adversary` pass.
