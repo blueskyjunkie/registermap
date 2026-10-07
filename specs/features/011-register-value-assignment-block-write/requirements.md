@@ -6,7 +6,9 @@ Date: 2026-08-08
 Related spec(s): [[010-register-field-data-type]] (a value's raw-bit encoding for a typed
 field uses that feature's rules), [[003-export-pipeline]] (this feature is a new, separate
 consumer of the resolved domain model, not a change to the existing `c`/`c++`/`svd` export
-pipeline), `specs/constitution.md`
+pipeline), [[015-cmsis-svd-import]] (still `Status: Draft`; this spec's CLI shape follows the
+same standalone-script reasoning proposed there, not an already-built precedent),
+`specs/constitution.md`
 
 ## Problem statement
 
@@ -53,9 +55,9 @@ before `export-map` existed.
    (constitution.md §6 is therefore not engaged for the register map format; the new file format
    is its own compatibility surface going forward, see Non-functional requirements).
 4. No write-protection/mode enforcement in v1 — a value can be assigned to a register/field
-   regardless of its declared `mode` (`Modes.R`/`W`/`RW`, `core/io_model/register.py`). Whether
-   assigning a value to a read-only register should warn or fail is an open question below, not
-   decided here.
+   regardless of its declared `mode` (`Modes.RO`/`RW`/`WO`/`W1C`/`W0C`,
+   `core/io_model/_register.py`). Whether assigning a value to a read-only register should warn
+   or fail is an open question below, not decided here.
 5. Not a device-communication layer — this feature stops at producing bytes on disk (or returning
    them from a Python API call); no serial/network transport code is introduced.
 
@@ -76,9 +78,10 @@ values:
 # every other register/field in mymap.yaml falls back to its resetValue
 ```
 
-New CLI, mirroring `import-svd`'s standalone-script shape rather than joining
-`export-map`'s per-language subcommands (this doesn't render the register map itself; it compiles
-a value file against one):
+New CLI, following the same standalone-script shape proposed in [[015-cmsis-svd-import]]'s
+`import-svd` (also still `Status: Draft`, not yet implemented) rather than joining `export-map`'s
+per-language subcommands (this doesn't render the register map itself; it compiles a value file
+against one):
 
 ```bash
 build-block-write calibration.yaml calibration.bin
@@ -114,7 +117,7 @@ blob = build.build_blob(values)  # -> bytes, one contiguous span
 - FR-4: Any register/field in the target register map not named in the value-assignment file uses
   its declared `resetValue` (Goal 3) — the blob always covers one contiguous span from the memory
   space's base address to its last used address (`RegisterMap.span_memory_units`,
-  `registermap/core/registermap.py:97`), reusing that existing resolved value rather than
+  `registermap/core/_registermap.py:182`), reusing that existing resolved value rather than
   recomputing a span independently (constitution.md §9's "don't recompute" principle applies here
   even though this isn't the `export/` pipeline itself).
 - FR-5: Building the blob validates every assigned value against its target before producing any
@@ -130,8 +133,9 @@ blob = build.build_blob(values)  # -> bytes, one contiguous span
   sequential output bytes) is a new concept this feature introduces (nothing in `export/` today
   serializes memory-unit values into a byte sequence — see design.md's Open questions for the
   concrete default).
-- FR-8: A `build-block-write` CLI entry point (new `[project.scripts]` entry, matching
-  `import-svd`'s precedent) takes a value-assignment file and an output path, and writes the blob.
+- FR-8: A `build-block-write` CLI entry point (new `[project.scripts]` entry, following the same
+  shape proposed for `import-svd` in [[015-cmsis-svd-import]]) takes a value-assignment file and
+  an output path, and writes the blob.
 - FR-9: A Python API (`registermap.blockwrite.assignment.parse`,
   `registermap.blockwrite.build.build_blob`) exposes the same functionality for programmatic use
   without going through the CLI.
@@ -180,10 +184,12 @@ blob = build.build_blob(values)  # -> bytes, one contiguous span
   introduced.
 - §6 (YAML compatibility): the register map format is untouched (Non-goal 3); the new
   value-assignment format's own compatibility is called out in Non-functional requirements above.
-- §7 (match surrounding convention): a brand-new package has no existing convention to match, so
-  per §7's closing note it defaults to `core/`'s modern convention (snake_case, full type
-  annotations, Google-style docstrings) — mirrors [[009-rust-export]]'s identical reasoning for
-  its own new `export/rust/` package.
+- §7 (match surrounding convention): a brand-new package has no existing sibling convention to
+  match — unlike [[009-rust-export]]'s `export/rust/`, which *did* have one to match (`export/c/`
+  and `export/cpp/` were already snake_case post-`016`, so Rust export followed that established
+  `export/` convention directly, not a fallback) — so per §7's closing note `blockwrite/` defaults
+  to `core/`'s modern convention (snake_case, full type annotations, Google-style docstrings)
+  instead.
 - §8 (tests not optional): see Non-functional requirements.
 - §9 (exporter reads, never recomputes): directly FR-4/FR-7 — address/size/span come from the
   already-resolved domain model, and byte-order is the one genuinely new piece of derivation this
@@ -196,7 +202,7 @@ blob = build.build_blob(values)  # -> bytes, one contiguous span
   This spec needs `design.md` to pick a default (little-endian, the common embedded/Cortex-M
   convention, is the likely candidate) and decide whether it's configurable (a CLI flag / a key in
   the value-assignment file) or fixed for v1.
-- Mode enforcement (Non-goal 4): should assigning a value to a `Modes.R` (read-only) register
+- Mode enforcement (Non-goal 4): should assigning a value to a `Modes.RO` (read-only) register
   warn, fail, or be silently allowed? Needs a decision before implementation, not blocking this
   requirements document.
 - Whether multiple value-assignment files should be composable (e.g. a "defaults" file plus an

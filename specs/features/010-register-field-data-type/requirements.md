@@ -2,9 +2,11 @@
 
 Status: Draft
 Author: Russell Smiley
-Date: 2026-08-08
+Date: 2026-09-18
 Related spec(s): [[011-register-value-assignment-block-write]] (consumes this feature's type
-metadata to encode literal values into raw bit patterns), `specs/constitution.md`
+metadata to encode literal values into raw bit patterns), [[018-register-field-bfloat16-type]]
+(extracted from an earlier draft of this spec — `bfloat16` is deliberately out of scope here, see
+design.md's Alternatives considered), `specs/constitution.md`
 
 ## Problem statement
 
@@ -180,26 +182,26 @@ A field with no `dataType` key loads and behaves exactly as it does today.
 
 ## Acceptance criteria
 
-- Given a field of size 32, when `dataType` is set to `float`, then it's accepted; given a
-  field of size 10, when `dataType` is set to `float`, then a `ConfigurationError` is raised.
-- Given a field of size 1, when `dataType` is set to `bool`, then it's accepted; given a field of
-  size 2, when `dataType` is set to `bool`, then a `ConfigurationError` is raised.
-- Given a field of size 8, when `dataType` is set to `bcd`, then it's accepted; given a field of
-  size 6, when `dataType` is set to `bcd`, then a `ConfigurationError` is raised (not a whole
-  multiple of 4).
-- Given a field of size 12, when `dataType = 'fixed'`, `fractionBits = 4`, `signed = True` are
-  set, then it's accepted (implied integer bits = 7); given `fractionBits = 12` on the same field
-  with `signed = True`, then a `ConfigurationError` is raised (no room left for a sign bit).
-- Given a field with no `dataType` set, when its `resetValue`/`size` are read or written, then
-  behaviour is identical to the field's behaviour before this feature existed.
-- Given a field with `dataType = 'fixed'`, `fractionBits = 4` over a 12-bit field, when the
-  field's size is later reduced to 8 bits, then re-validation raises rather than silently leaving
-  an inconsistent (`fractionBits > size`) data type in place.
-- Given a YAML document with no `dataType` key on any field, when loaded, then every field's
-  data type reads as `uint` and the document round-trips (`to_yaml_data` after `from_yaml_data`)
-  byte-for-byte equivalent to today's output (no new keys appear for fields that didn't specify
-  one — see Open questions on whether `to_yaml_data` writes `dataType: uint` explicitly or
-  omits it for the default case).
+1. Given a field of size 32, when `dataType` is set to `float`, then it's accepted; given a
+   field of size 10, when `dataType` is set to `float`, then a `ConfigurationError` is raised.
+2. Given a field of size 1, when `dataType` is set to `bool`, then it's accepted; given a field of
+   size 2, when `dataType` is set to `bool`, then a `ConfigurationError` is raised.
+3. Given a field of size 8, when `dataType` is set to `bcd`, then it's accepted; given a field of
+   size 6, when `dataType` is set to `bcd`, then a `ConfigurationError` is raised (not a whole
+   multiple of 4).
+4. Given a field of size 12, when `dataType = 'fixed'`, `fractionBits = 4`, `signed = True` are
+   set, then it's accepted (implied integer bits = 7); given `fractionBits = 12` on the same field
+   with `signed = True`, then a `ConfigurationError` is raised (no room left for a sign bit).
+5. Given a field with no `dataType` set, when its `resetValue`/`size` are read or written, then
+   behaviour is identical to the field's behaviour before this feature existed.
+6. Given a field with `dataType = 'fixed'`, `fractionBits = 4` over a 12-bit field, when the
+   field's size is later reduced to 8 bits, then re-validation raises rather than silently leaving
+   an inconsistent (`fractionBits > size`) data type in place.
+7. Given a YAML document with no `dataType` key on any field, when loaded, then every field's
+   data type reads as `uint` and the document round-trips (`to_yaml_data` after `from_yaml_data`)
+   byte-for-byte equivalent to today's output (no new keys appear for fields that didn't specify
+   one — see Open questions on whether `to_yaml_data` writes `dataType: uint` explicitly or
+   omits it for the default case).
 
 ## Constitution compliance
 
@@ -217,9 +219,12 @@ A field with no `dataType` key loads and behaves exactly as it does today.
   changed what "surrounding convention" means here: `core/elements/field/`'s *internal* Python
   style (locals, private methods, class/attribute naming) is no longer legacy camelCase — `013`
   tasks 3/9/15 modernized it to snake_case/full-type-annotations, matching every other `core/`
-  subpackage. The new `DataTypeParameter` class and its internals (validation methods,
-  locals) should follow that snake_case convention, matching `ResetValueParameter`'s *current*
-  shape (not its pre-`013` shape). This does **not** change the YAML key spelling —
+  subpackage. `design.md` settles on adding `data_type`/`fraction_bits`/`signed` as three flat
+  fields directly on `FieldData` (no dedicated `DataTypeParameter`-style class — see its
+  "Alternatives considered"), so this bullet's only remaining obligation is that the new
+  cross-field validator and any supporting code follow that same snake_case convention,
+  matching `ResetValueParameter`'s *current* shape (not its pre-`013` shape). This does **not**
+  change the YAML key spelling —
   `dataType`/`fractionBits`/`signed` stay camelCase in the YAML document regardless of
   internal Python style, since YAML key casing is an on-disk-format decision (constitution.md
   §6), orthogonal to internal code style and untouched by `013`. `core/io_model/_field.py`

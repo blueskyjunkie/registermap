@@ -8,10 +8,12 @@ Implements: `requirements.md` in this directory
 Add an optional data-type attribute to `Field`, generalising beyond pure numeric interpretation
 of the raw bits: `uint` (default, today's implicit behaviour), `int` (signed two's-complement),
 `fixed` (Qm.n, optionally signed, via a `fractionBits` + `signed` pair), `float` (IEEE-754
-binary16/32/64), `bfloat16` (**reserved stub — recognized but always rejected with
-`NotImplementedError`; see Per-kind size rules and Open questions/risks**), `bool` (a single-bit
-flag), `bcd` (binary-coded decimal, one decimal digit per nibble), `char` (one ASCII/Latin-1
-byte), and `str` (a fixed-length run of packed bytes-as-characters). Every kind beyond
+binary16/32/64), `bool` (a single-bit flag), `bcd` (binary-coded decimal, one decimal digit per
+nibble), `char` (one ASCII/Latin-1 byte), and `str` (a fixed-length run of packed
+bytes-as-characters). `bfloat16` was considered and is deliberately **not** included — tracked as
+its own follow-on feature, [[018-register-field-bfloat16-type]], since it needs its own
+`resetValue`/export-mapping decisions rather than riding along as a stub on this spec (see
+Alternatives considered). Every kind beyond
 `uint`/`int`/`fixed`/`float` reads the field's *existing* raw bits under a different
 interpretation — none of them change how a field stores its value (still a plain integer
 `resetValue`), only how that integer is read as a logical value. `enum` (a closed, named set of
@@ -51,19 +53,11 @@ class DataTypeKind(str, enum.Enum):
     INT = "int"
     FIXED = "fixed"
     FLOAT = "float"
-    BFLOAT16 = "bfloat16"
     BOOL = "bool"
     BCD = "bcd"
     CHAR = "char"
     STR = "str"
 ```
-
-`BFLOAT16` is a **reserved stub, not a working kind, for now.** It exists on the enum (so
-`dataType: bfloat16` is a recognized, spellable value and the on-disk/API surface for it is
-settled up front) but `_validate_data_type` below rejects it unconditionally with
-`NotImplementedError` — not `ValueError` like every other validation failure in this design, since
-this isn't a bad *value*, it's a not-yet-built *feature*. Any real support (bit-layout validation,
-`resetValue` handling, eventual export mapping) is future work, tracked as an open question below.
 
 and `FieldData` gains:
 
@@ -117,7 +111,6 @@ extended `model_validator(mode="after")` on `FieldData` (either widening
 `_validate_reset_value_and_size` or a sibling validator run alongside it):
 
 ```python
-_NOT_IMPLEMENTED = {DataTypeKind.BFLOAT16}
 _EXACT_WIDTHS = {
     DataTypeKind.FLOAT: {16, 32, 64},
     DataTypeKind.BOOL: {1},
@@ -131,15 +124,6 @@ _ALIGNMENT = {
 
 @pydantic.model_validator(mode="after")
 def _validate_data_type(self: "FieldData") -> "FieldData":
-    if self.data_type in _NOT_IMPLEMENTED:
-        # Reserved kind: recognized on the enum, but no behavior built
-        # yet. NotImplementedError, not ValueError — this isn't an
-        # invalid value, it's an unbuilt feature.
-        raise NotImplementedError(
-            f"data type {self.data_type.value!r} is reserved but not "
-            f"yet implemented"
-        )
-
     if self.data_type != DataTypeKind.FIXED and (
         self.fraction_bits != 0 or self.signed
     ):
@@ -190,9 +174,9 @@ dedicated `Parameter` subclass needed at all for the live getitem/setitem API (a
 no live-side validation left to give it, since `FieldData`'s own validator above is now the single
 source of truth).
 
-Three concrete, easy-to-miss touch points this wiring needs (spec-reviewer catch — the first draft
+Five concrete, easy-to-miss touch points this wiring needs (spec-reviewer catch — the first draft
 of this section named the mechanism but not these specifics, which would leave a fresh field's
-`field["dataType"] = ...` broken):
+`field["dataType"] = ...` broken, or a field loaded from YAML silently falling back to defaults):
 1. **`Field.__init__` must pre-seed `__core_data["dataType"]`/`["fractionBits"]`/`["signed"]`**
    with bare `Parameter` objects at construction time, the same way `__init__` already seeds
    `"description"`/`"name"`/`"resetValue"`/`"summary"` (`_field.py:98-104`) before `"size"` is
@@ -204,7 +188,19 @@ of this section named the mechanism but not these specifics, which would leave a
    `__set_base_attribute` trying to read `self.__core_data["dataType"]`, which was never
    populated. This is the same reason every one of the five already-migrated keys needs its
    `__init_`-time entry; `dataType`/`fractionBits`/`signed` are three more that need it too.
-2. **`__write_through_to_base`'s existing type dispatch (`_field.py:177-190`,
+2. **`_KEY_TO_BASE_ATTRIBUTE` (`_field.py:51-57`) must gain `"dataType": "data_type"`,
+   `"fractionBits": "fraction_bits"`, `"signed": "signed"`.** This is the second, separate
+   branch `__setitem__`/`__getitem__` check after touch point 1's `__core_data` membership test
+   (`__setitem__`'s `if key in _KEY_TO_BASE_ATTRIBUTE: self.__set_base_attribute(...)`,
+   `__getitem__`'s equivalent read branch) — it's what actually routes a key through
+   `__base`/`FieldData` (and therefore through `_validate_data_type`) rather than leaving it as a
+   bare, unvalidated `__core_data` `Parameter`. Miss this specifically (as opposed to touch point
+   1) and `field["dataType"] = "float"` on an incorrectly-sized field would **not** raise at
+   all — `__setitem__` would just update the pre-seeded bare `Parameter`'s `.value` and never
+   reach `_commit_base`, so `_validate_data_type` would never run for the live Python API, and
+   `field["dataType"]` would silently read back whatever was "set." Both touch points are
+   required together; neither alone is sufficient.
+3. **`__write_through_to_base`'s existing type dispatch (`_field.py:177-190`,
    `is_str = isinstance(value, str) and attr in _STR_BASE_ATTRIBUTES`;
    `is_int = isinstance(value, int) and attr in ("reset_value", "size")`) needs `"data_type"`
    added to `_STR_BASE_ATTRIBUTES`, `"fraction_bits"` added to the `is_int` attr tuple, and a new
@@ -212,14 +208,23 @@ of this section named the mechanism but not these specifics, which would leave a
    extension, not a new subsystem) — the first draft of this paragraph mentioned `signed`/
    `data_type` but not `fraction_bits`, which would otherwise silently never reach `__base` at
    all (a plain `int` mirrored exactly like `reset_value`/`size` already are).
-3. **`_commit_base()` (`_field.py:208-233`)** — which already rebuilds `FieldData` from its
+4. **`_commit_base()` (`_field.py:208-233`)** — which already rebuilds `FieldData` from its
    current attribute values and lets pydantic re-run validation whenever `reset_value`/`size`
    change — gets `data_type`/`fraction_bits`/`signed` added to both its rebuild-from set and
    `__set_base_attribute`'s trigger list (`if attr in ("reset_value", "size"):
    self._commit_base()` becomes `if attr in ("reset_value", "size", "data_type", "fraction_bits",
    "signed"):`).
+5. **`Field.from_data(model, parent_register=None)` (`_field.py:369-411`)** — today's sole
+   construction-from-YAML path, which currently walks `name`/`resetValue`/`size`/`description`/
+   `summary` one at a time, building each `__core_data` entry directly from the already-validated
+   model (the same `field.__core_data["resetValue"] = ResetValueParameter(...)` shape referenced
+   above). It has **no** handling of `dataType`/`fractionBits`/`signed` today and needs three more
+   lines added alongside the existing ones, mirroring exactly how `resetValue`/`size` are wired.
+   Miss this and a YAML field with `dataType: fixed` on disk silently loads as a fresh field's
+   `uint` default instead of round-tripping — the integration test in the Test plan below exists
+   specifically to catch this touch point being missed.
 
-Together these three cover FR-2/FR-3/FR-4/FR-5: mutating *any* of `dataType`/`fractionBits`/
+Together these five cover FR-2/FR-3/FR-4/FR-5: mutating *any* of `dataType`/`fractionBits`/
 `signed`/`size` triggers a full `FieldData` rebuild, and `_validate_data_type` re-checks the whole
 combination every time — the same "rebuild to re-trigger `model_validator(mode='after')`, avoiding
 `validate_assignment`'s unwanted coercion side effects" technique `_commit_base`'s own docstring
@@ -251,7 +256,6 @@ doesn't affect any element's address or size, only how its existing raw bits are
 | `int` | none | must be left at defaults |
 | `fixed` | none directly — `fractionBits + (1 if signed else 0) <= size` | `fractionBits` required (≥0); `signed` optional (default `False`) |
 | `float` | exactly 16, 32, or 64 | must be left at defaults |
-| `bfloat16` | **reserved — always raises `NotImplementedError`, regardless of size** | n/a |
 | `bool` | exactly 1 | must be left at defaults |
 | `bcd` | a positive multiple of 4 (whole nibbles/decimal digits) | must be left at defaults |
 | `char` | exactly 8 | must be left at defaults |
@@ -259,10 +263,9 @@ doesn't affect any element's address or size, only how its existing raw bits are
 
 `float`'s size selects an IEEE-754 binary encoding directly and exclusively: 16 → binary16, 32 →
 binary32, 64 → binary64. No other floating-point encoding is recognized at any size — not
-IEEE-754 decimal float, not posit/unum, and not bfloat16 at size 16, which is `float`'s
-IEEE-754-binary16 neighbor but a distinct, non-IEEE-754 format (1-8-7 vs binary16's 1-5-10) in
-real use on ML/DSP accelerator silicon. `bfloat16` is a separate, currently-stub `dataType` kind
-(see above) rather than a `float`-at-size-16 variant, precisely so the two never get conflated.
+IEEE-754 decimal float, not posit/unum, and not `bfloat16` (a distinct, non-IEEE-754 1-8-7 format
+that is `float`'s binary16 neighbor at size 16 but not the same encoding; see Alternatives
+considered for why it's out of scope here rather than folded into `float`-at-size-16).
 
 `bcd`/`char`/`str` deliberately do **not** validate `resetValue` against the interpretation they
 declare (e.g. a `bcd` field's `resetValue` isn't checked for illegal per-nibble values ≥10, and a
@@ -387,6 +390,18 @@ Python callers). `DataTypeKind` gaining an `ENUM` member later is not blocked by
 design; the mapping data itself would need to live somewhere else on `FieldData` (e.g. a separate
 `enum_values: dict[str, int]`-shaped field), a decision for that future spec.
 
+**`bfloat16`** (Google Brain float, a truncated-mantissa IEEE-754-adjacent 1-8-7 format used on
+ML/DSP accelerator silicon) was considered as one of the "other data types relevant to a
+microprocessor/microcontroller register map" this design was asked to cover, and an earlier draft
+of this design added it as a permanently-`NotImplementedError`-rejecting reserved stub member of
+`DataTypeKind`. Rejected here, not just deferred as a stub: `requirements.md` never asked for it
+(Goal 1/FR-1 name exactly the 8 kinds this design implements), and unlike every kind this design
+does add, giving it real behavior needs its own `resetValue`-handling and export-mapping decisions
+(see the now-superseded stub's own Open questions, which listed exactly these as unresolved) — the
+same reasoning `enum` is excluded by, just below. Tracked as its own follow-on feature,
+[[018-register-field-bfloat16-type]], rather than living half-built in this spec as a stub kind
+nothing can actually use.
+
 **An `address`/`pointer` kind** (a field whose raw bits are a memory address) was considered and
 rejected: unlike every kind in the table above, it implies no different bit-level encoding or
 validation than `uint` already provides — an address is just an unsigned integer with a
@@ -425,8 +440,6 @@ needs a whole-map fixture to exercise for real):
   - Default field has `dataType == 'uint'`, unaffected `resetValue` behaviour (regression guard
     for Non-goal 2/FR-6).
   - `float` accepted at size 16/32/64, rejected at every other size (FR-3).
-  - `bfloat16` raises `NotImplementedError` (not `ValueError`) regardless of size, including at
-    size 16.
   - `bool` accepted at size 1, rejected at every other size.
   - `char` accepted at size 8, rejected at every other size.
   - `bcd` accepted at sizes 4/8/12/..., rejected at non-multiples of 4 (including 0).
@@ -472,30 +485,22 @@ needs a whole-map fixture to exercise for real):
   that layout described explicitly (something like a per-digit width list plus a sign-bit count,
   not just a single size-derived digit count). Out of scope for this spec: noted here as a known
   future design/implementation need, not built now.
-- Posit (type III unum) floating-point is not included as a `dataType` kind, not even as a
-  reserved stub like `bfloat16` — no evidence of real hardware need in this project today (see
-  Alternatives considered), unlike bfloat16's established use on shipping ML/DSP accelerator
-  silicon. Noted here only as a known future possibility if a concrete target ever needs it: would
-  need its own `dataType` kind (variable-length regime/exponent/fraction layout, no NaN, single
-  rounding mode — not expressible as an IEEE-754 binary width like `float`), not folded into
-  `float`/`bfloat16`.
-- `bfloat16` is added to `DataTypeKind` as a **reserved stub only** — the enum value and its
-  YAML/API spelling are settled now, but `_validate_data_type` rejects any field that actually
-  sets it with `NotImplementedError` (not `ValueError`), so no field can silently exist with
-  `dataType: bfloat16` and unvalidated/unimplemented behavior behind it. Real support (size rule,
-  `resetValue` handling, any eventual export mapping) is deferred to a future spec; until then this
-  is a hard stop, not a soft default. Kept separate from `float` specifically so a 16-bit bfloat
-  field can never be conflated with — or silently mislabeled as — IEEE-754 binary16.
-- `bfloat16`'s future design/implementation, when it moves past the stub, needs at least: (1) a
-  size rule fixed at exactly 16 (unlike `float`'s three widths — bfloat16 has one fixed 1-8-7
-  layout, no 32/64-bit variant); (2) a `resetValue` stance — most likely the same permissive
-  non-validation `float`/`fixed` already have today (Non-goal 4), not checked as a legal non-NaN
-  pattern; (3) an export mapping decision — there's no portable C keyword for it across target
-  toolchains (Clang and some ARM/RISC-V targets expose `__bf16` as a storage-only type, similar to
-  `__fp16` for binary16; GCC support varies by target/version; many embedded toolchains have none
-  at all), so it likely needs a documented per-target keyword choice or a software pack/unpack
-  helper — the same target-toolchain-conformance risk already flagged above for `float`, just with
-  a narrower toolchain support surface.
+- Posit (type III unum) floating-point is not included as a `dataType` kind — no evidence of real
+  hardware need in this project today (see Alternatives considered). Noted here only as a known
+  future possibility if a concrete target ever needs it: would need its own `dataType` kind
+  (variable-length regime/exponent/fraction layout, no NaN, single rounding mode — not expressible
+  as an IEEE-754 binary width like `float`), not folded into `float`.
+- `bfloat16` is deliberately out of scope for this spec (see Alternatives considered) and tracked
+  as [[018-register-field-bfloat16-type]]. Whoever picks that spec up needs at least: (1) a size
+  rule fixed at exactly 16 (unlike `float`'s three widths — bfloat16 has one fixed 1-8-7 layout,
+  no 32/64-bit variant); (2) a `resetValue` stance — most likely the same permissive non-validation
+  `float`/`fixed` already have here (Non-goal 4), not checked as a legal non-NaN pattern; (3) an
+  export mapping decision — there's no portable C keyword for it across target toolchains (Clang
+  and some ARM/RISC-V targets expose `__bf16` as a storage-only type, similar to `__fp16` for
+  binary16; GCC support varies by target/version; many embedded toolchains have none at all), so it
+  likely needs a documented per-target keyword choice or a software pack/unpack helper — the same
+  target-toolchain-conformance risk already flagged below for `float`, just with a narrower
+  toolchain support surface.
 - A future exporter mapping `dataType: float` to C keywords (see Export impact) would assume the
   *target* microprocessor's toolchain has `float`/`double` as IEEE-754 binary32/binary64
   (ISO/IEC 60559 / `__STDC_IEC_559__` conformant) — true for nearly all modern GCC/Clang cross
