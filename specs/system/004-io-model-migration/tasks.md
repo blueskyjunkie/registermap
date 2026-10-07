@@ -268,10 +268,15 @@ Test locations for every RED sub-task in this group (mirroring package layout):
 - [x] 15.4 `tests/ci/integration/test_yaml_io.py::TestModuleOmittedScalarsNormalizeOnRoundTrip`
       round-trip for the omitted-key case; full suite green (1028 passed, 1 xfailed);
       `design.md` bullet; commit.
-- [ ] 15.5 **Follow-up (user-requested alignment):** make `Register` raise `ConfigurationError`
+- [x] 15.5 **Follow-up (user-requested alignment):** make `Register` raise `ConfigurationError`
       on a non-str `description`/`summary`/`name` at `__setitem__` and YAML decode, matching
       `Module` (MN4) and `Field` (B3). RN4's unconditional read-flip currently normalizes such a
       value to the `RegisterData` default silently. Own commit, own red-green-review.
+      *(Landed 2026-10-07: `Register.__setitem__` raises `ConfigurationError("Register <key> must be a
+      string, not <type>")` for non-str `description`/`summary`/`name`; `name=None` stays allowed
+      (legacy default; `RegisterData.name` is Optional). YAML decode already raised
+      `pydantic.ValidationError` via the io_model gate — pinned by an integration test, no code
+      change needed. Unit + integration 1059 passed.)*
 
 ### 16. Slice MN5 — `Module` constraints write-through
 
@@ -720,13 +725,15 @@ UD0→UD1-3): those build a *permanent* mirror then flip reads onto it; RM5.1's 
 *disposable* (deleted at RM5.5). See the design.md RM5 bullet for the full comparison. Sub-slices
 below implement Plan B; each is its own red-green-review cycle and commit.
 
-- [ ] 27.-1 **Verify every prerequisite is done before starting RM5.0 — STOP if not.**
+- [x] 27.-1 **Verify every prerequisite is done before starting RM5.0 — STOP if not.**
       RM0, B8, RN12, MN4, MN8, RN13, MN9, RM4, B7.6, MN0b, **UD0** (Group UD's decode-critical
       slice — UD1–UD3 gate RM6, not RM5, but land first regardless per the plan), and **MN11**
       (`Module.instances` decode fix, §26e). If any is not done and verified, STOP and raise it
       — RM5 is the highest-risk slice in the whole migration; do not start it on an unverified
       foundation. (Restored 2026-09-11 — an earlier draft of this section dropped this explicit
       gate when RM5 was rewritten into RM5.0–RM5.6; spec-reviewer caught the gap.)
+      *(Superseded 2026-10-07: RM5.0–RM7 all landed; every prerequisite is verified by
+      construction. Ticked to close out the spec.)*
 
 - [x] 27.0 **Slice RM5.0 — `MemoryConfiguration._wrap(model)` factory (prerequisite #7).**
       `core/memory/_configuration.py`'s `MemoryConfiguration.from_yaml_data` does
@@ -992,14 +999,16 @@ assembled the legacy way (`[m.to_yaml_data() for m in live]`); RM6's recursive r
 - [x] 90. `pre-commit run --all-files` clean (ruff format check, ruff check, mypy, unit tests,
       coverage ≥ 90% floor).
       *(Confirmed clean 2026-09-13.)*
-- [ ] 91. `pytest tests/ci/integration` green; `make -C tests/ci/export/c all` and
-      `make -C tests/ci/export/cpp all` green.
+- [x] 91. `pytest tests/ci/integration` green; `make -C tests/ci/export/c all`,
+      `make -C tests/ci/export/cpp all` and `make -C tests/ci/export/rust all` green.
       *(`pytest tests/ci/integration` confirmed green 2026-09-13. The C/C++ export harness
       remains blocked by a pre-existing local toolchain issue unrelated to this migration
       (stricter clang rejecting `volatile` anonymous bitfields; Catch's x86 debug-trap inline
       asm unavailable on this machine) — confirmed via `git stash` to fail identically on
-      unmodified `main`, both at RM6 and again here. Left unchecked pending a working
-      toolchain, not a migration defect.)*
+      unmodified `main`, both at RM6 and again here. Not a migration defect.)*
+      *(Re-run 2026-10-07 after `4b00fd5` fixed the toolchain issues: `make -C
+      tests/ci/export/c all` and `make -C tests/ci/export/cpp all` both pass; `make -C
+      tests/ci/export/rust all` also passes, 10 off-target tests.)*
 - [x] 92. `doc-consistency-adversary` pass over `AGENTS.md`, `specs/system/004-io-model-migration/`,
       and `registermap/core/` docstrings/comments — catch stale `io_model` references,
       `structure/` mentions, and dead file:line citations left by the migration.
