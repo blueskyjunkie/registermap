@@ -58,7 +58,7 @@ C/C++/Rust output (exception: if a TASK 8 fix touches shared code such as `core/
   - RED: `tests/ci/unit/export/svd/` tests: module instance base addresses in bytes,
     register `addressOffset` in bytes (resolved address minus module base), register size in
     bits, field `bitOffset`/`bitWidth` from `field._element.bit_map.destination_intervals`,
-    for a field at a non-zero offset and a full-width field; name/description accessors and a `mode` accessor on the `Register` view returning the enum's string `.value` (the FR-6 `element["description"]` fallback lives in the view, not the generator). Create `tests/ci/unit/export/svd/` with `__init__.py`.
+    for a field at a non-zero offset and a full-width field; a `None` instance start address raises `ConfigurationError` naming the module and instance index (FR-11; never defaults to 0); name/description accessors and a `mode` accessor on the `Register` view returning the enum's string `.value` (the FR-6 `element["description"]` fallback lives in the view, not the generator). Create `tests/ci/unit/export/svd/` with `__init__.py`.
   - GREEN: add `RegisterMap`/`Module`/`Register`/`Field` view subclasses under
     `registermap/export/svd/elements/`.
 

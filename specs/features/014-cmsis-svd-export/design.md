@@ -34,7 +34,7 @@ This lives under `export/svd/`, a peer of `export/c/`/`export/cpp/` (not a share
 
 ## View-layer decision: `instance_base_addresses` is concrete, not abstract
 
-The `ModuleBase` view methods `address`/`offset` are abstract because they return language-formatted strings (`hex(...)`) that each exporter formats differently. `instance_base_addresses` is different: it returns plain `int`s (memory units) with no language formatting, so every exporter would implement the identical one-line delegation. Making it abstract would (a) break `registermap/export/rust/elements/module.py` (and any other `ModuleBase` subclass) at instantiation until each is edited, and (b) add three duplicate implementations for no behavioural gain. **Decision: concrete in `ModuleBase`; no C/C++/Rust edits.** Alternative rejected: abstract + per-language implementations (as the pre-amendment design said); it only fits if a language needed a different format, which none does. Constitution §9 holds: still a read of resolved core state, no recomputation.
+The `ModuleBase` view methods `address`/`offset` are abstract because they return language-formatted strings (`hex(...)`) that each exporter formats differently. `instance_base_addresses` is different: it returns plain memory-unit values (`int`, or `None` while a start address is unresolved) with no language formatting, so every exporter would implement the identical one-line delegation. Making it abstract would (a) break `registermap/export/rust/elements/module.py` (and any other `ModuleBase` subclass) at instantiation until each is edited, and (b) add three duplicate implementations for no behavioural gain. **Decision: concrete in `ModuleBase`; no C/C++/Rust edits.** Alternative rejected: abstract + per-language implementations (as the pre-amendment design said); it only fits if a language needed a different format, which none does. Constitution §9 holds: still a read of resolved core state, no recomputation.
 
 ## Numeric accessors for the SVD writer
 
@@ -117,6 +117,8 @@ Tasks that touch shared code or the exporter registry (`[HARNESS]` in `tasks.md`
 Round-trip (SVD→registermap→SVD) deferred to `015-cmsis-svd-import` test plan — export only, no roundtrip acceptance criterion until both directions exist.
 
 ## Resolved decisions
+
+- **`None` instance address raises `ConfigurationError`** (user decision, 2026-10-08, FR-11). The SVD module view converts `instance_base_addresses` to bytes and raises on `None`; no silent default. Tested in TASK 3.
 
 - **Multi-instance peripheral naming** (user decision, 2026-10-07; FR-10): a single-instance module keeps its plain name; N>1 instances emit `<name>0`..`<name>N-1` by instance index, so names are unique. Pinned by TASK 4a. FR-7's tie-break (module name, then instance index) is unaffected.
 
