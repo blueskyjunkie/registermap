@@ -15,17 +15,17 @@ This lives under `export/svd/`, a peer of `export/c/`/`export/cpp/` (not a share
 
 | Component | Change |
 |---|---|
-| `registermap/core/elements/module/_module.py` | New `Module.instance_base_addresses` property (absent from `registermap/` today): returns `List[Optional[int]]` of every instance's `start_address` in memory units, in instance-index order (`None` means that instance's start address is not yet resolved), read from the private `self.__element` instance dict (the same source `base_address` reads for instance 0). |
+| `registermap/core/elements/module/_module.py` | New `Module.instance_base_addresses` property (landed in TASK 1): returns `List[Optional[int]]` of every instance's `start_address` in memory units, in instance-index order (`None` means that instance's start address is not yet resolved), read from the private `self.__element` instance dict (the same source `base_address` reads for instance 0). |
 | `registermap/export/base/module.py` | New **concrete** (non-abstract) `ModuleBase.instance_base_addresses` property returning `List[Optional[int]]` (`None` = start address not yet resolved) by delegating to `self._element.instance_base_addresses`. See "View-layer decision" below. |
 | `registermap/export/c/elements/module.py`, `registermap/export/cpp/elements/module.py`, `registermap/export/rust/elements/module.py` | **No change** (they inherit the concrete property). `rust/elements/module.py` is named explicitly because an abstract method would have broken it at instantiation. |
 | `registermap/export/svd/register_map.py` | New. `Output(OutputBase)` implementing `OutputInterface.generate`: builds the `ElementTree` document from view classes and writes it (FR-1-FR-10). File naming mirrors `export/rust/register_map.py`. |
 | `registermap/export/svd/options.py` | New. `SvdOptions` (`generator`, `output`), mirroring `export/rust/options.py`. |
 | `registermap/export/svd/arguments.py` | New. `SvdArgumentParser(LanguageParser)`, registered as `"svd"` (same shape as C/C++/Rust). |
-| `registermap/export/svd/elements/` | New. Thin `RegisterMap`/`Module`/`Register`/`Field` view subclasses of the `export/base/*` classes (as `export/rust/elements/`) that add numeric, byte-converted accessors the SVD writer needs (see "Numeric accessors" below). |
+| `registermap/export/svd/elements/` | New. Thin `RegisterMap`/`Memory`/`Module`/`Register`/`Field` view subclasses (`Memory` added in TASK 3 because the `RegisterMap` type configuration needs a memory entry) of the `export/base/*` classes (as `export/rust/elements/`) that add numeric, byte-converted accessors the SVD writer needs (see "Numeric accessors" below). |
 | `registermap/export/exporters.py` | Add `"svd": SvdArgumentParser` to `exporters`. |
 | `registermap/export/arguments.py` | Add `"svd"` to `languages` (help text). |
 | `tests/ci/unit/core/elements/module/` | Unit test for `Module.instance_base_addresses`. |
-| `tests/ci/unit/export/base/` | Unit test for `ModuleBase.instance_base_addresses` (and that the C/C++/Rust `Module` views expose it). |
+| `tests/ci/unit/export/base/` | Unit test for `ModuleBase.instance_base_addresses` (the C/C++/Rust `Module` view checks live in `tests/ci/unit/export/{c,cpp,rust}/elements/test_*_module.py`). |
 | `tests/ci/unit/export/svd/` | New directory: unit tests for domain-model-to-XML mapping, options and argument parsing. |
 | `tests/ci/integration/test_svd_export.py` | End-to-end and constraints round-trip integration tests. |
 | `docs/*.rst` | Document the `svd` target (TASK 10). |
@@ -38,7 +38,7 @@ The `ModuleBase` view methods `address`/`offset` are abstract because they retur
 
 ## Numeric accessors for the SVD writer
 
-Existing view properties (`address`, `offset`, `module_offset`) return hex *strings* in memory units, and `memory_unit_bytes` exists only on `RegisterBase`. SVD needs byte-valued integers (FR-1/FR-2) and bit sizes. The `export/svd/elements/` subclasses expose int-valued, byte-converted helpers (using `memory_unit_bits` from the view's memory configuration) rather than re-parsing hex strings. They compute nothing new: they only convert units of already-resolved core values. Sorting for FR-7 sorts these resolved integers.
+Existing view properties (`address`, `offset`, `module_offset`) return hex *strings* in memory units, and `memory_unit_bytes` exists on `MemoryBase` and `RegisterBase`. SVD needs byte-valued integers (FR-1/FR-2) and bit sizes. The `export/svd/elements/` subclasses expose int-valued, byte-converted helpers (using the core element's `memory.memory_unit_bits`, or `RegisterBase.memory_unit_bytes` for registers) rather than re-parsing hex strings. They compute nothing new: they only convert units of already-resolved core values. Sorting for FR-7 sorts these resolved integers.
 
 ## Domain model changes
 
@@ -72,7 +72,7 @@ An XML comment (`ElementTree.Comment`, `TODO: device-level hooks`) is emitted in
 - **Shared `registermap/svd/` package**: original combined `[007]` design placed both import (validation, default-inheritance resolution) and export (writing) under one top-level package. Rejected for export: no SVD-shaped data to parse, so only the name would be shared; keeping export at `export/svd/` matches peer-language organization (`export/c`/`export/cpp`) and minimizes blast radius.
 - **Jinja2 template rendering**: following `c`/`c++`'s `TemplateBase` pattern was considered but rejected for correctness reasons: XML escaping in free-text fields (descriptions often contain ampersands, less-than signs) is easy to miss in templates. Using `ElementTree`'s built-in writer handles this automatically; it's a strength of that API here.
 - **Emitting no `<device>` element at all**: the original combined spec didn't address device-level metadata since it assumed a different SVD shape. Real CMSIS-SVD files always have a `<device>` container with `version`/`width`. Emitting one with an empty version and default width keeps output valid XML that tooling can parse; importing side (`015`) will need to accept these same defaults or warn on real values it sees.
-- **Multi-instance peripheral emission**: originally planned to emit one `<peripheral>` per module instance but blocked by domain model limitation (only instance 0 accessible publicly). Two paths considered: (a) v1 exports only instance 0 with note that instance iteration requires future core change, or (b) add new public property now so all exporters benefit. Path (b) chosen (`Module.instance_base_addresses` added to core module); see the "Export impact" section below. Known limit: a YAML-loaded map with `instances > 1` is not read back today (pre-existing, see `specs/system/004-io-model-migration/`), so multi-instance tests construct the map in Python.
+- **Multi-instance peripheral emission**: originally planned to emit one `<peripheral>` per module instance but blocked by domain model limitation (only instance 0 accessible publicly). Two paths considered: (a) v1 exports only instance 0 with note that instance iteration requires future core change, or (b) add new public property now so all exporters benefit. Path (b) chosen (`Module.instance_base_addresses` added to core module); see the "Export impact" section below. A YAML round trip of `instances > 1` is covered by fix MN11 (`specs/system/004-io-model-migration/`, `tests/ci/integration/test_yaml_io.py::TestMultiInstanceModuleRoundTrip`).
 - **Abstract vs concrete `ModuleBase.instance_base_addresses`**: see "View-layer decision" above; concrete won.
 
 ## Export impact
@@ -87,7 +87,7 @@ Ordering (FR-7): peripherals are sorted by resolved base address (one per `insta
 
 ## Test-first ordering
 
-Every behavioural change (except the TASK 8 integration tests, which are characterization tests written after the code, and docs/wrap-up TASKs 10-11) is delivered as a RED test then GREEN code, in this layer order: core property, base view, SVD view subclasses, SVD generator (peripheral, register, field, ordering/escaping, device), CLI registration, integration, harness. See `tasks.md`.
+Every behavioural change (except the TASK 8 integration tests, which are characterization tests written after the code, and docs/wrap-up TASKs 10-11) is delivered as a RED test then GREEN code, in this layer order: core property, base view, SVD view subclasses, SVD generator (peripheral, register, register access, ordering, field/escaping, device), CLI registration, integration, harness. See `tasks.md`.
 
 ## Test plan
 
@@ -99,7 +99,7 @@ Every behavioural change (except the TASK 8 integration tests, which are charact
 - Empty descriptions: peripheral, register and field `description` elements are omitted when the source description is empty (same rule as FR-1).
 - Peripheral naming (FR-10): 1-instance module emits the plain name; 3-instance module emits `<name>0`..`<name>2`; names unique.
 - Peripheral: `baseAddress` from module address (converted to bytes), `name`/`description`, and multiple instances emit separate elements in ascending address order using `instance_base_addresses`.
-- Register: `addressOffset` via existing `module_offset` helper, `size` in bits; all 5 Mode values map correctly.
+- Register: `addressOffset` via the SVD `Register.address_offset_bytes` accessor (the base `module_offset` returns a hex string), `size` in bits; all 5 Mode values map correctly.
 - Field: `bitOffset` from `field._element.bit_map.destination_intervals.values()`, `bitWidth` from the same source; XML-unsafe characters in description escape correctly.
 - Ordering: `<peripheral>` and `<register>` elements emitted in ascending resolved address regardless of construction order.
 
@@ -110,7 +110,7 @@ Every behavioural change (except the TASK 8 integration tests, which are charact
 
 ### Export harness tests (`tests/ci/export/svd`)
 
-`tests/ci/export/svd/` with a `Makefile` (`all: clean export check`) mirroring `tests/ci/export/rust/Makefile`: runs `export-map` over `../yaml/test-export.yml`, then a check script that parses the output with `xml.etree.ElementTree` and compares it to a checked-in expected `.svd`. No SVD XSD validation (no new dependency; revisit if a schema file is vendored). Whether to add a CI job to `.gitlab-ci.yml` is a task item.
+`tests/ci/export/svd/` with a `Makefile` (`all: clean export check`; new `check` target, otherwise modelled on `tests/ci/export/rust/Makefile`'s `all: clean export`): runs `export-map` over `../yaml/test-export.yml`, then a check script that parses the output with `xml.etree.ElementTree` and compares it to a checked-in expected `.svd`. No SVD XSD validation (no new dependency; revisit if a schema file is vendored). Whether to add a CI job to `.gitlab-ci.yml` is a task item.
 
 Tasks that touch shared code or the exporter registry (`[HARNESS]` in `tasks.md`: TASKs 1, 2, 7, 9, 11) are verified by running **all** harnesses; tasks adding only new `export/svd/` files, tests or docs are not, as no C/C++/Rust code can reach them: `make -C tests/ci/export/c all`, `make -C tests/ci/export/cpp all`, `make -C tests/ci/export/rust all`, `make -C tests/ci/export/yaml all` (core `Module` is on the YAML export path), plus `make -C tests/ci/export/svd all` once it exists.
 

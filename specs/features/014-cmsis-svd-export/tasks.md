@@ -54,7 +54,8 @@ C/C++/Rust output (exception: if a TASK 8 fix touches shared code such as `core/
 
 ## SVD views
 
-- [ ] **TASK 3** — `export/svd/elements/` views with numeric byte accessors.
+- [x] **TASK 3** — `export/svd/elements/` views with numeric byte accessors.
+  - Divergence: `bit_width` = max-min+1 of the destination interval endpoints (the interval value is `{start,end}`, so `len()` is wrong); added a `Memory` view (needed by the RegisterMap type configuration); `Module.address`/`offset`, `Field.type` and `Memory.size_type` are `NotImplementedError` stubs to satisfy abstract base members; accessor names: `Module.instance_base_addresses_bytes`/`description`, `Register.address_offset_bytes`/`size_bits`/`description`/`mode`, `Field.bit_offset`/`bit_width`/`description`. TASK 4a must route the generator through `instance_base_addresses_bytes` so FR-11 holds end-to-end.
   - RED: `tests/ci/unit/export/svd/` tests: module instance base addresses in bytes,
     register `addressOffset` in bytes (resolved address minus module base), register size in
     bits, field `bitOffset`/`bitWidth` from `field._element.bit_map.destination_intervals`,
@@ -75,6 +76,7 @@ C/C++/Rust output (exception: if a TASK 8 fix touches shared code such as `core/
   - GREEN: skeleton and naming.
 
 - [ ] **TASK 4b** — registers (FR-2). Own cycle.
+  - Use `Register.address_offset_bytes` / `size_bits` (TASK 3) for `addressOffset`/`size`, not the hex-string base `module_offset`.
   - RED: one `<register>` per register with `name`, `description`, `addressOffset`, `size`; a
     register with an empty description emits no `<description>` element.
   - GREEN: register emission.
@@ -138,7 +140,7 @@ C/C++/Rust output (exception: if a TASK 8 fix touches shared code such as `core/
 ## Wrap-up
 
 - [ ] **TASK 10** — docs: update `docs/*.rst` and the `export-map` help text for the `svd`
-  target; note the `instance_base_addresses` addition.
+  target; note the `instance_base_addresses` addition; update `AGENTS.md` (export targets C/C++/Rust -> add SVD, the "all three harnesses" rule, and the harness list).
 
 - [ ] **TASK 11** `[HARNESS]` — `ruff format` / `ruff check --fix` / `mypy registermap`; coverage floor
   (`pytest --cov=registermap --cov-report=term-missing tests/ci/unit`, >= 90%); full harness
