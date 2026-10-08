@@ -33,7 +33,7 @@ C/C++/Rust output (exception: if a TASK 8 fix touches shared code such as `core/
 ## Core property
 
 - [x] **TASK 1** `[HARNESS]` — `Module.instance_base_addresses`.
-  - Divergence: returns `List[Any]` (not `list[int]`) to match `base_address`, since `start_address` can be None before propagation settles; TASK 2 must narrow/cast or design.md be adjusted. The FixedAddress test uses a single instance: `instances=3` + `fixedAddress` raises `ConstraintError` (constraint compared against module end address); unconfirmed whether a pre-existing bug. Matters for TASK 8.
+  - Divergence: returns `List[Optional[int]]` (narrowed from `List[Any]` in TASK 2). The FixedAddress test uses a single instance: `instances=3` + `fixedAddress` raises `ConstraintError` (constraint compared against module end address); confirmed pre-existing; fix deferred outside 014 (see design.md Remaining risks); TASK 8 uses single-instance fixed addresses only.
   - RED: `tests/ci/unit/core/elements/module/` test: a one-instance module returns
     `[base_address]`; a module with `instances=3` (built in Python) returns three ascending
     `start_address` ints in instance-index order; the list updates when a preceding element's
@@ -43,7 +43,8 @@ C/C++/Rust output (exception: if a TASK 8 fix touches shared code such as `core/
 
 ## Base view
 
-- [ ] **TASK 2** `[HARNESS]` — concrete `ModuleBase.instance_base_addresses`.
+- [x] **TASK 2** `[HARNESS]` — concrete `ModuleBase.instance_base_addresses`.
+  - Divergence: return type is `List[Optional[int]]` on both core and view (None = start address not yet resolved); the SVD writer must handle `None` explicitly. C/C++ view tests added as new files `tests/ci/unit/export/{c,cpp}/elements/test_{c,cpp}_module.py`, Rust appended to `test_rust_module.py`.
   - RED: `tests/ci/unit/export/base/` test: returns the core list; the C, C++ and Rust
     `Module` views (`export/{c,cpp,rust}/elements/module.py`) can still be instantiated and
     expose the property (guards the abstract-method breakage found in the implementation attempt).

@@ -71,3 +71,9 @@ class TestExportModuleBase(unittest.TestCase):
                 ["f1", "f2", "f3"], this_register.fields
             ):
                 assert expected_field_name == this_field.name
+
+    def test_instance_base_addresses(self):
+        assert (
+            self.module1.instance_base_addresses
+            == self.export_under_test.instance_base_addresses
+        )

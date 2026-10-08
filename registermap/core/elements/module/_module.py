@@ -299,10 +299,13 @@ class Module(
         return self.__element[0].start_address
 
     @property
-    def instance_base_addresses(self: _T) -> typing.List[typing.Any]:
+    def instance_base_addresses(self: _T) -> typing.List[typing.Optional[int]]:
         """
         List of base addresses for each module instance, in ascending
         instance-index order.
+
+        Each element is either an integer address or None if the instance's
+        start address has not yet been resolved.
 
         :return: List of start addresses for each instance.
         """

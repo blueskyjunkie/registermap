@@ -84,3 +84,17 @@ class ModuleBase(metaclass=abc.ABCMeta):
         the base address of the register map.
         """
         pass
+
+    @property
+    def instance_base_addresses(
+        self,
+    ) -> typing.List[typing.Optional[int]]:
+        """
+        List of base addresses for each module instance.
+
+        None indicates that the instance's start address has not yet been
+        resolved.
+
+        :return: List of start addresses for each instance.
+        """
+        return self._element.instance_base_addresses

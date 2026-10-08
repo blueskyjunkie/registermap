@@ -15,8 +15,8 @@ This lives under `export/svd/`, a peer of `export/c/`/`export/cpp/` (not a share
 
 | Component | Change |
 |---|---|
-| `registermap/core/elements/module/_module.py` | New `Module.instance_base_addresses` property (absent from `registermap/` today): returns `list[int]` of every instance's `start_address` in memory units, in instance-index order, read from the private `self.__element` instance dict (the same source `base_address` reads for instance 0). |
-| `registermap/export/base/module.py` | New **concrete** (non-abstract) `ModuleBase.instance_base_addresses` property returning `list[int]` by delegating to `self._element.instance_base_addresses`. See "View-layer decision" below. |
+| `registermap/core/elements/module/_module.py` | New `Module.instance_base_addresses` property (absent from `registermap/` today): returns `List[Optional[int]]` of every instance's `start_address` in memory units, in instance-index order (`None` means that instance's start address is not yet resolved), read from the private `self.__element` instance dict (the same source `base_address` reads for instance 0). |
+| `registermap/export/base/module.py` | New **concrete** (non-abstract) `ModuleBase.instance_base_addresses` property returning `List[Optional[int]]` (`None` = start address not yet resolved) by delegating to `self._element.instance_base_addresses`. See "View-layer decision" below. |
 | `registermap/export/c/elements/module.py`, `registermap/export/cpp/elements/module.py`, `registermap/export/rust/elements/module.py` | **No change** (they inherit the concrete property). `rust/elements/module.py` is named explicitly because an abstract method would have broken it at instantiation. |
 | `registermap/export/svd/register_map.py` | New. `Output(OutputBase)` implementing `OutputInterface.generate`: builds the `ElementTree` document from view classes and writes it (FR-1-FR-10). File naming mirrors `export/rust/register_map.py`. |
 | `registermap/export/svd/options.py` | New. `SvdOptions` (`generator`, `output`), mirroring `export/rust/options.py`. |
@@ -94,7 +94,7 @@ Every behavioural change (except the TASK 8 integration tests, which are charact
 ### Unit tests (core and base-view tests under `tests/ci/unit/core/elements/module/` and `tests/ci/unit/export/base/`; the rest under `tests/ci/unit/export/svd/`, generator tests in `test_register_map.py`)
 
 - Core: `Module.instance_base_addresses` for 1 and N instances (N>1 built in Python), reflecting constraint/previous-element changes.
-- Base view: `ModuleBase.instance_base_addresses` returns the core ints; the C, C++ and Rust `Module` views expose it unchanged.
+- Base view: `ModuleBase.instance_base_addresses` returns the core `List[Optional[int]]`; the C, C++ and Rust `Module` views expose it unchanged.
 - Device (FR-9): `<version>` present with empty text even when `RegisterMap.description` is non-empty; `<width>` 32; XML TODO comment present (checked on the in-memory tree or via `XMLParser(target=TreeBuilder(insert_comments=True))`).
 - Empty descriptions: peripheral, register and field `description` elements are omitted when the source description is empty (same rule as FR-1).
 - Peripheral naming (FR-10): 1-instance module emits the plain name; 3-instance module emits `<name>0`..`<name>2`; names unique.
@@ -134,3 +134,4 @@ Round-trip (SVD→registermap→SVD) deferred to `015-cmsis-svd-import` test pla
 ### Remaining risks
 
 - If real ARM tooling rejects the empty `version` or the defaulted `width`, the feature needs device-level metadata hooks — ideally import/export exchange schema versions so tools can request additional fields. Until then, users should document their register map's bus width separately and hope vendor tooling is lenient.
+- **Known limitation / follow-up (outside 014):** a multi-instance module (`instances > 1`) with a `FixedAddress` constraint raises `ConstraintError` today (the constraint is compared against the module end address). This is pre-existing, found in TASK 1. 014's tests and TASK 8 use single-instance fixed addresses only. The fix is deferred to its own bugfix with a regression test.
