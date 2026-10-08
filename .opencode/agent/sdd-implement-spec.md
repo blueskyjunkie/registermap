@@ -94,8 +94,8 @@ Treat every invocation as a possible resume, not a fresh start:
 4. **After all this task's behaviors are green and clean**: if any reviewer flagged a refactor
    candidate, spawn one more `implementer` pass to address it, then re-spawn
    `architecture-reviewer` + `cleanliness-reviewer` to confirm — never refactor while any test
-   is RED. Then run the full local gate yourself in the shell (`ruff format --check`,
-   `ruff check`, `mypy registermap`, the relevant test suite(s) with coverage, and the export
+   is RED. Then run the full local gate yourself in the shell (`uv run ruff format --check`,
+   `uv run ruff check`, `uv run mypy registermap`, the relevant test suite(s) with coverage, and the export
    Makefiles too if export output changed).
 5. **Verify consistency**: spawn `doc-consistency-adversary`, scoped to the files this task
    touched plus the spec directory. Route findings back: fix code-adjacent docs/comments via a

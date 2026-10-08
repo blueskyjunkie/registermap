@@ -31,7 +31,7 @@ Review `git diff` (or the specific files/behavior described by whoever invoked y
 4. **Correctness bugs.** Logic errors, off-by-one address/size arithmetic, unhandled
    None/empty cases, exceptions swallowed or the wrong exception type raised, YAML
    round-trip fields silently dropped.
-5. **Regressions.** Run the affected test suite (`pytest <relevant path>`) yourself in the
+5. **Regressions.** Run the affected test suite (`uv run pytest <relevant path>`) yourself in the
    shell to confirm green before passing judgment; don't take "should pass" on faith.
 
 ## Confidence and reporting

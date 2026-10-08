@@ -39,7 +39,7 @@ directly-collected test modules, so don't name a new one `test_*.py`.
 
 ## Confirming RED
 
-After writing the test, run it in the shell (`pytest <path>::<test> -v`) and confirm it fails —
+After writing the test, run it in the shell (`uv run pytest <path>::<test> -v`) and confirm it fails —
 and fails because the behavior doesn't exist yet (an `AttributeError`, wrong value, or
 unhandled case), not because of a typo in the test itself. Report back: the test's location,
 what behavior it pins down, and the failure it currently produces.

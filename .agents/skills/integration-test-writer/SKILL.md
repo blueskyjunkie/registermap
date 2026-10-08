@@ -41,5 +41,5 @@ element boundaries or a full round-trip:
 
 ## Confirming RED
 
-Run the new test in the shell (`pytest <path>::<test> -v`) and confirm it fails for the right
+Run the new test in the shell (`uv run pytest <path>::<test> -v`) and confirm it fails for the right
 reason. Report back the test's location, the behavior it pins down, and the current failure.

@@ -25,34 +25,37 @@ Local dev install (editable, with dev dependency group — requires pip>=25.1 fo
 pip install -e . --group dev
 ```
 
+Always invoke `pytest`, `ruff` and `mypy` through `uv run` (as the commands below do); the project's
+permission allow-list covers only the `uv run` forms.
+
 Run unit tests:
 ```bash
-pytest tests/ci/unit
+uv run pytest tests/ci/unit
 ```
 
 Run a single test:
 ```bash
-pytest tests/ci/unit/core/elements/register/test_register.py::SomeClass::test_something
+uv run pytest tests/ci/unit/core/elements/register/test_register.py::SomeClass::test_something
 ```
 
 Run integration tests (whole-map load/save, exporter, constraint round-trips):
 ```bash
-pytest tests/ci/integration
+uv run pytest tests/ci/integration
 ```
 
 Run with coverage (project enforces a 90% floor via `[tool.coverage.report] fail_under` in
 `pyproject.toml`, the sole coverage config source — also checked by the `unit-test-check` hook in
 `.pre-commit-config.yaml` and the `python-coverage-report` job in `.gitlab-ci.yml`):
 ```bash
-pytest --cov=registermap --cov-report=term-missing tests/ci/unit
+uv run pytest --cov=registermap --cov-report=term-missing tests/ci/unit
 ```
 
 Formatting / static analysis (ruff at `line-length = 80`, replacing black + isort + flake8 with
 equivalent rules; mypy with the pydantic plugin — configured in `pyproject.toml`):
 ```bash
-ruff format registermap tests
-ruff check --fix registermap tests
-mypy registermap
+uv run ruff format registermap tests
+uv run ruff check --fix registermap tests
+uv run mypy registermap
 ```
 
 Run the full local gate that CI/pre-commit run (formatting check, lint, mypy, unit tests, coverage

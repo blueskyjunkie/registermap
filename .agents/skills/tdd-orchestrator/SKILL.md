@@ -63,7 +63,7 @@ Before any code:
    import error).
 2. **GREEN**: Delegate to `implementer` with the failing test's path and the behavior
    description. Confirm the test now passes and no other test regressed
-   (`pytest tests/ci/unit tests/ci/integration` as appropriate to scope).
+   (`uv run pytest tests/ci/unit tests/ci/integration` as appropriate to scope).
 3. **Review** (fire in parallel, one message with three sub-agent calls): `change-reviewer`,
    `architecture-reviewer`, `cleanliness-reviewer`, each given the same diff/step context.
 4. **Resolve findings**: If any reviewer reports findings, send them back to `implementer` (or
@@ -77,9 +77,9 @@ Before any code:
    (duplication, shallow modules, feature envy), delegate one `implementer` pass to address
    them, then re-run `architecture-reviewer` + `cleanliness-reviewer` to confirm. Never
    refactor while any test is RED.
-2. Run the full local gate yourself in the shell: `ruff format --check registermap tests`,
-   `ruff check registermap tests`, `mypy registermap`, and the full relevant test suite with
-   coverage (`pytest --cov=registermap --cov-report=term-missing tests/ci/unit` plus
+2. Run the full local gate yourself in the shell: `uv run ruff format --check registermap tests`,
+   `uv run ruff check registermap tests`, `uv run mypy registermap`, and the full relevant test suite with
+   coverage (`uv run pytest --cov=registermap --cov-report=term-missing tests/ci/unit` plus
    `tests/ci/integration` if touched, and `make -C tests/ci/export/c all` / `make -C
    tests/ci/export/cpp all` if export output changed). All must pass before declaring the work done.
 3. If a `specs/features/<NNN>-<slug>/tasks.md` exists for this work, check off completed

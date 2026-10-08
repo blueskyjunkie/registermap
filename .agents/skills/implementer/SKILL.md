@@ -46,7 +46,7 @@ to understand the existing pattern before adding to it.
 ## After GREEN
 
 Run the specific test, then the surrounding suite, in the shell
-(`pytest tests/ci/unit/<relevant path>` at minimum) to confirm the target test passes and
+(`uv run pytest tests/ci/unit/<relevant path>` at minimum) to confirm the target test passes and
 nothing else broke. Look for immediate refactor candidates the new code reveals (duplication,
 a shallow module, feature envy) but do not refactor speculatively — note candidates in your
 report rather than acting on ones outside this step's scope. Never leave the suite RED.

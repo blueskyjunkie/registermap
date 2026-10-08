@@ -13,8 +13,8 @@ You review only; never edit code. Findings go back to whoever invoked you.
 ## What to check
 
 1. **Run the tools, don't just eyeball it.** In the shell, run against the changed files:
-   `ruff format --check registermap tests`, `ruff check registermap tests`, and
-   `mypy registermap` (if `registermap/` files changed). Report any failure as a finding —
+   `uv run ruff format --check registermap tests`, `uv run ruff check registermap tests`, and
+   `uv run mypy registermap` (if `registermap/` files changed). Report any failure as a finding —
    these are supposed to be zero-tolerance per this project's pre-commit gate.
 2. **Directory placement.**
    - New unit tests live under `tests/ci/unit/`, mirroring the `registermap/` package path of
