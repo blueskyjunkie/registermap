@@ -65,7 +65,7 @@ C/C++/Rust output (exception: if a TASK 8 fix touches shared code such as `core/
 
 ## SVD generator
 
-- [ ] **TASK 4a** — peripheral skeleton and naming (FR-1, FR-10). Own red-green-review cycle;
+- [x] **TASK 4a** — peripheral skeleton and naming (FR-1, FR-10). Own red-green-review cycle;
   tests in `tests/ci/unit/export/svd/test_register_map.py`, code in
   `registermap/export/svd/register_map.py` (`Output(OutputBase).generate`) and `options.py`.
   - RED: the document root is `<device>` containing a `<peripherals>` container (asserts the container
@@ -74,6 +74,7 @@ C/C++/Rust output (exception: if a TASK 8 fix touches shared code such as `core/
     plain name, a 3-instance module emits `<name>0`..`<name>2`, and all peripheral names are
     unique; a module with an empty description emits no `<description>` element.
   - GREEN: skeleton and naming.
+  - Divergence: shared-code touch: added `RegisterMapModulesIndirection.__iter__` to `registermap/export/base/register_map.py` (typing-only, so mypy accepts a plain `for` over `modules`); C/C++/Rust harnesses were run and pass. `baseAddress` is emitted as a `hex()` string (e.g. `0x2000`), not decimal; the test parses with base autodetection. Added an FR-10 collision check raising `ConfigurationError` (naming the colliding peripheral name) before any file is written; the spec was previously silent on this, and e.g. module `a` with 2 instances plus module `a0` now raises rather than emitting duplicate `a0` peripherals. FR-11 test monkeypatches the core `Module.instance_base_addresses` property (a real map always resolves addresses). Non-8-bit memory unit truncation in `int(memory_unit_bits/8)` is accepted per design "Byte conversion" (noted by reviewer). `SvdOptions.generator` is unread until the CLI task. `generate` kept monolithic; helper split deferred to 4b/4d.
 
 - [ ] **TASK 4b** — registers (FR-2). Own cycle.
   - Use `Register.address_offset_bytes` / `size_bits` (TASK 3) for `addressOffset`/`size`, not the hex-string base `module_offset`.

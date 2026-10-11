@@ -17,6 +17,8 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+import collections.abc
+
 import pytest
 
 from registermap import RegisterMap
@@ -61,6 +63,18 @@ class TestRegisterMapBase:
             ["m1", "m2"], exporter_under_test.modules
         ):
             assert expected_name == thisModule.name
+
+    def test_module_indirection_iter_matches_indexing(self, elements_context):
+        modules = RegisterMapBase(
+            "thisRegisterMap", self.register_map, MOCK_TYPE_CONFIGURATION
+        ).modules
+
+        iterator = iter(modules)
+
+        assert isinstance(iterator, collections.abc.Generator)
+        assert [m.name for m in iterator] == [
+            modules[i].name for i in range(len(modules))
+        ]
 
     def test_span_memory_units_property(self, elements_context):
         exporter_under_test = RegisterMapBase(

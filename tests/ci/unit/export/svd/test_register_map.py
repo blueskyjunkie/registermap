@@ -1,0 +1,169 @@
+#
+# Copyright 2018 Russell Smiley
+#
+# This file is part of registermap.
+#
+# registermap is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# registermap is distributed in the hope that it will be useful
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with registermap.  If not, see <http://www.gnu.org/licenses/>.
+#
+
+"""Unit tests for the SVD generator peripheral skeleton and naming."""
+
+import xml.etree.ElementTree as ET
+
+import pytest
+
+from registermap import RegisterMap
+from registermap.exceptions import ConfigurationError
+from registermap.export.svd.options import SvdOptions
+from registermap.export.svd.register_map import Output
+
+
+def _generate(registermap, tmp_path):
+    options = SvdOptions()
+    options.output = str(tmp_path)
+
+    Output(options).generate(registermap, "mymap")
+
+    return ET.parse(str(tmp_path / "mymap.svd")).getroot()
+
+
+def _peripherals(root):
+    return root.find("peripherals").findall("peripheral")
+
+
+class TestSvdGeneratePeripheralSkeleton:
+    @pytest.fixture()
+    def elements_context(self):
+        self.registermap = RegisterMap()
+        self.registermap.memory.base_address = 0x2000
+        self.module1 = self.registermap.add_module("m1")
+        self.module1["description"] = "first module"
+        self.module1.add_register("ctrl").add_field("enable", (0, 0))
+
+    def test_root_is_device_containing_peripherals_container(
+        self, elements_context, tmp_path
+    ):
+        root = _generate(self.registermap, tmp_path)
+
+        assert "device" == root.tag
+        assert root.find("peripherals") is not None
+
+    def test_peripheral_has_name_description_and_base_address(
+        self, elements_context, tmp_path
+    ):
+        root = _generate(self.registermap, tmp_path)
+
+        peripherals = _peripherals(root)
+
+        assert 1 == len(peripherals)
+        assert "m1" == peripherals[0].findtext("name")
+        assert "first module" == peripherals[0].findtext("description")
+        # design.md does not fix hex vs decimal text; both are valid SVD
+        # scaledNonNegativeInteger, so parse with base autodetection.
+        assert 0x2000 == int(peripherals[0].findtext("baseAddress"), 0)
+
+    def test_empty_description_emits_no_description_element(self, tmp_path):
+        registermap = RegisterMap()
+        module = registermap.add_module("m1")
+        module.add_register("ctrl").add_field("enable", (0, 0))
+
+        root = _generate(registermap, tmp_path)
+
+        assert _peripherals(root)[0].find("description") is None
+
+
+class TestSvdGeneratePeripheralNaming:
+    @pytest.fixture()
+    def elements_context(self):
+        self.registermap = RegisterMap()
+        single = self.registermap.add_module("single")
+        single.add_register("r1").add_field("f1", (0, 0))
+        multi = self.registermap.add_module("multi")
+        multi.add_register("r2").add_field("f2", (0, 0))
+        multi["instances"] = 3
+
+    def test_single_instance_plain_name_and_multi_instance_suffixed(
+        self, elements_context, tmp_path
+    ):
+        root = _generate(self.registermap, tmp_path)
+
+        names = sorted(p.findtext("name") for p in _peripherals(root))
+
+        assert ["multi0", "multi1", "multi2", "single"] == names
+
+    def test_peripheral_names_are_unique(self, elements_context, tmp_path):
+        root = _generate(self.registermap, tmp_path)
+
+        names = [p.findtext("name") for p in _peripherals(root)]
+
+        assert len(names) == len(set(names))
+
+
+class TestSvdGenerateUnresolvedInstanceAddress:
+    def test_none_instance_address_raises_naming_module_and_instance(
+        self, tmp_path, monkeypatch
+    ):
+        registermap = RegisterMap()
+        module = registermap.add_module("unresolved")
+        module.add_register("r1").add_field("f1", (0, 0))
+
+        # A real map always resolves addresses, so force the unresolved
+        # state on the core Module's public property.
+        monkeypatch.setattr(
+            type(module),
+            "instance_base_addresses",
+            property(lambda self: [0x10, None]),
+        )
+
+        with pytest.raises(ConfigurationError) as exc_info:
+            _generate(registermap, tmp_path)
+
+        assert "unresolved" in str(exc_info.value)
+        assert "instance 1" in str(exc_info.value)
+
+
+class TestSvdGenerateNameCollision:
+    def test_generated_name_collision_raises_before_writing_any_file(
+        self, tmp_path
+    ):
+        registermap = RegisterMap()
+        multi = registermap.add_module("a")
+        multi.add_register("r1").add_field("f1", (0, 0))
+        multi["instances"] = 2
+        clash = registermap.add_module("a0")
+        clash.add_register("r2").add_field("f2", (0, 0))
+
+        with pytest.raises(ConfigurationError) as exc_info:
+            _generate(registermap, tmp_path)
+
+        assert "a0" in str(exc_info.value)
+        assert [] == list(tmp_path.iterdir())
+
+
+class TestSvdGenerateMultiInstanceBaseAddress:
+    def test_each_instance_base_address_matches_its_module_instance(
+        self, tmp_path
+    ):
+        registermap = RegisterMap()
+        module = registermap.add_module("multi")
+        module.add_register("r1").add_field("f1", (0, 0))
+        module["instances"] = 3
+
+        root = _generate(registermap, tmp_path)
+
+        addresses = [
+            int(p.findtext("baseAddress"), 0) for p in _peripherals(root)
+        ]
+        assert [0, 1, 2] == addresses
+        assert 3 == len(set(addresses))

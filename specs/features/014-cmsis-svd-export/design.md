@@ -21,10 +21,11 @@ This lives under `export/svd/`, a peer of `export/c/`/`export/cpp/` (not a share
 | `registermap/export/svd/register_map.py` | New. `Output(OutputBase)` implementing `OutputInterface.generate`: builds the `ElementTree` document from view classes and writes it (FR-1-FR-10). File naming mirrors `export/rust/register_map.py`. |
 | `registermap/export/svd/options.py` | New. `SvdOptions` (`generator`, `output`), mirroring `export/rust/options.py`. |
 | `registermap/export/svd/arguments.py` | New. `SvdArgumentParser(LanguageParser)`, registered as `"svd"` (same shape as C/C++/Rust). |
-| `registermap/export/svd/elements/` | New. Thin `RegisterMap`/`Memory`/`Module`/`Register`/`Field` view subclasses (`Memory` added in TASK 3 because the `RegisterMap` type configuration needs a memory entry) of the `export/base/*` classes (as `export/rust/elements/`) that add numeric, byte-converted accessors the SVD writer needs (see "Numeric accessors" below). |
+| `registermap/export/svd/elements/` | New. Thin `RegisterMap`/`Memory`/`Module`/`Register`/`Field` view subclasses (`Memory` added in TASK 3 because the `RegisterMap` type configuration needs a memory entry) of the `export/base/*` classes (as `export/rust/elements/`) that add numeric, byte-converted accessors the SVD writer needs (`Memory` adds none, only a stub; see "Numeric accessors" below). |
 | `registermap/export/exporters.py` | Add `"svd": SvdArgumentParser` to `exporters`. |
 | `registermap/export/arguments.py` | Add `"svd"` to `languages` (help text). |
 | `tests/ci/unit/core/elements/module/` | Unit test for `Module.instance_base_addresses`. |
+| `registermap/export/base/register_map.py` | `RegisterMapModulesIndirection.__iter__` added in TASK 4a (typing-only; lets the SVD generator `for`-loop modules). Shared with C/C++/Rust; harnesses verified unchanged. |
 | `tests/ci/unit/export/base/` | Unit test for `ModuleBase.instance_base_addresses` (the C/C++/Rust `Module` view checks live in `tests/ci/unit/export/{c,cpp,rust}/elements/test_*_module.py`). |
 | `tests/ci/unit/export/svd/` | New directory: unit tests for domain-model-to-XML mapping, options and argument parsing. |
 | `tests/ci/integration/test_svd_export.py` | End-to-end and constraints round-trip integration tests. |
@@ -120,7 +121,7 @@ Round-trip (SVD→registermap→SVD) deferred to `015-cmsis-svd-import` test pla
 
 - **`None` instance address raises `ConfigurationError`** (user decision, 2026-10-08, FR-11). The SVD module view converts `instance_base_addresses` to bytes and raises on `None`; no silent default. Tested in TASK 3.
 
-- **Multi-instance peripheral naming** (user decision, 2026-10-07; FR-10): a single-instance module keeps its plain name; N>1 instances emit `<name>0`..`<name>N-1` by instance index, so names are unique. Pinned by TASK 4a. FR-7's tie-break (module name, then instance index) is unaffected.
+- **Multi-instance peripheral naming** (user decision, 2026-10-07; FR-10): a single-instance module keeps its plain name; N>1 instances emit `<name>0`..`<name>N-1` by instance index, so names are unique. Pinned by TASK 4a. FR-7's tie-break (module name, then instance index) is unaffected. A derived-name collision (e.g. module `a` with 2 instances plus module `a0`) raises `ConfigurationError` naming the colliding peripheral name, before any file is written.
 
 - **Device `<version>` left empty** (user decision, 2026-10-07). No `RegisterMap.description` fallback and not the `"1"` placeholder. Pinned by a test in TASK 6.
 - **`ModuleBase.instance_base_addresses` is concrete** (user confirmed, 2026-10-07); no C/C++/Rust edits.

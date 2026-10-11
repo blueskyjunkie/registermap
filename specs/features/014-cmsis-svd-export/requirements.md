@@ -47,7 +47,7 @@ No new Python API beyond what driving `export-map`'s existing machinery already 
 - FR-7: `<peripheral>` and `<register>` elements are emitted in ascending resolved-address order — not required by the SVD schema, but keeps output stable and readable per constitution §1 (order defines address).
 - FR-8: XML-unsafe characters in any emitted text (`name`, `description`) are correctly escaped.
 - FR-9: `<device>` emits a `<version>` element with empty text (present, not omitted) and `<width>` 32, regardless of `RegisterMap.description`; an XML comment inside `<device>` marks both as TODO for future device-level hooks.
-- FR-10: Peripheral names are unique. A module with a single instance emits its plain module name; a module with N>1 instances emits `<name>0` .. `<name>N-1` (instance index suffix); instance addresses ascend with instance index, so this agrees with FR-7.
+- FR-10: Peripheral names are unique. A module with a single instance emits its plain module name; a module with N>1 instances emits `<name>0` .. `<name>N-1` (instance index suffix); instance addresses ascend with instance index, so this agrees with FR-7. A derived-name collision (e.g. module `a` with 2 instances plus module `a0`) raises `ConfigurationError` naming the colliding peripheral name, before any file is written.
 - FR-11: If any entry of `Module.instance_base_addresses` is `None` (start address not yet resolved) at export time, export raises `ConfigurationError` naming the module and instance index; it never substitutes a default address such as 0.
 
 ## Non-functional requirements

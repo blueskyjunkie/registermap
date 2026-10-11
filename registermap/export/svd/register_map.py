@@ -1,0 +1,89 @@
+#
+# Copyright 2018 Russell Smiley
+#
+# This file is part of registermap.
+#
+# registermap is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# registermap is distributed in the hope that it will be useful
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with registermap.  If not, see <http://www.gnu.org/licenses/>.
+#
+
+"""CMSIS-SVD register map output."""
+
+import os
+import typing
+import xml.etree.ElementTree as ET
+
+from ...exceptions import ConfigurationError
+from ..base import OutputBase
+from .elements import RegisterMap as SvdRegisterMap
+
+
+class Output(OutputBase):
+    """
+    Export a CMSIS-SVD representation of the register map.
+    """
+
+    def generate(
+        self, registermap: typing.Any, registermap_name: str
+    ) -> typing.Any:
+        """
+        Export the register map representation as a single SVD file.
+
+        :param registermap: A RegisterMap instance for export.
+        :param registermap_name: A public name for the register map, used as
+        the output file stem.
+        """
+        svd_registermap = SvdRegisterMap(registermap_name, registermap)
+
+        device = ET.Element("device")
+        peripherals = ET.SubElement(device, "peripherals")
+
+        peripheral_names: typing.Set[str] = set()
+        for module in svd_registermap.modules:
+            addresses_bytes = module.instance_base_addresses_bytes
+            instance_count = len(addresses_bytes)
+
+            for instance_index, address_bytes in enumerate(addresses_bytes):
+                peripheral = ET.SubElement(peripherals, "peripheral")
+
+                if instance_count == 1:
+                    name = module.name
+                else:
+                    name = "{0}{1}".format(module.name, instance_index)
+                if name in peripheral_names:
+                    raise ConfigurationError(
+                        "Generated SVD peripheral name '{0}' from module "
+                        "'{1}' collides with another peripheral.".format(
+                            name, module.name
+                        )
+                    )
+                peripheral_names.add(name)
+                ET.SubElement(peripheral, "name").text = name
+
+                if module.description:
+                    ET.SubElement(
+                        peripheral, "description"
+                    ).text = module.description
+
+                ET.SubElement(peripheral, "baseAddress").text = hex(
+                    address_bytes
+                )
+
+        output_path = os.path.join(
+            self.output_directory, "{0}.svd".format(registermap_name)
+        )
+        ET.indent(device)
+        ET.ElementTree(device).write(
+            output_path, encoding="utf-8", xml_declaration=True
+        )
+        self.created_files.append(output_path)

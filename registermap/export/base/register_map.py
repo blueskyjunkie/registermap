@@ -45,6 +45,9 @@ class RegisterMapModulesIndirection:
             self.__elements[item], self.__RegisterType, self.__FieldType
         )
 
+    def __iter__(self) -> typing.Iterator[typing.Any]:
+        return (self[index] for index in range(len(self)))
+
     def __len__(self) -> int:
         return len(self.__elements)
 
