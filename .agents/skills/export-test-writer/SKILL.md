@@ -12,8 +12,8 @@ There are two distinct layers; pick the one(s) the behavior actually requires.
 
 ## Layer 1: Python-side rendering tests
 
-For behavior in `export/base/*` view classes, `export/c/`, `export/cpp/`, `export/common_cpp_c/`,
-or template selection/argument parsing (`export/arguments.py`, `export/exporters.py`) that
+For behavior in `export/base/*` view classes, `export/c/`, `export/cpp/`, `export/rust/`, `export/svd/`,
+`export/common_cpp_c/`, or template selection/argument parsing (`export/arguments.py`, `export/exporters.py`) that
 doesn't require an actual C/C++ toolchain to verify — e.g. "does the view class expose the
 correct resolved address", "does `--include-prefix` produce the expected path in generated
 `#include` directives", "does the output tree match `docs/exporter.rst`'s documented
