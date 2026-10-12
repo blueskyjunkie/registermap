@@ -160,15 +160,6 @@ class TestModuleInstanceBaseAddresses:
 
         assert [0x40, 0x45, 0x4A] == self.under_test.instance_base_addresses
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason=(
-            "Module.review_address_change short-circuits when instance 0's "
-            "start address is unchanged, so instances[1:] are not re-placed "
-            "after alignmentMemoryUnits is applied last and stay stale "
-            "([0x40, 0x43, 0x46]) instead of [0x40, 0x44, 0x48]."
-        ),
-    )
     def test_alignment_set_last_realigns_later_instances_when_first_fixed(
         self, this_context
     ):
@@ -177,3 +168,20 @@ class TestModuleInstanceBaseAddresses:
         self.under_test["constraints"]["alignmentMemoryUnits"] = 4
 
         assert [0x40, 0x44, 0x48] == self.under_test.instance_base_addresses
+
+    def test_alignment_set_last_realigns_later_instances_without_fixed(
+        self, this_context
+    ):
+        single_instance_span = self.under_test.span_memory_units
+        # Precondition: contiguous placement would be misaligned.
+        assert 3 == single_instance_span
+
+        # Pad the previous module so instance 0 already sits on a multiple
+        # of 4 (base 0x21 -> not aligned; end 0x1F -> base 0x20 is aligned).
+        self.previous_module.end_address = 0x1F
+        assert 0x20 == self.under_test.base_address
+
+        self.under_test["instances"] = 3
+        self.under_test["constraints"]["alignmentMemoryUnits"] = 4
+
+        assert [0x20, 0x24, 0x28] == self.under_test.instance_base_addresses

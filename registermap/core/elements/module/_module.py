@@ -120,6 +120,10 @@ class Module(
 
         self.__memory = memory_space
         self.__previous_module: typing.Optional[typing.Any] = None
+        # Footprint end address last reported to size observers, so an end
+        # address move that is not a single-instance size change (address
+        # shift, instance count, alignment spacing) is notified when it happens.
+        self.__last_footprint_end_address: typing.Optional[int] = None
 
         # structured_name (specs/features/
         # 006-legacy-layer-structured-name-wiring/) is assigned once, by the
@@ -164,13 +168,9 @@ class Module(
         # validate_assignment) -- it starts at the MN0b default of 1. MN4
         # flips its read too, but guarded: a non-int (e.g. bool) legacy value
         # was never mirrored, so __read_instances returns it from legacy
-        # storage. There is still no YAML-decode mirror for instances:
-        # __decode_module has no instances handler at all (pre-existing -- a
-        # saved instances > 1 is not read back), and adding one is deferred
-        # because it exposes a multi-instance-module load-realization crash: a
-        # decode handler that sets the count before element realization trips
-        # the len(self.__element) == instances assertion in
-        # __recalculate_instance_start_addresses. Needs its own fix.
+        # storage. YAML load does not go through __setitem__: from_data rebuilds
+        # the instances Parameter and sets __base.instances directly (MN11), so
+        # a saved instances > 1 reloads with the same count.
         # specs/system/004-io-model-migration/ MN5: constraints has an
         # observer (ConstraintsChangeObserver, __register_constraint_
         # notifiers) and write-through (review_constraints_change mirrors
@@ -527,6 +527,11 @@ class Module(
         check_span()
 
     def review_size_change(self: _T) -> None:
+        """
+        Recalculate instance spans and addresses, then notify size observers
+        when the single-instance span changes or the placed footprint end moves
+        (instance count, alignment spacing, start shift).
+        """
         number_instances = self.__core_data["instances"].value
         if len(self.__element) != number_instances:
             # Number of instances has changed.
@@ -549,22 +554,31 @@ class Module(
             )
             size_changed = True
 
-        if (
-            len(self.__element) > 1
-            and self.__element[0].start_address is not None
-        ):
-            # specs/system/004-io-model-migration/ MN11: multi-instance
-            # address realization (instances[1:]'s start addresses) is
-            # otherwise only computed lazily via span_memory_units ->
-            # __calculate_total_span. Force it here once the first
-            # instance's address is known, so a decode-time instances count
-            # change (acquire_instances, above) is realized without relying
-            # on an external span_memory_units read. Realized before the
-            # size notification: observers (RegisterMap) read end_address of
-            # the last instance, which is None until realized.
-            self.__calculate_total_span()
+        # specs/system/004-io-model-migration/ MN11: multi-instance address
+        # realization (instances[1:]'s start addresses) is computed here on
+        # every review, not only when the single-instance span changes, so a
+        # change to the instance count or to an address constraint is always
+        # realized. Realized before the size notification: observers
+        # (RegisterMap, a following module) read end_address of the last
+        # instance, which is None until realized.
+        self.__calculate_total_span()
 
-        if size_changed:
+        # The footprint end moves whenever the module's start moves, whether or
+        # not its size changes, and also when the instance count or the spacing
+        # between instances changes. Observers (a following module, RegisterMap)
+        # read this end address, so notify when a placed footprint's end moves.
+        # The first placement (None -> placed) is not notified here: the owning
+        # container (RegisterMap.add_module / RegisterMap.from_data) calls
+        # review_size_change on the map after inserting the module, so the
+        # insertion is picked up without this notification. Notify at most once
+        # per review.
+        end_address = self.__footprint_end_address()
+        end_changed = (
+            self.__last_footprint_end_address is not None
+            and end_address != self.__last_footprint_end_address
+        )
+        self.__last_footprint_end_address = end_address
+        if size_changed or end_changed:
             self.size_change_notifier.notify_observers()
 
     def review_address_change(self: _T) -> None:
@@ -577,13 +591,19 @@ class Module(
                 )
 
         new_start_address = self.__calculate_start_address()
-        if (new_start_address is not None) and (
+        address_changed = (new_start_address is not None) and (
             new_start_address != self.__element[0].start_address
-        ):
+        )
+        if address_changed:
             self.__element[0].start_address = new_start_address
             update_first_register()
-            self.review_size_change()
 
+        # Always re-review the size, even when instance 0 did not move: a
+        # constraint change such as alignment set last can move instances[1:]
+        # and the end address of the module without moving instance 0.
+        self.review_size_change()
+
+        if address_changed:
             self.address_change_notifier.notify_observers()
 
     def __recalculate_instance_start_addresses(
@@ -628,6 +648,15 @@ class Module(
             "constraints"
         ].value.apply_address_constraints(initial_address)
         return new_address
+
+    def __footprint_end_address(self: _T) -> typing.Optional[int]:
+        """
+        The end address of the last instance, or None while instance 0 has no
+        start address (the footprint is not yet placed).
+        """
+        if self.__element[0].start_address is None:
+            return None
+        return self.end_address
 
     def __calculate_total_span(self: _T) -> int:
         single_module_span = self.__calculate_single_module_span()

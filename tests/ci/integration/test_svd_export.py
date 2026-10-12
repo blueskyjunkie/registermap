@@ -182,3 +182,34 @@ class TestSvdExportConstraintsRoundTrip:
         emitted = self._emitted(_export(reloaded, export_path))
 
         assert expected == emitted
+
+
+class TestSvdInstanceBaseAddresses:
+    def test_peripheral_base_addresses_are_aligned_stride_in_bytes(
+        self, tmp_path
+    ):
+        this_map = RegisterMap()
+        m1 = this_map.add_module("m1")
+        # 24 bits -> 3 memory units (8 bit units).
+        m1.add_register("r1").add_field("f1", (0, 23))
+        this_map.add_module("m2").add_register("r2").add_field("f2", (0, 7))
+        m1["constraints"]["fixedAddress"] = 0x40
+        m1["instances"] = 3
+        m1["constraints"]["alignmentMemoryUnits"] = 4
+        unit_bytes = this_map.memory.memory_unit_bits // 8
+
+        # exporter.main reloads the map from YAML, so this guards the
+        # reloaded path, not the in-memory map.
+        root = _export(this_map, tmp_path)
+
+        emitted = {
+            p.findtext("name"): int(p.findtext("baseAddress"), 0)
+            for p in _peripherals(root)
+        }
+
+        expected = {
+            "m10": 0x40 * unit_bytes,
+            "m11": 0x44 * unit_bytes,
+            "m12": 0x48 * unit_bytes,
+        }
+        assert expected == {k: emitted[k] for k in expected}

@@ -23,6 +23,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A `fixedAddress` constraint on a module with `instances` greater than 1 no
   longer raises `ConstraintError`; it now fixes the first instance only and
   later instances follow it.
+- Changing a module's `instances` count, or setting `alignmentMemoryUnits` after
+  `instances`, now moves the addresses of later instances and of the modules
+  that follow, instead of leaving them stale.
 
 ## [2.1.0] - 2026-09-16
 
