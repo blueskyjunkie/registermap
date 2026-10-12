@@ -32,6 +32,9 @@ dev = [
     "ruff>=0.16.1",
     "types-pyyaml>=6.0.12.20260724",
 ]
+docs = [
+    "sphinx>=8.2.0",
+]
 
 [project.urls]
 Home = "https://gitlab.com/registerMap/registerMap"

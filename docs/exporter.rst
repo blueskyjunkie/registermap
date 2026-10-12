@@ -13,7 +13,6 @@ naming convention of files and folders, enabling the simultaneous installation o
 source tree location. The export location is a directory into which the register map source files will be installed. In
 C and C++ these would be the necessary `include` and `source` folders, for example.
 
-
 C/C++ export
 ------------
 
@@ -27,7 +26,6 @@ corresponds to the register map "span".
 
 Use the define `-D OFF_TARGET_MEMORY` to compile off target.
 
-
 C/C++ export options
 ^^^^^^^^^^^^^^^^^^^^
 
@@ -40,7 +38,19 @@ For the most part the C and C++ export options are the same. It will be noted in
 |                             | if not present, along with any necessary subdirectories.                               |
 |                             | By default the following directory/file tree is created (in C these are `.h` and `.c`  |
 |                             | files instead of `.hpp` and `.cpp` files):                                             |
-|                             | |defaultTree|                                                                          |
+|                             |                                                                                        |
+|                             | ::                                                                                     |
+|                             |                                                                                        |
+|                             |    .                                                                                   |
+|                             |    ├── include                                                                         |
+|                             |    │   └── < register map name >                                                       |
+|                             |    │       ├── macro                                                                   |
+|                             |    │       ├── memory                                                                  |
+|                             |    │       ├── modules                                                                 |
+|                             |    │       └── registermap.hpp                                                         |
+|                             |    └── source                                                                          |
+|                             |        ├── memory.cpp                                                                  |
+|                             |        └── < register map name >.cpp                                                   |
 +-----------------------------+----------------------------------------------------------------------------------------+
 | --pack <integer> (optional) | The memory alignment size specified using `#pragma pack`. The packing value is enabled |
 |                             | only for the registermap.                                                              |
@@ -48,36 +58,23 @@ For the most part the C and C++ export options are the same. It will be noted in
 | --include-prefix <value>    | A prefix path to be pre-pended to `#include` directives in the register map. The value |
 |      (optional)             | is also used as a prefix in the structure of the register map file hierarchy.          |
 |                             | The prefixed include tree looks like this:                                             |
-|                             | |prefixedTree|
+|                             |                                                                                        |
+|                             | ::                                                                                     |
+|                             |                                                                                        |
+|                             |    .                                                                                   |
+|                             |    ├── include                                                                         |
+|                             |    │   └── < prefix path >                                                             |
+|                             |    │       └── < register map name >                                                   |
+|                             |    │           ├── macro                                                               |
+|                             |    │           ├── memory                                                              |
+|                             |    │           ├── modules                                                             |
+|                             |    │           └── registermap.hpp                                                     |
+|                             |    └── source                                                                          |
+|                             |        └── < register map name >                                                       |
 +-----------------------------+----------------------------------------------------------------------------------------+
 
-.. |defaultTree| replace::
-   .
-   ├── include
-   │   └── < register map name >
-   │       ├── macro
-   │       ├── memory
-   │       ├── modules
-   │       └── registermap.hpp
-   └── source
-       ├── memory.cpp
-       └── < register map name >.cpp
-
-
-.. |prefixedTree| replace::
-   .
-   ├── include
-   │   └── < prefix path >
-   │       └── < register map name >
-   │           ├── macro
-   │           ├── memory
-   │           ├── modules
-   │           └── registermap.hpp
-   └── source
-       └── < register map name >
            ├── memory.cpp
            └── < register map name >.cpp
-
 
 Rust export
 -----------
@@ -109,26 +106,26 @@ Rust export options
 +=============================+========================================================================================+
 | output (mandatory)          | The directory to place the generated `.rs` files. Created if not present. By default   |
 |                             | the following file tree is created:                                                    |
-|                             | |rustDefaultTree|                                                                      |
+|                             |                                                                                        |
+|                             | ::                                                                                     |
+|                             |                                                                                        |
+|                             |    .                                                                                   |
+|                             |    ├── lib.rs                                                                          |
+|                             |    ├── memory.rs                                                                       |
+|                             |    ├── peripherals.rs                                                                  |
+|                             |    └── < module >.rs                                                                   |
 +-----------------------------+----------------------------------------------------------------------------------------+
 | --module-prefix <value>     | A single Rust identifier to nest the generated module (memory, peripherals, and        |
 |      (optional)             | per-module files) under, as a `pub mod <value> { ... }` block in `lib.rs` rather than  |
 |                             | at the crate root (not a multi-segment path). When given, the generated `.rs` files    |
 |                             | (other than `lib.rs`) are written into an `<output>/<value>` subdirectory:             |
-|                             | |rustPrefixedTree|                                                                     |
+|                             |                                                                                        |
+|                             | ::                                                                                     |
+|                             |                                                                                        |
+|                             |    .                                                                                   |
+|                             |    ├── lib.rs                                                                          |
+|                             |    └── < module prefix >                                                               |
+|                             |        ├── memory.rs                                                                   |
+|                             |        ├── peripherals.rs                                                              |
+|                             |        └── < module >.rs                                                               |
 +-----------------------------+----------------------------------------------------------------------------------------+
-
-.. |rustDefaultTree| replace::
-   .
-   ├── lib.rs
-   ├── memory.rs
-   ├── peripherals.rs
-   └── < module >.rs
-
-.. |rustPrefixedTree| replace::
-   .
-   ├── lib.rs
-   └── < module prefix >
-       ├── memory.rs
-       ├── peripherals.rs
-       └── < module >.rs

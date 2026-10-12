@@ -28,12 +28,10 @@ memory unit;
 eg. If the memory unit size is 8 bits, then it may still be desirable to store a 16, 32 or 64 bit number for the
 function of the integrated circuit.
 
-The primary source format of the register map is YAML, so one way to get started is by `defining your register map
-directly in a YAML text file`_. The other way is to import the Python library and start `working on the register map
-dataset directly in a Python`_ terminal or script.
+The primary source format of the register map is YAML, so one way to get started is by :doc:`defining your register map
+directly in a YAML text file <getting-started-using-yaml>`. The other way is to import the Python library and start :doc:`working on the register map
+dataset directly in a Python <getting-started-using-python>` terminal or script.
 
-.. _`defining your register map directly in a YAML text file`: `Getting started using a YAML file`_
-.. _`working on the register map dataset directly in a Python`: `Getting started using Python`_
 
 
 Register map elements
