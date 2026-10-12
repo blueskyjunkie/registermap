@@ -19,8 +19,13 @@
 
 import pytest
 
-from registermap.export.arguments import parse_arguments
+from registermap.export.arguments import (
+    MainParser,
+    languages,
+    parse_arguments,
+)
 from registermap.export.rust.options import RustOptions
+from registermap.export.svd.options import SvdOptions
 
 
 class TestExporterArgumentParser:
@@ -118,3 +123,25 @@ class TestExporterArgumentParser:
         assert "rust" == options_under_test.language
         assert isinstance(options_under_test.language_options, RustOptions)
         assert "some/output/path" == options_under_test.language_options.output
+
+    def test_svd_language_parses(self):
+        input_value = [
+            "some/file",
+            "svd",
+            "some/output/path",
+        ]
+
+        options_under_test = parse_arguments(input_value)
+
+        assert "svd" == options_under_test.language
+        assert isinstance(options_under_test.language_options, SvdOptions)
+        assert "some/output/path" == options_under_test.language_options.output
+
+    def test_svd_listed_in_languages(self):
+        assert "svd" in languages
+
+    def test_svd_listed_in_help_usage(self):
+        usage = MainParser().parser.usage
+        supported_block = usage.split("Supported languages include:")[1]
+
+        assert "svd" in supported_block.split()

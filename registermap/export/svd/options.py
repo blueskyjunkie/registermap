@@ -24,5 +24,5 @@ class SvdOptions:
     """Command line options for the SVD export target."""
 
     def __init__(self) -> None:
-        self.generator: str | None = None
+        self.generator: type | None = None
         self.output: str | None = None

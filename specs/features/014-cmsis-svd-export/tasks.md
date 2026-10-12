@@ -113,12 +113,13 @@ C/C++/Rust output (exception: if a TASK 8 fix touches shared code such as `core/
 
 ## CLI registration
 
-- [ ] **TASK 7** `[HARNESS]` — `svd` language target.
+- [x] **TASK 7** `[HARNESS]` — `svd` language target.
   - RED: unit tests: `SvdArgumentParser` accepts `svd <output>` and yields `SvdOptions`
     (`generator`, `output`); `exporters["svd"]` exists; `--help` lists `svd`; the
     options object carries the output directory (end-to-end file writing is covered in TASK 8).
   - GREEN: `registermap/export/svd/arguments.py`, `__init__.py`, plus the `exporters.py` and
     `arguments.py` `languages` entries.
+  - Divergence: `SvdArgumentParser` (full type annotations, unlike rust) lives in `export/svd/arguments.py` and is re-exported with `Output` from `export/svd/__init__.py`. `SvdOptions.generator` annotation changed `str | None` -> `type | None` (it holds the `Output` class; needed for mypy). `output` help text is "Existing directory to place the generated files." because `OutputBase` raises `RuntimeError` for a missing directory (rust's help text claiming "Created if not present" is wrong; left untouched). Unit, integration, ruff, mypy and C/C++/Rust/YAML harnesses all green; no svd harness until TASK 9.
 
 ## Integration and harness
 
@@ -147,6 +148,7 @@ C/C++/Rust output (exception: if a TASK 8 fix touches shared code such as `core/
 
 - [ ] **TASK 10** — docs: update `docs/*.rst` and the `export-map` help text for the `svd`
   target; note the `instance_base_addresses` addition; update `AGENTS.md` (export targets C/C++/Rust -> add SVD, the "all three harnesses" rule, and the harness list).
+  - Added after TASK 7 audit: fix the false "Created if not present." claim (`OutputBase` raises `RuntimeError` for a missing dir) in `registermap/export/rust/arguments.py` and `docs/exporter.rst:107` (bugfix: needs a regression test per the project rule if the help text is pinned; else docs-only); fix the copy-paste `registermap_file` help in `registermap/export/arguments.py:60-63` ("Append to an existing distribution package..."); update `docs/exporter.rst:11` and `AGENTS.md` lines naming C/C++/Rust only (~19, ~203, ~268); add a one-line "superseded by 014 (svd)" note to `specs/system/003-export-pipeline/{requirements,design}.md` where they say only c/c++/rust are registered.
 
 - [ ] **TASK 11** `[HARNESS]` — `ruff format` / `ruff check --fix` / `mypy registermap`; coverage floor
   (`pytest --cov=registermap --cov-report=term-missing tests/ci/unit`, >= 90%); full harness

@@ -26,6 +26,7 @@ languages = [
     "c++",
     "c",
     "rust",
+    "svd",
 ]
 
 
