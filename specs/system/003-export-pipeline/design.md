@@ -25,6 +25,8 @@ strict superset.
 | `registermap/export/io/yaml/` | YAML load/save/parameter parsing used both for map loading and constraint YAML import/export |
 | `tests/ci/export/c/`, `tests/ci/export/cpp/`, `tests/ci/export/rust/` | Reference compilation/test harnesses exercising generated output |
 
+(superseded by 014-cmsis-svd-export: `svd` is now also registered.)
+
 ## Domain model changes
 
 None — the exporter only reads resolved state; see constitution.md §9.
@@ -33,7 +35,7 @@ None — the exporter only reads resolved state; see constitution.md §9.
 
 1. `exporter.py:entry` parses CLI args via `MainParser` (`export/arguments.py`), which builds
    one `ArgumentParser` subcommand per registered language from `exporters.py`'s `exporters`
-   dict (`{"c": CArgumentParser, "c++": CppArgumentParser, "rust": RustArgumentParser}`).
+   dict (`{"c": CArgumentParser, "c++": CppArgumentParser, "rust": RustArgumentParser}`). (superseded by 014-cmsis-svd-export: `svd` is now also registered.)
 2. The YAML file is loaded into a `RegisterMap` (`export/io/yaml/stream.py:load`), going
    through the same domain model as any other load — addresses/sizes are already resolved by
    the time export starts.

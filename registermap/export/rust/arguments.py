@@ -28,8 +28,7 @@ class RustArgumentParser(LanguageParser):
 
         self.parser.add_argument(
             "output",
-            help="Directory to place the generated files. Created if not "
-            "present.",
+            help="Existing directory to place the generated files.",
         )
         self.parser.add_argument(
             "--module-prefix",

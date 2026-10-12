@@ -16,7 +16,7 @@ This file provides guidance to coding AI systems when working with code in this 
 embedded software development. A user builds a map out of `Module` → `Register` → `Field` objects in
 Python (or loads one from YAML); the library automatically derives addresses and sizes from the
 *relationships* between elements (order, size, constraints), and an `export-map` CLI can render the
-final map to C, C++ or Rust source via Jinja2 templates.
+final map to C, C++ or Rust source via Jinja2 templates, or to a CMSIS-SVD XML file.
 
 ## Commands
 
@@ -82,7 +82,18 @@ what CI's `rust-exporter-tests` stage does — on-target build plus `cargo test 
 make -C tests/ci/export/rust all
 ```
 
-**Always run all three harnesses (C, C++ and Rust) together** whenever verifying export output or a
+Exercise the SVD output against its reference harness (requires `uv` and the installed `export-map` entry point,
+see `tests/ci/export/svd/Makefile`; checks the generated `.svd` against the expected file):
+```bash
+make -C tests/ci/export/svd all
+```
+
+Exercise the YAML export against its reference harness:
+```bash
+make -C tests/ci/export/yaml all
+```
+
+**Always run all harnesses (C, C++, Rust, YAML and SVD) together** whenever verifying export output or a
 final gate — never claim "exports green" on C/C++ alone.
 
 CLI entry point for exporting a YAML register map to source code:
@@ -200,7 +211,7 @@ tracks name-uniqueness of modules/registers/fields across the whole map.
 ### Export pipeline
 
 `export-map` (`registermap/exporter.py`) loads a YAML register map, then picks a language generator
-from `export/exporters.py` (currently `c`, `c++` and `rust`, via `CArgumentParser`/`CppArgumentParser`/`RustArgumentParser`).
+from `export/exporters.py` (currently `c`, `c++`, `rust` and `svd`, via `CArgumentParser`/`CppArgumentParser`/`RustArgumentParser`/`SvdArgumentParser`). `export/svd/` renders a single CMSIS-SVD `<registermap-name>.svd` file (one peripheral per module instance) instead of templates.
 The generator wraps the `RegisterMap`/`Module`/`Register`/`Field` objects in `export/base/*` view
 classes (`RegisterMapBase`, etc.) that adapt the internal `__core_data` representation into what
 the Jinja2 templates need, and renders per-language templates via `TemplateBase`
@@ -265,4 +276,4 @@ shared mixin test classes reused by multiple register-related test suites (`test
 end-to-end, and cross-element constraint interactions. `tests/manual/` is currently a placeholder.
 
 `tests/ci/export/` test the functioning of register exports to the relevant export languages. For 
-now the support export languages are C, C++ & Rust. The YAML registermap export is also tests here.
+now the support export languages are C, C++, Rust & SVD (CMSIS-SVD XML). The YAML registermap export is also tests here.

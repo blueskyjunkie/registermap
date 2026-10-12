@@ -8,7 +8,7 @@ file to other formats.
 
    export-map <register map YAML file> --registermap-name <my register map name> <export language> <export location>
 
-The supported export languages are C, C++, and Rust. The optional register map name may be used to control the
+The supported export languages are C, C++, Rust, and SVD (CMSIS-SVD XML). The optional register map name may be used to control the
 naming convention of files and folders, enabling the simultaneous installation of multiple register maps into a single
 source tree location. The export location is a directory into which the register map source files will be installed. In
 C and C++ these would be the necessary `include` and `source` folders, for example.
@@ -34,10 +34,10 @@ For the most part the C and C++ export options are the same. It will be noted in
 +-----------------------------+----------------------------------------------------------------------------------------+
 | Command line option         | Description                                                                            |
 +=============================+========================================================================================+
-| output (mandatory)          | The directory to output generated headers and source files. The directory is created   |
-|                             | if not present, along with any necessary subdirectories.                               |
-|                             | By default the following directory/file tree is created (in C these are `.h` and `.c`  |
-|                             | files instead of `.hpp` and `.cpp` files):                                             |
+| output (mandatory)          | The directory to output generated headers and source files. The directory must already |
+|                             | exist. Subdirectories beneath it are created if not present. By default the following  |
+|                             | directory/file tree is created (in C these are `.h` and `.c` files instead of `.hpp`   |
+|                             | and `.cpp` files):                                                                     |
 |                             |                                                                                        |
 |                             | ::                                                                                     |
 |                             |                                                                                        |
@@ -104,8 +104,8 @@ Rust export options
 +-----------------------------+----------------------------------------------------------------------------------------+
 | Command line option         | Description                                                                            |
 +=============================+========================================================================================+
-| output (mandatory)          | The directory to place the generated `.rs` files. Created if not present. By default   |
-|                             | the following file tree is created:                                                    |
+| output (mandatory)          | The directory to place the generated `.rs` files. Must already exist. By default the   |
+|                             | following file tree is created:                                                        |
 |                             |                                                                                        |
 |                             | ::                                                                                     |
 |                             |                                                                                        |
@@ -129,3 +129,26 @@ Rust export options
 |                             |        ├── peripherals.rs                                                              |
 |                             |        └── < module >.rs                                                               |
 +-----------------------------+----------------------------------------------------------------------------------------+
+
+SVD export
+----------
+
+SVD export writes a single CMSIS-SVD XML description of the register map. It is intended for tools that consume SVD
+files, such as debuggers and peripheral viewers.
+
+.. code-block:: bash
+
+   export-map <register map YAML file> --registermap-name <my register map name> svd <output directory>
+
+The output directory must already exist. The file written is ``<my register map name>.svd`` (``registermap.svd`` when no
+name is given) placed directly in that directory.
+
+SVD export has no options beyond ``output``. The top-level ``--license-file`` option is accepted but ignored for
+``svd``, because the SVD output does not include license text.
+
+Each module instance becomes one SVD ``peripheral``. A module with a single instance is emitted under its own name at its
+base address. A module with multiple instances is emitted once per instance, named ``<module name><instance index>``
+(for example ``UART0``, ``UART1``), each at its own base address. The per-instance base addresses come from the
+read-only ``Module.instance_base_addresses`` property, which lists one address per instance in ascending instance-index
+order. An entry is ``None`` while that instance's address is unresolved, and SVD export refuses to write the file in
+that case.

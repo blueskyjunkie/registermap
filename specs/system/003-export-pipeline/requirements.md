@@ -22,7 +22,7 @@ already models, and drifts out of sync whenever the map changes.
 ## Non-goals
 
 1. Languages other than C, C++, and Rust are not currently supported (`registermap/export/
-   exporters.py`'s `exporters` dict only registers `c`, `c++`, and `rust`).
+   exporters.py`'s `exporters` dict only registers `c`, `c++`, and `rust`). (superseded by 014-cmsis-svd-export: `svd` is now also registered.)
 2. The exporter does not perform its own address/size computation — it is a rendering layer
    over the domain model (constitution.md §9); anything it can't get from the domain model is
    out of scope for the exporter itself.
@@ -52,7 +52,9 @@ mapping.
 ## Functional requirements
 
 - FR-1: `export-map` accepts a YAML register map file, a target language (`c` or `c++`), and
-  an output directory; it creates the directory (and subdirectories) if not present.
+  an output directory; the directory must already exist (a missing one raises `RuntimeError`),
+  and subdirectories beneath it are created. (Corrected by 014 TASK 10; `rust` and `svd` are
+  also registered.)
 - FR-2: Generated addresses, sizes, and bit-field layouts exactly match the values the
   domain model resolved when the YAML was loaded — no independent recomputation.
 - FR-3: `--registermap-name` controls the naming of generated files/folders/identifiers so

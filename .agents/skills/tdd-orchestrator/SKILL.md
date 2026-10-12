@@ -80,8 +80,8 @@ Before any code:
 2. Run the full local gate yourself in the shell: `uv run ruff format --check registermap tests`,
    `uv run ruff check registermap tests`, `uv run mypy registermap`, and the full relevant test suite with
    coverage (`uv run pytest --cov=registermap --cov-report=term-missing tests/ci/unit` plus
-   `tests/ci/integration` if touched, and `make -C tests/ci/export/c all` / `make -C
-   tests/ci/export/cpp all` if export output changed). All must pass before declaring the work done.
+   `tests/ci/integration` if touched, and, if export output or shared code changed, ALL harnesses:
+   `make -C tests/ci/export/{c,cpp,rust,yaml,svd} all`, run each). All must pass before declaring the work done.
 3. If a `specs/features/<NNN>-<slug>/tasks.md` exists for this work, check off completed
    tasks and note any divergence from `design.md` directly in that file.
 4. If this is spec-less work — a standalone feature/bugfix with no `tasks.md`, not a task

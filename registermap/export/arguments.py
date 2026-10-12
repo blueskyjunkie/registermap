@@ -59,8 +59,7 @@ Supported languages include:
         self.parser.add_argument(
             "registermap_file",
             metavar="registermapFile",
-            help="Append to an existing distribution package, if it exists. "
-            "Created otherwise. (default disabled)",
+            help="Path to the YAML register map file to export.",
         )
 
         self.parser.add_argument(

@@ -113,8 +113,8 @@ try std.testing.expect(regs.module1.ctrl.read().enable);
 
 ## Functional requirements
 
-- FR-1: `export-map <file> zig <output>` accepted; output directory created if not present,
-  mirroring `c`/`c++`/`rust`. No `--pack` option — like Rust, Zig generation computes
+- FR-1: `export-map <file> zig <output>` accepted; output directory must already exist (missing raises `RuntimeError`; only subdirectories
+  are created), mirroring `c`/`c++`/`rust`. No `--pack` option — like Rust, Zig generation computes
   explicit layout via `packed struct` rather than relying on a separate packing-alignment
   flag. `--registermap-name` and an include/module-path-prefix analogue to
   `--include-prefix` are retained for multi-map coexistence in one output tree (exact
