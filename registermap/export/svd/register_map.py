@@ -25,7 +25,26 @@ import xml.etree.ElementTree as ET
 
 from ...exceptions import ConfigurationError
 from ..base import OutputBase
+from .elements import Module as SvdModule
 from .elements import RegisterMap as SvdRegisterMap
+
+
+def _add_registers(peripheral: ET.Element, module: SvdModule) -> None:
+    """Append a <registers> container holding each register of the module."""
+    registers = ET.SubElement(peripheral, "registers")
+    # Index loop: mypy rejects direct iteration (no __iter__ on indirection).
+    for index in range(len(module.registers)):
+        register = module.registers[index]
+        register_element = ET.SubElement(registers, "register")
+        ET.SubElement(register_element, "name").text = register.name
+        if register.description:
+            ET.SubElement(
+                register_element, "description"
+            ).text = register.description
+        ET.SubElement(register_element, "addressOffset").text = hex(
+            register.address_offset_bytes
+        )
+        ET.SubElement(register_element, "size").text = str(register.size_bits)
 
 
 class Output(OutputBase):
@@ -78,6 +97,8 @@ class Output(OutputBase):
                 ET.SubElement(peripheral, "baseAddress").text = hex(
                     address_bytes
                 )
+
+                _add_registers(peripheral, module)
 
         output_path = os.path.join(
             self.output_directory, "{0}.svd".format(registermap_name)

@@ -18,7 +18,7 @@ This lives under `export/svd/`, a peer of `export/c/`/`export/cpp/` (not a share
 | `registermap/core/elements/module/_module.py` | New `Module.instance_base_addresses` property (landed in TASK 1): returns `List[Optional[int]]` of every instance's `start_address` in memory units, in instance-index order (`None` means that instance's start address is not yet resolved), read from the private `self.__element` instance dict (the same source `base_address` reads for instance 0). |
 | `registermap/export/base/module.py` | New **concrete** (non-abstract) `ModuleBase.instance_base_addresses` property returning `List[Optional[int]]` (`None` = start address not yet resolved) by delegating to `self._element.instance_base_addresses`. See "View-layer decision" below. |
 | `registermap/export/c/elements/module.py`, `registermap/export/cpp/elements/module.py`, `registermap/export/rust/elements/module.py` | **No change** (they inherit the concrete property). `rust/elements/module.py` is named explicitly because an abstract method would have broken it at instantiation. |
-| `registermap/export/svd/register_map.py` | New. `Output(OutputBase)` implementing `OutputInterface.generate`: builds the `ElementTree` document from view classes and writes it (FR-1-FR-10). File naming mirrors `export/rust/register_map.py`. |
+| `registermap/export/svd/register_map.py` | New. `Output(OutputBase)` implementing `OutputInterface.generate`: builds the `ElementTree` document from view classes and writes it (FR-1-FR-11). File naming mirrors `export/rust/register_map.py`. |
 | `registermap/export/svd/options.py` | New. `SvdOptions` (`generator`, `output`), mirroring `export/rust/options.py`. |
 | `registermap/export/svd/arguments.py` | New. `SvdArgumentParser(LanguageParser)`, registered as `"svd"` (same shape as C/C++/Rust). |
 | `registermap/export/svd/elements/` | New. Thin `RegisterMap`/`Memory`/`Module`/`Register`/`Field` view subclasses (`Memory` added in TASK 3 because the `RegisterMap` type configuration needs a memory entry) of the `export/base/*` classes (as `export/rust/elements/`) that add numeric, byte-converted accessors the SVD writer needs (`Memory` adds none, only a stub; see "Numeric accessors" below). |
@@ -84,6 +84,8 @@ Field bit ranges come from `field._element.bit_map.destination_intervals.values(
 
 Mode mapping uses `core/io_model/_register.py`'s `Modes` enum (`ro`, `rw`, `wo`, `w1c`, `w0c`) read via `register_element["mode"]` (the base views have no `mode` property; this is a second direct-storage fallback alongside `description`, exposed as a `mode` accessor on the SVD `Register` view returning the enum's string `.value`); `w1c`/`w0c` map to `write-only` with a TODO for future `modifiedWriteValues` support (**resolved by the user, 2026-10-07**: keep `write-only` with a TODO).
 
+Register emission: each peripheral's `<register>` elements are wrapped in a `<registers>` container, one per peripheral (standard SVD layout; not named in the original design), emitted after the peripheral's `name`/`description`/`baseAddress`.
+
 Ordering (FR-7): peripherals are sorted by resolved base address (one per `instance_base_addresses` entry, ties broken by module name then instance index for stability); registers within a peripheral sorted by resolved address.
 
 ## Test-first ordering
@@ -100,7 +102,7 @@ Every behavioural change (except the TASK 8 integration tests, which are charact
 - Empty descriptions: peripheral, register and field `description` elements are omitted when the source description is empty (same rule as FR-1).
 - Peripheral naming (FR-10): 1-instance module emits the plain name; 3-instance module emits `<name>0`..`<name>2`; names unique.
 - Peripheral: `baseAddress` from module address (converted to bytes), `name`/`description`, and multiple instances emit separate elements in ascending address order using `instance_base_addresses`.
-- Register: `addressOffset` via the SVD `Register.address_offset_bytes` accessor (the base `module_offset` returns a hex string), `size` in bits; all 5 Mode values map correctly.
+- Register: `addressOffset` via the SVD `Register.address_offset_bytes` accessor (the base `module_offset` returns a hex string), `size` in bits; all 5 Mode values map correctly. Text formats: `baseAddress` and `addressOffset` are emitted as `hex()` strings (e.g. `0x2000`), `size` as decimal bits.
 - Field: `bitOffset` from `field._element.bit_map.destination_intervals.values()`, `bitWidth` from the same source; XML-unsafe characters in description escape correctly.
 - Ordering: `<peripheral>` and `<register>` elements emitted in ascending resolved address regardless of construction order.
 
@@ -113,7 +115,7 @@ Every behavioural change (except the TASK 8 integration tests, which are charact
 
 `tests/ci/export/svd/` with a `Makefile` (`all: clean export check`; new `check` target, otherwise modelled on `tests/ci/export/rust/Makefile`'s `all: clean export`): runs `export-map` over `../yaml/test-export.yml`, then a check script that parses the output with `xml.etree.ElementTree` and compares it to a checked-in expected `.svd`. No SVD XSD validation (no new dependency; revisit if a schema file is vendored). Whether to add a CI job to `.gitlab-ci.yml` is a task item.
 
-Tasks that touch shared code or the exporter registry (`[HARNESS]` in `tasks.md`: TASKs 1, 2, 7, 9, 11) are verified by running **all** harnesses; tasks adding only new `export/svd/` files, tests or docs are not, as no C/C++/Rust code can reach them: `make -C tests/ci/export/c all`, `make -C tests/ci/export/cpp all`, `make -C tests/ci/export/rust all`, `make -C tests/ci/export/yaml all` (core `Module` is on the YAML export path), plus `make -C tests/ci/export/svd all` once it exists.
+Tasks that touch shared code or the exporter registry (`[HARNESS]` in `tasks.md`: TASKs 1, 2, 7, 9, 11, plus any 3-6 task that touches shared code, e.g. 4a's `export/base/register_map.py` edit) are verified by running **all** harnesses; tasks adding only new `export/svd/` files, tests or docs are not, as no C/C++/Rust code can reach them: `make -C tests/ci/export/c all`, `make -C tests/ci/export/cpp all`, `make -C tests/ci/export/rust all`, `make -C tests/ci/export/yaml all` (core `Module` is on the YAML export path), plus `make -C tests/ci/export/svd all` once it exists.
 
 Round-trip (SVD→registermap→SVD) deferred to `015-cmsis-svd-import` test plan — export only, no roundtrip acceptance criterion until both directions exist.
 

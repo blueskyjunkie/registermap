@@ -23,11 +23,11 @@ make -C tests/ci/export/yaml all  # core Module is on the YAML export path (TASK
 make -C tests/ci/export/svd all   # from TASK 9 onwards, once it exists
 ```
 
-Rationale for narrowing: TASKs 3-6 only add new files under `registermap/export/svd/`, which
+Rationale for narrowing: TASKs 3-6 add new files under `registermap/export/svd/`, which
 no C/C++/Rust code imports until TASK 7 wires them into `exporters.py` (hence TASK 7 runs the
 full gate: an import-time error in TASK 3-6 modules would break every language), and TASKs 8 and 10 add only tests and docs, so none of them can change
 C/C++/Rust output (exception: if a TASK 8 fix touches shared code such as `core/`,
-`export/base/` or `exporters.py`, TASK 8 becomes `[HARNESS]` for that change). Every task, gated or not, still runs `pytest tests/ci/unit`,
+`export/base/` or `exporters.py`, TASK 8 becomes `[HARNESS]` for that change; the same applies to TASKs 3-6: TASK 4a added `RegisterMapModulesIndirection.__iter__` to `export/base/register_map.py` and ran all harnesses, but was not pre-marked `[HARNESS]`, so any shared-code touch in a 3-6 task must run them). Every task, gated or not, still runs `pytest tests/ci/unit`,
 `pytest tests/ci/integration`, `ruff` and `mypy`.
 
 ## Core property
@@ -76,11 +76,12 @@ C/C++/Rust output (exception: if a TASK 8 fix touches shared code such as `core/
   - GREEN: skeleton and naming.
   - Divergence: shared-code touch: added `RegisterMapModulesIndirection.__iter__` to `registermap/export/base/register_map.py` (typing-only, so mypy accepts a plain `for` over `modules`); C/C++/Rust harnesses were run and pass. `baseAddress` is emitted as a `hex()` string (e.g. `0x2000`), not decimal; the test parses with base autodetection. Added an FR-10 collision check raising `ConfigurationError` (naming the colliding peripheral name) before any file is written; the spec was previously silent on this, and e.g. module `a` with 2 instances plus module `a0` now raises rather than emitting duplicate `a0` peripherals. FR-11 test monkeypatches the core `Module.instance_base_addresses` property (a real map always resolves addresses). Non-8-bit memory unit truncation in `int(memory_unit_bits/8)` is accepted per design "Byte conversion" (noted by reviewer). `SvdOptions.generator` is unread until the CLI task. `generate` kept monolithic; helper split deferred to 4b/4d.
 
-- [ ] **TASK 4b** — registers (FR-2). Own cycle.
+- [x] **TASK 4b** — registers (FR-2). Own cycle.
   - Use `Register.address_offset_bytes` / `size_bits` (TASK 3) for `addressOffset`/`size`, not the hex-string base `module_offset`.
   - RED: one `<register>` per register with `name`, `description`, `addressOffset`, `size`; a
     register with an empty description emits no `<description>` element.
   - GREEN: register emission.
+  - Divergence: registers are emitted inside a `<registers>` container per peripheral (standard SVD; the original design did not name one, design.md "Register emission" and requirements FR-2 now do). `addressOffset` is emitted as `hex()` like `baseAddress`; `size` is decimal bits. `_add_registers` is extracted as a module-level helper in `export/svd/register_map.py`. The loop is an index loop, not direct iteration: mypy rejects `for register in module.registers` because `ModuleRegistersIndirection` has no `__iter__`, and the fix was not made in `export/base` (no shared-code touch). Registers are emitted in core insertion order for now; ordering (4d) and access (4c) are not yet done.
 
 - [ ] **TASK 4c** — register access (FR-3). Own cycle.
   - RED: `access` for `ro`, `rw`, `wo`, and `w1c`/`w0c` -> `write-only` (user-confirmed, TODO

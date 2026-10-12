@@ -42,6 +42,10 @@ def _peripherals(root):
     return root.find("peripherals").findall("peripheral")
 
 
+def _registers(peripheral):
+    return peripheral.find("registers").findall("register")
+
+
 class TestSvdGeneratePeripheralSkeleton:
     @pytest.fixture()
     def elements_context(self):
@@ -167,3 +171,45 @@ class TestSvdGenerateMultiInstanceBaseAddress:
         ]
         assert [0, 1, 2] == addresses
         assert 3 == len(set(addresses))
+
+
+class TestSvdGenerateRegisters:
+    @pytest.fixture()
+    def elements_context(self):
+        self.registermap = RegisterMap()
+        self.registermap.memory.memory_unit_bits = 16
+        module = self.registermap.add_module("m1")
+        first = module.add_register("first")
+        first.add_field("f1", (0, 0))
+        first["description"] = "first register"
+        second = module.add_register("second")
+        second.add_field("f2", (0, 31))
+
+    def test_each_register_has_name_and_byte_offset_and_bit_size(
+        self, elements_context, tmp_path
+    ):
+        root = _generate(self.registermap, tmp_path)
+
+        registers = {
+            r.findtext("name"): (
+                int(r.findtext("addressOffset"), 0),
+                int(r.findtext("size"), 0),
+            )
+            for r in _registers(_peripherals(root)[0])
+        }
+
+        # 16 bit memory units: "first" is 1 unit wide, "second" 2 units,
+        # placed at unit 1 which is byte offset 2.
+        assert {"first": (0, 16), "second": (2, 32)} == registers
+
+    def test_register_description_emitted_only_when_non_empty(
+        self, elements_context, tmp_path
+    ):
+        root = _generate(self.registermap, tmp_path)
+
+        descriptions = {
+            r.findtext("name"): r.findtext("description")
+            for r in _registers(_peripherals(root)[0])
+        }
+
+        assert {"first": "first register", "second": None} == descriptions
