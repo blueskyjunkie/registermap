@@ -17,6 +17,9 @@
 # along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
+# Shared input: consumed by the c, cpp, rust and svd export harnesses as well as
+# yaml. Changing the map requires updating each harness's expected output.
+
 import argparse
 import os
 import sys

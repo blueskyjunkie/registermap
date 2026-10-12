@@ -30,7 +30,7 @@ This lives under `export/svd/`, a peer of `export/c/`/`export/cpp/` (not a share
 | `tests/ci/unit/export/svd/` | New directory: unit tests for domain-model-to-XML mapping, options and argument parsing. |
 | `tests/ci/integration/test_svd_export.py` | End-to-end and constraints round-trip integration tests. |
 | `docs/*.rst` | Document the `svd` target (TASK 10). |
-| `.gitlab-ci.yml` | New `svd-exporter-tests` job modelled on `rust-exporter-tests` (TASK 9). |
+| `.gitlab-ci.yml` | New `svd-exporter-tests` job (TASK 9); runs on `${CPP_IMAGE_PATH}` and follows the `yaml-exporter-tests` shape rather than `rust-exporter-tests`. |
 | `tests/ci/export/svd/` | New harness (Makefile + expected `.svd` + parse/compare script), peer of `tests/ci/export/{c,cpp,rust,yaml}`. |
 
 ## View-layer decision: `instance_base_addresses` is concrete, not abstract

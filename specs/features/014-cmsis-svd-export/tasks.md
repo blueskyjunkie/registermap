@@ -133,17 +133,18 @@ C/C++/Rust output (exception: if a TASK 8 fix touches shared code such as `core/
     failure here means fix the code or fix the test, and any production-code fix found here must
     first get its own failing unit test (bugfix regression-test rule). FR-7 is already covered in TASK 4d.
   - Fix whatever the tests expose.
-  - Divergence: 6 tests in `tests/ci/integration/test_svd_export.py`, all passed first run; no production-code change (harnesses not required). All 6 tests export via `exporter.main` after `save()` to YAML. `width` 32 is pinned only at unit level (`test_width_element_is_32`), not in the integration tests. Constraints fixture uses single-instance FixedAddress (0x1000) and AlignmentMemoryUnits (0x40). Found, not fixed (outside 014): setting `module["instances"] = N` before any `add_register` raises `TypeError` in `Module.review_size_change` (`_module.py` ~549, module end_address None; surfaced via the `RegisterMap.review_size_change` observer); fixtures set instances after adding registers.
+  - Divergence: 6 tests in `tests/ci/integration/test_svd_export.py`, all passed first run; no production-code change (harnesses not required). All 6 tests export via `exporter.main` after `save()` to YAML. `width` 32 is pinned only at unit level (`test_width_element_is_32`), not in the integration tests. Constraints fixture uses single-instance FixedAddress (0x1000) and AlignmentMemoryUnits (0x40). Found at the time: setting `module["instances"] = N` before any `add_register` raised `TypeError` in `Module.review_size_change` (module end_address None). Since fixed outside 014 by 84feaa9 / dc92921 (no longer reproduces); the 6 tests grew to 7 with 84feaa9's `TestSvdInstanceBaseAddresses`.
 
-- [ ] **TASK 9** `[HARNESS]` — `tests/ci/export/svd/` harness.
+- [x] **TASK 9** `[HARNESS]` — `tests/ci/export/svd/` harness.
   - RED: `Makefile` (`all: clean export check`, mirroring `tests/ci/export/rust/Makefile`; exports with `-n myRegisterMap`, so output and expected file are `myRegisterMap.svd`)
     and a check script comparing parsed output against a not-yet-existing expected `.svd`, so
     `make -C tests/ci/export/svd all` fails.
   - GREEN: add the expected `.svd` (for `tests/ci/export/yaml/test-export.yml`, hand-reviewed
     against the register map, not just pasted from tool output; the check script compares
     elements and ignores comments) so it passes. Add an
-    `svd-exporter-tests` job to `.gitlab-ci.yml` modelled on `rust-exporter-tests`. The svd
+    `svd-exporter-tests` job to `.gitlab-ci.yml` modelled on `yaml-exporter-tests` (CPP image). The svd
     harness gate applies only after GREEN (RED fails by design).
+  - Divergence: harness builds into `output/` (git-ignored via `tests/ci/export/svd/.gitignore`); `check_svd.py` does a structural `ElementTree` comparison (comments ignored) of `output/myRegisterMap.svd` against the hand-reviewed `expected-myRegisterMap.svd` (leading XML comment notes provenance); the `svd-exporter-tests` CI job reuses `${CPP_IMAGE_PATH}` (Python + make; `uv` comes from the inherited base image) and no other `.gitlab-ci.yml` list enumerates exporter jobs, so none needed updating. Harness gate: c, cpp, rust, yaml and svd harnesses all rc=0 after GREEN; unit (1195), integration (99), ruff, mypy clean. The svd `clean` leaves `../yaml/test-export.yml` alone (shared with the yaml harness; regenerated each export, git-ignored).
 
 ## Wrap-up
 

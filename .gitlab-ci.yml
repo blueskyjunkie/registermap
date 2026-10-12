@@ -252,6 +252,21 @@ yaml-exporter-tests:
   <<: [ *feature-restricted, *prepare-exporter ]
 
 
+svd-exporter-tests:
+  # The C++ image has Python and make; the SVD harness needs nothing else.
+  image: ${CPP_IMAGE_PATH}
+  stage: test
+  dependencies:
+    - build-wheel-package
+  parallel:
+    matrix: *exporter-python-versions
+
+  script:
+    - 'make -C tests/ci/export/svd all'
+
+  <<: [ *feature-restricted, *prepare-exporter ]
+
+
 # http://samb.io/blog/2016/devops/python/gitlab/continuous-deployment/continuous-deployment-to-python-packaging
 deploy-pypi:
   dependencies:
