@@ -12,7 +12,7 @@ already models, and drifts out of sync whenever the map changes.
 
 ## Goals
 
-1. A user can convert a register map YAML file into ready-to-compile C or C++ source (extended to `rust` and `svd` by 014) that
+1. A user can convert a register map YAML file into ready-to-compile C or C++ source (extended to `rust` by 009 and `svd` by 014) that
    mirrors the domain model's resolved addresses/sizes exactly.
 2. The generated output supports both "on target" (compiled for the real device) and
    "off target" (compiled for a host machine, e.g. to run unit tests) builds.
@@ -21,8 +21,8 @@ already models, and drifts out of sync whenever the map changes.
 
 ## Non-goals
 
-1. Languages other than C, C++, and Rust are not currently supported (`registermap/export/
-   exporters.py`'s `exporters` dict only registers `c`, `c++`, and `rust`). (superseded by 014-cmsis-svd-export: `svd` is now also registered.)
+1. Languages other than C, C++, Rust and SVD are not currently supported (`registermap/export/
+   exporters.py`'s `exporters` dict registers `c`, `c++`, `rust` and, since 014-cmsis-svd-export, `svd`).
 2. The exporter does not perform its own address/size computation — it is a rendering layer
    over the domain model (constitution.md §9); anything it can't get from the domain model is
    out of scope for the exporter itself.
@@ -51,7 +51,7 @@ mapping.
 
 ## Functional requirements
 
-- FR-1: `export-map` accepts a YAML register map file, a target language (`c` or `c++`), and
+- FR-1: `export-map` accepts a YAML register map file, a target language (`c`, `c++`, `rust` or `svd`), and
   an output directory; the directory must already exist (a missing one raises `RuntimeError`),
   and subdirectories beneath it are created. (Corrected by 014 TASK 10; `rust` and `svd` are
   also registered.)
@@ -67,6 +67,7 @@ mapping.
   contiguous span from base address to the last used address.
 - FR-7: C++ export is a superset of C export — any structural/rendering logic that applies to
   both is shared rather than duplicated (`export/common_cpp_c/`).
+- FR-8: Byte-emitting export targets (`c`, `c++`, `rust`, `svd`) require the register map's `memory_unit_bits` to be a positive integer multiple of 8, and raise `ConfigurationError` naming the target and value before writing any file otherwise (added 2026-10-12 with 014 FR-12). The core model still permits other widths for on-target-only modelling; they have no meaningful byte layout, so `YAML` export is the only target available for them. `math.ceil` padding was considered and rejected as it fabricates a layout matching no real hardware.
 
 ## Non-functional requirements
 

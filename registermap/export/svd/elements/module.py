@@ -49,6 +49,9 @@ class Module(ModuleBase):
         Start address of each module instance in bytes, in instance-index
         order.
 
+        Requires ``memory_unit_bits`` to be a positive multiple of 8, which
+        ``exporter.main`` enforces.
+
         :raises ConfigurationError: if an instance's start address is not yet
             resolved.
         """

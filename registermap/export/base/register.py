@@ -93,6 +93,9 @@ class RegisterBase(metaclass=abc.ABCMeta):
         """
         The number of bytes in one memory unit, as configured for the register
         map.
+
+        Requires ``memory_unit_bits`` to be a positive multiple of 8, which
+        ``exporter.main`` enforces for c, c++, rust and svd.
         """
         return int(self._element.memory.memory_unit_bits / 8)
 

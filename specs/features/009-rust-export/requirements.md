@@ -78,8 +78,8 @@ assert!(regs.module1.ctrl.read().enable().bit());
 
 ## Functional requirements
 
-- FR-1: `export-map <file> rust <output>` accepted; output directory created if not present,
-  mirroring `c`/`c++`. No `--pack` option — Rust generation computes explicit bit
+- FR-1: `export-map <file> rust <output>` accepted; output directory created if not present
+  (superseded by 014 TASK 10: a missing top-level directory raises `RuntimeError`), mirroring `c`/`c++`. No `--pack` option — Rust generation computes explicit bit
   offsets/masks rather than relying on compiler struct packing, so a packing-alignment flag
   doesn't apply. `--registermap-name` and an include/module-path-prefix analogue to
   `--include-prefix` are retained for multi-map coexistence in one output tree (exact prefix

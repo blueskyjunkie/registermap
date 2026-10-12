@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `export-map ... svd` target: exports a register map to a CMSIS-SVD XML file
+  (`<registermap-name>.svd`, one `<peripheral>` per module instance) for IDE
+  and debugger tooling. Free-text names and descriptions are XML-escaped.
 - Spec for idiomatic Zig export (`017-zig-export`).
 
 ### Changed
@@ -21,6 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `ConfigurationError`.
 - `export-map ... svd` now warns when `--license-file` is given, since SVD
   output has no license header.
+- `export-map` for `c`, `c++`, `rust` and `svd` now raises `ConfigurationError`
+  when the map's `memory_unit_bits` is not a positive multiple of 8 (previously such maps
+  exported silently with truncated, zero or wrong byte sizes and offsets). The
+  check is enforced by the `export-map` CLI; YAML export is unaffected.
 
 ### Fixed
 

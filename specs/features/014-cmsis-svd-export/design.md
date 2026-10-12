@@ -61,18 +61,20 @@ No YAML schema change (Non-functional requirements).
 
 ### Device metadata
 
-CMSIS-SVD's `<device>` element requires `version`/`width` child elements. These don't exist in `registermap`'s domain model:
+Target schema: **CMSIS-SVD 1.3.9** (user decision, 2026-10-12). Import (`015`) inherits this version.
+
+CMSIS-SVD's `<device>` element requires `version`/`width` child elements, and also `name`, `description` and `addressUnitBits`. 014 emits only `version`/`width`; `name`, `description` and `addressUnitBits` are not emitted (known gap, see TASK 6; verify the required set against the 1.3.9 XSD, which is not vendored). Values are byte-valued, so a consumer must assume `addressUnitBits` is 8. `version`/`width` don't exist in `registermap`'s domain model:
 
 - **Device version**: left empty (user decision, 2026-10-07). The `<version>` element is emitted with no text; there is no `RegisterMap.description` fallback and no `"1"` placeholder. A unit test pins the empty value (TASK 6, FR-9).
 - **Device width**: hardcoded to 32 bits as a reasonable default; future enhancement will read device-specific metadata.
 
-An XML comment (`ElementTree.Comment`, `TODO: device-level hooks`) is emitted in `<device>` for both, so it is testable (tests inspect the in-memory tree, or parse with `XMLParser(target=TreeBuilder(insert_comments=True))`, since default `ET.parse` drops comments), marking them for eventual device-level configuration hooks. Strict tooling may reject an empty `version` — this is a known limitation until import/export both exist and can exchange schema version information between tools.
+An XML comment (`ElementTree.Comment`, `TODO: device-level hooks (version, width, ...)`) is emitted in `<device>` for both, so it is testable (tests inspect the in-memory tree, or parse with `XMLParser(target=TreeBuilder(insert_comments=True))`, since default `ET.parse` drops comments), marking them for eventual device-level configuration hooks. Strict tooling may reject an empty `version` — this is a known limitation until import/export both exist and can exchange schema version information between tools.
 
 ## Alternatives considered
 
 - **Shared `registermap/svd/` package**: original combined `[007]` design placed both import (validation, default-inheritance resolution) and export (writing) under one top-level package. Rejected for export: no SVD-shaped data to parse, so only the name would be shared; keeping export at `export/svd/` matches peer-language organization (`export/c`/`export/cpp`) and minimizes blast radius.
 - **Jinja2 template rendering**: following `c`/`c++`'s `TemplateBase` pattern was considered but rejected for correctness reasons: XML escaping in free-text fields (descriptions often contain ampersands, less-than signs) is easy to miss in templates. Using `ElementTree`'s built-in writer handles this automatically; it's a strength of that API here.
-- **Emitting no `<device>` element at all**: the original combined spec didn't address device-level metadata since it assumed a different SVD shape. Real CMSIS-SVD files always have a `<device>` container with `version`/`width`. Emitting one with an empty version and default width keeps output valid XML that tooling can parse; importing side (`015`) will need to accept these same defaults or warn on real values it sees.
+- **Emitting no `<device>` element at all**: the original combined spec didn't address device-level metadata since it assumed a different SVD shape. Real CMSIS-SVD files always have a `<device>` container with `version`/`width` (plus `name`, `description`, `addressUnitBits`). Emitting one with an empty version and default width keeps output valid XML that tooling can parse; importing side (`015`) will need to accept these same defaults or warn on real values it sees.
 - **Multi-instance peripheral emission**: originally planned to emit one `<peripheral>` per module instance but blocked by domain model limitation (only instance 0 accessible publicly). Two paths considered: (a) v1 exports only instance 0 with note that instance iteration requires future core change, or (b) add new public property now so all exporters benefit. Path (b) chosen (`Module.instance_base_addresses` added to core module); see the "Export impact" section below. A YAML round trip of `instances > 1` is covered by fix MN11 (`specs/system/004-io-model-migration/`, `tests/ci/integration/test_yaml_io.py::TestMultiInstanceModuleRoundTrip`).
 - **Abstract vs concrete `ModuleBase.instance_base_addresses`**: see "View-layer decision" above; concrete won.
 
@@ -136,7 +138,7 @@ Round-trip (SVD→registermap→SVD) deferred to `015-cmsis-svd-import` test pla
 ### Design decisions vs open questions
 
 - **Device version/width approach**: version empty, width 32, with a TODO note; resolved above. No open decisions remain.
-- **Byte conversion**: assumes memory units align to 8 bits; this is a domain model assumption per `core/memory/_configuration.py`, not specific to SVD. Any configuration violating this already misbehaves for export in general (C/C++ output would need similar fixes).
+- **Byte conversion**: byte-emitting exports (`c`, `c++`, `rust`, `svd`) reject `memory_unit_bits` that is not a positive multiple of 8 with `ConfigurationError` (FR-12), via one check in `exporter.main`; YAML export is unaffected. The core keeps allowing such values for on-target-only modelling. `math.ceil` padding was considered and rejected (user decision 2026-10-12): it fabricates a byte layout that matches no real hardware.
 
 ### Remaining risks
 

@@ -19,15 +19,15 @@ This split out as its own lower-priority feature: unlike import (`015`), export 
 
 ## Non-goals
 
-1. CMSIS-SVD concepts with no `registermap` equivalent: device version/bus width, interrupts, enumerated values, CPU models, clusters, `modifiedWriteValues` attributes, `readAction`/`writeConstraint`. Without source data in the domain model we emit minimal `<device>` metadata (`<version>` element present but with empty text with no fallback to RegisterMap.description, width hardcoded to 32).
+1. CMSIS-SVD concepts with no `registermap` equivalent: device version/bus width, interrupts, enumerated values, CPU models, clusters, `modifiedWriteValues` attributes, `readAction`/`writeConstraint`. Without source data in the domain model we emit minimal `<device>` metadata (`<version>` element present but with empty text with no fallback to RegisterMap.description, width hardcoded to 32). The schema also requires `<name>`, `<description>` and `<addressUnitBits>` on `<device>`; none of these are emitted by 014 (see design.md "Device metadata"; verify the required set against the 1.3.9 XSD before changing).
 2. Preserving exact XML formatting/attribute ordering of an input SVD — export always generates a fresh document.
-3. CMSIS-SVD schema versions beyond the one we target. If import (`015`) would need to support older schemas, that must be handled via conditional attributes during parse time, not export time.
+3. CMSIS-SVD schema versions other than the target, **CMSIS-SVD schema 1.3.9** (user decision, 2026-10-12). If import (`015`) would need to support older schemas, that must be handled via conditional attributes during parse time, not export time.
 4. Emitting `dim`/`dimIncrement` array peripherals from `Module.instances`. Each instance currently exports as its own `<peripheral>`; array-style output is a future extension.
 5. SVD import in any form — that's entirely `015`'s scope.
 
 ## User-facing behaviour
 
-An addition alongside `export-map`'s existing `c`/`c++` targets (rust is already available per `009`, making SVD the fourth target total), using the same CLI shape:
+An addition alongside `export-map`'s existing `c`/`c++`/`rust` targets (rust is already available per `009`, making SVD the fourth target total), using the same CLI shape:
 
 ```bash
 export-map -n mymap mymap.yaml svd output_dir/
@@ -47,6 +47,7 @@ No new Python API beyond what driving `export-map`'s existing machinery already 
 - FR-7: `<peripheral>`, `<register>` and `<field>` elements are emitted in ascending resolved-address order (fields by `bitOffset`) (peripherals with equal addresses are ordered by module name, then instance index) — not required by the SVD schema, but keeps output stable and readable per constitution §1 (order defines address).
 - FR-8: XML-unsafe characters in any emitted text (`name`, `description`) are correctly escaped. Text containing a character illegal in XML 1.0 (control characters other than `\t`/`\n`, e.g. `\x01`) or a carriage return `\r` (which ElementTree round-trips as `\n`) is rejected with `ConfigurationError` naming the element kind/name and the offending character, before any file is written (user-confirmed 2026-10-12).
 - FR-9: `<device>` emits a `<version>` element with empty text (present, not omitted) and `<width>` 32, regardless of `RegisterMap.description`; an XML comment inside `<device>` marks both as TODO for future device-level hooks.
+- FR-12: SVD addresses are byte-valued, so the export requires `memory_unit_bits` to be a positive integer multiple of 8. Any other value (including 0 and negatives) raises `ConfigurationError` naming `memory_unit_bits` and its value, before any file is written (user decision, 2026-10-12; an intermediate `math.ceil` padding approach was rejected the same day because it invents a byte layout that matches no real hardware). The check is shared by all byte-emitting export targets (`c`, `c++`, `rust`, `svd`); YAML export is unaffected. The check lives in `exporter.main`, so direct Python callers of `Output.generate()` bypass it (accepted, user decision 2026-10-12: the CLI is the supported entry). See `specs/system/003-export-pipeline/` (FR-8).
 - FR-10: Peripheral names are unique. A module with a single instance emits its plain module name; a module with N>1 instances emits `<name>0` .. `<name>N-1` (instance index suffix); instance addresses ascend with instance index, so this agrees with FR-7. A derived-name collision (e.g. module `a` with 2 instances plus module `a0`) raises `ConfigurationError` naming the colliding peripheral name, before any file is written.
 - FR-11: If any entry of `Module.instance_base_addresses` is `None` (start address not yet resolved) at export time, export raises `ConfigurationError` naming the module and instance index; it never substitutes a default address such as 0.
 
@@ -76,6 +77,6 @@ No new Python API beyond what driving `export-map`'s existing machinery already 
 - **Multi-instance peripheral naming**: resolved (user decision, 2026-10-07), see FR-10.
 
 - **Device metadata**: `<device>` requires `version`/`width` which don't exist in `RegisterMap`. Export emits minimal metadata (version left empty with no fallback to RegisterMap.description, width hardcoded to 32) with an XML TODO comment in `<device>` for future device-level hooks. Known trade-off (user decision): strict ARM tooling may reject an empty `version`.
-- **Byte conversion**: address/size values are assumed divisible by memory-unit-bits=8. This is an existing domain model limitation, not a new one for SVD.
+- **Byte conversion**: registers are whole multiples of the memory unit and only fields are sub-unit, so a `memory_unit_bits` that is not a multiple of 8 is valid to model but has no meaningful byte layout. The core imposes no 8-bit alignment (`core/memory/_configuration.py` only checks `memory_unit_bits > 0`); every byte-emitting export target (`c`, `c++`, `rust`, `svd`) therefore rejects it with `ConfigurationError` (FR-12). Previously `int(memory_unit_bits / 8)` silently yielded 0 (<8 bits) or truncated.
 
 (End of file - total 95 lines)

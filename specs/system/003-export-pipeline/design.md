@@ -42,9 +42,9 @@ None — the exporter only reads resolved state; see constitution.md §9.
    the time export starts.
 3. The selected generator wraps the loaded `RegisterMap`/`Module`/`Register`/`Field` in
    `export/base/*` view classes (`RegisterMapBase`, `ModuleBase`, `RegisterBase`,
-   `FieldBase`), which adapt the domain model's `coreData`-style access into the flatter shape
+   `FieldBase`), which adapt the domain model's `__core_data`-style access into the flatter shape
    templates consume (e.g. resolved address/size as plain template-friendly attributes).
-4. `TemplateBase` (`export/base/template.py:30`) builds a `jinja2.Environment` using
+4. `TemplateBase` (`export/base/template.py:31`) builds a `jinja2.Environment` using
    `jinja2.PackageLoader` to load templates from the language-specific package
    (`export/c/`/`export/cpp/`/`export/rust/`), and renders each output file. The `svd` generator does not use `TemplateBase`: it builds the XML tree directly and writes one `.svd` file.
 5. Language-specific `output/` classes drive which templates get rendered to which paths under

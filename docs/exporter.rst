@@ -143,7 +143,7 @@ files, such as debuggers and peripheral viewers.
 The output directory must already exist. The file written is ``<my register map name>.svd`` (``registermap.svd`` when no
 name is given) placed directly in that directory.
 
-SVD export has no options beyond ``output``. The top-level ``--license-file`` option is accepted but ignored for
+SVD export has no options beyond ``output``. The target schema is CMSIS-SVD 1.3.9. The top-level ``--license-file`` option is accepted but ignored for
 ``svd``, because the SVD output does not include license text. A warning is logged when it is given.
 
 Each module instance becomes one SVD ``peripheral``. A module with a single instance is emitted under its own name at its
@@ -152,3 +152,16 @@ base address. A module with multiple instances is emitted once per instance, nam
 read-only ``Module.instance_base_addresses`` property, which lists one address per instance in ascending instance-index
 order. An entry is ``None`` while that instance's address is unresolved, and SVD export refuses to write the file in
 that case.
+
+Limitations:
+
+* Addresses are byte-valued, so the register map's ``memory_unit_bits`` must be a positive multiple of 8. Any other value
+  raises ``ConfigurationError``. This applies to every byte-based target (C, C++, Rust and SVD), not only SVD; YAML
+  export is unaffected.
+* The ``<device>`` element has an empty ``<version>`` and a fixed ``<width>`` of 32. Its ``name``, ``description`` and
+  ``addressUnitBits`` are not emitted, and strict tooling may reject the file.
+* ``w1c`` and ``w0c`` field modes are emitted as write-only, which loses their clear-on-write meaning.
+* Names and descriptions containing XML-illegal control characters or a carriage return raise ``ConfigurationError``.
+* A derived peripheral name that collides with another module's name (module ``a`` with two instances plus a module
+  ``a0``) raises ``ConfigurationError``.
+* A register with no fields emits no ``<fields>`` element.

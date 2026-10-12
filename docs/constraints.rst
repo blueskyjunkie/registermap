@@ -12,7 +12,7 @@ The current constraints are:
 In relation to these constraints, the normal behaviour of registers and modules is described below. The assumption is
 that most of the time the user is not interested in specifying the size, alignment or base address of register and
 modules and simply wants the modules and registers in order and the addresses to be known at specific times such as
-export to C or C++ headers for use by software, for example.
+export to C, C++ or Rust source, or an SVD file, for use by software and tooling, for example.
 
 1. Registers and modules are *ordered* such that the order of elements is preserved in the register map memory space.
 
