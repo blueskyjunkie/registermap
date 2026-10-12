@@ -178,10 +178,25 @@ class ConstraintTable(yaml.Export, AddressObservedElement, SizeObservedElement):
             raise ConstraintError("Address constraints conflict")
 
     def apply_address_constraints(
-        self: _T, address_value: typing.Optional[int]
+        self: _T,
+        address_value: typing.Optional[int],
+        derived_address: bool = False,
     ) -> typing.Optional[int]:
+        """Apply address constraints to a proposed address.
+
+        Args:
+            address_value: The proposed address before constraints are applied.
+            derived_address: The address is derived from a preceding instance
+                (e.g. module instances after the first), so an address-anchoring
+                constraint like FixedAddress does not apply.
+
+        Returns:
+            The address after the applicable address constraints.
+        """
         new_address = address_value
         for constraint in self.__constraints.values():
+            if derived_address and constraint.name == FixedAddress.name:
+                continue
             if (
                 constraint.type
                 == AbstractConstraint.constraint_types["address"]

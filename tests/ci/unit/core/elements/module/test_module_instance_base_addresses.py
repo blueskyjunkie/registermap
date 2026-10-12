@@ -85,3 +85,95 @@ class TestModuleInstanceBaseAddresses:
         self.under_test["constraints"]["fixedAddress"] = 0x40
 
         assert [0x40] == self.under_test.instance_base_addresses
+
+    def test_fixed_address_first_instance_only_instances_set_after(
+        self, this_context
+    ):
+        single_instance_span = self.under_test.span_memory_units
+        self.under_test["constraints"]["fixedAddress"] = 0x40
+
+        self.under_test["instances"] = 3
+
+        expected = [
+            0x40,
+            0x40 + single_instance_span,
+            0x40 + 2 * single_instance_span,
+        ]
+        assert expected == self.under_test.instance_base_addresses
+
+    def test_fixed_address_first_instance_only_instances_set_before(
+        self, this_context
+    ):
+        single_instance_span = self.under_test.span_memory_units
+        self.under_test["instances"] = 3
+
+        self.under_test["constraints"]["fixedAddress"] = 0x40
+
+        expected = [
+            0x40,
+            0x40 + single_instance_span,
+            0x40 + 2 * single_instance_span,
+        ]
+        assert expected == self.under_test.instance_base_addresses
+
+    def test_fixed_address_does_not_change_total_span_of_instances(
+        self, this_context
+    ):
+        single_instance_span = self.under_test.span_memory_units
+        self.under_test["instances"] = 3
+        self.under_test["constraints"]["fixedAddress"] = 0x40
+
+        assert 3 * single_instance_span == self.under_test.span_memory_units
+
+    def test_later_instances_still_aligned_when_first_is_fixed(
+        self, this_context
+    ):
+        single_instance_span = self.under_test.span_memory_units
+        # Precondition: the span is not a multiple of 4, so contiguous
+        # placement would be misaligned and alignment must pad the gaps.
+        assert 0 != single_instance_span % 4
+
+        self.under_test["constraints"]["alignmentMemoryUnits"] = 4
+        self.under_test["constraints"]["fixedAddress"] = 0x40
+        self.under_test["instances"] = 3
+
+        def next_multiple_of_4(value):
+            return (value + 3) // 4 * 4
+
+        expected_second = next_multiple_of_4(0x40 + single_instance_span)
+        expected_third = next_multiple_of_4(
+            expected_second + single_instance_span
+        )
+
+        addresses = self.under_test.instance_base_addresses
+        assert 3 == len(addresses)
+        assert 0x40 == addresses[0]
+        assert expected_second == addresses[1]
+        assert expected_third == addresses[2]
+
+    def test_fixed_address_with_fixed_size_places_instances_contiguously(
+        self, this_context
+    ):
+        self.under_test["constraints"]["fixedAddress"] = 0x40
+        self.under_test["constraints"]["fixedSizeMemoryUnits"] = 5
+        self.under_test["instances"] = 3
+
+        assert [0x40, 0x45, 0x4A] == self.under_test.instance_base_addresses
+
+    @pytest.mark.xfail(
+        strict=True,
+        reason=(
+            "Module.review_address_change short-circuits when instance 0's "
+            "start address is unchanged, so instances[1:] are not re-placed "
+            "after alignmentMemoryUnits is applied last and stay stale "
+            "([0x40, 0x43, 0x46]) instead of [0x40, 0x44, 0x48]."
+        ),
+    )
+    def test_alignment_set_last_realigns_later_instances_when_first_fixed(
+        self, this_context
+    ):
+        self.under_test["instances"] = 3
+        self.under_test["constraints"]["fixedAddress"] = 0x40
+        self.under_test["constraints"]["alignmentMemoryUnits"] = 4
+
+        assert [0x40, 0x44, 0x48] == self.under_test.instance_base_addresses

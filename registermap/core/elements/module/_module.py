@@ -538,6 +538,7 @@ class Module(
                     self.__memory, size_object=self.__module_instance
                 )
 
+        size_changed = False
         new_span_memory_units = self.__calculate_single_module_span()
         if (new_span_memory_units is not None) and (
             (new_span_memory_units * self.__memory.memory_unit_bits)
@@ -546,7 +547,7 @@ class Module(
             self.__module_instance.size_bits = (
                 new_span_memory_units * self.__memory.memory_unit_bits
             )
-            self.size_change_notifier.notify_observers()
+            size_changed = True
 
         if (
             len(self.__element) > 1
@@ -558,8 +559,13 @@ class Module(
             # __calculate_total_span. Force it here once the first
             # instance's address is known, so a decode-time instances count
             # change (acquire_instances, above) is realized without relying
-            # on an external span_memory_units read.
+            # on an external span_memory_units read. Realized before the
+            # size notification: observers (RegisterMap) read end_address of
+            # the last instance, which is None until realized.
             self.__calculate_total_span()
+
+        if size_changed:
+            self.size_change_notifier.notify_observers()
 
     def review_address_change(self: _T) -> None:
         def update_first_register() -> None:
@@ -588,11 +594,15 @@ class Module(
         )
 
         for index in range(0, (len(self.__element) - 1)):
+            # FixedAddress constraint applies to instance 0 only; later
+            # instances follow the previous instance, subject to the other
+            # address constraints.
             next_instance_start_address = self.__core_data[
                 "constraints"
             ].value.apply_address_constraints(
                 self.__element[index].start_address  # type: ignore[operator]
-                + single_instance_size
+                + single_instance_size,
+                derived_address=True,
             )
 
             self.__element[
@@ -622,9 +632,10 @@ class Module(
     def __calculate_total_span(self: _T) -> int:
         single_module_span = self.__calculate_single_module_span()
 
-        if (single_module_span is not None) and (
-            single_module_span > self.__default_module_size_memory_units
-        ):
+        # Instance addresses are realized whenever the first instance has an
+        # address, including a zero-span module, so no instance is left with a
+        # None end_address for RegisterMap to read.
+        if single_module_span is not None:
             self.__recalculate_instance_start_addresses(single_module_span)
 
             max_index = max(self.__element.keys())

@@ -19,6 +19,7 @@
 
 import pytest
 
+from registermap import RegisterMap
 from registermap.core.elements.module import Module
 from registermap.core.memory import MemoryConfiguration
 from registermap.core.set import SetCollection
@@ -80,14 +81,23 @@ class TestModuleMultipleInstances:
             expected_multiple_instance_size == self.under_test.span_memory_units
         )
 
+    @pytest.mark.xfail(
+        strict=True,
+        reason=(
+            "Real defect: changing `instances` grows span_memory_units (4 -> "
+            "40) but Module.review_size_change only notifies when the "
+            "single-instance size changes, so size/address observers (and "
+            "the following module's base_address) are not updated."
+        ),
+    )
     def test_instance_change_notifies_observers(self, this_context):
         assert 4 == self.size_observer.update_count
         assert 1 == self.address_observer.update_count
 
         self.under_test["instances"] = 10
 
-        assert 5, self.size_observer.update_count
-        assert 2, self.address_observer.update_count
+        assert 5 == self.size_observer.update_count
+        assert 2 == self.address_observer.update_count
 
 
 class TestModuleInstanceAddresses:
@@ -121,6 +131,39 @@ class TestModuleInstanceAddresses:
 
         assert 0x11 == self.under_test.base_address
         assert 0x11 == self.m2.base_address
+
+
+class TestModuleInstancesSetBeforeRegisters:
+    def test_instances_set_on_empty_module_in_register_map(self):
+        register_map = RegisterMap()
+        module = register_map.add_module("m1")
+
+        module["instances"] = 3
+
+        r1 = module.add_register("r1")
+        r1.add_field("r1f1", (0, 7))
+
+        base = module.base_address
+        single_instance_span = module.span_memory_units // 3
+
+        assert [
+            base,
+            base + single_instance_span,
+            base + 2 * single_instance_span,
+        ] == module.instance_base_addresses
+        assert 3 * single_instance_span == register_map.span_memory_units
+
+    def test_zero_span_instances_realized_before_following_module(self):
+        register_map = RegisterMap()
+        module = register_map.add_module("m1")
+
+        module["instances"] = 3
+
+        # Adding a following module re-reviews the register map size, which
+        # reads the end address of every module.
+        register_map.add_module("m2")
+
+        assert None not in module.instance_base_addresses
 
 
 class TestModuleInstancesConstraints:

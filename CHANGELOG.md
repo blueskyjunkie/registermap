@@ -16,6 +16,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Split the `spec-driven-development` agent into separate `sdd-create-spec` and
   `sdd-implement-spec` skills, each with its own entry point.
 
+### Fixed
+
+- Setting `instances` greater than 1 on a module before adding registers, or
+  before adding the next module, no longer raises `TypeError`.
+- A `fixedAddress` constraint on a module with `instances` greater than 1 no
+  longer raises `ConstraintError`; it now fixes the first instance only and
+  later instances follow it.
+
 ## [2.1.0] - 2026-09-16
 
 ### Added
