@@ -17,16 +17,21 @@
 # along with registermap.  If not, see <http://www.gnu.org/licenses/>.
 #
 
-"""Unit tests for the SVD generator peripheral skeleton and naming."""
+"""Unit tests for the SVD generator.
+
+Covers peripheral skeleton/naming, FR-10 name collisions, FR-11 unresolved
+addresses, multi-instance base addresses, registers and access.
+"""
 
 import xml.etree.ElementTree as ET
 
 import pytest
 
 from registermap import RegisterMap
+from registermap.core.io_model._register import Modes
 from registermap.exceptions import ConfigurationError
 from registermap.export.svd.options import SvdOptions
-from registermap.export.svd.register_map import Output
+from registermap.export.svd.register_map import _SVD_ACCESS_BY_MODE, Output
 
 
 def _generate(registermap, tmp_path):
@@ -213,3 +218,30 @@ class TestSvdGenerateRegisters:
         }
 
         assert {"first": "first register", "second": None} == descriptions
+
+    @pytest.mark.parametrize(
+        "mode, access",
+        [
+            ("ro", "read-only"),
+            ("rw", "read-write"),
+            ("wo", "write-only"),
+            ("w1c", "write-only"),
+            ("w0c", "write-only"),
+        ],
+    )
+    def test_register_access_maps_mode(self, mode, access, tmp_path):
+        registermap = RegisterMap()
+        register = registermap.add_module("m1").add_register("r1")
+        register.add_field("f1", (0, 0))
+        register["mode"] = mode
+
+        root = _generate(registermap, tmp_path)
+
+        element = _registers(_peripherals(root)[0])[0]
+        assert access == element.findtext("access")
+        assert ["name", "addressOffset", "size", "access"] == [
+            c.tag for c in element
+        ]
+
+    def test_access_map_covers_every_register_mode(self):
+        assert {m.value for m in Modes} == set(_SVD_ACCESS_BY_MODE)

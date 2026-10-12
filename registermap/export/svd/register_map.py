@@ -28,6 +28,19 @@ from ..base import OutputBase
 from .elements import Module as SvdModule
 from .elements import RegisterMap as SvdRegisterMap
 
+# Register mode -> CMSIS-SVD <access>. w1c/w0c are write-to-clear, which SVD
+# only expresses via modifiedWriteValues; write-only is a conservative
+# approximation until that is supported. See the "Export impact"
+# section of specs/features/014-cmsis-svd-export/design.md.
+_SVD_ACCESS_BY_MODE: typing.Dict[str, str] = {
+    "ro": "read-only",
+    "rw": "read-write",
+    "wo": "write-only",
+    # TODO: emit modifiedWriteValues (oneToClear / zeroToClear) for w1c/w0c.
+    "w1c": "write-only",
+    "w0c": "write-only",
+}
+
 
 def _add_registers(peripheral: ET.Element, module: SvdModule) -> None:
     """Append a <registers> container holding each register of the module."""
@@ -45,6 +58,9 @@ def _add_registers(peripheral: ET.Element, module: SvdModule) -> None:
             register.address_offset_bytes
         )
         ET.SubElement(register_element, "size").text = str(register.size_bits)
+        ET.SubElement(register_element, "access").text = _SVD_ACCESS_BY_MODE[
+            register.mode
+        ]
 
 
 class Output(OutputBase):

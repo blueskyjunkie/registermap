@@ -81,12 +81,13 @@ C/C++/Rust output (exception: if a TASK 8 fix touches shared code such as `core/
   - RED: one `<register>` per register with `name`, `description`, `addressOffset`, `size`; a
     register with an empty description emits no `<description>` element.
   - GREEN: register emission.
-  - Divergence: registers are emitted inside a `<registers>` container per peripheral (standard SVD; the original design did not name one, design.md "Register emission" and requirements FR-2 now do). `addressOffset` is emitted as `hex()` like `baseAddress`; `size` is decimal bits. `_add_registers` is extracted as a module-level helper in `export/svd/register_map.py`. The loop is an index loop, not direct iteration: mypy rejects `for register in module.registers` because `ModuleRegistersIndirection` has no `__iter__`, and the fix was not made in `export/base` (no shared-code touch). Registers are emitted in core insertion order for now; ordering (4d) and access (4c) are not yet done.
+  - Divergence: registers are emitted inside a `<registers>` container per peripheral (standard SVD; the original design did not name one, design.md "Register emission" and requirements FR-2 now do). `addressOffset` is emitted as `hex()` like `baseAddress`; `size` is decimal bits. `_add_registers` is extracted as a module-level helper in `export/svd/register_map.py`. The loop is an index loop, not direct iteration: mypy rejects `for register in module.registers` because `ModuleRegistersIndirection` has no `__iter__`, and the fix was not made in `export/base` (no shared-code touch). Registers are emitted in core insertion order for now; only ordering (4d) remains.
 
-- [ ] **TASK 4c** — register access (FR-3). Own cycle.
+- [x] **TASK 4c** — register access (FR-3). Own cycle.
   - RED: `access` for `ro`, `rw`, `wo`, and `w1c`/`w0c` -> `write-only` (user-confirmed, TODO
     comment in code).
   - GREEN: mode mapping.
+  - Divergence: access is emitted as an `<access>` child element after `<size>` (not an attribute); the mapping is a module-level dict `_SVD_ACCESS_BY_MODE` in `export/svd/register_map.py`; an unknown mode would raise `KeyError` (core restricts to the five modes); `w1c`/`w0c` -> `write-only` with a `# TODO` for `modifiedWriteValues`; no shared-code touch.
 
 - [ ] **TASK 4d** — ordering (FR-7). Own cycle.
   - RED: modules and registers constructed out of address order are emitted in ascending
