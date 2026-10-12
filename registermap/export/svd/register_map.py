@@ -28,6 +28,17 @@ from ..base import OutputBase
 from .elements import Module as SvdModule
 from .elements import RegisterMap as SvdRegisterMap
 
+
+class _Instance(typing.NamedTuple):
+    """One peripheral instance collected before emission."""
+
+    address_bytes: int
+    module_name: str
+    instance_index: int
+    instance_count: int
+    module: SvdModule
+
+
 # Register mode -> CMSIS-SVD <access>. w1c/w0c are write-to-clear, which SVD
 # only expresses via modifiedWriteValues; write-only is a conservative
 # approximation until that is supported. See the "Export impact"
@@ -46,8 +57,11 @@ def _add_registers(peripheral: ET.Element, module: SvdModule) -> None:
     """Append a <registers> container holding each register of the module."""
     registers = ET.SubElement(peripheral, "registers")
     # Index loop: mypy rejects direct iteration (no __iter__ on indirection).
-    for index in range(len(module.registers)):
-        register = module.registers[index]
+    ordered = sorted(
+        (module.registers[index] for index in range(len(module.registers))),
+        key=lambda register: register.address_offset_bytes,
+    )
+    for register in ordered:
         register_element = ET.SubElement(registers, "register")
         ET.SubElement(register_element, "name").text = register.name
         if register.description:
@@ -83,38 +97,58 @@ class Output(OutputBase):
         device = ET.Element("device")
         peripherals = ET.SubElement(device, "peripherals")
 
-        peripheral_names: typing.Set[str] = set()
+        # Collect every instance first (raises on unresolved addresses), then
+        # sort by (address, module name, instance index) before emitting.
+        instances: typing.List[_Instance] = []
         for module in svd_registermap.modules:
             addresses_bytes = module.instance_base_addresses_bytes
-            instance_count = len(addresses_bytes)
-
             for instance_index, address_bytes in enumerate(addresses_bytes):
-                peripheral = ET.SubElement(peripherals, "peripheral")
-
-                if instance_count == 1:
-                    name = module.name
-                else:
-                    name = "{0}{1}".format(module.name, instance_index)
-                if name in peripheral_names:
-                    raise ConfigurationError(
-                        "Generated SVD peripheral name '{0}' from module "
-                        "'{1}' collides with another peripheral.".format(
-                            name, module.name
-                        )
+                instances.append(
+                    _Instance(
+                        address_bytes,
+                        module.name,
+                        instance_index,
+                        len(addresses_bytes),
+                        module,
                     )
-                peripheral_names.add(name)
-                ET.SubElement(peripheral, "name").text = name
-
-                if module.description:
-                    ET.SubElement(
-                        peripheral, "description"
-                    ).text = module.description
-
-                ET.SubElement(peripheral, "baseAddress").text = hex(
-                    address_bytes
                 )
+        instances.sort(
+            key=lambda instance: (
+                instance.address_bytes,
+                instance.module_name,
+                instance.instance_index,
+            )
+        )
 
-                _add_registers(peripheral, module)
+        peripheral_names: typing.Set[str] = set()
+        for instance in instances:
+            module = instance.module
+            peripheral = ET.SubElement(peripherals, "peripheral")
+
+            if instance.instance_count == 1:
+                name = module.name
+            else:
+                name = "{0}{1}".format(module.name, instance.instance_index)
+            if name in peripheral_names:
+                raise ConfigurationError(
+                    "Generated SVD peripheral name '{0}' from module "
+                    "'{1}' collides with another peripheral.".format(
+                        name, module.name
+                    )
+                )
+            peripheral_names.add(name)
+            ET.SubElement(peripheral, "name").text = name
+
+            if module.description:
+                ET.SubElement(
+                    peripheral, "description"
+                ).text = module.description
+
+            ET.SubElement(peripheral, "baseAddress").text = hex(
+                instance.address_bytes
+            )
+
+            _add_registers(peripheral, module)
 
         output_path = os.path.join(
             self.output_directory, "{0}.svd".format(registermap_name)

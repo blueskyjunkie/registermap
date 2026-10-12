@@ -44,7 +44,7 @@ No new Python API beyond what driving `export-map`'s existing machinery already 
 - FR-4: Export emits one `<field>` per `Field` within its owning `<register>`, with `name`/`description` (when non-empty) from the field, and `bitOffset`/`bitWidth` derived from `field._element.bit_map.destination_intervals.values()` (the Rust exporter for `009` uses this same pattern; destination intervals are register-relative positions, not cross-register/global data bus view).
 - FR-5: A register with exactly one field spanning its full declared width still emits that field explicitly — no special-casing to omit trivial single-field registers. Keeps exported structure a direct reflection of the domain model.
 - FR-6: Export reads resolved values via `export/base/*` view class properties or their core element backing for cases where view classes don't expose them (`description`, `mode`). New `Module.instance_base_addresses` property (added in design phase) enables multi-instance support, so export can read all instance addresses directly without re-computation.
-- FR-7: `<peripheral>` and `<register>` elements are emitted in ascending resolved-address order — not required by the SVD schema, but keeps output stable and readable per constitution §1 (order defines address).
+- FR-7: `<peripheral>` and `<register>` elements are emitted in ascending resolved-address order (peripherals with equal addresses are ordered by module name, then instance index) — not required by the SVD schema, but keeps output stable and readable per constitution §1 (order defines address).
 - FR-8: XML-unsafe characters in any emitted text (`name`, `description`) are correctly escaped.
 - FR-9: `<device>` emits a `<version>` element with empty text (present, not omitted) and `<width>` 32, regardless of `RegisterMap.description`; an XML comment inside `<device>` marks both as TODO for future device-level hooks.
 - FR-10: Peripheral names are unique. A module with a single instance emits its plain module name; a module with N>1 instances emits `<name>0` .. `<name>N-1` (instance index suffix); instance addresses ascend with instance index, so this agrees with FR-7. A derived-name collision (e.g. module `a` with 2 instances plus module `a0`) raises `ConfigurationError` naming the colliding peripheral name, before any file is written.
@@ -63,7 +63,7 @@ No new Python API beyond what driving `export-map`'s existing machinery already 
 - Given a field's description containing XML-unsafe characters, the emitted XML is well-formed and parses back to the original text.
 - Given a module with one instance, its `<peripheral name>` is the plain module name; given a module with 3 instances, names are `<name>0`, `<name>1`, `<name>2`, and all peripheral names in the document are unique.
 - Given a register map with a non-empty `RegisterMap.description`, the exported `<device><version>` still has empty text and `<width>` is 32.
-- Given modules not stored in address order, emitted elements appear in ascending resolved-address order regardless of construction order.
+- Given modules not stored in address order, emitted elements appear in ascending resolved-address order regardless of construction order; equal-address peripherals are ordered by module name then instance index.
 
 ## Constitution compliance
 

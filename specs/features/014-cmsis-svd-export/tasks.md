@@ -81,7 +81,7 @@ C/C++/Rust output (exception: if a TASK 8 fix touches shared code such as `core/
   - RED: one `<register>` per register with `name`, `description`, `addressOffset`, `size`; a
     register with an empty description emits no `<description>` element.
   - GREEN: register emission.
-  - Divergence: registers are emitted inside a `<registers>` container per peripheral (standard SVD; the original design did not name one, design.md "Register emission" and requirements FR-2 now do). `addressOffset` is emitted as `hex()` like `baseAddress`; `size` is decimal bits. `_add_registers` is extracted as a module-level helper in `export/svd/register_map.py`. The loop is an index loop, not direct iteration: mypy rejects `for register in module.registers` because `ModuleRegistersIndirection` has no `__iter__`, and the fix was not made in `export/base` (no shared-code touch). Registers are emitted in core insertion order for now; only ordering (4d) remains.
+  - Divergence: registers are emitted inside a `<registers>` container per peripheral (standard SVD; the original design did not name one, design.md "Register emission" and requirements FR-2 now do). `addressOffset` is emitted as `hex()` like `baseAddress`; `size` is decimal bits. `_add_registers` is extracted as a module-level helper in `export/svd/register_map.py`. The loop is an index loop, not direct iteration: mypy rejects `for register in module.registers` because `ModuleRegistersIndirection` has no `__iter__`, and the fix was not made in `export/base` (no shared-code touch). Registers were emitted in core insertion order at this step; sorting by address landed in 4d.
 
 - [x] **TASK 4c** — register access (FR-3). Own cycle.
   - RED: `access` for `ro`, `rw`, `wo`, and `w1c`/`w0c` -> `write-only` (user-confirmed, TODO
@@ -89,11 +89,12 @@ C/C++/Rust output (exception: if a TASK 8 fix touches shared code such as `core/
   - GREEN: mode mapping.
   - Divergence: access is emitted as an `<access>` child element after `<size>` (not an attribute); the mapping is a module-level dict `_SVD_ACCESS_BY_MODE` in `export/svd/register_map.py`; an unknown mode would raise `KeyError` (core restricts to the five modes); `w1c`/`w0c` -> `write-only` with a `# TODO` for `modifiedWriteValues`; no shared-code touch.
 
-- [ ] **TASK 4d** — ordering (FR-7). Own cycle.
+- [x] **TASK 4d** — ordering (FR-7). Own cycle.
   - RED: modules and registers constructed out of address order are emitted in ascending
     resolved-address order; a multi-instance module emits instances ascending; equal addresses
     tie-break by module name then instance index.
   - GREEN: sorting.
+  - Divergence: instances are collected for all modules first, then sorted by the key tuple `(address, name, index)` before any `<peripheral>` is emitted, so FR-11 (unresolved address raises) fires before any comparison. Registers are sorted by `address_offset_bytes` (stable, no tie-break needed). Tests stub `instance_base_addresses` / `module_offset` via `monkeypatch` because core insertion order can never produce out-of-order addresses (a fixed address lower than the previous element raises `ConstraintError`). The FR-10 collision check now runs in sorted order, so which colliding module is named in the message may differ from before. No shared-code touch (`export/base` untouched).
 
 - [ ] **TASK 5** — fields and escaping (FR-4, FR-5, FR-8).
   - RED: tests: one `<field>` per field with `name`, `description`, `bitOffset`, `bitWidth`;

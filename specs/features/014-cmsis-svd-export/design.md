@@ -86,7 +86,7 @@ Mode mapping uses `core/io_model/_register.py`'s `Modes` enum (`ro`, `rw`, `wo`,
 
 Register emission: each peripheral's `<register>` elements are wrapped in a `<registers>` container, one per peripheral (standard SVD layout; not named in the original design), emitted after the peripheral's `name`/`description`/`baseAddress`.
 
-Ordering (FR-7): peripherals are sorted by resolved base address (one per `instance_base_addresses` entry, ties broken by module name then instance index for stability); registers within a peripheral sorted by resolved address.
+Ordering (FR-7): peripherals are sorted by resolved base address (one per `instance_base_addresses` entry, ties broken by module name then instance index for stability); registers within a peripheral sorted by resolved (module-relative `address_offset_bytes`) address.
 
 ## Test-first ordering
 

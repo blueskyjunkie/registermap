@@ -20,7 +20,8 @@
 """Unit tests for the SVD generator.
 
 Covers peripheral skeleton/naming, FR-10 name collisions, FR-11 unresolved
-addresses, multi-instance base addresses, registers and access.
+addresses, multi-instance base addresses, registers and access, and FR-7
+ordering (ascending address, deterministic tie-break).
 """
 
 import xml.etree.ElementTree as ET
@@ -49,6 +50,19 @@ def _peripherals(root):
 
 def _registers(peripheral):
     return peripheral.find("registers").findall("register")
+
+
+def _stub_instance_addresses(monkeypatch, module, addresses_by_name):
+    """Force per-module instance base addresses (memory units) by name.
+
+    Core insertion order already yields ascending addresses, so out-of-order
+    maps can only be produced by stubbing the public property.
+    """
+    monkeypatch.setattr(
+        type(module),
+        "instance_base_addresses",
+        property(lambda self: addresses_by_name[self["name"]]),
+    )
 
 
 class TestSvdGeneratePeripheralSkeleton:
@@ -245,3 +259,103 @@ class TestSvdGenerateRegisters:
 
     def test_access_map_covers_every_register_mode(self):
         assert {m.value for m in Modes} == set(_SVD_ACCESS_BY_MODE)
+
+
+class TestSvdGenerateOrdering:
+    def test_peripherals_emitted_in_ascending_base_address(
+        self, tmp_path, monkeypatch
+    ):
+        registermap = RegisterMap()
+        high = registermap.add_module("high")
+        high.add_register("r1").add_field("f1", (0, 0))
+        low = registermap.add_module("low")
+        low.add_register("r2").add_field("f2", (0, 0))
+        _stub_instance_addresses(
+            monkeypatch, high, {"high": [0x100], "low": [0x10]}
+        )
+
+        root = _generate(registermap, tmp_path)
+
+        assert ["low", "high"] == [
+            p.findtext("name") for p in _peripherals(root)
+        ]
+
+    def test_registers_emitted_in_ascending_address_offset(
+        self, tmp_path, monkeypatch
+    ):
+        registermap = RegisterMap()
+        module = registermap.add_module("m1")
+        first = module.add_register("first")
+        first.add_field("f1", (0, 0))
+        second = module.add_register("second")
+        second.add_field("f2", (0, 0))
+        offsets = {"first": 4, "second": 0}
+        monkeypatch.setattr(
+            type(first),
+            "module_offset",
+            property(lambda self: offsets[self["name"]]),
+        )
+
+        root = _generate(registermap, tmp_path)
+
+        assert ["second", "first"] == [
+            r.findtext("name") for r in _registers(_peripherals(root)[0])
+        ]
+
+    def test_multi_instance_peripherals_interleave_with_other_modules(
+        self, tmp_path, monkeypatch
+    ):
+        registermap = RegisterMap()
+        multi = registermap.add_module("a")
+        multi.add_register("r1").add_field("f1", (0, 0))
+        multi["instances"] = 2
+        other = registermap.add_module("b")
+        other.add_register("r2").add_field("f2", (0, 0))
+        _stub_instance_addresses(
+            monkeypatch, multi, {"a": [0x0, 0x20], "b": [0x10]}
+        )
+
+        root = _generate(registermap, tmp_path)
+
+        assert ["a0", "b", "a1"] == [
+            p.findtext("name") for p in _peripherals(root)
+        ]
+
+    def test_equal_addresses_tie_break_by_module_name_then_instance(
+        self, tmp_path, monkeypatch
+    ):
+        registermap = RegisterMap()
+        zed = registermap.add_module("zed")
+        zed.add_register("r1").add_field("f1", (0, 0))
+        zed["instances"] = 2
+        alpha = registermap.add_module("alpha")
+        alpha.add_register("r2").add_field("f2", (0, 0))
+        _stub_instance_addresses(
+            monkeypatch, zed, {"zed": [0x8, 0x8], "alpha": [0x8]}
+        )
+
+        root = _generate(registermap, tmp_path)
+
+        assert ["alpha", "zed0", "zed1"] == [
+            p.findtext("name") for p in _peripherals(root)
+        ]
+
+    def test_unresolved_address_raises_configuration_error_when_collecting(
+        self, tmp_path, monkeypatch
+    ):
+        registermap = RegisterMap()
+        valid = registermap.add_module("valid")
+        valid.add_register("r1").add_field("f1", (0, 0))
+        unresolved = registermap.add_module("unresolved")
+        unresolved.add_register("r2").add_field("f2", (0, 0))
+        _stub_instance_addresses(
+            monkeypatch,
+            valid,
+            {"valid": [0x10], "unresolved": [0x20, None]},
+        )
+
+        with pytest.raises(ConfigurationError) as exc_info:
+            _generate(registermap, tmp_path)
+
+        assert "unresolved" in str(exc_info.value)
+        assert "instance 1" in str(exc_info.value)
