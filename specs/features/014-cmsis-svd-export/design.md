@@ -110,7 +110,7 @@ Every behavioural change (except the TASK 8 integration tests, which are charact
 
 ### Integration tests (`tests/ci/integration/test_svd_export.py`)
 
-- End-to-end: build a map with modules/registers/fields, run `export-map ... svd`, parse resulting `.svd` with ElementTree, verify structure (empty device version, width 32, peripheral count matches instances, register access values).
+- End-to-end: build a map with modules/registers/fields, run `export-map ... svd`, parse resulting `.svd` with ElementTree, verify structure (empty device version, peripheral count matches instances, register access values).
 - Constraints round-trip: build a map with constraints (`FixedAddress`, `AlignmentMemoryUnits`), save to YAML and load it back, export, and confirm emitted `baseAddress`/`addressOffset` equal the resolved values of the original (pre-save) map. Own task (TASK 8).
 
 ### Export harness tests (`tests/ci/export/svd`)
@@ -141,4 +141,4 @@ Round-trip (SVD→registermap→SVD) deferred to `015-cmsis-svd-import` test pla
 ### Remaining risks
 
 - If real ARM tooling rejects the empty `version` or the defaulted `width`, the feature needs device-level metadata hooks — ideally import/export exchange schema versions so tools can request additional fields. Until then, users should document their register map's bus width separately and hope vendor tooling is lenient.
-- **Known limitation / follow-up (outside 014):** a multi-instance module (`instances > 1`) with a `FixedAddress` constraint raises `ConstraintError` today (the constraint is compared against the module end address). This is pre-existing, found in TASK 1. 014's tests and TASK 8 use single-instance fixed addresses only. The fix is deferred to its own bugfix with a regression test.
+- **Resolved (outside 014):** a multi-instance module (`instances > 1`) with a `FixedAddress` constraint used to raise `ConstraintError` (or `TypeError` on a fresh module) because the constraint was re-applied to every instance. `fixedAddress` now applies to instance 0 only; later instances follow at start + single-instance span, still subject to alignment and fixed-size constraints. Known remaining defect: setting `alignmentMemoryUnits` last (after `instances` and `fixedAddress`) leaves later instances stale until reload, because `Module.review_address_change` short-circuits when instance 0 is unchanged (strict-xfail test in `test_module_instance_base_addresses.py`). Fixed as its own bugfix with regression tests in `tests/ci/unit/core/elements/module/test_module_instance_base_addresses.py`.

@@ -33,7 +33,7 @@ C/C++/Rust output (exception: if a TASK 8 fix touches shared code such as `core/
 ## Core property
 
 - [x] **TASK 1** `[HARNESS]` — `Module.instance_base_addresses`.
-  - Divergence: returns `List[Optional[int]]` (narrowed from `List[Any]` in TASK 2). The FixedAddress test uses a single instance: `instances=3` + `fixedAddress` raises `ConstraintError` (constraint compared against module end address); confirmed pre-existing; fix deferred outside 014 (see design.md Remaining risks); TASK 8 uses single-instance fixed addresses only.
+  - Divergence: returns `List[Optional[int]]` (narrowed from `List[Any]` in TASK 2). The FixedAddress test uses a single instance: `instances=3` + `fixedAddress` raises `ConstraintError` (constraint compared against module end address); confirmed pre-existing; since fixed outside 014 (`fixedAddress` now applies to instance 0 only; see design.md Remaining risks). TASK 8 still uses single-instance fixed addresses only.
   - RED: `tests/ci/unit/core/elements/module/` test: a one-instance module returns
     `[base_address]`; a module with `instances=3` (built in Python) returns three ascending
     `start_address` ints in instance-index order; the list updates when a preceding element's
@@ -123,7 +123,7 @@ C/C++/Rust output (exception: if a TASK 8 fix touches shared code such as `core/
 
 ## Integration and harness
 
-- [ ] **TASK 8** — integration tests, `tests/ci/integration/test_svd_export.py`.
+- [x] **TASK 8** — integration tests, `tests/ci/integration/test_svd_export.py`.
   - Tests: (a) end-to-end build-map -> `export-map -n <name> ... svd` -> output file is `<output>/<name>.svd` -> parse with `ElementTree` -> verify
     structure, peripheral count equals instance count, register `access` values, empty
     `<version>`; (b) constraints round-trip:
@@ -133,6 +133,7 @@ C/C++/Rust output (exception: if a TASK 8 fix touches shared code such as `core/
     failure here means fix the code or fix the test, and any production-code fix found here must
     first get its own failing unit test (bugfix regression-test rule). FR-7 is already covered in TASK 4d.
   - Fix whatever the tests expose.
+  - Divergence: 6 tests in `tests/ci/integration/test_svd_export.py`, all passed first run; no production-code change (harnesses not required). All 6 tests export via `exporter.main` after `save()` to YAML. `width` 32 is pinned only at unit level (`test_width_element_is_32`), not in the integration tests. Constraints fixture uses single-instance FixedAddress (0x1000) and AlignmentMemoryUnits (0x40). Found, not fixed (outside 014): setting `module["instances"] = N` before any `add_register` raises `TypeError` in `Module.review_size_change` (`_module.py` ~549, module end_address None; surfaced via the `RegisterMap.review_size_change` observer); fixtures set instances after adding registers.
 
 - [ ] **TASK 9** `[HARNESS]` — `tests/ci/export/svd/` harness.
   - RED: `Makefile` (`all: clean export check`, mirroring `tests/ci/export/rust/Makefile`; exports with `-n myRegisterMap`, so output and expected file are `myRegisterMap.svd`)
