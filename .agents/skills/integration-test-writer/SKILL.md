@@ -19,7 +19,8 @@ element boundaries or a full round-trip:
   addresses, constraints, and user-defined parameters exactly.
 - **Exporter end-to-end**: `export-map` (or the underlying `exporter.entry`/generator classes)
   produces the expected output tree/content for a given YAML input — this is the Python-side
-  half of export testing; see `export-test-writer` for the C/C++ compilation-harness half.
+  half of export testing; see `export-test-writer` for the reference-harness half
+  (C/C++/Rust/SVD).
 - **Cross-element constraint interactions**: e.g. a `fixedSizeMemoryUnits` constraint on one
   module correctly shifts a *different, later* module's address, or an alignment constraint
   interacts correctly with a preceding fixed-address constraint.

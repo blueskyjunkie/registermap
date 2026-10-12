@@ -102,7 +102,7 @@ Read `specs/README.md`, `specs/constitution.md`, and the matching template in
 21. **Tests are tasked** (constitution §8): explicit unit-test tasks under `tests/ci/unit/`
     mirroring package layout; integration-test tasks under `tests/ci/integration/` if
     whole-map load/save, the exporter, or cross-element constraint behaviour is touched;
-    export-harness tasks if generated C/C++ output changes shape.
+    export-harness tasks if generated C/C++/Rust/SVD/YAML output changes shape.
 22. A final task covers `ruff format` / `ruff check` / `mypy` clean and the 90% coverage
     floor maintained. A doc-update task exists if `requirements.md` describes user-facing
     behaviour change.

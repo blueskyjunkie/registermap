@@ -12,7 +12,7 @@ already models, and drifts out of sync whenever the map changes.
 
 ## Goals
 
-1. A user can convert a register map YAML file into ready-to-compile C or C++ source that
+1. A user can convert a register map YAML file into ready-to-compile C or C++ source (extended to `rust` and `svd` by 014) that
    mirrors the domain model's resolved addresses/sizes exactly.
 2. The generated output supports both "on target" (compiled for the real device) and
    "off target" (compiled for a host machine, e.g. to run unit tests) builds.
@@ -30,7 +30,7 @@ already models, and drifts out of sync whenever the map changes.
 ## User-facing behaviour
 
 ```bash
-export-map <register map YAML file> --registermap-name <name> <c|c++> <output directory>
+export-map <register map YAML file> --registermap-name <name> <c|c++|rust|svd> <output directory>
 ```
 
 Produces, by default (`docs/exporter.rst`):

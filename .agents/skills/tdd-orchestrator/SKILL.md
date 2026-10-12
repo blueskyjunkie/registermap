@@ -31,7 +31,7 @@ Fire the three reviewers as parallel sub-agent calls in a single message.
 
 - `unit-test-writer` — one focused unit test under `tests/ci/unit/`
 - `integration-test-writer` — one whole-map/round-trip/cross-element test under `tests/ci/integration/`
-- `export-test-writer` — C/C++ export-shape tests under `tests/ci/unit/export/`, `tests/ci/integration/`, and/or the `tests/ci/export/c`/`tests/ci/export/cpp` reference harnesses — only when the step touches `export/` or changes generated output
+- `export-test-writer` — C/C++/Rust/SVD export-shape tests under `tests/ci/unit/export/`, `tests/ci/integration/`, and/or the `tests/ci/export/{c,cpp,rust,svd}` reference harnesses (`yaml` covers the YAML export) — only when the step touches `export/` or changes generated output
 - `implementer` — minimal production code to turn the current RED test GREEN
 - `change-reviewer`, `architecture-reviewer`, `cleanliness-reviewer` — three independent reviews of the current step's diff
 
@@ -42,7 +42,7 @@ Before any code:
 1. Restate the feature/bugfix as a numbered list of *behaviors* (not implementation steps),
    most important first. Confirm the public interface changes needed.
 2. Decide, per behavior, which test type(s) apply: unit (default), integration (whole-map
-   load/save, exporter end-to-end, cross-element constraint interaction), and/or C/C++ export
+   load/save, exporter end-to-end, cross-element constraint interaction), and/or C/C++/Rust/SVD export
    (only if the behavior changes what gets generated).
 3. If this is non-trivial feature work (not a small bugfix) and you were **not** invoked by
    `sdd-implement-spec` for a specific `tasks.md` task, check `specs/system/` and

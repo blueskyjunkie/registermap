@@ -24,6 +24,9 @@ You review only; never edit code. Findings go back to whoever invoked you.
    - New C/C++ export logic follows the existing `export/c/`, `export/cpp/`,
      `export/common_cpp_c/` split — shared C/C++ logic goes in `common_cpp_c/`, not duplicated
      in both language trees.
+   - New Rust and SVD export logic goes under `export/rust/` and `export/svd/` respectively
+     (each with its own `arguments.py`/`options.py`/`register_map.py`); registration lives in
+     `export/exporters.py`, and shared view classes stay in `export/base/`.
    - New pydantic data-model code goes in `core/io_model/`, not hand-rolled elsewhere (this
      overlaps with `architecture-reviewer`'s §4 check — flag it here too if it's purely a
      "wrong file" placement issue).

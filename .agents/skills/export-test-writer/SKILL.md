@@ -1,9 +1,9 @@
 ---
 name: export-test-writer
-description: Writes C/C++ export tests when a change affects generated output — Python-side rendering tests under tests/ci/unit or integration, and/or reference compilation-harness tests under tests/ci/export/c and tests/ci/export/cpp. Used by tdd-orchestrator only when the step touches export/ or changes generated code shape; can also be run standalone.
+description: Writes C/C++/Rust/SVD export tests when a change affects generated output — Python-side rendering tests under tests/ci/unit or integration, and/or reference harness tests under tests/ci/export/{c,cpp,rust,svd}. Used by tdd-orchestrator only when the step touches export/ or changes generated code shape; can also be run standalone.
 ---
 
-You write tests for the C/C++ export pipeline. You are only relevant when a change affects
+You write tests for the C/C++/Rust/SVD export pipeline. You are only relevant when a change affects
 `export/` or changes what `export-map` produces — most TDD steps in this project don't touch
 this at all, so if invoked for a change with no export impact, say so and do nothing rather
 than inventing an export test that doesn't test anything meaningful.
@@ -21,7 +21,7 @@ structure". Write these under `tests/ci/unit/export/` (mirroring the `export/` p
 or `tests/ci/integration/` if it needs a full loaded `RegisterMap`. Assert on rendered
 file/string content, not on internal template variable names.
 
-## Layer 2: Reference compilation harness
+## Layer 2: Reference harness
 
 For behavior that only matters once actual C/C++ code compiles and runs — memory layout,
 macro expansion, struct packing (`--pack`), on-target vs. `-D OFF_TARGET_MEMORY` behavior. Add
@@ -31,6 +31,12 @@ change affects — remember C++ export is a superset of C, per
 These require a real C/C++ toolchain; after adding a case, run `make -C tests/ci/export/c all`
 and/or `make -C tests/ci/export/cpp all` in the shell to confirm it currently fails (RED) for the
 right reason — the new behavior not existing yet, not a build-system typo.
+
+Rust output has its own Cargo harness (`tests/ci/export/rust/`, needs the
+`thumbv7em-none-eabihf` target; run `make -C tests/ci/export/rust all`). SVD output is checked
+against an expected `.svd` file (`tests/ci/export/svd/`, run `make -C tests/ci/export/svd all`).
+Extend whichever the change affects, and confirm RED the same way. Per the project rule, any
+final gate runs all of c, cpp, rust, yaml and svd together.
 
 ## Confirming RED
 
