@@ -179,9 +179,11 @@ The core hierarchy is `RegisterMap` (`registermap/core/_registermap.py`) → `Mo
 (`core/elements/module/`) → `Register`/`RegisterInstance` (`core/elements/register/`) →
 `Field` (`core/elements/field/`). Every element stores its named attributes in an internal
 `Parameter`-object dict (`core/elements/base/_parameter.py`) accessed through `__getitem__`/
-`__setitem__`. Only `RegisterMap` itself still has `from_yaml_data`/`to_yaml_data` classmethods —
-the sole documented load/save entry points, now backed by `model_validate`/`model_dump` on the
-pydantic `io_model` tree rather than hand-rolled parsing (see the migration note below).
+`__setitem__`. Only `RegisterMap` itself still has the `from_yaml_data` classmethod and
+`to_yaml_data` method as its public load/save entry points (internal helpers such as
+`ConstraintTable`, `BitRange` and `ElementsParameter` keep their own `to_yaml_data`). Those
+entry points are now backed by `model_validate`/`model_dump` on the pydantic `io_model` tree
+rather than hand-rolled parsing (see the migration note below).
 `Module`, `Register`, `RegisterInstance`, and `Field` each used to have their own copies of
 these methods; the io_model migration's RM7 slice deleted them outright once nothing called
 them standalone any more.
@@ -244,7 +246,8 @@ sparse-annotation style that used to live there (and, before that, under `constr
 is likewise now fully snake_case) is gone.
 
 Since `016`'s PEP-8 cleanup, both `core/` and `export/` are uniformly snake_case with full type
-annotations. The last camelCase holdouts are gone: `Module.addRegister`/`Register.addField`/
+annotations. The main camelCase holdouts are gone (two small pockets, listed below, remain):
+`Module.addRegister`/`Register.addField`/
 `RegisterInstance.addField` became `add_register`/`add_field`, `RegisterInstance.moduleOffset`
 became `module_offset`, and `export/`'s once-camelCase locals, parameters, and private methods
 (`sizeType`, `acquireOptions`, `parseArguments`, `outputDirectory`/`createDirectory`,
