@@ -104,11 +104,12 @@ C/C++/Rust output (exception: if a TASK 8 fix touches shared code such as `core/
   - GREEN: extend the generator.
   - Divergence: fields are emitted inside a `<fields>` container per register, after `<access>` (standard SVD; design.md did not name one). `_add_fields` is a module-level helper in `export/svd/register_map.py`, using an index loop (no `__iter__` on the fields indirection). Beyond the RED list, added two review-driven behaviours with their own tests: fields sorted ascending by `bitOffset` (consistent with 4d) and no `<fields>` element for a zero-field register (SVD schema needs at least one `<field>`). `bitOffset`/`bitWidth` are decimal strings. Escaping is delegated to ElementTree and tested for `&`, `<`, `>` in module/register/field names and descriptions. Follow-up (user decision 2026-10-12, FR-8): a `_text` helper in `export/svd/register_map.py` validates every emitted module/register/field `name` and `description`; XML-illegal characters (outside `#x9|#xA|#x20-#xD7FF|#xE000-#xFFFD|#x10000-#x10FFFF`) and `\r` raise `ConfigurationError` naming kind/name and `repr` of the character, before the file is written. `&`, `<`, `>`, `\t`, `\n` still pass. No shared-code touch; C/C++/Rust harnesses not run. `test_register_access_maps_mode` tag-list expectation gained `fields`.
 
-- [ ] **TASK 6** — `<device>` metadata.
+- [x] **TASK 6** — `<device>` metadata.
   - RED: test pinning that `<device>` contains a `<version>` element with empty text even when
     `RegisterMap.description` is non-empty (no fallback, no `"1"`; user decision), `width` 32,
     and an XML TODO comment inside `<device>` for future device-level hooks (asserted on the in-memory tree or via `XMLParser(target=TreeBuilder(insert_comments=True))`; default `ET.parse` drops comments).
   - GREEN: extend the generator.
+  - Divergence: `<device>` previously emitted only `<peripherals>`; `<version>` (empty, no text), `<width>` (`"32"` inline literal) and the `ET.Comment("TODO: device-level hooks (version, width, ...)")` were all new in this task, emitted in that order before `<peripherals>`. Tests use `_generate(..., insert_comments=True)` (parser with `TreeBuilder(insert_comments=True)`). `<device>` still lacks `name`, `description`, `addressUnitBits` (SVD schema-required; reviewer note, not in 014 scope as written). No shared-code touch; C/C++/Rust harnesses not run.
 
 ## CLI registration
 

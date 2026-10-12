@@ -140,6 +140,11 @@ class Output(OutputBase):
         svd_registermap = SvdRegisterMap(registermap_name, registermap)
 
         device = ET.Element("device")
+        ET.SubElement(device, "version")
+        ET.SubElement(device, "width").text = "32"
+        device.append(
+            ET.Comment("TODO: device-level hooks (version, width, ...)")
+        )
         peripherals = ET.SubElement(device, "peripherals")
 
         # Collect every instance first (raises on unresolved addresses), then

@@ -37,13 +37,16 @@ from registermap.export.svd.options import SvdOptions
 from registermap.export.svd.register_map import _SVD_ACCESS_BY_MODE, Output
 
 
-def _generate(registermap, tmp_path):
+def _generate(registermap, tmp_path, insert_comments: bool = False):
     options = SvdOptions()
     options.output = str(tmp_path)
 
     Output(options).generate(registermap, "mymap")
 
-    return ET.parse(str(tmp_path / "mymap.svd")).getroot()
+    parser = ET.XMLParser(
+        target=ET.TreeBuilder(insert_comments=insert_comments)
+    )
+    return ET.parse(str(tmp_path / "mymap.svd"), parser=parser).getroot()
 
 
 def _peripherals(root):
@@ -514,3 +517,38 @@ class TestSvdGenerateOrdering:
 
         assert "unresolved" in str(exc_info.value)
         assert "instance 1" in str(exc_info.value)
+
+
+class TestSvdGenerateDeviceMetadata:
+    @pytest.fixture()
+    def elements_context(self):
+        self.registermap = RegisterMap()
+        self.registermap["description"] = "non-empty map description"
+        self.registermap.add_module("m1").add_register("ctrl").add_field(
+            "enable", (0, 0)
+        )
+
+    def test_version_element_present_and_empty_despite_map_description(
+        self, elements_context, tmp_path
+    ):
+        root = _generate(self.registermap, tmp_path)
+
+        version = root.find("version")
+        assert version is not None
+        assert not version.text
+
+    def test_width_element_is_32(self, elements_context, tmp_path):
+        root = _generate(self.registermap, tmp_path)
+
+        assert "32" == root.findtext("width")
+
+    def test_device_contains_device_level_hooks_todo_comment(
+        self, elements_context, tmp_path
+    ):
+        root = _generate(self.registermap, tmp_path, insert_comments=True)
+
+        comments = [child.text for child in root if child.tag == ET.Comment]
+        assert any(
+            "TODO: device-level hooks (version, width, ...)" in c
+            for c in comments
+        )
