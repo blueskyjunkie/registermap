@@ -45,7 +45,7 @@ depends on a neighbour's address or size registers an `AddressChangeObserver`/
 `SizeChangeObserver` adapter (`core/observer/`) on that neighbour's corresponding notifier.
 The adapter's `update()` calls back into the *owning* element's `review_address_change()` /
 `review_size_change()` (`core/elements/base/_observable.py` declares these; concrete
-elements implement them: `_module.py:513` (`review_size_change`)/`:548`
+elements implement them: `_module.py:532` (`review_size_change`)/`:592`
 (`review_address_change`), `_register.py:286` (`review_size_change`), `_field.py:365`
 (`review_size_change`), `register/_instance.py:90` (`review_address_change`)/`:119`
 (`review_size_change`)).
@@ -75,6 +75,28 @@ across element types.
 Constraints (see [[002-constraints]]) plug into the *same* notifiers — a constraint attaches a
 `ConstraintObserver` to the memory space's notifiers so it re-validates itself as part of the
 same propagation pass, rather than as a separate validation step.
+
+## Multi-instance module review
+
+A `Module` with `instances > 1` is one footprint of N back-to-back instances; instance 0 is
+placed from the previous module, instances `1..N-1` are derived from it
+(`core/elements/module/_module.py`).
+
+- **`review_size_change`** resizes the instance list (grow adds instances; shrinking is
+  supported and drops the highest-index instances), recomputes the single-instance span, and
+  *always* re-realizes the start addresses of `instances[1:]` before notifying. It fires
+  `size_change_notifier` when the single-instance span changes **or** the placed footprint end
+  (last instance end) moves: instance count growth/shrink, alignment spacing, or a start shift.
+  The first placement (`None` -> placed) is not notified by the module itself; the owning
+  container re-reviews on insertion.
+- **`review_address_change`** always calls `review_size_change` (an alignment set last can move
+  `instances[1:]` without moving instance 0), and fires `address_change_notifier` only if its
+  own start moved.
+- **Constraints on derived instances.** `fixedAddress` applies to instance 0 only: later
+  instances are placed with `ConstraintTable.apply_address_constraints(...,
+  derived_address=True)`, which skips `FixedAddress` but still applies alignment. Instances
+  `1..N-1` also honor page-register impact.
+- **Validation.** Setting `instances < 1` raises `ConfigurationError`.
 
 ## API surface
 

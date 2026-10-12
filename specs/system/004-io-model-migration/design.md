@@ -725,6 +725,7 @@ As of this writing:
   `tests/ci/integration/test_yaml_io.py::TestMultiInstanceModuleRoundTrip` (xfail(strict=True)
   pin on the deferred decode-side round-trip). Recommended next order: MN4 scalar read-flip
   (§6 sign-off on the `null` → `""` normalization).
+  ***Superseded (MN11 and its follow-up bugfixes):** `Module.__setitem__` now raises `ConfigurationError` for a `bool`, non-`int`, or `< 1` `instances` before any write; `Module.__getitem__` reads `__base.instances` unconditionally (no legacy fallback); the `ModuleData` validator also rejects `bool`/non-`int` with `ConfigurationError` at YAML load, so load and set agree. `__read_instances` no longer exists, and decode is now `Module.from_data` (`__decode_module`/`acquire_instances` are gone). See the MN11 bullet. The permissive 'non-int left un-mirrored' rule described here no longer holds.*
 - **Module slice MN4** (scalar read-flip): `description`/`summary`/`name` now READ from
   `ModuleData.__base` via a `_BASE_READ_KEYS` map at `__getitem__`, `canonical_id` (name), and
   `__encode_core_parameters`. `instances` reads from `__base` too but guarded — a non-`int`/`bool`
@@ -747,6 +748,7 @@ As of this writing:
   test_decode_omitted_description_summary_serialize_empty_string}`;
   `tests/ci/integration/test_yaml_io.py::TestModuleOmittedScalarsNormalizeOnRoundTrip`.
   Recommended next order: MN5 constraints write-through.
+  ***Superseded (MN11 and its follow-up bugfixes):** `Module.__setitem__` now raises `ConfigurationError` for a `bool`, non-`int`, or `< 1` `instances` before any write; `Module.__getitem__` reads `__base.instances` unconditionally (no legacy fallback); the `ModuleData` validator also rejects `bool`/non-`int` with `ConfigurationError` at YAML load, so load and set agree. `__read_instances` no longer exists, and decode is now `Module.from_data` (`__decode_module`/`acquire_instances` are gone). See the MN11 bullet. The guarded `instances` read-flip described here was replaced by the unconditional read.*
 - **Module slice MN5** (constraints write-through): reuses RN5's
   `ConstraintsChangeObserver` (`core/observer/_constraints.py`, no new observer type),
   attached to the module's `ConstraintTable`'s `constraints_change_notifier` in
@@ -2327,6 +2329,7 @@ that omits an optional key:**
   against, so a non-int legacy value stays on the legacy path and round-trips untouched, it is
   NOT hardened to `ConfigurationError`. MN4's read-flip for `instances` is likewise skipped for a
   non-int (falls back to legacy storage), same as Field B6's scalar read guard.
+  ***Superseded (MN11 and its follow-up bugfixes):** `Module.__setitem__` now raises `ConfigurationError` for a `bool`, non-`int`, or `< 1` `instances` before any write; `Module.__getitem__` reads `__base.instances` unconditionally (no legacy fallback); the `ModuleData` validator also rejects `bool`/non-`int` with `ConfigurationError` at YAML load, so load and set agree. `__read_instances` no longer exists, and decode is now `Module.from_data` (`__decode_module`/`acquire_instances` are gone). See the MN11 bullet.*
 - **MN4 — scalar read-flip** (`description`/`summary`/`name`/`instances`) at `__getitem__`,
   `canonical_id`, YAML encode — key-by-key `_BASE_READ_KEYS`-style, RN4 shape. Module has no
   `core_parameters` property, so that RN4 site has no MN4 counterpart. `instances` read is
@@ -2336,6 +2339,7 @@ that omits an optional key:**
   junk `mode`), MN4 raises `ConfigurationError` at both `__setitem__` and YAML decode (Field B3
   precedent). **§6 (approved):** an omitted optional `description`/`summary` previously
   serialized `null`; the flip normalizes it to `""` (`DEFAULT_EMPTY_TEXT`).
+  *Superseded for `instances` only: the guarded read is now unconditional (see MN3 note and MN11 bullet).*
 - **Follow-up (task 15.5, out of the original plan) — align `Register` non-str scalar handling
   with `Module`/`Field`.** `Field` (B3) and now `Module` (MN4) raise `ConfigurationError` on a
   non-str `description`/`summary`/`name` at `__setitem__` and decode; `Register` (RN4) instead
@@ -2363,6 +2367,7 @@ that omits an optional key:**
   reload (`_module.py:170-182`'s own in-code comment recorded this as "deferred — needs its own
   fix" because a naive handler was thought to trip the `len(self.__element) ==
   instances` assertion in `__recalculate_instance_start_addresses`).
+  *Naming note: `Module.__decode_module` and `acquire_instances` were retired by RM5.4; decode is now `Module.from_data`, which preserves the same three invariants. `__read_instances` (referenced below) no longer exists: `__getitem__` reads `__base.instances` directly.*
 
   **The feared assertion crash was not real — but the naive fix was still wrong, a different way.**
   The pre-fix hypothesis (`self.__core_data["instances"].value = value`, routing decode through
@@ -2409,14 +2414,20 @@ that omits an optional key:**
      `ModuleData`) — required because `__read_instances()` (MN4) prefers `self.__base.instances`
      for any mirrored int value; without this the legacy value would be correct but reads back as
      the stale `ModuleData` default (1).
-  3. `review_size_change()` gained a new guarded block: once `len(self.__element) > 1` **and**
-     `self.__element[0].start_address is not None` (i.e. once module chaining has actually run),
-     it now force-calls the existing private `__calculate_total_span()` to realize instances
-     `1..N-1`'s addresses, closing the "only ever lazy via `span_memory_units`" gap above. This
-     fires naturally the next time `review_address_change()` (already invoked by module chaining)
-     calls `review_size_change()` again, now that `start_address` is known — no new observer
-     wiring needed, no notification-storm risk (`AddressableMemoryElement.start_address`'s setter
-     has no notifier of its own).
+  3. `review_size_change()` now always realizes instances `1..N-1`'s addresses (via the private
+     `__realize_instance_addresses`, which runs whenever instance 0 has a start address -- not
+     only when `len(self.__element) > 1` and not only when the single-instance span changed).
+     Realization runs *before* size observers are notified, since observers (`RegisterMap`, a
+     following module) read the last instance's `end_address`. Notification fires when the span
+     changes or the placed footprint end (last instance end) moves, compared against the
+     previously recorded end; first placement (`None` -> placed) is left to the owning
+     container's re-review. `review_address_change()` always re-reviews size and notifies
+     address only if instance 0's start moved. Shrinking `instances` drops surplus instances;
+     `instances < 1` raises `ConfigurationError`. This closes the "only ever lazy via
+     `span_memory_units`" gap above without new observer wiring and without notification-storm
+     risk (`AddressableMemoryElement.start_address`'s setter has no notifier of its own). The
+     original MN11 form of this block was a guarded `len > 1` force-call; it was later widened
+     to the above by follow-up bugfixes (see `specs/system/001-domain-model-and-propagation/`).
 
   Regression coverage: the pre-existing `xfail(strict=True)`-pinned
   `tests/ci/integration/test_yaml_io.py::TestMultiInstanceModuleRoundTrip` had its marker removed
@@ -2431,6 +2442,8 @@ that omits an optional key:**
   `Module` from a validated `ModuleData` — **but RM5.4 (§27.4) must actively preserve these three
   invariants when it rewrites `Module` construction, not assume `instances` is now a trivial
   attribute read.** See `tasks.md` §26e for the checked-off task list.
+
+  *Superseded wording (post-MN11 bugfixes): in step 2 above, `__read_instances()` no longer exists and `__getitem__` reads `__base.instances` unconditionally; `Module.__setitem__` rejects a `bool`, non-`int` or `< 1` `instances` with `ConfigurationError` before any write; the `ModuleData` validator rejects `bool`/non-`int` at YAML load so load and set agree; shrinking `instances` is supported; and page-register impact applies to instances `[1:]`. `__decode_module`/`acquire_instances` were replaced by `Module.from_data`, and `__calculate_total_span` no longer exists.*
 
 ### Group UD — isolate user-defined parameters under `userDefined:` (slices UD0–UD3)
 

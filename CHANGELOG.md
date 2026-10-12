@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Split the `spec-driven-development` agent into separate `sdd-create-spec` and
   `sdd-implement-spec` skills, each with its own entry point.
+- Setting a module's `instances` to a bool or non-integer value now raises
+  `ConfigurationError` (previously accepted silently).
+- Loading a YAML map with a non-integer `instances` on a module now raises
+  `ConfigurationError`.
 
 ### Fixed
 
@@ -26,6 +30,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Changing a module's `instances` count, or setting `alignmentMemoryUnits` after
   `instances`, now moves the addresses of later instances and of the modules
   that follow, instead of leaving them stale.
+- Module instances beyond a page register no longer land on page registers.
+- Decreasing a module's `instances` count is now supported.
+- Setting a module's `instances` below 1 raises `ConfigurationError` instead of
+  `AssertionError`.
 
 ## [2.1.0] - 2026-09-16
 

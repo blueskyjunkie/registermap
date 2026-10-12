@@ -39,14 +39,19 @@ from ....core.io_model import (
     ModuleData,
     RegisterEncapsulation,
     StructuredName,
+    validate_instances,
 )
-from ....core.memory import AddressableMemoryElement, BitsMemoryElement
+from ....core.memory import (
+    AddressableMemoryElement,
+    BitsMemoryElement,
+    OptionalAddressIndex,
+)
 from ....core.observer import (
     AddressChangeObserver,
     ConstraintsChangeObserver,
     SizeChangeObserver,
 )
-from ....exceptions import ConfigurationError
+from ....exceptions import ConfigurationError, ConstraintError
 from ._interface import ModuleInterface
 from ._parameters import RegistersParameter
 
@@ -58,14 +63,20 @@ _T = typing.TypeVar("_T", bound="Module")
 # the pydantic ModuleData.__base (key -> base attribute). description/
 # summary/name are mirror-strict after MN4 hardened both __setitem__ and
 # the YAML decode to reject a non-str value, so the read is unconditional.
-# `instances` is deliberately absent -- a non-int (e.g. bool) legacy value
-# was never mirrored (MN3), so its read falls back to legacy storage; see
-# __read_instances.
+# `instances` is deliberately absent: it is read from __base in __getitem__,
+# as __setitem__ and the YAML decode both reject anything but a non-bool
+# int >= 1.
 _BASE_READ_KEYS: typing.Dict[str, str] = {
     "description": "description",
     "summary": "summary",
     "name": "name",
 }
+
+# Bound on the page-register/constraint placement loop. Every non-settled step
+# moves the address forward, so this only trips when no fixed point is reached
+# (e.g. every offset of a page is a page register, so page impact keeps moving
+# the address on).
+_MAX_PLACEMENT_ITERATIONS = 1000
 
 
 def _encode_register_entry(
@@ -162,15 +173,12 @@ class Module(
         # stays None (the element's own __structured_name too) until the
         # owning RegisterMap calls _assign_structured_name, which also fills
         # __base. next_register_index takes its MN0b ModuleData default.
-        # specs/system/004-io-model-migration/ MN3/MN4: instances has
-        # __setitem__ write-through onto __base (int-guarded, bool excluded --
-        # isinstance(True, int) is True and ModuleData has no
-        # validate_assignment) -- it starts at the MN0b default of 1. MN4
-        # flips its read too, but guarded: a non-int (e.g. bool) legacy value
-        # was never mirrored, so __read_instances returns it from legacy
-        # storage. YAML load does not go through __setitem__: from_data rebuilds
-        # the instances Parameter and sets __base.instances directly (MN11), so
-        # a saved instances > 1 reloads with the same count.
+        # specs/system/004-io-model-migration/ MN3/MN4: instances is validated
+        # (a non-bool int >= 1) before any write in __setitem__, then mirrored
+        # onto __base, and __getitem__ reads it back from __base. It starts at
+        # the MN0b default of 1. YAML load does not go through __setitem__:
+        # from_data rebuilds the instances Parameter and sets __base.instances
+        # directly (MN11), so a saved instances > 1 reloads with the same count.
         # specs/system/004-io-model-migration/ MN5: constraints has an
         # observer (ConstraintsChangeObserver, __register_constraint_
         # notifiers) and write-through (review_constraints_change mirrors
@@ -453,7 +461,8 @@ class Module(
         :return: The current number of memory units spanned by the registers in
         the module.
         """
-        return self.__calculate_total_span()
+        self.__realize_instance_addresses()
+        return self.__total_span()
 
     def add_register(self: _T, name: str) -> RegisterInstance:
         """
@@ -534,14 +543,19 @@ class Module(
         """
         number_instances = self.__core_data["instances"].value
         if len(self.__element) != number_instances:
-            # Number of instances has changed.
-            # Can only increase the size, for now.
-            assert self.__core_data["instances"].value > len(self.__element)
-
+            # Number of instances has changed: realize new instances when
+            # growing, drop the surplus (highest-index) instances when
+            # shrinking. The count is >= 1 by construction: __setitem__ and
+            # ModuleData both reject anything less.
             for x in range(len(self.__element), number_instances):
                 self.__element[x] = AddressableMemoryElement(
                     self.__memory, size_object=self.__module_instance
                 )
+
+            for x in sorted(self.__element.keys()):
+                if x >= number_instances:
+                    self.__element[x].remove_size_observer()
+                    del self.__element[x]
 
         size_changed = False
         new_span_memory_units = self.__calculate_single_module_span()
@@ -561,7 +575,7 @@ class Module(
         # realized. Realized before the size notification: observers
         # (RegisterMap, a following module) read end_address of the last
         # instance, which is None until realized.
-        self.__calculate_total_span()
+        self.__realize_instance_addresses()
 
         # The footprint end moves whenever the module's start moves, whether or
         # not its size changes, and also when the instance count or the spacing
@@ -616,10 +630,8 @@ class Module(
         for index in range(0, (len(self.__element) - 1)):
             # FixedAddress constraint applies to instance 0 only; later
             # instances follow the previous instance, subject to the other
-            # address constraints.
-            next_instance_start_address = self.__core_data[
-                "constraints"
-            ].value.apply_address_constraints(
+            # address constraints and page registers.
+            next_instance_start_address = self.__place_address(
                 self.__element[index].start_address  # type: ignore[operator]
                 + single_instance_size,
                 derived_address=True,
@@ -633,21 +645,61 @@ class Module(
         if (self.__previous_module is not None) and (
             self.__previous_module.end_address is not None
         ):
-            # Page register impact is calculate before application of
-            # constraints. This means that constraints could still affect the
-            # address. eg. if address alignment modified the affect of page
-            # register on the address.
             proposed_address = self.__previous_module.end_address + 1
-            initial_address = self.__memory.calculate_page_register_impact(
-                proposed_address
-            )
         else:
-            initial_address = None
+            proposed_address = None
 
-        new_address = self.__core_data[
-            "constraints"
-        ].value.apply_address_constraints(initial_address)
-        return new_address
+        return self.__place_address(proposed_address, derived_address=False)
+
+    def __place_address(
+        self: _T,
+        raw_address: typing.Optional[int],
+        *,
+        derived_address: bool,
+    ) -> OptionalAddressIndex:
+        """
+        Place an address: apply page register impact, then the address
+        constraints, repeating until the address is a fixed point of that
+        pair. Alignment only ever moves an address forward, so a fixed point
+        that is a page register can only be a FixedAddress pin, which is
+        accepted as the placement. A `None` address is only moved by a
+        FixedAddress constraint, so it stays `None` otherwise.
+
+        Args:
+            raw_address: The address derived from the preceding element, or
+                None when there is none.
+            derived_address: The address follows a preceding instance, so
+                FixedAddress does not apply.
+
+        Returns:
+            The placed address, or None when there is no address to place.
+
+        Raises:
+            ConstraintError: when no fixed point is reached within
+                _MAX_PLACEMENT_ITERATIONS.
+        """
+        address = raw_address
+        for _ in range(_MAX_PLACEMENT_ITERATIONS):
+            proposed = (
+                None
+                if address is None
+                else self.__memory.calculate_page_register_impact(address)
+            )
+            placed = self.__core_data[
+                "constraints"
+            ].value.apply_address_constraints(
+                proposed, derived_address=derived_address
+            )
+            if placed == address:
+                return placed
+            address = placed
+
+        raise ConstraintError(
+            "Module address placement did not settle off a page register "
+            "within {0} iterations, starting from address {1}".format(
+                _MAX_PLACEMENT_ITERATIONS, raw_address
+            )
+        )
 
     def __footprint_end_address(self: _T) -> typing.Optional[int]:
         """
@@ -658,25 +710,34 @@ class Module(
             return None
         return self.end_address
 
-    def __calculate_total_span(self: _T) -> int:
+    def __realize_instance_addresses(self: _T) -> None:
+        """
+        Realize the start addresses of instances[1:] from instance 0
+        and the single-instance span. Does nothing while instance 0 has no
+        address yet. Instance addresses are realized whenever the first
+        instance has an address, including a zero-span module, so no instance
+        is left with a None end_address for RegisterMap to read.
+        """
         single_module_span = self.__calculate_single_module_span()
-
-        # Instance addresses are realized whenever the first instance has an
-        # address, including a zero-span module, so no instance is left with a
-        # None end_address for RegisterMap to read.
         if single_module_span is not None:
             self.__recalculate_instance_start_addresses(single_module_span)
 
-            max_index = max(self.__element.keys())
-            final_size = (
-                self.__element[max_index].end_address  # type: ignore[operator]
-                - self.__element[0].start_address
-                + 1
-            )
-        else:
-            final_size = self.__default_module_size_memory_units
+    def __total_span(self: _T) -> int:
+        """
+        Footprint size from instance 0's start to the last instance's end, or
+        the default size while instance 0 is unplaced. Reads the current
+        addresses only; the caller must have realized instance addresses
+        first (see span_memory_units).
+        """
+        if self.__calculate_single_module_span() is None:
+            return self.__default_module_size_memory_units
 
-        return final_size
+        max_index = max(self.__element.keys())
+        return (
+            self.__element[max_index].end_address  # type: ignore[operator]
+            - self.__element[0].start_address
+            + 1
+        )
 
     def __calculate_single_module_span(self: _T) -> typing.Any:
         """
@@ -737,16 +798,6 @@ class Module(
 
         return module_register_span
 
-    def __read_instances(self: _T) -> typing.Any:
-        # specs/system/004-io-model-migration/ MN4: `instances` reads from
-        # __base only when the legacy value is a non-bool int -- the exact
-        # condition MN3's write-through mirrors on. A bool (or any other
-        # non-int) was never mirrored, so it is returned from legacy storage.
-        legacy_value = self.__core_data["instances"].value
-        if isinstance(legacy_value, bool) or not isinstance(legacy_value, int):
-            return legacy_value
-        return self.__base.instances
-
     def __getitem__(self: _T, item: str) -> typing.Any:
         if item in _BASE_READ_KEYS:
             # specs/system/004-io-model-migration/ MN4: read through the
@@ -754,7 +805,8 @@ class Module(
             # __setitem__ reject non-str, so legacy and __base never diverge).
             value = getattr(self.__base, _BASE_READ_KEYS[item])
         elif item == "instances":
-            value = self.__read_instances()
+            # Validated int >= 1 on every write, so __base holds the live count.
+            value = self.__base.instances
         elif item in self.__core_data:
             value = self.__core_data[item].value
         elif item in self.__user_data:
@@ -771,15 +823,38 @@ class Module(
         # specs/system/004-io-model-migration/ MN4: description/summary/name
         # now read from __base unconditionally, so a non-str value can no
         # longer round-trip on the legacy path -- reject it before it touches
-        # legacy storage (Field B3 precedent). `instances` stays permissive
-        # (MN3): a non-int is left on the legacy path and read back from it.
+        # legacy storage (Field B3 precedent).
         if key in _BASE_READ_KEYS and not isinstance(value, str):
             raise ConfigurationError(
                 "Module {0} must be a string, not {1}".format(key, type(value))
             )
 
+        # `instances` must be a non-bool int >= 1, checked before any state is
+        # written. The same predicate guards the YAML/model load path, so the
+        # two cannot drift. A bool or a non-positive count used to shrink the
+        # live elements without reaching __base, so a save and reload diverged.
+        if key == "instances":
+            validate_instances(value)
+
         if key in self.__core_data:
-            self.__core_data[key].value = value
+            if key == "instances":
+                # specs/system/004-io-model-migration/ MN3/MN4: mirror-first is
+                # required. The size observers fired by the Parameter write
+                # below read module["instances"], which __getitem__ serves from
+                # __base, so __base must already hold the new count. Known gap:
+                # if that review raises after the mirror, __base.instances is
+                # ahead of the live state. The except below restores the
+                # previous count on both __base and the Parameter, then
+                # re-raises.
+                previous_instances = self.__base.instances
+                self.__base.instances = value
+            try:
+                self.__core_data[key].value = value
+            except Exception:
+                if key == "instances":
+                    self.__base.instances = previous_instances
+                    self.__core_data[key].value = previous_instances
+                raise
         else:
             assert not key.startswith("_")
 
@@ -802,18 +877,6 @@ class Module(
         if key in _BASE_READ_KEYS:
             setattr(self.__base, key, value)
 
-        # specs/system/004-io-model-migration/ MN3: mirror instances onto the
-        # pydantic model when the value is an int; permissive (no
-        # ConfigurationError, unlike RN3's mode). bool is a subclass of int and
-        # ModuleData has no validate_assignment, so a bool would be stored
-        # verbatim -- guard it out explicitly.
-        if (
-            key == "instances"
-            and isinstance(value, int)
-            and not isinstance(value, bool)
-        ):
-            self.__base.instances = value
-
     @classmethod
     def from_data(
         cls: typing.Type[_T],
@@ -823,10 +886,10 @@ class Module(
     ) -> _T:
         """Build a Module directly from an already-validated ModuleData.
 
-        This is the typed-attribute-reading alternative to the legacy
-        dict-based from_yaml_data path, used after io_model validation has
-        already occurred. Mirrors Field.from_data/Register.from_data's
-        pattern (specs/system/004-io-model-migration/ RM5.4).
+        Called by RegisterMap.from_data once io_model validation has already
+        occurred; reads typed attributes only. Mirrors Field.from_data/
+        Register.from_data's pattern (specs/system/004-io-model-migration/
+        RM5.4).
         """
         module = cls(memory_space, set_collection)
         set_collection.module_set.add(module)

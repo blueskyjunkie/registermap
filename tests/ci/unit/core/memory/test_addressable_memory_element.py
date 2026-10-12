@@ -358,3 +358,30 @@ class TestMemoryElementSize:
         self.under_test.size_memory_units = expected_value
 
         assert expected_value == self.under_test.size_memory_units
+
+
+class TestRemoveSizeObserver:
+    @pytest.fixture()
+    def this_context(self):
+        self.size_object = BitsMemoryElement()
+        self.under_test = AddressableMemoryElement(
+            MemoryConfiguration(), size_object=self.size_object
+        )
+        self.initial_observer_count = len(self.size_object.observers)
+
+    def test_removing_unregisters_one_observer_from_size_object(
+        self, this_context
+    ):
+        self.under_test.remove_size_observer()
+
+        assert self.initial_observer_count - 1 == len(
+            self.size_object.observers
+        )
+
+    def test_removing_twice_leaves_observer_count_unchanged(self, this_context):
+        self.under_test.remove_size_observer()
+        count_after_first = len(self.size_object.observers)
+
+        self.under_test.remove_size_observer()
+
+        assert count_after_first == len(self.size_object.observers)

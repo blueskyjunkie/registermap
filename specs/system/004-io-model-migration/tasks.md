@@ -250,6 +250,7 @@ Test locations for every RED sub-task in this group (mirroring package layout):
 - [x] 14.2 GREEN: int-guarded mirror in `__setitem__` / decode. (decode mirror deferred — no
       `instances` decode handler exists, and adding one surfaces a multi-instance-module
       load-realization crash needing its own fix; `TestMultiInstanceModuleRoundTrip` xfail-pins it.)
+      *Superseded (MN11 follow-ups, see §26e):* `Module.__setitem__` now raises `ConfigurationError` for a bool/non-int/`< 1` `instances` before any write, `__getitem__` reads `__base.instances` unconditionally, and the `ModuleData` validator rejects bool/non-int at YAML load. `__read_instances`/`__decode_module`/`acquire_instances` no longer exist (decode is `Module.from_data`).
 - [x] 14.3 Full suite green (1016 passed, 1 xfailed); `design.md` bullet; commit.
 
 ### 15. Slice MN4 — `Module` scalar read-flip
@@ -265,6 +266,7 @@ Test locations for every RED sub-task in this group (mirroring package layout):
 - [x] 15.3 GREEN: `_BASE_READ_KEYS`-style flip for description/summary/name; `__read_instances`
       guarded flip for `instances` (non-int/bool falls back to legacy, per MN3). Shared
       `acquire_str_scalar` decode helper replaces the three per-key acquire funcs.
+      *Superseded (MN11 follow-ups, see §26e):* `Module.__setitem__` now raises `ConfigurationError` for a bool/non-int/`< 1` `instances` before any write, `__getitem__` reads `__base.instances` unconditionally, and the `ModuleData` validator rejects bool/non-int at YAML load. `__read_instances`/`__decode_module`/`acquire_instances` no longer exist (decode is `Module.from_data`).
 - [x] 15.4 `tests/ci/integration/test_yaml_io.py::TestModuleOmittedScalarsNormalizeOnRoundTrip`
       round-trip for the omitted-key case; full suite green (1028 passed, 1 xfailed);
       `design.md` bullet; commit.
@@ -654,8 +656,10 @@ the RN13/MN9/RM4 write-site hooks).
 
 ### 26e. Slice MN11 — `Module.instances` decode fix (bugfix, prerequisite for RM5)
 
+*Naming note: `Module.__decode_module` and `acquire_instances` below were retired by RM5.4; decode is now `Module.from_data`, `__read_instances` no longer exists, and `instances` is validated as a non-bool int `>= 1` at both set and YAML load (ConfigurationError). The text below is historical.*
+
 Found during RM5 scoping (2026-09-11), not introduced by this migration. `Module.
-__decode_module` has **no `instances` handler at all** — a saved `instances > 1` silently
+__decode_module` had **no `instances` handler at all** — a saved `instances > 1` silently
 resets to the default (1) on reload (`_module.py:170-182`'s own comment records this as
 "deferred — needs its own fix"). Bugfix slice per AGENTS.md ("bug noticed during unrelated
 work → regression test in the same change"), landed *before* RM5 touches `Module` decode:
@@ -700,7 +704,8 @@ this fix's invariants, not just "instances is now a normal read").
       cause above) — the real fix replaces `self.__core_data["instances"]` with a fresh,
       observer-less `Parameter` (re-attaching `self.__size_observer` after), mirrors onto
       `self.__base.instances`, and extends `review_size_change()` to force-realize
-      multi-instance addresses once `self.__element[0].start_address` is known. See `design.md`
+      multi-instance addresses once `self.__element[0].start_address` is known (later widened:
+      realization now always runs, before notification; see `design.md`). See `design.md`
       for the full three-part mechanism.
 - [x] MN11.3 Regression tests from MN11.1 pass; full `pytest tests/ci/unit tests/ci/integration`
       green (no regressions, `TestModuleConstraintsSerializedRepresentation` in particular

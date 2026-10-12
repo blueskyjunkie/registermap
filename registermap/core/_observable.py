@@ -54,7 +54,7 @@ class Observable:
         Args:
             this_observer: Observer to be removed
         """
-        log.warning("Removing observer: " + repr(this_observer))
+        log.debug("Removing observer: " + repr(this_observer))
         self.observers.remove(this_observer)
 
     def remove_observers(self: T) -> None:

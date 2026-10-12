@@ -294,10 +294,9 @@ class RegisterInstance(
     ) -> _T:
         """Build RegisterInstance from an already-validated RegisterData.
 
-        This is the typed-attribute-reading alternative to the legacy
-        dict-based from_yaml_data path, used after io_model validation
-        has already occurred. Mirrors from_yaml_data's shape one level up
-        (Register.from_data instead of Register.from_yaml_data).
+        Reads typed attributes from the validated RegisterData; used after
+        io_model validation has already occurred. Mirrors Register.from_data
+        one level up.
         (specs/system/004-io-model-migration/ RM5.4)
         """
         this_register = Register.from_data(

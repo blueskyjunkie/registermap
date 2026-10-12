@@ -941,7 +941,8 @@ def _module_yaml(register_map_yaml_data, module_index=0):
 
 class TestModuleNextRegisterIndexSurvivesDoubleRoundTrip:
     """Slice MN9 (specs/system/004-io-model-migration/):
-    `Module.__decode_module`'s `acquire_user_defined_parameters` has the
+    `Module.from_data`'s user-defined-parameter capture (formerly
+    `__decode_module`'s `acquire_user_defined_parameters`) had the
     same phantom-capture bug slice 1b (B7.5-followup) fixed for
     `Register`. Its guard
     `name not in self.__core_data and not name.startswith("_")` misses the
@@ -1450,15 +1451,16 @@ class TestMultiInstanceModuleRoundTrip:
     layout preserved -- not just the scalar.
 
     This enforces the fix landed in slice MN11
-    (specs/system/004-io-model-migration/): `Module.__decode_module` now has
-    an `instances` decode handler, so a saved `instances` count round-trips
-    through YAML load/save instead of silently collapsing to `1`. The bug was
-    pre-existing, not introduced by MN3. MN3 had added only the `__setitem__`
-    write-through of `instances` onto the pydantic `ModuleData` (visible via
-    `module.data.instances`); the YAML-decode side -- including realizing the
-    multi-instance address/span layout before element realization -- was
-    deferred to this slice. This test was xfail-pinned (`strict=True`) until
-    MN11 landed; the marker has now been removed.
+    (specs/system/004-io-model-migration/): `Module.from_data` (formerly
+    `__decode_module`) now has an `instances` decode path, so a saved
+    `instances` count round-trips through YAML load/save instead of silently
+    collapsing to `1`. The bug was pre-existing, not introduced by MN3. MN3
+    had added only the `__setitem__` write-through of `instances` onto the
+    pydantic `ModuleData` (visible via `module.data.instances`); the
+    YAML-decode side -- including realizing the multi-instance address/span
+    layout before element realization -- was deferred to this slice. This
+    test was xfail-pinned (`strict=True`) until MN11 landed; the marker has
+    now been removed.
 
     Every pre-existing YAML round-trip test only ever exercises `instances: 1`.
     """

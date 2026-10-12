@@ -11,10 +11,34 @@ import typing
 
 import pydantic
 
+from ...exceptions import ConfigurationError
 from ._constraints import ConstraintCollection
 from ._default_values import DEFAULT_EMPTY_TEXT
 from ._names import OptionalStructuredName, StructuredName
 from ._register import RegisterCollection
+
+
+def validate_instances(value: typing.Any) -> None:
+    """Check a module instance count before any coercion or write.
+
+    Shared by `ModuleData` load validation and `Module.__setitem__` so the
+    rule cannot drift between the YAML/model path and the live element path.
+
+    Args:
+        value: The candidate instance count, as given (not yet coerced).
+
+    Raises:
+        ConfigurationError: when `value` is not an int (a bool counts as not
+            an int) or is less than 1.
+    """
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ConfigurationError(
+            "Module instances must be an int, not {0}".format(type(value))
+        )
+    if value < 1:
+        raise ConfigurationError(
+            "Module instances must be at least 1, not {0}".format(value)
+        )
 
 
 class ModuleData(pydantic.BaseModel):
@@ -42,7 +66,7 @@ class ModuleData(pydantic.BaseModel):
 
     constraints: ConstraintCollection
 
-    instances: int = 1
+    instances: int = pydantic.Field(default=1, ge=1)
     registers: RegisterCollection
 
     next_register_index: int = pydantic.Field(
@@ -73,6 +97,18 @@ class ModuleData(pydantic.BaseModel):
         if isinstance(data, dict) and "name" not in data:
             raise ValueError("Parameter is not in yaml data, 'name'")
         return data
+
+    # A non-int or non-positive instance count raises ConfigurationError rather
+    # than the pydantic.ValidationError that `ge=1` alone would produce, so
+    # loading and Module.__setitem__ fail with the same exception type.
+    # mode="before" runs ahead of pydantic's lax int coercion ("2" -> 2,
+    # 2.0 -> 2, True -> 1) and of the `ge` constraint, which is then only a
+    # schema declaration.
+    @pydantic.field_validator("instances", mode="before")
+    @classmethod
+    def _validate_instances(cls, value: typing.Any) -> typing.Any:
+        validate_instances(value)
+        return value
 
     # specs/system/004-io-model-migration/ RM6: field_serializers to force
     # stringification of types that model_dump() leaves as objects.

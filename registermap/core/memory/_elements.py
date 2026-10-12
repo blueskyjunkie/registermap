@@ -374,3 +374,15 @@ class AddressableMemoryElement(AddressableElementInterface):
             ) == 0
 
         self.__evaluate_end_address_from_size_change(self.size_memory_units)
+
+    def remove_size_observer(self: _V) -> None:
+        """Unregister this element as an observer of its size object.
+
+        The size object may be shared with other elements (e.g. the instances
+        of a module), so it keeps a reference to every element observing it
+        until this is called. Call it when the owner drops this element.
+        Calling it again, or when this element was never observing the size
+        object, does nothing.
+        """
+        if self.__size_observer in self.__size.observers:
+            self.__size.remove_observer(self.__size_observer)

@@ -133,21 +133,18 @@ class TestModuleDelegatesToModuleData:
 
         assert self.module["instances"] == 7
 
-    def test_bool_instances_left_unmirrored(self, this_context):
-        # specs/system/004-io-model-migration/ MN3: the __setitem__ mirror is
-        # int-guarded AND bool-guarded (isinstance(True, int) is True, and
-        # ModuleData has no validate_assignment) -- a bool must not land on the
-        # pydantic model, while the legacy Parameter path still holds it.
-        self.module["instances"] = True
+    def test_bool_instances_rejected_and_unmirrored(self, this_context):
+        # specs/system/004-io-model-migration/ MN3, reversed: a bool used to be
+        # left on the legacy path only, so instances=True shrank live state
+        # without reaching the pydantic model. It is now rejected before any
+        # write, so neither store changes.
+        with pytest.raises(ConfigurationError):
+            self.module["instances"] = True
 
-        # `True == 1`, so an equality check would pass even if the bool leaked
-        # through -- assert on the type to actually pin the bool exclusion.
+        # `True == 1`, so assert on the type to pin the bool exclusion.
         assert self.module.data.instances == 1
         assert type(self.module.data.instances) is int
-        assert not isinstance(self.module.data.instances, bool)
-        # MN4: a bool was never mirrored, so the read-flip falls back to the
-        # legacy Parameter path for it rather than returning __base's default.
-        assert self.module["instances"] is True
+        assert self.module["instances"] == 1
 
     def test_constraints_write_through_to_base(self, this_context):
         # MN5: mutating a module's live constraint table mirrors onto the

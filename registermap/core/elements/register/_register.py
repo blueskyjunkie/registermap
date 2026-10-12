@@ -900,9 +900,9 @@ class Register(
     ) -> _T:
         """Build a Register directly from an already-validated RegisterData.
 
-        This is the typed-attribute-reading alternative to the legacy
-        dict-based from_yaml_data path, used after io_model validation has
-        already occurred. Mirrors Field.from_data's pattern (specs/system/004-
+        Reads typed attributes from the validated RegisterData; used after
+        io_model validation has already occurred. Mirrors Field.from_data's
+        pattern (specs/system/004-
         io-model-migration/ RM5.3).
         """
         register = cls(memory_space, set_collection, parent=parent)
