@@ -31,6 +31,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Loading a YAML map with `memoryUnitBits` below 1 now raises
+  `ConfigurationError` naming the value, instead of loading silently or
+  crashing later with `ZeroDivisionError` or `RuntimeError`.
 - Setting `instances` greater than 1 on a module before adding registers, or
   before adding the next module, no longer raises `TypeError`.
 - A `fixedAddress` constraint on a module with `instances` greater than 1 no

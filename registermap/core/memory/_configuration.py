@@ -22,6 +22,7 @@ from .._core import AddressObservedElement, SizeObservedElement
 
 # WARNING: Explicit import of private module here to avoid circular import.
 from ..io_model._memory import MemoryConfiguration as MemoryConfigurationBase
+from ..io_model._memory import validate_memory_unit_bits
 from ._annotations import (
     AddressIndex,
     BitSize,
@@ -152,11 +153,12 @@ class MemoryConfiguration(AddressObservedElement, SizeObservedElement):
 
     @memory_unit_bits.setter
     def memory_unit_bits(self: _T, value: BitSize) -> None:
-        if (not isinstance(value, int)) or (value < 1):
+        if not isinstance(value, int):
             raise ConfigurationError(
                 "Memory unit bits must be specified as positive non-zero "
                 "integer"
             )
+        validate_memory_unit_bits(value)
 
         self.__base.memory_unit_bits = value
 

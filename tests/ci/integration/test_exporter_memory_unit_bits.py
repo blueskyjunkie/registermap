@@ -69,12 +69,13 @@ def test_non_byte_multiple_memory_unit_bits_is_rejected(
 
 @pytest.mark.parametrize("language", LANGUAGES)
 @pytest.mark.parametrize("memory_unit_bits", [0, -8])
-def test_non_positive_memory_unit_bits_is_rejected(
+def test_non_positive_memory_unit_bits_is_rejected_at_load(
     memory_unit_bits, language, tmp_path
 ):
-    # YAML load bypasses the memory_unit_bits setter's lower bound. Only an
-    # element-free map survives load with these values (modules/fields
-    # raise ZeroDivisionError/RuntimeError during load), so use one.
+    # YAML load now rejects memoryUnitBits < 1 itself, before the exporter
+    # runs. The exporter's `< 1` clause in
+    # `_require_byte_multiple_memory_unit` (registermap/exporter.py) is
+    # therefore unreachable via CLI/YAML; it remains as defence in depth.
     yaml_path = tmp_path / "map.yml"
     output_directory = tmp_path / "out"
     output_directory.mkdir()
@@ -84,11 +85,30 @@ def test_non_positive_memory_unit_bits_is_rejected(
             "memoryUnitBits: 8", "memoryUnitBits: {0}".format(memory_unit_bits)
         )
     )
-    expected = (
-        "{0} export requires memory_unit_bits to be a positive multiple "
-        "of 8 "
-        "(byte-addressed output); got memory_unit_bits={1}."
-    ).format(language, memory_unit_bits)
+    expected = "Memory unit bits must be at least 1, not {0}".format(
+        memory_unit_bits
+    )
+
+    with pytest.raises(ConfigurationError, match=re.escape(expected)):
+        main(["-n", "myMap", str(yaml_path), language, str(output_directory)])
+
+    assert [] == list(output_directory.iterdir())
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_quoted_zero_memory_unit_bits_is_rejected_at_load(language, tmp_path):
+    # A quoted scalar must not bypass the load-time bound, so the exporter's
+    # `< 1` clause stays unreachable via CLI/YAML.
+    yaml_path = tmp_path / "map.yml"
+    output_directory = tmp_path / "out"
+    output_directory.mkdir()
+    save(str(yaml_path), RegisterMap())
+    text = yaml_path.read_text()
+    assert "memoryUnitBits: 8" in text
+    yaml_path.write_text(
+        text.replace("memoryUnitBits: 8", 'memoryUnitBits: "0"')
+    )
+    expected = "Memory unit bits must be at least 1, not 0"
 
     with pytest.raises(ConfigurationError, match=re.escape(expected)):
         main(["-n", "myMap", str(yaml_path), language, str(output_directory)])

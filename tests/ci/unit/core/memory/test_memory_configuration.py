@@ -225,16 +225,14 @@ class TestMemoryUnit:
     def test_zero_raises(self, this_context):
         with pytest.raises(
             ConfigurationError,
-            match="^Memory unit bits must be specified as positive non-zero "
-            "integer",
+            match="^Memory unit bits must be at least 1, not 0$",
         ):
             self.this_space.memory_unit_bits = 0
 
     def test_negative_raises(self, this_context):
         with pytest.raises(
             ConfigurationError,
-            match="^Memory unit bits must be specified as positive non-zero "
-            "integer",
+            match="^Memory unit bits must be at least 1, not -1$",
         ):
             self.this_space.memory_unit_bits = -1
 
