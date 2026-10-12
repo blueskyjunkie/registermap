@@ -26,6 +26,7 @@ characters, carriage return) with ConfigurationError before any file is
 written, and FR-7 ordering (ascending address, deterministic tie-break).
 """
 
+import logging
 import xml.etree.ElementTree as ET
 
 import pytest
@@ -552,3 +553,35 @@ class TestSvdGenerateDeviceMetadata:
             "TODO: device-level hooks (version, width, ...)" in c
             for c in comments
         )
+
+
+class TestSvdLicenseWarning:
+    _LOGGER_NAME = "registermap.export.svd.register_map"
+
+    def test_license_lines_emit_warning_that_license_is_ignored_for_svd(
+        self, tmp_path, caplog
+    ):
+        options = SvdOptions()
+        options.output = str(tmp_path)
+
+        with caplog.at_level(logging.WARNING, logger=self._LOGGER_NAME):
+            Output(options, license_text_lines=["Some license text"])
+
+        records = [
+            r
+            for r in caplog.records
+            if r.name == self._LOGGER_NAME
+            and r.levelno == logging.WARNING
+            and "license" in r.getMessage().lower()
+            and "svd" in r.getMessage().lower()
+        ]
+        assert 1 == len(records)
+
+    def test_no_license_lines_emit_no_license_warning(self, tmp_path, caplog):
+        options = SvdOptions()
+        options.output = str(tmp_path)
+
+        with caplog.at_level(logging.WARNING, logger=self._LOGGER_NAME):
+            Output(options)
+
+        assert [] == [r for r in caplog.records if r.name == self._LOGGER_NAME]

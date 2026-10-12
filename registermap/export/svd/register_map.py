@@ -19,6 +19,7 @@
 
 """CMSIS-SVD register map output."""
 
+import logging
 import os
 import re
 import typing
@@ -29,6 +30,8 @@ from ..base import OutputBase
 from .elements import Module as SvdModule
 from .elements import Register as SvdRegister
 from .elements import RegisterMap as SvdRegisterMap
+
+log = logging.getLogger(__name__)
 
 
 class _Instance(typing.NamedTuple):
@@ -126,6 +129,21 @@ class Output(OutputBase):
     """
     Export a CMSIS-SVD representation of the register map.
     """
+
+    def __init__(
+        self,
+        output_options: typing.Any,
+        license_text_lines: typing.Optional[typing.List[str]] = None,
+    ) -> None:
+        super().__init__(
+            output_options,
+            [] if license_text_lines is None else license_text_lines,
+        )
+        if self.license_text_lines:
+            log.warning(
+                "License file is ignored for the svd target; SVD output has "
+                "no license header."
+            )
 
     def generate(
         self, registermap: typing.Any, registermap_name: str

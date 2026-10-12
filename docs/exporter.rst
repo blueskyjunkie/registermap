@@ -144,7 +144,7 @@ The output directory must already exist. The file written is ``<my register map 
 name is given) placed directly in that directory.
 
 SVD export has no options beyond ``output``. The top-level ``--license-file`` option is accepted but ignored for
-``svd``, because the SVD output does not include license text.
+``svd``, because the SVD output does not include license text. A warning is logged when it is given.
 
 Each module instance becomes one SVD ``peripheral``. A module with a single instance is emitted under its own name at its
 base address. A module with multiple instances is emitted once per instance, named ``<module name><instance index>``

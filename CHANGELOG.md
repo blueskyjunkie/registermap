@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `ConfigurationError` (previously accepted silently).
 - Loading a YAML map with a non-integer `instances` on a module now raises
   `ConfigurationError`.
+- `export-map ... svd` now warns when `--license-file` is given, since SVD
+  output has no license header.
 
 ### Fixed
 
