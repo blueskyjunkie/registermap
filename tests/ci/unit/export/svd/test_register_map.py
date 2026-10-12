@@ -20,8 +20,10 @@
 """Unit tests for the SVD generator.
 
 Covers peripheral skeleton/naming, FR-10 name collisions, FR-11 unresolved
-addresses, multi-instance base addresses, registers and access, and FR-7
-ordering (ascending address, deterministic tie-break).
+addresses, multi-instance base addresses, registers and access, fields
+(FR-4/FR-5), XML escaping (FR-8), rejection of XML-illegal text (control
+characters, carriage return) with ConfigurationError before any file is
+written, and FR-7 ordering (ascending address, deterministic tie-break).
 """
 
 import xml.etree.ElementTree as ET
@@ -253,12 +255,165 @@ class TestSvdGenerateRegisters:
 
         element = _registers(_peripherals(root)[0])[0]
         assert access == element.findtext("access")
-        assert ["name", "addressOffset", "size", "access"] == [
+        assert ["name", "addressOffset", "size", "access", "fields"] == [
             c.tag for c in element
         ]
 
     def test_access_map_covers_every_register_mode(self):
         assert {m.value for m in Modes} == set(_SVD_ACCESS_BY_MODE)
+
+
+def _fields(register):
+    return register.find("fields").findall("field")
+
+
+class TestSvdGenerateFields:
+    def test_each_field_has_name_description_bit_offset_and_bit_width(
+        self, tmp_path
+    ):
+        registermap = RegisterMap()
+        register = registermap.add_module("m1").add_register("r1")
+        register.add_field("low", (0, 3))["description"] = "low nibble"
+        register.add_field("high", (8, 15))["description"] = "high byte"
+
+        root = _generate(registermap, tmp_path)
+
+        fields = {
+            f.findtext("name"): (
+                f.findtext("description"),
+                f.findtext("bitOffset"),
+                f.findtext("bitWidth"),
+            )
+            for f in _fields(_registers(_peripherals(root)[0])[0])
+        }
+
+        assert {
+            "low": ("low nibble", "0", "4"),
+            "high": ("high byte", "8", "8"),
+        } == fields
+
+    def test_full_width_field_is_still_emitted(self, tmp_path):
+        registermap = RegisterMap()
+        register = registermap.add_module("m1").add_register("r1")
+        register.add_field("whole", (0, 31))
+
+        root = _generate(registermap, tmp_path)
+
+        fields = _fields(_registers(_peripherals(root)[0])[0])
+        assert [("whole", "0", "32")] == [
+            (
+                f.findtext("name"),
+                f.findtext("bitOffset"),
+                f.findtext("bitWidth"),
+            )
+            for f in fields
+        ]
+
+    def test_empty_field_description_emits_no_description_element(
+        self, tmp_path
+    ):
+        registermap = RegisterMap()
+        register = registermap.add_module("m1").add_register("r1")
+        register.add_field("plain", (0, 3))
+
+        root = _generate(registermap, tmp_path)
+
+        field = _fields(_registers(_peripherals(root)[0])[0])[0]
+        assert ["name", "bitOffset", "bitWidth"] == [c.tag for c in field]
+
+    def test_fields_emitted_in_ascending_bit_offset_regardless_of_add_order(
+        self, tmp_path
+    ):
+        registermap = RegisterMap()
+        register = registermap.add_module("m1").add_register("r1")
+        register.add_field("hi", (8, 15))
+        register.add_field("lo", (0, 3))
+
+        root = _generate(registermap, tmp_path)
+
+        fields = _fields(_registers(_peripherals(root)[0])[0])
+        assert ["lo", "hi"] == [f.findtext("name") for f in fields]
+
+    def test_register_with_no_fields_emits_no_fields_element(self, tmp_path):
+        registermap = RegisterMap()
+        registermap.add_module("m1").add_register("r1")
+
+        root = _generate(registermap, tmp_path)
+
+        register = _registers(_peripherals(root)[0])[0]
+        assert register.find("fields") is None
+
+    def test_xml_special_characters_round_trip_through_generated_file(
+        self, tmp_path
+    ):
+        registermap = RegisterMap()
+        module = registermap.add_module("m&1")
+        module["description"] = "mod <a> & b"
+        register = module.add_register("r<1")
+        register["description"] = "reg <b> & c"
+        field = register.add_field("f>1", (0, 3))
+        field["description"] = "fld <c> & d"
+
+        root = _generate(registermap, tmp_path)
+
+        peripheral = _peripherals(root)[0]
+        element = _registers(peripheral)[0]
+        element_field = _fields(element)[0]
+        assert [
+            ("m&1", "mod <a> & b"),
+            ("r<1", "reg <b> & c"),
+            ("f>1", "fld <c> & d"),
+        ] == [
+            (e.findtext("name"), e.findtext("description"))
+            for e in (peripheral, element, element_field)
+        ]
+
+
+class TestSvdGenerateXmlIllegalText:
+    def test_control_char_in_field_description_raises(self, tmp_path):
+        registermap = RegisterMap()
+        register = registermap.add_module("m1").add_register("r1")
+        register.add_field("f1", (0, 3))["description"] = "bad\x01text"
+
+        with pytest.raises(ConfigurationError, match=r"field.*f1.*\\x01"):
+            _generate(registermap, tmp_path)
+
+    def test_carriage_return_in_register_description_raises(self, tmp_path):
+        registermap = RegisterMap()
+        register = registermap.add_module("m1").add_register("r1")
+        register["description"] = "line1\r\nline2"
+        register.add_field("f1", (0, 3))
+
+        with pytest.raises(ConfigurationError, match=r"register.*r1.*\\r"):
+            _generate(registermap, tmp_path)
+
+    def test_control_char_in_module_name_raises(self, tmp_path):
+        registermap = RegisterMap()
+        module = registermap.add_module("m\x02x")
+        module.add_register("r1").add_field("f1", (0, 3))
+
+        with pytest.raises(ConfigurationError, match=r"module.*\\x02"):
+            _generate(registermap, tmp_path)
+
+    def test_nothing_is_written_on_failure(self, tmp_path):
+        registermap = RegisterMap()
+        register = registermap.add_module("m1").add_register("r1")
+        register.add_field("f1", (0, 3))["description"] = "bad\x01"
+
+        with pytest.raises(ConfigurationError):
+            _generate(registermap, tmp_path)
+
+        assert [] == list(tmp_path.iterdir())
+
+    def test_tab_and_newline_are_accepted_and_round_trip(self, tmp_path):
+        registermap = RegisterMap()
+        register = registermap.add_module("m1").add_register("r1")
+        register.add_field("f1", (0, 3))["description"] = "a\tb\nc & <d>"
+
+        root = _generate(registermap, tmp_path)
+
+        field = _fields(_registers(_peripherals(root)[0])[0])[0]
+        assert "a\tb\nc & <d>" == field.findtext("description")
 
 
 class TestSvdGenerateOrdering:

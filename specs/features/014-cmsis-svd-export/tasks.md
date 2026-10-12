@@ -96,12 +96,13 @@ C/C++/Rust output (exception: if a TASK 8 fix touches shared code such as `core/
   - GREEN: sorting.
   - Divergence: instances are collected for all modules first, then sorted by the key tuple `(address, name, index)` before any `<peripheral>` is emitted, so FR-11 (unresolved address raises) fires before any comparison. Registers are sorted by `address_offset_bytes` (stable, no tie-break needed). Tests stub `instance_base_addresses` / `module_offset` via `monkeypatch` because core insertion order can never produce out-of-order addresses (a fixed address lower than the previous element raises `ConstraintError`). The FR-10 collision check now runs in sorted order, so which colliding module is named in the message may differ from before. No shared-code touch (`export/base` untouched).
 
-- [ ] **TASK 5** — fields and escaping (FR-4, FR-5, FR-8).
+- [x] **TASK 5** — fields and escaping (FR-4, FR-5, FR-8).
   - RED: tests: one `<field>` per field with `name`, `description`, `bitOffset`, `bitWidth`;
     a single full-width field is still emitted (FR-5); names/descriptions containing `&`, `<`,
     `>` produce well-formed XML that parses back to the original text; a field with an empty
     description emits no `<description>` element.
   - GREEN: extend the generator.
+  - Divergence: fields are emitted inside a `<fields>` container per register, after `<access>` (standard SVD; design.md did not name one). `_add_fields` is a module-level helper in `export/svd/register_map.py`, using an index loop (no `__iter__` on the fields indirection). Beyond the RED list, added two review-driven behaviours with their own tests: fields sorted ascending by `bitOffset` (consistent with 4d) and no `<fields>` element for a zero-field register (SVD schema needs at least one `<field>`). `bitOffset`/`bitWidth` are decimal strings. Escaping is delegated to ElementTree and tested for `&`, `<`, `>` in module/register/field names and descriptions. Follow-up (user decision 2026-10-12, FR-8): a `_text` helper in `export/svd/register_map.py` validates every emitted module/register/field `name` and `description`; XML-illegal characters (outside `#x9|#xA|#x20-#xD7FF|#xE000-#xFFFD|#x10000-#x10FFFF`) and `\r` raise `ConfigurationError` naming kind/name and `repr` of the character, before the file is written. `&`, `<`, `>`, `\t`, `\n` still pass. No shared-code touch; C/C++/Rust harnesses not run. `test_register_access_maps_mode` tag-list expectation gained `fields`.
 
 - [ ] **TASK 6** — `<device>` metadata.
   - RED: test pinning that `<device>` contains a `<version>` element with empty text even when

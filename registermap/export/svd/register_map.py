@@ -20,12 +20,14 @@
 """CMSIS-SVD register map output."""
 
 import os
+import re
 import typing
 import xml.etree.ElementTree as ET
 
 from ...exceptions import ConfigurationError
 from ..base import OutputBase
 from .elements import Module as SvdModule
+from .elements import Register as SvdRegister
 from .elements import RegisterMap as SvdRegisterMap
 
 
@@ -53,6 +55,24 @@ _SVD_ACCESS_BY_MODE: typing.Dict[str, str] = {
 }
 
 
+# Anything outside XML 1.0 Char (minus \r, which ElementTree round-trips as
+# \n). Such text is rejected rather than emitted unparseable or altered.
+_XML_UNSAFE_CHAR = re.compile(
+    "[^\t\n\x20-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]"
+)
+
+
+def _text(kind: str, owner: str, value: str) -> str:
+    """Return value, raising ConfigurationError if it is not XML-safe."""
+    match = _XML_UNSAFE_CHAR.search(value)
+    if match:
+        raise ConfigurationError(
+            "SVD {0} '{1}' text contains character {2!r} which cannot be "
+            "represented in XML.".format(kind, owner, match.group())
+        )
+    return value
+
+
 def _add_registers(peripheral: ET.Element, module: SvdModule) -> None:
     """Append a <registers> container holding each register of the module."""
     registers = ET.SubElement(peripheral, "registers")
@@ -63,11 +83,13 @@ def _add_registers(peripheral: ET.Element, module: SvdModule) -> None:
     )
     for register in ordered:
         register_element = ET.SubElement(registers, "register")
-        ET.SubElement(register_element, "name").text = register.name
+        ET.SubElement(register_element, "name").text = _text(
+            "register", register.name, register.name
+        )
         if register.description:
-            ET.SubElement(
-                register_element, "description"
-            ).text = register.description
+            ET.SubElement(register_element, "description").text = _text(
+                "register", register.name, register.description
+            )
         ET.SubElement(register_element, "addressOffset").text = hex(
             register.address_offset_bytes
         )
@@ -75,6 +97,29 @@ def _add_registers(peripheral: ET.Element, module: SvdModule) -> None:
         ET.SubElement(register_element, "access").text = _SVD_ACCESS_BY_MODE[
             register.mode
         ]
+        _add_fields(register_element, register)
+
+
+def _add_fields(register_element: ET.Element, register: SvdRegister) -> None:
+    """Append a <fields> container, ordered by bit offset, if there are any."""
+    # Index loop: mypy rejects direct iteration (no __iter__ on indirection).
+    collected = [
+        register.fields[index] for index in range(len(register.fields))
+    ]
+    if not collected:
+        return
+    fields = ET.SubElement(register_element, "fields")
+    for field in sorted(collected, key=lambda field: field.bit_offset):
+        field_element = ET.SubElement(fields, "field")
+        ET.SubElement(field_element, "name").text = _text(
+            "field", field.name, field.name
+        )
+        if field.description:
+            ET.SubElement(field_element, "description").text = _text(
+                "field", field.name, field.description
+            )
+        ET.SubElement(field_element, "bitOffset").text = str(field.bit_offset)
+        ET.SubElement(field_element, "bitWidth").text = str(field.bit_width)
 
 
 class Output(OutputBase):
@@ -137,12 +182,14 @@ class Output(OutputBase):
                     )
                 )
             peripheral_names.add(name)
-            ET.SubElement(peripheral, "name").text = name
+            ET.SubElement(peripheral, "name").text = _text(
+                "module", module.name, name
+            )
 
             if module.description:
-                ET.SubElement(
-                    peripheral, "description"
-                ).text = module.description
+                ET.SubElement(peripheral, "description").text = _text(
+                    "module", module.name, module.description
+                )
 
             ET.SubElement(peripheral, "baseAddress").text = hex(
                 instance.address_bytes

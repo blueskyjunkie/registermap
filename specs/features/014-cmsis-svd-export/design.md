@@ -5,7 +5,7 @@ Implements: `requirements.md` in this directory
 
 ## Summary
 
-Add `svd` as the fourth `export-map` language target (after `c`/`c++`/`rust`), following the exact same `LanguageParser`/`OutputInterface` contract (`[003-export-pipeline]`). SVD export builds an `xml.etree.ElementTree` document directly and writes it — XML escaping is handled by the stdlib writer, avoiding Jinja2's pitfalls for free-text fields. It reuses `export/base/*` view classes (`RegisterMapBase`, `ModuleBase`, `RegisterBase`, `FieldBase`) to read resolved values from the domain model.
+Add `svd` as the fourth `export-map` language target (after `c`/`c++`/`rust`), following the exact same `LanguageParser`/`OutputInterface` contract (`[003-export-pipeline]`). SVD export builds an `xml.etree.ElementTree` document directly and writes it — XML escaping is handled by the stdlib writer, avoiding Jinja2's pitfalls for free-text fields. Text the writer cannot represent faithfully (XML-illegal control characters, `\r`) is rejected up front with `ConfigurationError` (FR-8) by a `_text` validation helper applied to every emitted name/description. It reuses `export/base/*` view classes (`RegisterMapBase`, `ModuleBase`, `RegisterBase`, `FieldBase`) to read resolved values from the domain model.
 
 No new runtime dependency: `xml.etree.ElementTree` is stdlib.
 
@@ -86,7 +86,9 @@ Mode mapping uses `core/io_model/_register.py`'s `Modes` enum (`ro`, `rw`, `wo`,
 
 Register emission: each peripheral's `<register>` elements are wrapped in a `<registers>` container, one per peripheral (standard SVD layout; not named in the original design), emitted after the peripheral's `name`/`description`/`baseAddress`.
 
-Ordering (FR-7): peripherals are sorted by resolved base address (one per `instance_base_addresses` entry, ties broken by module name then instance index for stability); registers within a peripheral sorted by resolved (module-relative `address_offset_bytes`) address.
+Field emission (FR-4, FR-5): each `<register>`'s `<field>` elements are wrapped in a `<fields>` container emitted after `<access>` (standard SVD layout; not named in the original design). A register with no fields emits no `<fields>` element (the SVD schema requires at least one `<field>`). `bitOffset`/`bitWidth` are decimal strings; a field with an empty description emits no `<description>`.
+
+Ordering (FR-7): peripherals are sorted by resolved base address (one per `instance_base_addresses` entry, ties broken by module name then instance index for stability); registers within a peripheral sorted by resolved (module-relative `address_offset_bytes`) address; fields within a register sorted ascending by `bitOffset`.
 
 ## Test-first ordering
 
