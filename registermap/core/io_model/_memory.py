@@ -165,6 +165,71 @@ def validate_page_size_has_address_bits(
         raise ConfigurationError("Must specify address size before page size")
 
 
+def page_register_units(address_bits: int, memory_unit_bits: int) -> int:
+    """Count the memory units needed to span the address bits.
+
+    Args:
+        address_bits: The address width in bits. Must be at least 1.
+        memory_unit_bits: The memory unit width in bits. Must be at least 1.
+
+    Returns:
+        ``ceil(address_bits / memory_unit_bits)`` computed with integer
+        arithmetic.
+    """
+    return -(-address_bits // memory_unit_bits)
+
+
+def validate_page_size_covers_page_registers(
+    page_size: typing.Any,
+    address_bits: typing.Any,
+    memory_unit_bits: typing.Any,
+) -> None:
+    """Check a page size can hold the page registers for the address width.
+
+    Page registers occupy the last ``ceil(address_bits / memory_unit_bits)``
+    memory units of each page, so the page size must be at least that many
+    units. This is the necessary lower bound; when a module exists, placement
+    additionally needs one usable unit (ceil+1), which is reported by module
+    placement, not by this rule. Shared by `MemoryConfiguration` load
+    validation and `core.memory.MemoryConfiguration` setters for
+    `page_size_memory_units`, `address_bits` and `memory_unit_bits`, so the
+    rule cannot drift between the YAML/model path and the live element path.
+
+    No check is made when paging is disabled (``page_size`` is None) or when
+    address bits are unlimited (``address_bits`` is None or falsy). Non-int
+    values are not checked here; the sibling validators and the live setters
+    own those rules.
+
+    Args:
+        page_size: The candidate page size in memory units, or None.
+        address_bits: The address width in bits, or None for unlimited.
+        memory_unit_bits: The memory unit width in bits.
+
+    Raises:
+        ConfigurationError: when `page_size` is an int less than the number of
+            memory units required to hold the page registers.
+    """
+    if page_size is None or not address_bits:
+        return
+    if not (
+        isinstance(page_size, int)
+        and isinstance(address_bits, int)
+        and isinstance(memory_unit_bits, int)
+        and memory_unit_bits >= 1
+    ):
+        return
+
+    required_units = page_register_units(address_bits, memory_unit_bits)
+    if page_size < required_units:
+        raise ConfigurationError(
+            "Bad page size, {0!r}: must be at least {1} memory units to "
+            "hold page registers for {2} address bits at {3} memory unit "
+            "bits".format(
+                page_size, required_units, address_bits, memory_unit_bits
+            )
+        )
+
+
 class MemoryConfiguration(pydantic.BaseModel):
     """Define memory configuration parameters.
 
@@ -226,6 +291,11 @@ class MemoryConfiguration(pydantic.BaseModel):
     def _validate_inter_field(self) -> "MemoryConfiguration":
         validate_page_size_has_address_bits(
             self.page_size_memory_units, self.address_bits
+        )
+        validate_page_size_covers_page_registers(
+            self.page_size_memory_units,
+            self.address_bits,
+            self.memory_unit_bits,
         )
         if self.address_bits is not None:
             validate_base_address_within_memory(

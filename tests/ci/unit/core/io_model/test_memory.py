@@ -313,7 +313,7 @@ class TestMemoryConfigurationPageSizeBound:
         ):
             MemoryConfiguration(**{keyword: bad_value})
 
-    @pytest.mark.parametrize("good_value", [1, 1048576])
+    @pytest.mark.parametrize("good_value", [8, 1048576])
     @pytest.mark.parametrize(
         "keyword", ["pageSizeMemoryUnits", "page_size_memory_units"]
     )
@@ -484,3 +484,122 @@ class TestMemoryConfigurationInterFieldConsistency:
         )
 
         assert under_test.page_size_memory_units == 128
+
+
+class TestValidatePageSizeCoversPageRegisters:
+    @pytest.fixture()
+    def function_under_test(self):
+        from registermap.core.io_model._memory import (
+            validate_page_size_covers_page_registers,
+        )
+
+        return validate_page_size_covers_page_registers
+
+    @pytest.mark.parametrize(
+        ("page_size", "address_bits", "memory_unit_bits"),
+        [
+            (2, 16, 8),  # exactly ceil
+            (3, 17, 8),  # non-divisible, ceil == 3
+            (128, 16, 8),
+            (None, 16, 8),  # paging disabled
+            (None, None, 8),
+            (1, None, 8),  # no address bits, no-op
+        ],
+    )
+    def test_accepted(
+        self, function_under_test, page_size, address_bits, memory_unit_bits
+    ):
+        function_under_test(page_size, address_bits, memory_unit_bits)
+
+    @pytest.mark.parametrize(
+        ("page_size", "address_bits", "memory_unit_bits"),
+        [(1, 16, 8), (2, 17, 8), (3, 24, 4)],
+    )
+    def test_too_small_raises(
+        self, function_under_test, page_size, address_bits, memory_unit_bits
+    ):
+        with pytest.raises(ConfigurationError, match="^Bad page size, "):
+            function_under_test(page_size, address_bits, memory_unit_bits)
+
+
+class TestMemoryConfigurationPageSizeCoversPageRegisters:
+    @pytest.mark.parametrize(
+        "build",
+        [
+            pytest.param(
+                lambda p: MemoryConfiguration(
+                    address_bits=16,
+                    memory_unit_bits=8,
+                    page_size_memory_units=p,
+                ),
+                id="name",
+            ),
+            pytest.param(
+                lambda p: MemoryConfiguration(
+                    addressBits=16, memoryUnitBits=8, pageSizeMemoryUnits=p
+                ),
+                id="alias",
+            ),
+            pytest.param(
+                lambda p: MemoryConfiguration.model_validate(
+                    {
+                        "addressBits": 16,
+                        "memoryUnitBits": 8,
+                        "pageSizeMemoryUnits": p,
+                    }
+                ),
+                id="model_validate_alias",
+            ),
+            pytest.param(
+                lambda p: MemoryConfiguration.model_validate(
+                    {
+                        "address_bits": 16,
+                        "memory_unit_bits": 8,
+                        "page_size_memory_units": p,
+                    }
+                ),
+                id="model_validate_name",
+            ),
+        ],
+    )
+    def test_page_size_below_ceil_raises(self, build):
+        with pytest.raises(ConfigurationError, match="^Bad page size"):
+            build(1)
+
+    @pytest.mark.parametrize("page_size", [2, 3, 128])
+    def test_page_size_at_or_above_ceil_accepted(self, page_size):
+        under_test = MemoryConfiguration(
+            address_bits=16,
+            memory_unit_bits=8,
+            page_size_memory_units=page_size,
+        )
+
+        assert under_test.page_size_memory_units == page_size
+
+    def test_non_divisible_ceil_one_below_raises(self):
+        # ceil(10 / 8) == 2
+        with pytest.raises(ConfigurationError, match="^Bad page size"):
+            MemoryConfiguration(
+                address_bits=10, memory_unit_bits=8, page_size_memory_units=1
+            )
+
+    def test_non_divisible_ceil_accepted(self):
+        under_test = MemoryConfiguration(
+            address_bits=10, memory_unit_bits=8, page_size_memory_units=2
+        )
+
+        assert under_test.page_size_memory_units == 2
+
+    def test_page_size_none_accepted(self):
+        under_test = MemoryConfiguration(
+            address_bits=16, memory_unit_bits=8, page_size_memory_units=None
+        )
+
+        assert under_test.page_size_memory_units is None
+
+    def test_address_bits_none_page_none_accepted(self):
+        under_test = MemoryConfiguration(
+            address_bits=None, page_size_memory_units=None
+        )
+
+        assert under_test.address_bits is None

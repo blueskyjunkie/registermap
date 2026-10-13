@@ -457,3 +457,104 @@ class TestWrap:
 
         assert wrapped_without_address_bits.data is model_without_address_bits
         assert wrapped_without_address_bits.maximum_memory_address is None
+
+
+class TestPageSizeCoversPageRegistersAfterPageSize:
+    """Page size invariant (page_size >= ceil(address_bits / unit bits))
+    holds when address/unit bits are changed after the page size is set."""
+
+    @pytest.fixture()
+    def this_context(self):
+        self.this_space = MemoryConfiguration()
+        self.this_space.address_bits = 16
+        self.this_space.memory_unit_bits = 8
+        self.this_space.page_size_memory_units = 2
+
+        self.observer = MockObserver()
+        self.this_space.address_change_notifier.add_observer(self.observer)
+
+    def test_memory_unit_bits_violating_page_size_raises(self, this_context):
+        with pytest.raises(ConfigurationError, match="^Bad page size"):
+            self.this_space.memory_unit_bits = 4
+
+    def test_memory_unit_bits_unchanged_after_rejection(self, this_context):
+        with pytest.raises(ConfigurationError):
+            self.this_space.memory_unit_bits = 4
+
+        assert self.this_space.memory_unit_bits == 8
+
+    def test_address_bits_violating_page_size_raises(self, this_context):
+        with pytest.raises(ConfigurationError, match="^Bad page size"):
+            self.this_space.address_bits = 24
+
+    def test_address_bits_unchanged_after_rejection(self, this_context):
+        with pytest.raises(ConfigurationError):
+            self.this_space.address_bits = 24
+
+        assert self.this_space.address_bits == 16
+
+    def test_rejected_memory_unit_bits_no_notification(self, this_context):
+        with pytest.raises(ConfigurationError):
+            self.this_space.memory_unit_bits = 4
+
+        assert self.observer.update_count == 0
+
+    def test_rejected_address_bits_no_notification(self, this_context):
+        with pytest.raises(ConfigurationError):
+            self.this_space.address_bits = 24
+
+        assert self.observer.update_count == 0
+
+    def test_valid_memory_unit_bits_change_accepted(self, this_context):
+        self.this_space.memory_unit_bits = 16
+
+        assert self.this_space.memory_unit_bits == 16
+
+    def test_valid_address_bits_change_accepted(self, this_context):
+        self.this_space.address_bits = 8
+
+        assert self.this_space.address_bits == 8
+
+    def test_address_bits_at_ceil_boundary_accepted(self, this_context):
+        # ceil(24 / 8) == 3
+        self.this_space.page_size_memory_units = 3
+        self.this_space.address_bits = 24
+
+        assert self.this_space.address_bits == 24
+
+    def test_address_bits_one_below_ceil_boundary_raises(self, this_context):
+        # ceil(24 / 8) == 3 > 2
+        self.this_space.page_size_memory_units = 2
+
+        with pytest.raises(ConfigurationError, match="^Bad page size"):
+            self.this_space.address_bits = 24
+
+    def test_memory_unit_bits_at_ceil_boundary_accepted(self, this_context):
+        # ceil(16 / 5) == 4
+        self.this_space.page_size_memory_units = 4
+        self.this_space.memory_unit_bits = 5
+
+        assert self.this_space.memory_unit_bits == 5
+
+    def test_memory_unit_bits_one_below_ceil_boundary_raises(
+        self, this_context
+    ):
+        # ceil(16 / 5) == 4 > 3
+        self.this_space.page_size_memory_units = 3
+
+        with pytest.raises(ConfigurationError, match="^Bad page size"):
+            self.this_space.memory_unit_bits = 5
+
+    def test_non_divisible_address_bits_rounds_up(self, this_context):
+        # ceil(17 / 8) == 3 > 2, floor would be 2 and wrongly accept
+        with pytest.raises(ConfigurationError, match="^Bad page size"):
+            self.this_space.address_bits = 17
+
+    def test_none_page_size_bits_changes_unaffected(self, this_context):
+        self.this_space.page_size_memory_units = None
+
+        self.this_space.memory_unit_bits = 1
+        self.this_space.address_bits = 64
+
+        assert self.this_space.memory_unit_bits == 1
+        assert self.this_space.address_bits == 64

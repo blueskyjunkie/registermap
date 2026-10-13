@@ -23,10 +23,12 @@ from .._core import AddressObservedElement, SizeObservedElement
 # WARNING: Explicit import of private module here to avoid circular import.
 from ..io_model._memory import MemoryConfiguration as MemoryConfigurationBase
 from ..io_model._memory import (
+    page_register_units,
     validate_address_bits,
     validate_base_address,
     validate_base_address_within_memory,
     validate_memory_unit_bits,
+    validate_page_size_covers_page_registers,
     validate_page_size_has_address_bits,
     validate_page_size_memory_units,
 )
@@ -97,6 +99,11 @@ class MemoryConfiguration(AddressObservedElement, SizeObservedElement):
                 + " < "
                 + hex(self.__base.base_address)
             )
+        validate_page_size_covers_page_registers(
+            self.__base.page_size_memory_units,
+            value,
+            self.__base.memory_unit_bits,
+        )
 
         self.__base.address_bits = value
         self.__maximum_memory_address = maximum_memory_address
@@ -161,6 +168,11 @@ class MemoryConfiguration(AddressObservedElement, SizeObservedElement):
                 "integer"
             )
         validate_memory_unit_bits(value)
+        validate_page_size_covers_page_registers(
+            self.__base.page_size_memory_units,
+            self.__base.address_bits,
+            value,
+        )
 
         self.__base.memory_unit_bits = value
 
@@ -206,16 +218,11 @@ class MemoryConfiguration(AddressObservedElement, SizeObservedElement):
             validate_page_size_has_address_bits(
                 new_page_size, self.__base.address_bits
             )
-            page_register_reserved_units = (
-                self.__calculate_number_page_registers()
+            validate_page_size_covers_page_registers(
+                new_page_size,
+                self.__base.address_bits,
+                self.__base.memory_unit_bits,
             )
-            if (
-                page_register_reserved_units
-                and (new_page_size - page_register_reserved_units) < 0
-            ):
-                raise ConfigurationError(
-                    "Bad page size, " + repr(new_page_size)
-                )
 
             self.__base.page_size_memory_units = new_page_size
 
@@ -226,9 +233,8 @@ class MemoryConfiguration(AddressObservedElement, SizeObservedElement):
     def __calculate_number_page_registers(self: _T) -> OptionalMemorySize:
         page_register_reserved_units = (
             MemorySize(
-                math.ceil(
-                    float(self.__base.address_bits)
-                    / self.__base.memory_unit_bits
+                page_register_units(
+                    self.__base.address_bits, self.__base.memory_unit_bits
                 )
             )
             if self.__base.address_bits

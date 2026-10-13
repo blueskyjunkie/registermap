@@ -40,6 +40,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   addressable range, or `pageSizeMemoryUnits` set without `addressBits`.
   Previously these loaded silently or crashed later with `AssertionError` or
   `ZeroDivisionError`. Maps that loaded only because of this gap now fail.
+- A memory space whose `pageSizeMemoryUnits` is smaller than the units needed
+  to hold its page registers (`ceil(addressBits / memoryUnitBits)`) is now
+  rejected with `ConfigurationError` at YAML load, and when `address_bits` or
+  `memory_unit_bits` is changed in Python after a page size is set. Previously
+  only setting the page size itself was checked. To change address bits or
+  memory unit bits across a page size, raise the page size first.
 - Setting `instances` greater than 1 on a module before adding registers, or
   before adding the next module, no longer raises `TypeError`.
 - A `fixedAddress` constraint on a module with `instances` greater than 1 no
