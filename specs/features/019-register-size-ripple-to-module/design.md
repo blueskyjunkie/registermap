@@ -1,0 +1,241 @@
+# Design: Register Size Ripple to Module
+
+Status: Approved
+Implements: `requirements.md` in this directory (amended 2026-10-13: FR-8 reworded, FR-10 added, cost NFR gated)
+
+## Summary
+
+Two independent defects sit behind the stale module, and both are fixed here.
+
+1. **Owner is never told that the chain has settled.** A module hears each register's
+   *size* change, but not that its registers' *addresses* moved. When register `r` grows,
+   the registers after it move through their own previous-element observers, after the
+   module has already recomputed its span, and nothing notifies the module again. The fix
+   subscribes the module's registers list owner (`RegistersParameter`, whose
+   `size_observer` wraps the module) to the address notifier of its **last** register, in
+   addition to the existing subscriptions. The `RegisterMap`'s list of modules is left as
+   is: a module's own `review_address_change` always runs `review_size_change`, which
+   notifies the map through `ModulesParameter.size_observer` whenever the footprint end
+   moves, so the map needs no new subscription. Placement is
+   sequential, so every earlier move reaches the last element before the last element's
+   address changes; the owner reviews once, after the chain has settled.
+2. **`Register.add_field` is not transactional and mishandles re-mapping.** It mutates
+   counters and the register size, maps bits and notifies, in that order with no undo, and
+   on the existing-field path the field's size notification makes the register shrink back
+   to the old size before the new range is mapped. `add_field` becomes one transaction:
+   snapshot, grow, notify (inside `notify_or_restore`), then map bits and commit, with a
+   guard that stops the register re-deriving its size mid-transaction.
+
+## Affected components
+
+| Component | Change |
+|---|---|
+| `registermap/core/elements/base/_element.py` | `ElementList` gains an opt-in `observe_last_address` flag, set only by the module's registers list. When set, the owner is additionally subscribed to the **last** element's own `address_change_notifier`, moved when an element is appended. Existing owner subscriptions are unchanged. New `discard(key)` removes an element and re-points the last-element subscription. Contract: tolerant (an absent observer is skipped, never a `ValueError` that would mask the original exception); removes only the entry that is the given element, so a duplicate-name rejection cannot delete the existing register; ownership is split without overlap: `discard` removes the owner-side subscriptions the list added for that element (size notifier, constraints address notifier, last-element address notifier), while `RegisterInstance._detach_observers` removes the register's own upstream subscriptions (memory, constraints, previous register); the order is remove the discarded element's owner-side observers, then re-point to the previous last element, then re-notify. The last-element subscription is made after `previous_element` is assigned and the first `review_address_change` has run, so a failing first placement leaves nothing to undo in the subscription; `discard` covers the element already being in the dict. |
+| `registermap/core/elements/module/_parameters.py` | `RegistersParameter` constructs its `ElementList` with `observe_last_address=True`. |
+| `registermap/core/elements/module/_module.py` | `__discard_added_register` removes through `ElementList.discard`. |
+| `registermap/core/elements/register/_register.py` | `add_field`: transaction (snapshot, guard flag, grow, notify via `notify_or_restore`, map, commit). `review_size_change` returns early while the guard is set. Link-to-existing paths use the same sequence; the existing field's size is part of the snapshot. `__size_change_made` is removed. |
+| `tests/ci/unit/core/elements/base/` | New `ElementList` tests (last-element subscription, move on append, `discard`). |
+| `tests/ci/unit/core/elements/register/` | New `add_field` transaction tests. |
+| `tests/ci/integration/test_register_size_ripple.py` | New: every acceptance criterion in `requirements.md`. |
+| `specs/system/001-domain-model-and-propagation/design.md` | Doc task: "Typical ripple" gains the register-address to module hop; cited line numbers refreshed. |
+
+## Domain model changes
+
+No new persistent state; no `core/io_model/` change (constitution §4). The `ModuleData` and
+`RegisterData` mirrors read values the elements already hold; the register's
+`next_field_index` mirror must be re-run when the counter is restored. `ModuleData` holds
+`description`, `summary`, `name`, `structured_name`, `constraints`, `instances`,
+`registers`, `next_register_index` and `user_defined`; it stores no span or end address, so
+there is no module mirror to refresh and the open question in `requirements.md` is closed.
+
+Propagation, before (grow `r`; `m0` holds `r`, `r2`; `m1` follows):
+
+```
+r.size_change_notifier
+  1. m0 (observer added first) -> m0.review_size_change: reads r2.end_address (STALE) -> span 2
+  2. r2 previous-element observer -> r2 moves to 2 -> r2.address_change_notifier
+       (no owner-side observer on r2's own address notifier)
+  m0 is never reviewed again; m1 never moves
+```
+
+After:
+
+```
+r.size_change_notifier -> m0 review (stale r2; may notify a transient end, never past the
+                          final value on growth) ; r2 moves
+r2.address_change_notifier -> m0.size_observer -> m0.review_size_change
+  -> span 3, end 2 -> m0.size_change_notifier -> m1 review -> m1.base 3 -> RegisterMap review
+```
+
+Idempotence: `Module.review_size_change` assigns and notifies only when the computed value
+differs, so repeated reviews converge.
+
+Why the last element only: the layout is sequential (each element is placed after its
+predecessor's end), so any move of an earlier element that changes the owner's footprint
+is followed by a move of the last element or by a size change the owner already observes.
+An element pinned by `fixedAddress` that would be overrun raises `ConstraintError` at that
+element, which is the intended rejection (FR-7). Subscribing to *every* element's address
+was tried first and rejected (Alternatives).
+
+FR-4 (`instances > 1`): `Module.review_size_change` realizes `instances[1:]` on every
+review (`__realize_instance_addresses`), so the single added review recomputes every
+instance footprint and the following module.
+
+Add-field transaction (all three `add_field` paths):
+
+```
+snapshot: register size_bits, next_field_index, set_collection.next_module_global_field_index,
+          (link path) existing field's size
+guard on (Register.review_size_change returns early)
+grow register size                     # may raise: register's own fixedSizeMemoryUnits
+(link path) grow existing field size   # field notifies; guarded register ignores it
+notify register size observers         # inside notify_or_restore; ripple may raise (FR-6, FR-7)
+map_bits + field_set + fields dict     # validated before mutating; commit last
+subscribe register to the field's size notifier   # after commit
+guard off (`try/finally`, after any restore and re-notify, so the restored size is not
+          re-derived and an exception cannot leave the guard stuck on)
+on any exception: restore snapshot, re-run next_field_index mirror, re-notify, re-raise
+  restore uses the NOTIFYING size setter (`__element_size.size_bits = x`), because that
+  notification is what recomputes the instance's end address; the link path restores the
+  existing field through `Field.__setitem__("size", old)` with the guard still set
+NO final Register.review_size_change: it sizes from the sum of mapped interval widths and
+  would shrink a register whose bits are mapped above a gap (see risk 8)
+```
+
+State inventory for the restore: register `__element_size`, `__next_field_index` and its
+`RegisterData` mirror, the map-wide `next_module_global_field_index`, the existing field's
+`size` (link path), and nothing else, because everything that is not in the snapshot is
+written after the ripple. `map_bits` validates fully before mutating (`core/bits/_bitmap.py`),
+so a `map_bits` failure leaves nothing to unmap; a unit test pins this assumption.
+
+## Constraint interactions
+
+- No constraint type changes; constraints re-validate on notifications they already
+  observe (constitution §3).
+- Module `fixedSizeMemoryUnits`: today the add does not raise and a later read of
+  `span_memory_units` raises "Fixed size exceeded, 3 (current), 2 (constraint)", leaving
+  the field added. After the change the ripple raises inside the transaction and the
+  restore undoes the growth (FR-6).
+- Following module `fixedAddress`: today the add succeeds and the module stays at its fixed
+  address although the preceding footprint now ends past it. After the change the following
+  module's own review (its `__previous_module` observer) re-applies the constraint during
+  the ripple and raises `ConstraintError` (FR-7). The restore re-notifies; the owner's
+  re-review comes from the new last-element subscription once the registers move back.
+- Register's own `fixedSizeMemoryUnits`: already raised by `__review_register_size`, but
+  after `next_field_index` and the global counter were advanced, so `to_yaml_data()` differs
+  after the rejection today. The transaction snapshot covers it (FR-8).
+
+## API surface
+
+No new public API and no YAML change (constitution §6): files on disk are already correct
+because load builds registers with their fields before placing the module. Behavioural
+change: `Register.add_field` / `RegisterInstance.add_field` can raise `ConstraintError`
+where today they return and leave a stale or inconsistent map; in those cases the map is
+now unchanged. `ElementList.discard` is internal.
+
+## Alternatives considered
+
+- **Subscribe the owner to every element's own address notifier** (tried: monkeypatch,
+  all requirement scenarios correct). Rejected: each register move triggers a module review
+  that scans all registers (O(n²) per ripple), module reviews are re-entered from inside
+  `Module.review_address_change`, and the existing `test_constraint_setters_atomic.py`
+  case `module_fixed_address_pushes_past_next_fixed` then reports `0x21` where the correct
+  final value is `0x22`: the rejection fires on a transient state, so a valid final
+  configuration could be rejected spuriously. The last-element subscription passed the
+  same scenarios and that test unchanged.
+- **Direct call from the register into the module.** Rejected: constitution §2.
+- **Recompute the span lazily on read.** Rejected: leaves `m1.base_address` stale and moves
+  cost to every read.
+- **Reorder observers so the module is notified last.** Rejected: subscription order is
+  accidental and a move after the size notification would still be missed.
+- **Replace the constraints-address subscription** instead of adding to it. Rejected:
+  keeping both is additive and observer de-duplication makes it harmless; removal would
+  need a per-element-type proof for no benefit.
+- **Notify after commit with a full undo log (unmap bits, remove from sets).** Rejected:
+  the ripple can run before the commit, so a scalar snapshot suffices and unmapping is
+  never needed. Costs the guard flag; the alternative costs an inverse for every step.
+- **Pre-flight validation without mutating.** Rejected: needs a second implementation of
+  placement and constraint logic for the following modules.
+
+## Export impact
+
+None. Exporters read values the domain model produced (constitution §9); `export-map` loads
+from YAML and already sees correct values. A map exported straight from a live Python
+object built incrementally now matches the one exported after reload.
+
+## Test plan
+
+Unit (`tests/ci/unit/...`, mirroring package layout):
+
+- `ElementList`: owner notified on last element's address change; subscription moves when
+  an element is appended; `discard` restores the previous last element's subscription;
+  existing owner subscriptions unchanged.
+- `Register.add_field`: observer that raises leaves size, `next_field_index` (and mirror),
+  global counter, field set, fields dict, bit map and field subscription unchanged and the
+  original exception propagating; a retry of the same name works. Covered for the new
+  local, new global, existing local and existing global paths.
+- `Register.review_size_change` ignores notifications while the guard is set, and the guard
+  is cleared after both success and failure; `map_bits` forced to raise after the ripple
+  restores size.
+- Gapped layouts keep their size: a first field at (8, 15) on a fresh register, and
+  re-mapping an existing field from (0, 7) to (8, 15), leave `size_bits == 16`.
+- Register's own `fixedSizeMemoryUnits` rejection: `to_yaml_data()` equal before and after
+  for local and global fields.
+
+Integration (`tests/ci/integration/test_register_size_ripple.py`): one test per acceptance
+criterion in `requirements.md`, including re-mapping an existing field (FR-10), the three
+rejection cases with unchanged-state and round-trip assertions, a shared global field
+re-mapped so that the register being added to, or its module chain, rejects (a
+`fixedSizeMemoryUnits` or following `fixedAddress`; unchanged-state and round-trip for the
+adding register's module chain and the shared field's size), `instances = 2`, no
+following module, the last register, and a parametrized live-versus-reloaded check over
+the FR-5 orders. Plus: a middle register with `fixedAddress`/alignment, asserting the
+module's `review_size_change` call count is at most 1 + (number of registers whose address
+changed), the base flow being one stale review on the grown register's size notification
+plus one per moved register; a
+module move (fixed-address change) with `instances > 1` and
+alignment asserting the final values; `RegisterMap.add_module` first placement; and the
+existing `test_*_atomic.py` files unchanged apart from dropping the stale-baseline workaround in two of them (behaviour assertions unchanged).
+
+## Open questions / risks
+
+1. **Cost gate.** Spike first: time the largest existing fixture and a synthetic
+   500-register incremental build before and after and record both here. Bound (decided
+   here, to be confirmed with this document's approval): incremental build time no more than
+   1.25 times baseline on the 500-register synthetic map, and no growth in module review
+   count beyond the formula in the test plan. If over, mitigate (skip review
+   while the owner is mid-review, or track the last end address) before landing.
+2. **Last-element rule and unplaced elements.** The rule assumes sequential placement. The
+   spike must confirm with a register pinned by `fixedAddress` in the middle, and an
+   alignment constraint on a middle register, that the module end still follows.
+3. **RegisterMap owner untouched.** The map keeps hearing module changes through the
+   existing size notification, so the `None`-guard question in
+   `RegisterMap.review_size_change` does not arise. An integration test for
+   `add_module` first placement and load stays in the plan to pin it.
+4. **Guard flag on a shared global field.** Other registers holding the same global field
+   receive its size notification through their unguarded size observer and run
+   `review_size_change`, which sizes from the sum of mapped interval widths. A register
+   with a contiguous layout does not change; a register with a gap shrinks (risk 8,
+   pre-existing and now reachable by FR-10 on a shared field). The two-register test uses
+   both a contiguous and a gapped second register and pins the observed behaviour; if the
+   gapped case shrinks, that is recorded as the pre-existing defect, not asserted as
+   correct. The restore cannot undo that shrink (restoring the field size triggers another
+   review that leaves the gapped sharer shrunk), so FR-10 atomicity is stated for the
+   register being added to and its module chain; sharers with a gap are explicitly out of
+   its guarantee. A sharer cannot be the *source* of a rejection here: its own mapped
+   intervals do not change, so it cannot be pushed over its own `fixedSizeMemoryUnits`.
+5. **Restore is best effort if the re-notify fails.** Same limit as the memory, constraint,
+   field and `add_register` rollbacks (4650042 and following); logged, original error
+   propagates.
+6. **Pre-commit window.** Observers hear the register grew before the field is mapped.
+   Reviews read only end addresses and sizes; the guard blocks the register's own re-derive.
+   A future observer that reads the bit map during this notification must move after the
+   commit.
+7. **Doc drift.** 001 `design.md` "Typical ripple" and its cited line numbers need the
+   extra hop; done as a task in `tasks.md`, not left to chance.
+8. **Pre-existing: gapped registers shrink on a later review.** `Register.review_size_change`
+   sizes from the sum of mapped interval widths while `add_field` sizes from the highest
+   mapped bit, so a register with bits mapped above a gap (first field at (8, 15)) drops
+   from 16 to 8 bits on any later size review. This change does not introduce or fix that
+   (non-goal 1); it is why the transaction ends without a final review. Worth its own
+   issue.
