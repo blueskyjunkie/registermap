@@ -83,7 +83,7 @@ class TestBaseAddress:
     def test_negative_raises(self, this_context):
         with pytest.raises(
             ConfigurationError,
-            match="^Base address must be specified as non-negative integer",
+            match="^Base address must be non-negative, not -1$",
         ):
             self.this_space.base_address = -1
 
@@ -149,13 +149,19 @@ class TestMemoryAddress:
         ):
             self.this_space.address_bits = "20"
 
-    def test_zero_negative_raises(self, this_context):
+    def test_zero_raises(self, this_context):
         with pytest.raises(
             ConfigurationError,
-            match="^Memory address bits must be specified as positive non-zero "
-            "integer",
+            match="^Memory address bits must be at least 1, not 0$",
         ):
             self.this_space.address_bits = 0
+
+    def test_negative_raises(self, this_context):
+        with pytest.raises(
+            ConfigurationError,
+            match="^Memory address bits must be at least 1, not -4$",
+        ):
+            self.this_space.address_bits = -4
 
     def test_set_memory_address_bits_less_than_base_address_raises(
         self, this_context
@@ -287,6 +293,20 @@ class TestPageSize:
             ConfigurationError, match="^Page size must be specified as integer"
         ):
             self.this_space.page_size_memory_units = "5"
+
+    def test_zero_raises(self, this_context):
+        with pytest.raises(
+            ConfigurationError,
+            match="^Page size must be at least 1, not 0$",
+        ):
+            self.this_space.page_size_memory_units = 0
+
+    def test_negative_raises(self, this_context):
+        with pytest.raises(
+            ConfigurationError,
+            match="^Page size must be at least 1, not -1$",
+        ):
+            self.this_space.page_size_memory_units = -1
 
     def test_none_okay(self, this_context):
         self.this_space.page_size_memory_units = None

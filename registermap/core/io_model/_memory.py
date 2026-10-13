@@ -50,6 +50,121 @@ def validate_memory_unit_bits(value: typing.Any) -> None:
         )
 
 
+def validate_address_bits(value: typing.Any) -> None:
+    """Check a maximum address width before any coercion or write.
+
+    Shared by `MemoryConfiguration` load validation and
+    `core.memory.MemoryConfiguration.address_bits` so the rule cannot drift
+    between the YAML/model path and the live element path.
+
+    None is valid (unlimited address bits) and is not checked here. Non-int
+    values are not checked here either; the live setter rejects them itself.
+
+    Args:
+        value: The candidate address width in bits, or None for unlimited.
+
+    Raises:
+        ConfigurationError: when `value` is an int less than 1.
+    """
+    if isinstance(value, int) and value < 1:
+        raise ConfigurationError(
+            "Memory address bits must be at least 1, not {0}".format(value)
+        )
+
+
+def validate_base_address(value: typing.Any) -> None:
+    """Check a base address before any coercion or write.
+
+    Shared by `MemoryConfiguration` load validation and
+    `core.memory.MemoryConfiguration.base_address` so the rule cannot drift
+    between the YAML/model path and the live element path.
+
+    Args:
+        value: The candidate base address. Non-int values are not checked
+            here.
+
+    Raises:
+        ConfigurationError: when `value` is an int less than 0.
+    """
+    if isinstance(value, int) and value < 0:
+        raise ConfigurationError(
+            "Base address must be non-negative, not {0}".format(value)
+        )
+
+
+def validate_page_size_memory_units(value: typing.Any) -> None:
+    """Check a page size before any coercion or write.
+
+    Shared by `MemoryConfiguration` load validation and
+    `core.memory.MemoryConfiguration.page_size_memory_units` so the rule cannot
+    drift between the YAML/model path and the live element path.
+
+    None (paging disabled) is valid and is not checked here. Non-int values are
+    not checked here either; the live setter rejects them itself.
+
+    Args:
+        value: The candidate page size in memory units, or None to disable
+            paging.
+
+    Raises:
+        ConfigurationError: when `value` is an int less than 1.
+    """
+    if isinstance(value, int) and value < 1:
+        raise ConfigurationError(
+            "Page size must be at least 1, not {0}".format(value)
+        )
+
+
+def validate_base_address_within_memory(
+    base_address: typing.Any, maximum_memory_address: typing.Any
+) -> None:
+    """Check a base address lies within the addressable memory.
+
+    Shared by `MemoryConfiguration` load validation and
+    `core.memory.MemoryConfiguration.base_address` so the rule cannot drift
+    between the YAML/model path and the live element path.
+
+    A falsy `maximum_memory_address` (unlimited address bits) disables the
+    check.
+
+    Args:
+        base_address: The candidate base address.
+        maximum_memory_address: The first address beyond the addressable
+            memory, i.e. ``2 ** address_bits``, or None when unlimited.
+
+    Raises:
+        ConfigurationError: when `base_address` exceeds
+            `maximum_memory_address`.
+    """
+    if maximum_memory_address and (base_address > maximum_memory_address):
+        raise ConfigurationError(
+            "Base address must be less than maximum addressable memory, "
+            + hex(base_address)
+            + " < "
+            + hex(maximum_memory_address)
+        )
+
+
+def validate_page_size_has_address_bits(
+    page_size: typing.Any, address_bits: typing.Any
+) -> None:
+    """Check a page size is only specified once address bits are known.
+
+    Shared by `MemoryConfiguration` load validation and
+    `core.memory.MemoryConfiguration.page_size_memory_units` so the rule cannot
+    drift between the YAML/model path and the live element path.
+
+    Args:
+        page_size: The candidate page size, or None for paging disabled.
+        address_bits: The address width in bits, or None for unlimited.
+
+    Raises:
+        ConfigurationError: when a page size is given without address bits.
+    """
+    if (page_size is not None) and (address_bits is None):
+        raise ConfigurationError("Must specify address size before page size")
+
+
 class MemoryConfiguration(pydantic.BaseModel):
     """Define memory configuration parameters.
 
@@ -82,3 +197,38 @@ class MemoryConfiguration(pydantic.BaseModel):
     def _validate_memory_unit_bits(cls, value: int) -> int:
         validate_memory_unit_bits(value)
         return value
+
+    @pydantic.field_validator("address_bits", mode="after")
+    @classmethod
+    def _validate_address_bits(
+        cls, value: typing.Optional[int]
+    ) -> typing.Optional[int]:
+        validate_address_bits(value)
+        return value
+
+    @pydantic.field_validator("base_address", mode="after")
+    @classmethod
+    def _validate_base_address(cls, value: int) -> int:
+        validate_base_address(value)
+        return value
+
+    @pydantic.field_validator("page_size_memory_units", mode="after")
+    @classmethod
+    def _validate_page_size_memory_units(
+        cls, value: typing.Optional[int]
+    ) -> typing.Optional[int]:
+        validate_page_size_memory_units(value)
+        return value
+
+    # Inter-field rules need both values, so they run after all fields have
+    # been coerced and validated individually.
+    @pydantic.model_validator(mode="after")
+    def _validate_inter_field(self) -> "MemoryConfiguration":
+        validate_page_size_has_address_bits(
+            self.page_size_memory_units, self.address_bits
+        )
+        if self.address_bits is not None:
+            validate_base_address_within_memory(
+                self.base_address, pow(2, self.address_bits)
+            )
+        return self

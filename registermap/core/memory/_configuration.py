@@ -22,7 +22,14 @@ from .._core import AddressObservedElement, SizeObservedElement
 
 # WARNING: Explicit import of private module here to avoid circular import.
 from ..io_model._memory import MemoryConfiguration as MemoryConfigurationBase
-from ..io_model._memory import validate_memory_unit_bits
+from ..io_model._memory import (
+    validate_address_bits,
+    validate_base_address,
+    validate_base_address_within_memory,
+    validate_memory_unit_bits,
+    validate_page_size_has_address_bits,
+    validate_page_size_memory_units,
+)
 from ._annotations import (
     AddressIndex,
     BitSize,
@@ -75,11 +82,12 @@ class MemoryConfiguration(AddressObservedElement, SizeObservedElement):
             value:  The maximum number of bits for register map addresses. Use
                     ``None`` for unlimited address bits.
         """
-        if (not isinstance(value, int)) or (value < 1):
+        if not isinstance(value, int):
             raise ConfigurationError(
                 "Memory address bits must be specified as positive non-zero "
                 "integer"
             )
+        validate_address_bits(value)
 
         maximum_memory_address = pow(2, value)
         if maximum_memory_address < self.__base.base_address:
@@ -120,20 +128,14 @@ class MemoryConfiguration(AddressObservedElement, SizeObservedElement):
 
     @base_address.setter
     def base_address(self: _T, value: AddressIndex) -> None:
-        if (not isinstance(value, int)) or (value < 0):
+        if not isinstance(value, int):
             raise ConfigurationError(
                 "Base address must be specified as non-negative integer"
             )
-
-        if self.__maximum_memory_address and (
-            value > self.__maximum_memory_address
-        ):
-            raise ConfigurationError(
-                "Base address must be less than maximum addressable memory, "
-                + hex(value)
-                + " < "
-                + hex(self.__maximum_memory_address)
-            )
+        validate_base_address(value)
+        validate_base_address_within_memory(
+            value, self.__maximum_memory_address
+        )
 
         self.__base.base_address = value
 
@@ -196,17 +198,17 @@ class MemoryConfiguration(AddressObservedElement, SizeObservedElement):
         """
         if (new_page_size is not None) and (not isinstance(new_page_size, int)):
             raise ConfigurationError("Page size must be specified as integer")
-        elif new_page_size is None:
+        validate_page_size_memory_units(new_page_size)
+        if new_page_size is None:
             self.__base.page_size_memory_units = None
         else:
             # new_page_size must be not None and a MemorySize instance.
+            validate_page_size_has_address_bits(
+                new_page_size, self.__base.address_bits
+            )
             page_register_reserved_units = (
                 self.__calculate_number_page_registers()
             )
-            if not page_register_reserved_units:
-                raise ConfigurationError(
-                    "Must specify address size before page size"
-                )
             if (
                 page_register_reserved_units
                 and (new_page_size - page_register_reserved_units) < 0

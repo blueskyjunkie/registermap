@@ -34,6 +34,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Loading a YAML map with `memoryUnitBits` below 1 now raises
   `ConfigurationError` naming the value, instead of loading silently or
   crashing later with `ZeroDivisionError` or `RuntimeError`.
+- Loading a YAML map with an out-of-range memory space now raises
+  `ConfigurationError` naming the value, matching the Python API: `addressBits`
+  or `pageSizeMemoryUnits` below 1, `baseAddress` below 0 or beyond the
+  addressable range, or `pageSizeMemoryUnits` set without `addressBits`.
+  Previously these loaded silently or crashed later with `AssertionError` or
+  `ZeroDivisionError`. Maps that loaded only because of this gap now fail.
 - Setting `instances` greater than 1 on a module before adding registers, or
   before adding the next module, no longer raises `TypeError`.
 - A `fixedAddress` constraint on a module with `instances` greater than 1 no

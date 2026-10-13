@@ -32,20 +32,20 @@ class TestMemoryConfiguration:
 
     def test_values(self):
         under_test = MemoryConfiguration(
-            address_bits=8,
+            address_bits=16,
             base_address=0x400,
             memory_unit_bits=12,
             page_size_memory_units=128,
         )
 
-        assert under_test.address_bits == 8
+        assert under_test.address_bits == 16
         assert under_test.base_address == 0x400
         assert under_test.memory_unit_bits == 12
         assert under_test.page_size_memory_units == 128
 
     def test_from_dict(self):
         this_input = {
-            "address_bits": 8,
+            "address_bits": 16,
             "base_address": 0x400,
             "memory_unit_bits": 12,
             "page_size_memory_units": 128,
@@ -53,7 +53,7 @@ class TestMemoryConfiguration:
 
         under_test = MemoryConfiguration.model_validate(this_input)
 
-        assert under_test.address_bits == 8
+        assert under_test.address_bits == 16
         assert under_test.base_address == 0x400
         assert under_test.memory_unit_bits == 12
         assert under_test.page_size_memory_units == 128
@@ -183,3 +183,304 @@ class TestMemoryConfigurationMemoryUnitBitsBound:
         assert MemoryConfiguration.model_validate(dumped).memory_unit_bits == (
             good_value
         )
+
+
+class TestMemoryConfigurationAddressBitsBound:
+    @pytest.mark.parametrize("bad_value", [0, -4])
+    @pytest.mark.parametrize(
+        "build",
+        [
+            pytest.param(
+                lambda v: MemoryConfiguration(addressBits=v), id="alias"
+            ),
+            pytest.param(
+                lambda v: MemoryConfiguration(address_bits=v), id="name"
+            ),
+            pytest.param(
+                lambda v: MemoryConfiguration.model_validate(
+                    {"addressBits": v}
+                ),
+                id="model_validate_alias",
+            ),
+            pytest.param(
+                lambda v: MemoryConfiguration.model_validate(
+                    {"address_bits": v}
+                ),
+                id="model_validate_name",
+            ),
+        ],
+    )
+    def test_out_of_range_raises_configuration_error(self, build, bad_value):
+        with pytest.raises(
+            ConfigurationError,
+            match=re.escape(
+                f"Memory address bits must be at least 1, not {bad_value}"
+            ),
+        ):
+            build(bad_value)
+
+    @pytest.mark.parametrize(
+        ("bad_value", "coerced"),
+        [("0", 0), (0.0, 0), ("-4", -4), (-4.0, -4)],
+    )
+    @pytest.mark.parametrize("keyword", ["addressBits", "address_bits"])
+    def test_coercible_out_of_range_raises_configuration_error(
+        self, keyword, bad_value, coerced
+    ):
+        with pytest.raises(
+            ConfigurationError,
+            match=re.escape(
+                f"Memory address bits must be at least 1, not {coerced}"
+            ),
+        ):
+            MemoryConfiguration(**{keyword: bad_value})
+
+    @pytest.mark.parametrize("good_value", [1, 8, 64])
+    @pytest.mark.parametrize("keyword", ["addressBits", "address_bits"])
+    def test_valid_value_constructs(self, keyword, good_value):
+        under_test = MemoryConfiguration(**{keyword: good_value})
+
+        assert under_test.address_bits == good_value
+
+    @pytest.mark.parametrize("good_value", ["8", 8.0])
+    @pytest.mark.parametrize("keyword", ["addressBits", "address_bits"])
+    def test_coercible_valid_value_constructs(self, keyword, good_value):
+        under_test = MemoryConfiguration(**{keyword: good_value})
+
+        assert under_test.address_bits == 8
+
+    @pytest.mark.parametrize("keyword", ["addressBits", "address_bits"])
+    def test_false_raises_configuration_error(self, keyword):
+        with pytest.raises(
+            ConfigurationError,
+            match=re.escape("Memory address bits must be at least 1, not 0"),
+        ):
+            MemoryConfiguration(**{keyword: False})
+
+    @pytest.mark.parametrize("keyword", ["addressBits", "address_bits"])
+    def test_none_accepted(self, keyword):
+        under_test = MemoryConfiguration(**{keyword: None})
+
+        assert under_test.address_bits is None
+
+
+class TestMemoryConfigurationPageSizeBound:
+    @pytest.mark.parametrize("bad_value", [0, -1])
+    @pytest.mark.parametrize(
+        "build",
+        [
+            pytest.param(
+                lambda v: MemoryConfiguration(pageSizeMemoryUnits=v), id="alias"
+            ),
+            pytest.param(
+                lambda v: MemoryConfiguration(page_size_memory_units=v),
+                id="name",
+            ),
+            pytest.param(
+                lambda v: MemoryConfiguration.model_validate(
+                    {"pageSizeMemoryUnits": v}
+                ),
+                id="model_validate_alias",
+            ),
+            pytest.param(
+                lambda v: MemoryConfiguration.model_validate(
+                    {"page_size_memory_units": v}
+                ),
+                id="model_validate_name",
+            ),
+        ],
+    )
+    def test_out_of_range_raises_configuration_error(self, build, bad_value):
+        with pytest.raises(
+            ConfigurationError,
+            match=re.escape(f"Page size must be at least 1, not {bad_value}"),
+        ):
+            build(bad_value)
+
+    @pytest.mark.parametrize(
+        ("bad_value", "coerced"),
+        [("0", 0), (0.0, 0), ("-1", -1), (-1.0, -1)],
+    )
+    @pytest.mark.parametrize(
+        "keyword", ["pageSizeMemoryUnits", "page_size_memory_units"]
+    )
+    def test_coercible_out_of_range_raises_configuration_error(
+        self, keyword, bad_value, coerced
+    ):
+        with pytest.raises(
+            ConfigurationError,
+            match=re.escape(f"Page size must be at least 1, not {coerced}"),
+        ):
+            MemoryConfiguration(**{keyword: bad_value})
+
+    @pytest.mark.parametrize("good_value", [1, 1048576])
+    @pytest.mark.parametrize(
+        "keyword", ["pageSizeMemoryUnits", "page_size_memory_units"]
+    )
+    def test_valid_value_constructs(self, keyword, good_value):
+        under_test = MemoryConfiguration(
+            address_bits=64, **{keyword: good_value}
+        )
+
+        assert under_test.page_size_memory_units == good_value
+
+    @pytest.mark.parametrize("good_value", ["8", 8.0])
+    @pytest.mark.parametrize(
+        "keyword", ["pageSizeMemoryUnits", "page_size_memory_units"]
+    )
+    def test_coercible_valid_value_constructs(self, keyword, good_value):
+        under_test = MemoryConfiguration(
+            address_bits=64, **{keyword: good_value}
+        )
+
+        assert under_test.page_size_memory_units == 8
+
+    @pytest.mark.parametrize(
+        "keyword", ["pageSizeMemoryUnits", "page_size_memory_units"]
+    )
+    def test_false_raises_configuration_error(self, keyword):
+        with pytest.raises(
+            ConfigurationError,
+            match=re.escape("Page size must be at least 1, not 0"),
+        ):
+            MemoryConfiguration(**{keyword: False})
+
+    @pytest.mark.parametrize(
+        "keyword", ["pageSizeMemoryUnits", "page_size_memory_units"]
+    )
+    def test_none_accepted(self, keyword):
+        under_test = MemoryConfiguration(**{keyword: None})
+
+        assert under_test.page_size_memory_units is None
+
+
+class TestMemoryConfigurationBaseAddressBound:
+    @pytest.mark.parametrize("bad_value", [-1])
+    @pytest.mark.parametrize(
+        "build",
+        [
+            pytest.param(
+                lambda v: MemoryConfiguration(baseAddress=v), id="alias"
+            ),
+            pytest.param(
+                lambda v: MemoryConfiguration(base_address=v), id="name"
+            ),
+            pytest.param(
+                lambda v: MemoryConfiguration.model_validate(
+                    {"baseAddress": v}
+                ),
+                id="model_validate_alias",
+            ),
+            pytest.param(
+                lambda v: MemoryConfiguration.model_validate(
+                    {"base_address": v}
+                ),
+                id="model_validate_name",
+            ),
+        ],
+    )
+    def test_out_of_range_raises_configuration_error(self, build, bad_value):
+        with pytest.raises(
+            ConfigurationError,
+            match=re.escape(
+                f"Base address must be non-negative, not {bad_value}"
+            ),
+        ):
+            build(bad_value)
+
+    @pytest.mark.parametrize(
+        ("bad_value", "coerced"),
+        [(-1.0, -1), ("-1", -1)],
+    )
+    @pytest.mark.parametrize("keyword", ["baseAddress", "base_address"])
+    def test_coercible_out_of_range_raises_configuration_error(
+        self, keyword, bad_value, coerced
+    ):
+        with pytest.raises(
+            ConfigurationError,
+            match=re.escape(
+                f"Base address must be non-negative, not {coerced}"
+            ),
+        ):
+            MemoryConfiguration(**{keyword: bad_value})
+
+    @pytest.mark.parametrize("good_value", [0, 4294967295])
+    @pytest.mark.parametrize("keyword", ["baseAddress", "base_address"])
+    def test_valid_value_constructs(self, keyword, good_value):
+        under_test = MemoryConfiguration(**{keyword: good_value})
+
+        assert under_test.base_address == good_value
+
+    @pytest.mark.parametrize("good_value", ["8", 8.0])
+    @pytest.mark.parametrize("keyword", ["baseAddress", "base_address"])
+    def test_coercible_valid_value_constructs(self, keyword, good_value):
+        under_test = MemoryConfiguration(**{keyword: good_value})
+
+        assert under_test.base_address == 8
+
+    @pytest.mark.parametrize("keyword", ["baseAddress", "base_address"])
+    @pytest.mark.parametrize("good_value", [False, "0", 0.0])
+    def test_zero_variants_accepted(self, keyword, good_value):
+        under_test = MemoryConfiguration(**{keyword: good_value})
+
+        assert under_test.base_address == 0
+
+
+class TestMemoryConfigurationInterFieldConsistency:
+    @pytest.mark.parametrize(
+        ("address_key", "base_key"),
+        [("addressBits", "baseAddress"), ("address_bits", "base_address")],
+    )
+    def test_base_address_above_maximum_raises(self, address_key, base_key):
+        with pytest.raises(
+            ConfigurationError,
+            match=re.escape(
+                "Base address must be less than maximum addressable memory, "
+                "0x11 < 0x10"
+            ),
+        ):
+            MemoryConfiguration(**{address_key: 4, base_key: 17})
+
+    def test_base_address_above_maximum_raises_via_model_validate(self):
+        with pytest.raises(
+            ConfigurationError,
+            match=re.escape(
+                "Base address must be less than maximum addressable memory, "
+                "0x11 < 0x10"
+            ),
+        ):
+            MemoryConfiguration.model_validate(
+                {"addressBits": 4, "baseAddress": 17}
+            )
+
+    def test_base_address_equal_to_maximum_accepted(self):
+        under_test = MemoryConfiguration(address_bits=4, base_address=16)
+
+        assert under_test.base_address == 16
+
+    def test_base_address_without_address_bits_accepted(self):
+        under_test = MemoryConfiguration(base_address=0xFFFF_FFFF)
+
+        assert under_test.base_address == 0xFFFF_FFFF
+
+    @pytest.mark.parametrize(
+        "kwargs",
+        [
+            {"pageSizeMemoryUnits": 128},
+            {"page_size_memory_units": 128},
+            {"pageSizeMemoryUnits": 128, "addressBits": None},
+        ],
+    )
+    def test_page_size_without_address_bits_raises(self, kwargs):
+        with pytest.raises(
+            ConfigurationError,
+            match=re.escape("Must specify address size before page size"),
+        ):
+            MemoryConfiguration(**kwargs)
+
+    def test_page_size_with_address_bits_accepted(self):
+        under_test = MemoryConfiguration(
+            address_bits=16, page_size_memory_units=128
+        )
+
+        assert under_test.page_size_memory_units == 128
