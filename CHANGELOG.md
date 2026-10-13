@@ -46,6 +46,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `memory_unit_bits` is changed in Python after a page size is set. Previously
   only setting the page size itself was checked. To change address bits or
   memory unit bits across a page size, raise the page size first.
+- Setting `address_bits`, `memory_unit_bits`, `base_address` or
+  `page_size_memory_units` on a memory configuration is now atomic when an
+  element rejects the change while the new value ripples through the map: the
+  previous value is restored and the original error is raised. Previously the
+  rejected value stayed in place and the map could no longer be saved.
 - Setting `instances` greater than 1 on a module before adding registers, or
   before adding the next module, no longer raises `TypeError`.
 - A `fixedAddress` constraint on a module with `instances` greater than 1 no

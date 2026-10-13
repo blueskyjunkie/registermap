@@ -105,13 +105,18 @@ class MemoryConfiguration(AddressObservedElement, SizeObservedElement):
             self.__base.memory_unit_bits,
         )
 
+        previous_address_bits = self.__base.address_bits
+        previous_maximum_memory_address = self.__maximum_memory_address
+
+        def restore() -> None:
+            self.__base.address_bits = previous_address_bits
+            self.__maximum_memory_address = previous_maximum_memory_address
+
         self.__base.address_bits = value
         self.__maximum_memory_address = maximum_memory_address
 
         if self.__base.page_size_memory_units is not None:
-            self.address_change_notifier.notify_observers(
-                arguments="address_bits"
-            )
+            self.__notify_or_restore(restore, "address_bits")
 
     @property
     def data(self: _T) -> MemoryConfigurationBase:
@@ -144,9 +149,14 @@ class MemoryConfiguration(AddressObservedElement, SizeObservedElement):
             value, self.__maximum_memory_address
         )
 
+        previous_base_address = self.__base.base_address
+
+        def restore() -> None:
+            self.__base.base_address = previous_base_address
+
         self.__base.base_address = value
 
-        self.address_change_notifier.notify_observers(arguments="base_address")
+        self.__notify_or_restore(restore, "base_address")
 
     @property
     def maximum_memory_address(self: _T) -> OptionalAddressIndex:
@@ -174,12 +184,15 @@ class MemoryConfiguration(AddressObservedElement, SizeObservedElement):
             value,
         )
 
+        previous_memory_unit_bits = self.__base.memory_unit_bits
+
+        def restore() -> None:
+            self.__base.memory_unit_bits = previous_memory_unit_bits
+
         self.__base.memory_unit_bits = value
 
         if self.__base.page_size_memory_units is not None:
-            self.address_change_notifier.notify_observers(
-                arguments="memory_unit_bits"
-            )
+            self.__notify_or_restore(restore, "memory_unit_bits")
 
     @property
     def page_size_memory_units(self: _T) -> OptionalMemorySize:
@@ -211,9 +224,7 @@ class MemoryConfiguration(AddressObservedElement, SizeObservedElement):
         if (new_page_size is not None) and (not isinstance(new_page_size, int)):
             raise ConfigurationError("Page size must be specified as integer")
         validate_page_size_memory_units(new_page_size)
-        if new_page_size is None:
-            self.__base.page_size_memory_units = None
-        else:
+        if new_page_size is not None:
             # new_page_size must be not None and a MemorySize instance.
             validate_page_size_has_address_bits(
                 new_page_size, self.__base.address_bits
@@ -224,11 +235,46 @@ class MemoryConfiguration(AddressObservedElement, SizeObservedElement):
                 self.__base.memory_unit_bits,
             )
 
-            self.__base.page_size_memory_units = new_page_size
+        previous_page_size_memory_units = self.__base.page_size_memory_units
 
-        self.address_change_notifier.notify_observers(
-            arguments="page_size_memory_units"
-        )
+        def restore() -> None:
+            self.__base.page_size_memory_units = previous_page_size_memory_units
+
+        self.__base.page_size_memory_units = new_page_size
+
+        self.__notify_or_restore(restore, "page_size_memory_units")
+
+    def __notify_or_restore(
+        self: _T, restore: typing.Callable[[], None], arguments: str
+    ) -> None:
+        """Notify address observers of a write, undoing the write on failure.
+
+        Must be called after the new value has been written. If an observer
+        raises, ``restore`` puts back the previous value, observers are
+        re-notified so that they recompute against the restored value, and the
+        original exception is re-raised unchanged. A failure during that
+        re-notification is logged and swallowed so the original exception is
+        the one that propagates.
+
+        Args:
+            restore: Callable that reinstates the value held before the write.
+            arguments: Notification argument identifying the changed attribute.
+        """
+        try:
+            self.address_change_notifier.notify_observers(arguments=arguments)
+        except Exception:
+            restore()
+            try:
+                self.address_change_notifier.notify_observers(
+                    arguments=arguments
+                )
+            except Exception:
+                log.warning(
+                    "Re-notification after restoring %s failed.",
+                    arguments,
+                    exc_info=True,
+                )
+            raise
 
     def __calculate_number_page_registers(self: _T) -> OptionalMemorySize:
         page_register_reserved_units = (

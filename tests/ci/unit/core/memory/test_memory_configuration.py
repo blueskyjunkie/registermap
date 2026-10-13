@@ -558,3 +558,207 @@ class TestPageSizeCoversPageRegistersAfterPageSize:
 
         assert self.this_space.memory_unit_bits == 1
         assert self.this_space.address_bits == 64
+
+
+class _BadValueError(Exception):
+    """Distinct from ConfigurationError so propagation of the *original*
+    exception object is unambiguous."""
+
+
+class _RaisesOnValueObserver:
+    """Raise when notified while ``property_name`` holds ``bad_value``."""
+
+    def __init__(self, space, property_name, bad_value):
+        self.space = space
+        self.property_name = property_name
+        self.bad_value = bad_value
+        self.raised = []
+
+    def update(self, observable, arguments):
+        if getattr(self.space, self.property_name) == self.bad_value:
+            error = _BadValueError("rejected " + str(self.bad_value))
+            self.raised.append(error)
+            raise error
+
+
+class _RecordingObserver:
+    """Record the notification argument and the property value visible at
+    the moment of each notification."""
+
+    def __init__(self, space, property_name):
+        self.space = space
+        self.property_name = property_name
+        self.calls = []
+
+    def update(self, observable, arguments):
+        self.calls.append((arguments, getattr(self.space, self.property_name)))
+
+
+class _RaisesEveryTimeObserver:
+    """Raise a different message on each successive notification."""
+
+    def __init__(self):
+        self.count = 0
+        self.raised = []
+
+    def update(self, observable, arguments):
+        self.count += 1
+        error = _BadValueError("failure " + str(self.count))
+        self.raised.append(error)
+        raise error
+
+
+# (property, previous value, rejected value, later valid value)
+_SETTER_CASES = [
+    ("page_size_memory_units", 4, 8, 6),
+    ("address_bits", 16, 24, 20),
+    ("memory_unit_bits", 8, 16, 4),
+    ("base_address", 0, 4, 8),
+]
+_SETTER_IDS = [case[0] for case in _SETTER_CASES]
+
+
+class TestSettersAreAtomicOnObserverFailure:
+    """A setter whose notification raises leaves the previous value in
+    place, re-notifies observers with the restored value, and propagates the
+    original exception."""
+
+    @pytest.fixture()
+    def this_context(self):
+        self.this_space = MemoryConfiguration()
+        self.this_space.address_bits = 16
+        self.this_space.memory_unit_bits = 8
+        self.this_space.page_size_memory_units = 4
+        self.this_space.base_address = 0
+
+    @pytest.mark.parametrize(
+        "name, previous, rejected, later", _SETTER_CASES, ids=_SETTER_IDS
+    )
+    def test_original_exception_propagates(
+        self, this_context, name, previous, rejected, later
+    ):
+        raiser = _RaisesOnValueObserver(self.this_space, name, rejected)
+        self.this_space.address_change_notifier.add_observer(raiser)
+
+        with pytest.raises(_BadValueError, match="^rejected " + str(rejected)):
+            setattr(self.this_space, name, rejected)
+
+    @pytest.mark.parametrize(
+        "name, previous, rejected, later", _SETTER_CASES, ids=_SETTER_IDS
+    )
+    def test_previous_value_restored(
+        self, this_context, name, previous, rejected, later
+    ):
+        raiser = _RaisesOnValueObserver(self.this_space, name, rejected)
+        self.this_space.address_change_notifier.add_observer(raiser)
+
+        with pytest.raises(_BadValueError):
+            setattr(self.this_space, name, rejected)
+
+        assert getattr(self.this_space, name) == previous
+
+    def test_address_bits_maximum_memory_address_restored(self, this_context):
+        raiser = _RaisesOnValueObserver(self.this_space, "address_bits", 24)
+        self.this_space.address_change_notifier.add_observer(raiser)
+
+        with pytest.raises(_BadValueError):
+            self.this_space.address_bits = 24
+
+        assert self.this_space.maximum_memory_address == pow(2, 16)
+
+    def test_base_address_maximum_memory_address_unchanged(self, this_context):
+        raiser = _RaisesOnValueObserver(self.this_space, "base_address", 4)
+        self.this_space.address_change_notifier.add_observer(raiser)
+
+        with pytest.raises(_BadValueError):
+            self.this_space.base_address = 4
+
+        assert self.this_space.maximum_memory_address == pow(2, 16)
+
+    @pytest.mark.parametrize(
+        "name, previous, rejected, later", _SETTER_CASES, ids=_SETTER_IDS
+    )
+    def test_valid_set_after_failure_works(
+        self, this_context, name, previous, rejected, later
+    ):
+        raiser = _RaisesOnValueObserver(self.this_space, name, rejected)
+        self.this_space.address_change_notifier.add_observer(raiser)
+        with pytest.raises(_BadValueError):
+            setattr(self.this_space, name, rejected)
+
+        setattr(self.this_space, name, later)
+
+        assert getattr(self.this_space, name) == later
+
+    @pytest.mark.parametrize(
+        "name, previous, rejected, later", _SETTER_CASES, ids=_SETTER_IDS
+    )
+    def test_valid_set_after_failure_notifies(
+        self, this_context, name, previous, rejected, later
+    ):
+        raiser = _RaisesOnValueObserver(self.this_space, name, rejected)
+        self.this_space.address_change_notifier.add_observer(raiser)
+        with pytest.raises(_BadValueError):
+            setattr(self.this_space, name, rejected)
+        recorder = _RecordingObserver(self.this_space, name)
+        self.this_space.address_change_notifier.add_observer(recorder)
+
+        setattr(self.this_space, name, later)
+
+        assert recorder.calls == [(name, later)]
+
+    @pytest.mark.parametrize(
+        "name, previous, rejected, later", _SETTER_CASES, ids=_SETTER_IDS
+    )
+    def test_restore_renotifies_observers_with_restored_value(
+        self, this_context, name, previous, rejected, later
+    ):
+        # Registered before the raiser, so it sees both notifications.
+        recorder = _RecordingObserver(self.this_space, name)
+        self.this_space.address_change_notifier.add_observer(recorder)
+        raiser = _RaisesOnValueObserver(self.this_space, name, rejected)
+        self.this_space.address_change_notifier.add_observer(raiser)
+
+        with pytest.raises(_BadValueError):
+            setattr(self.this_space, name, rejected)
+
+        assert recorder.calls == [(name, rejected), (name, previous)]
+
+    @pytest.mark.parametrize(
+        "name, previous, rejected, later", _SETTER_CASES, ids=_SETTER_IDS
+    )
+    def test_successful_set_notifies_exactly_once(
+        self, this_context, name, previous, rejected, later
+    ):
+        recorder = _RecordingObserver(self.this_space, name)
+        self.this_space.address_change_notifier.add_observer(recorder)
+
+        setattr(self.this_space, name, later)
+
+        assert recorder.calls == [(name, later)]
+
+    @pytest.mark.parametrize(
+        "name, previous, rejected, later", _SETTER_CASES, ids=_SETTER_IDS
+    )
+    def test_restore_failure_does_not_mask_original_exception(
+        self, this_context, name, previous, rejected, later
+    ):
+        failing = _RaisesEveryTimeObserver()
+        self.this_space.address_change_notifier.add_observer(failing)
+
+        with pytest.raises(_BadValueError, match="^failure 1$"):
+            setattr(self.this_space, name, rejected)
+
+    @pytest.mark.parametrize(
+        "name, previous, rejected, later", _SETTER_CASES, ids=_SETTER_IDS
+    )
+    def test_restore_failure_still_restores_previous_value(
+        self, this_context, name, previous, rejected, later
+    ):
+        failing = _RaisesEveryTimeObserver()
+        self.this_space.address_change_notifier.add_observer(failing)
+
+        with pytest.raises(_BadValueError):
+            setattr(self.this_space, name, rejected)
+
+        assert getattr(self.this_space, name) == previous
