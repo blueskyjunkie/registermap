@@ -17,7 +17,7 @@
 
 import pytest
 
-from registermap.core._observable import Observable
+from registermap.core._observable import Observable, notify_or_restore
 from registermap.core.observer import Observer
 
 
@@ -99,3 +99,49 @@ class TestNotifyObservers:
         observable_under_test.notify_observers()
 
         assert expected_observer.updated
+
+
+class TestNotifyOrRestore:
+    def test_success_does_not_restore_and_notifies_once(self):
+        calls = []
+        restored = []
+
+        notify_or_restore(
+            lambda: calls.append("notify"),
+            lambda: restored.append(True),
+            "thing",
+        )
+
+        assert calls == ["notify"]
+        assert restored == []
+
+    def test_failure_restores_renotifies_and_reraises_original(self):
+        calls = []
+        restored = []
+        original = ValueError("rejected")
+
+        def notify():
+            calls.append("notify")
+            if len(calls) == 1:
+                raise original
+
+        with pytest.raises(ValueError) as excinfo:
+            notify_or_restore(notify, lambda: restored.append(True), "thing")
+
+        assert excinfo.value is original
+        assert restored == [True]
+        assert calls == ["notify", "notify"]
+
+    def test_renotify_failure_is_swallowed_original_propagates(self):
+        original = ValueError("first")
+
+        def notify():
+            if not hasattr(notify, "seen"):
+                notify.seen = True
+                raise original
+            raise RuntimeError("second")
+
+        with pytest.raises(ValueError) as excinfo:
+            notify_or_restore(notify, lambda: None, "thing")
+
+        assert excinfo.value is original

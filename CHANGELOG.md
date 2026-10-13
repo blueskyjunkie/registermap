@@ -51,6 +51,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   element rejects the change while the new value ripples through the map: the
   previous value is restored and the original error is raised. Previously the
   rejected value stayed in place and the map could no longer be saved.
+- Setting a module or register constraint (`fixedAddress`, `fixedSizeMemoryUnits`,
+  `alignmentMemoryUnits`) that an element rejects is now atomic: the previous
+  constraint is restored and the original `ConstraintError` is raised.
+  Previously the rejected constraint stayed in place and the map could no
+  longer be saved. A replaced constraint also stops observing the memory space
+  instead of staying attached.
+- Setting a field's `size` or `resetValue` to a value the field model rejects
+  (for example a size below the reset value) now leaves the field unchanged
+  and raises `ConfigurationError`. The same holds when a size observer rejects
+  the new size. Previously the rejected value stayed stored and the map could no
+  longer be saved.
+- `Module.add_register` now removes the new register, and frees its name, when
+  the size change it causes is rejected (for example by a following module's
+  `fixedAddress`). Previously the register stayed in the module and the name
+  could not be reused.
 - Setting `instances` greater than 1 on a module before adding registers, or
   before adding the next module, no longer raises `TypeError`.
 - A `fixedAddress` constraint on a module with `instances` greater than 1 no

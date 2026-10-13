@@ -26,7 +26,7 @@ import typing
 from ...exceptions import ConstraintError
 from ...export.io import yaml
 from .. import AddressObservedElement, SizeObservedElement
-from .._observable import Observable
+from .._observable import Observable, notify_or_restore
 from ..io_model import ConstraintCollection as ConstraintCollectionBase
 from ._constraints import (
     AbstractConstraint,
@@ -143,11 +143,28 @@ class ConstraintTable(yaml.Export, AddressObservedElement, SizeObservedElement):
     def __setitem__(self: _T, key: str, value: typing.Optional[int]) -> None:
         log.debug("Setting constraint value, " + repr(key) + ", " + repr(value))
         self.__validate_constraint_name(key)
-        self.__constraints[key] = self.VALID_CONSTRAINTS[key](
-            self.__memory, value
-        )
-        self.__validate_address_constraint_consistency()
-        self.__notifiers[key](key)
+
+        previous = self.__constraints.get(key)
+        new_constraint = self.VALID_CONSTRAINTS[key](self.__memory, value)
+
+        def restore() -> None:
+            # Detach the rejected constraint's observer, keep the previous one
+            # attached, and put the previous entry back (or remove the key).
+            new_constraint.detach()
+            if previous is None:
+                self.__constraints.pop(key, None)
+            else:
+                self.__constraints[key] = previous
+
+        def notify() -> None:
+            self.__validate_address_constraint_consistency()
+            self.__notifiers[key](key)
+
+        self.__constraints[key] = new_constraint
+        notify_or_restore(notify, restore, key)
+        if previous is not None:
+            # The replaced constraint must stop observing the memory space.
+            previous.detach()
         self.constraints_change_notifier.notify_observers()
 
     def __validate_constraint_name(self: _T, name: str) -> None:

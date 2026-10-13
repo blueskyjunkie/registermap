@@ -27,7 +27,7 @@ from registermap.core.elements.base import (
     IdentityElement,
 )
 
-from ....core._observable import Observable
+from ....core._observable import Observable, notify_or_restore
 from ....core.bits import BitMap, BitStoreInterface
 from ....core.io_model import FieldData, StructuredName
 from ....core.memory import BitSize
@@ -146,7 +146,13 @@ class Field(IdentityElement, BitStoreInterface):
         return value
 
     def __setitem__(self: _T, key: str, value: typing.Any) -> None:
-        if key in self.__core_data:
+        previous_size = (
+            self.__core_data["size"].value if key == "size" else None
+        )
+
+        if key in _KEY_TO_BASE_ATTRIBUTE and key in self.__core_data:
+            self.__set_mirrored_core_item(key, value)
+        elif key in self.__core_data:
             self.__core_data[key].value = value
         else:
             assert not key.startswith("_")
@@ -157,22 +163,42 @@ class Field(IdentityElement, BitStoreInterface):
             # the pydantic model.
             self.__mirror_user_params_to_base()
 
-        if key in _KEY_TO_BASE_ATTRIBUTE:
-            # value was validated by the legacy Parameter above; mirror it
-            # onto the pydantic FieldData model, then re-validate the
-            # cross-field bound (reset_value vs size). A pydantic
-            # ValidationError (e.g. size shrunk below an existing
-            # resetValue) hardens to ConfigurationError at the element
-            # boundary.
-            self.__set_base_attribute(_KEY_TO_BASE_ATTRIBUTE[key])
-
         if key == "size":
             log.debug(
                 "Notifying on field size change, {0}: {1}".format(
                     self.__core_data["name"].value, value
                 )
             )
-            self.size_change_notifier.notify_observers()
+
+            # An observer rejecting the new size undoes the write, so the
+            # field never keeps a size its neighbours refused.
+            notify_or_restore(
+                self.size_change_notifier.notify_observers,
+                lambda: self.__restore_size(previous_size),
+                "field size",
+            )
+
+    def __restore_size(self: _T, previous_size: typing.Any) -> None:
+        self.__core_data["size"].value = previous_size
+        self.__set_base_attribute("size")
+
+    def __set_mirrored_core_item(self: _T, key: str, value: typing.Any) -> None:
+        # The legacy Parameter is written first (it owns the per-key
+        # validation), then mirrored onto the pydantic FieldData model, which
+        # re-validates the cross-field bound (reset_value vs size). A pydantic
+        # rejection hardens to ConfigurationError at the element boundary;
+        # roll both stores back so a rejected set leaves the field unchanged.
+        attr = _KEY_TO_BASE_ATTRIBUTE[key]
+        previous = self.__core_data[key].value
+        previous_base = getattr(self.__base, attr)
+
+        self.__core_data[key].value = value
+        try:
+            self.__set_base_attribute(attr)
+        except ConfigurationError:
+            self.__core_data[key].value = previous
+            setattr(self.__base, attr, previous_base)
+            raise
 
     def __write_through_to_base(self: _T, key: str) -> None:
         # Mirror onto the pydantic FieldData model. Legacy Params here hold

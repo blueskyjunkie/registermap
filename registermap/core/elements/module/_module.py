@@ -32,7 +32,7 @@ from registermap.core.elements.base._parameter import (
     Parameter,
 )
 
-from ....core._observable import Observable
+from ....core._observable import Observable, notify_or_restore
 from ....core.elements.register import RegisterInstance
 from ....core.io_model import (
     ConstraintCollection,
@@ -474,35 +474,67 @@ class Module(
         register = RegisterInstance(
             self.__memory, parent=self, set_collection=self.__set_collection
         )
-        register["name"] = name
-        self.__validate_added_register(register)
+        previous_next_register_index = self.__next_register_index
 
-        # Only registers of a module that itself has a structured_name (i.e.
-        # the module was created via RegisterMap.add_module) get one -- a
-        # bare Module() constructed directly (common in unit tests) has no
-        # structured_name of its own, so there is nothing to scope a
-        # register's structured_name against yet.
-        if self.__structured_name is not None:
-            structured_name, next_index = StructuredName.next_register(
-                self.__structured_name, self.__next_register_index
+        def discard_register() -> None:
+            self.__discard_added_register(
+                register, previous_next_register_index
             )
-            register._assign_structured_name(structured_name)
-            self.__next_register_index = next_index
-            # specs/system/004-io-model-migration/ MN9
-            self.__mirror_next_register_index_to_base()
 
-        # Don't add the register until all the checks have passed
-        self.__set_collection.register_set.add(register)
-        self.__core_data["registers"].value[register["name"]] = register
+        try:
+            register["name"] = name
+            self.__validate_added_register(register)
+
+            # Only registers of a module that itself has a structured_name
+            # (i.e. the module was created via RegisterMap.add_module) get one
+            # -- a bare Module() constructed directly (common in unit tests)
+            # has no structured_name of its own, so there is nothing to scope
+            # a register's structured_name against yet.
+            if self.__structured_name is not None:
+                structured_name, next_index = StructuredName.next_register(
+                    self.__structured_name, self.__next_register_index
+                )
+                register._assign_structured_name(structured_name)
+                self.__next_register_index = next_index
+                # specs/system/004-io-model-migration/ MN9
+                self.__mirror_next_register_index_to_base()
+
+            # Don't add the register until all the checks have passed
+            self.__set_collection.register_set.add(register)
+            self.__core_data["registers"].value[register["name"]] = register
+        except Exception:
+            discard_register()
+            raise
 
         log.debug("Notifying on register change in module")
-        self.review_size_change()
+        notify_or_restore(
+            self.review_size_change, discard_register, register["name"]
+        )
 
         # specs/system/004-io-model-migration/ MN7: mirror the added register
         # onto ModuleData.registers.
         self.__mirror_registers_to_base()
 
         return register
+
+    def __discard_added_register(
+        self: _T,
+        register: RegisterInstance,
+        previous_next_register_index: int,
+    ) -> None:
+        # A rejected add_register must leave no trace: the register, its name
+        # and its structured-name index are removed and its observers
+        # detached. Only entries that are this register are removed, so a
+        # duplicate-name rejection cannot drop the existing register.
+        register._detach_observers()
+        if self.__next_register_index != previous_next_register_index:
+            self.__next_register_index = previous_next_register_index
+            self.__mirror_next_register_index_to_base()
+
+        self.__set_collection.register_set.discard(register)
+        registers = self.__core_data["registers"].value
+        if registers.get(register["name"]) is register:
+            del registers[register["name"]]
 
     def __validate_added_register(self: _T, register: RegisterInstance) -> None:
         def check_span() -> None:

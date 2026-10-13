@@ -23,6 +23,7 @@ import math
 import typing
 
 from ...exceptions import ConstraintError
+from .._observable import Observable
 
 log = logging.getLogger(__name__)
 
@@ -31,6 +32,33 @@ _T = typing.TypeVar("_T", bound="AbstractConstraint")
 
 class AbstractConstraint(metaclass=abc.ABCMeta):
     constraint_types = {"size": 0, "address": 1}
+
+    def __init__(self: _T) -> None:
+        self._observer: typing.Optional[ConstraintObserver] = None
+        self._notifier: typing.Optional[Observable] = None
+
+    def _observe(self: _T, notifier: Observable) -> None:
+        """Attach this constraint's observer to a memory space notifier.
+
+        Call only after the constructor value has been validated, so that a
+        rejected constructor never leaves an observer attached.
+
+        Args:
+            notifier: The memory space notifier whose events trigger validation.
+        """
+        self._observer = ConstraintObserver(self)
+        self._notifier = notifier
+        notifier.add_observer(self._observer)
+
+    def detach(self: _T) -> None:
+        """Remove this constraint's observer from the notifier it observes.
+
+        Safe to call when no observer is attached.
+        """
+        if self._observer is None or self._notifier is None:
+            return
+        if self._observer in self._notifier.observers:
+            self._notifier.remove_observer(self._observer)
 
     @property
     @abc.abstractmethod
@@ -91,14 +119,12 @@ class AlignmentMemoryUnits(AbstractConstraint):
     ) -> None:
         super().__init__()
 
-        self.__observer = ConstraintObserver(self)
-
         self.__memory = memory_space
-        self.__memory.address_change_notifier.add_observer(self.__observer)
 
         if constraint_value is not None:
             self.__validate_constraint(constraint_value)
         self.__alignment_constraint = constraint_value
+        self._observe(self.__memory.address_change_notifier)
 
     @property
     def value(self: _V) -> typing.Optional[int]:
@@ -155,14 +181,12 @@ class FixedAddress(AbstractConstraint):
     ) -> None:
         super().__init__()
 
-        self.__observer = ConstraintObserver(self)
-
         self.__memory = memory_space
-        self.__memory.address_change_notifier.add_observer(self.__observer)
 
         if constraint_value is not None:
             self.__validate_constraint(constraint_value)
         self.__address_constraint = constraint_value
+        self._observe(self.__memory.address_change_notifier)
 
     @property
     def value(self: _W) -> typing.Optional[int]:
@@ -229,14 +253,12 @@ class FixedSizeMemoryUnits(AbstractConstraint):
     ) -> None:
         super().__init__()
 
-        self.__observer = ConstraintObserver(self)
-
         self.__memory = memory_space
-        self.__memory.size_change_notifier.add_observer(self.__observer)
 
         if constraint_value is not None:
             self.validate(constraint_value)
         self.__size_constraint = constraint_value
+        self._observe(self.__memory.size_change_notifier)
 
     @property
     def value(self: _X) -> typing.Optional[int]:

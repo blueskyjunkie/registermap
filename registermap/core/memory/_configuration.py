@@ -19,6 +19,7 @@ import typing
 
 from ...exceptions import ConfigurationError
 from .._core import AddressObservedElement, SizeObservedElement
+from .._observable import notify_or_restore
 
 # WARNING: Explicit import of private module here to avoid circular import.
 from ..io_model._memory import MemoryConfiguration as MemoryConfigurationBase
@@ -260,21 +261,13 @@ class MemoryConfiguration(AddressObservedElement, SizeObservedElement):
             restore: Callable that reinstates the value held before the write.
             arguments: Notification argument identifying the changed attribute.
         """
-        try:
-            self.address_change_notifier.notify_observers(arguments=arguments)
-        except Exception:
-            restore()
-            try:
-                self.address_change_notifier.notify_observers(
-                    arguments=arguments
-                )
-            except Exception:
-                log.warning(
-                    "Re-notification after restoring %s failed.",
-                    arguments,
-                    exc_info=True,
-                )
-            raise
+        notify_or_restore(
+            lambda: self.address_change_notifier.notify_observers(
+                arguments=arguments
+            ),
+            restore,
+            arguments,
+        )
 
     def __calculate_number_page_registers(self: _T) -> OptionalMemorySize:
         page_register_reserved_units = (

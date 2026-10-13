@@ -15,6 +15,43 @@ log = logging.getLogger(__name__)
 T = typing.TypeVar("T", bound="Observable")
 
 
+def notify_or_restore(
+    notify: typing.Callable[[], None],
+    restore: typing.Callable[[], None],
+    description: str,
+) -> None:
+    """Run a notification, undoing the write it reports if it fails.
+
+    Must be called after the new value has been written. If ``notify`` raises,
+    ``restore`` puts back the previous state, ``notify`` is run again so that
+    observers recompute against the restored state, and the original exception
+    is re-raised unchanged. A failure during that re-notification is logged and
+    swallowed so the original exception is the one that propagates.
+
+    Observers that ran before the failure stay mutated until the second
+    ``notify``, so observer reviews must be idempotent: recomputing against
+    the restored state has to converge on the previous state.
+
+    Args:
+        notify: Callable that notifies observers of the written state.
+        restore: Callable that reinstates the state held before the write.
+        description: Identifies the changed state in the log message.
+    """
+    try:
+        notify()
+    except Exception:
+        restore()
+        try:
+            notify()
+        except Exception:
+            log.warning(
+                "Re-notification after restoring %s failed.",
+                description,
+                exc_info=True,
+            )
+        raise
+
+
 class Observable:
     """Interface of a class that wants other classes to see its events."""
 

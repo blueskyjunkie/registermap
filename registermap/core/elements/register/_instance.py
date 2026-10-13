@@ -68,7 +68,12 @@ class RegisterInstance(
             )
         else:
             self.__register = register
-        self.__register.size_change_notifier.add_observer(self.__size_observer)
+        self.__subscriptions: typing.List[
+            typing.Tuple[typing.Any, typing.Any]
+        ] = []
+        self.__subscribe(
+            self.__register.size_change_notifier, self.__size_observer
+        )
         self.__element = AddressableMemoryElement(
             memory_space, size_object=self.__register.size
         )
@@ -77,15 +82,36 @@ class RegisterInstance(
         self.__register_constraint_notifiers()
 
     def __register_constraint_notifiers(self: _T) -> None:
-        self.__register.memory.address_change_notifier.add_observer(
-            self.__address_observer
+        self.__subscribe(
+            self.__register.memory.address_change_notifier,
+            self.__address_observer,
         )
 
         # RegisterInstance only cares about address constraints. Size
         # constraints are managed by the Register object.
-        self.__register["constraints"].address_change_notifier.add_observer(
-            self.__address_observer
+        self.__subscribe(
+            self.__register["constraints"].address_change_notifier,
+            self.__address_observer,
         )
+
+    def __subscribe(
+        self: _T, notifier: typing.Any, observer: typing.Any
+    ) -> None:
+        # Every subscription is recorded so _detach_observers cannot miss one.
+        notifier.add_observer(observer)
+        self.__subscriptions.append((notifier, observer))
+
+    def _detach_observers(self: _T) -> None:
+        """
+        Remove every observer this instance attached to other elements.
+
+        Used when a register is rejected while being added to a module, so
+        the discarded instance no longer reacts to address or size changes.
+        """
+        for notifier, observer in self.__subscriptions:
+            if observer in notifier.observers:
+                notifier.remove_observer(observer)
+        self.__subscriptions.clear()
 
     def review_address_change(self: _T) -> None:
         new_start_address = self.__calculate_start_address()
@@ -238,11 +264,13 @@ class RegisterInstance(
         :param previous_register:
         """
         self.__previous_register = previous_register
-        self.__previous_register.size_change_notifier.add_observer(
-            self.__address_observer
+        self.__subscribe(
+            self.__previous_register.size_change_notifier,
+            self.__address_observer,
         )
-        self.__previous_register.address_change_notifier.add_observer(
-            self.__address_observer
+        self.__subscribe(
+            self.__previous_register.address_change_notifier,
+            self.__address_observer,
         )
 
         # An address or size change in the previous register can affect the

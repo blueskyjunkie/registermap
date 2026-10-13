@@ -514,3 +514,38 @@ class TestLimitedConstraintSet:
             match="^Constraint has been excluded from this ConstraintTable",
         ):
             this_constraints[excluded_constraint] = 10
+
+
+class TestConstraintObserverLifecycle:
+    def test_replacing_constraint_detaches_the_previous_observer(self):
+        memory = MemoryConfiguration()
+        table = ConstraintTable(memory)
+        table["alignmentMemoryUnits"] = 2
+        observers_before = len(memory.address_change_notifier.observers)
+
+        table["alignmentMemoryUnits"] = 4
+
+        assert observers_before == len(memory.address_change_notifier.observers)
+
+    def test_rejected_constructor_leaves_no_observer(self):
+        memory = MemoryConfiguration()
+        table = ConstraintTable(memory)
+        observers_before = len(memory.address_change_notifier.observers)
+
+        with pytest.raises(Exception):
+            table["alignmentMemoryUnits"] = -1
+
+        assert observers_before == len(memory.address_change_notifier.observers)
+
+    def test_detach_is_idempotent(self):
+        memory = MemoryConfiguration()
+        table = ConstraintTable(memory)
+        table["fixedAddress"] = 0x10
+        constraint = table._ConstraintTable__constraints["fixedAddress"]
+
+        constraint.detach()
+        constraint.detach()
+
+        assert constraint._observer not in (
+            memory.address_change_notifier.observers
+        )
