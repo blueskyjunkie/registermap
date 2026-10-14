@@ -5,8 +5,8 @@ Author: Russell Smiley
 Date: 2026-10-13
 Related spec(s): [[003-export-pipeline]] (this feature extends its C generator),
 [[009-rust-export]] (precedent: identifier validation, `RuntimeError` failure mode),
-`022-autosar-mcal-xml-export` (planned sibling spec, ARXML output — separate, not a
-dependency; not yet created),
+(ARXML/BSWMD output was considered as a sibling spec and deferred: AUTOSAR R23-11 defines no
+register-map model in BSWMD/ECUC, only a `BswImplementation.hwElement` reference),
 `specs/constitution.md`
 
 ## Decision record
@@ -53,7 +53,7 @@ reintroducing the drift-from-hardware problem this project exists to remove.
 
 ## Non-goals
 
-1. No ARXML / AUTOSAR XML output — that is `022-autosar-mcal-xml-export`.
+1. No ARXML / AUTOSAR XML output (deferred; AUTOSAR has no standard register-map element there).
 2. Not a drop-in replacement for any specific silicon vendor's MCAL register header layout or
    naming (vendor layouts are vendor-specific and not standardised by AUTOSAR).
 3. No generated MCAL driver code (no `Mcu_`/`Port_`/`Dio_` implementations, no configuration
