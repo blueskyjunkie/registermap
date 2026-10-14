@@ -5,6 +5,8 @@ below (the `extra="allow"` slice) still records what shipped in commit `7e616a7`
 UD0 reverses it (declared `userDefined:` sub-member instead). No further work happens here —
 see `004`'s `tasks.md` §26a–26d.
 
+**Completed via 004 (2026-10-14):** Goal 1 shipped here (then reversed by UD0); Goal 2 was delivered by `specs/system/004-io-model-migration/` UD1–UD3 (`tasks.md` §26b–26d, all checked). Nothing remains open in this spec.
+
 Implements: `design.md` in this directory
 
 Only the minimal slice (requirements.md Goal 1) is tracked here. The full spec's remaining scope

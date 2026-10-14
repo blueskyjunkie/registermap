@@ -29,7 +29,7 @@ reason left to defer them. Tasks 18–19–20 are therefore pulled forward and d
 15–17, keeping their original numbers (the historical record stays intact per this file's own
 convention above — see each task's own writeup for exactly when it was actually done). New work
 this revision requires that didn't exist in the original plan — a minimal slice of
-`specs/features/012-io-model-user-defined-parameters/` (the `extra="allow"` prerequisite) and
+`specs/features/completed/012-io-model-user-defined-parameters/` (the `extra="allow"` prerequisite) and
 full `io_model` field aliasing — is tracked in those tasks' own specs, cross-referenced from
 task 14's revised writeup below once that work lands.
 
@@ -536,7 +536,7 @@ task 14's revised writeup below once that work lands.
       `pytest --cov=registermap tests/ci/unit tests/ci/integration` — **905 passed** (904 + 1
       new), 96.81% coverage.
 - [x] 20a. **New task, per the Reordering note.** Minimal slice of
-      `specs/features/012-io-model-user-defined-parameters/` — the `extra="allow"` prerequisite
+      `specs/features/completed/012-io-model-user-defined-parameters/` — the `extra="allow"` prerequisite
       full `io_model` aliasing needs before it's safe (task 14's revision would otherwise risk
       silently dropping every register map's user-defined parameters, per that spec's Problem
       statement). Full record — including the test-first tests — lives in `012`'s own

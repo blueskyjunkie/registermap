@@ -531,7 +531,7 @@ As of this writing:
   arbitrary user-defined YAML parameters (any non-core, non-`_`-prefixed key, preserved
   verbatim as a generic `Parameter` in `Field.__user_data`) stay on the legacy `Parameter`
   dict for now. `FieldData` carries `model_config = ConfigDict(extra="allow")` (via `006` task
-  14) and the wiring was cross-linked to `specs/features/012-io-model-user-defined-parameters/`.
+  14) and the wiring was cross-linked to `specs/features/completed/012-io-model-user-defined-parameters/`.
   **SUPERSEDED 2026-09-10 by Group UD (UD0–UD3).** `004` now owns user-param handling: a
   declared `userDefined:` sub-member replaces `extra="allow"` (UD0 reverses the `006` task-14
   flag), and per-class encode mirrors (UD1–UD3) replace the deferred wiring. RM5's prerequisite

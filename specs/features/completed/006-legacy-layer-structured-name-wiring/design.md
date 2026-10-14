@@ -187,7 +187,7 @@ delegating property, not a second independent assignment.
    only, and doesn't affect anything already migrated. Does not block `006` itself —
    `structured_name` lives outside `__core_data`/`__user_data` entirely (see Domain model changes)
    — but is a real prerequisite for whichever spec attempts this alternative. Tracked as
-   `specs/features/012-io-model-user-defined-parameters/`.
+   `specs/features/completed/012-io-model-user-defined-parameters/`.
 2. **Store `structured_name` as another `__core_data` `Parameter`.** Rejected — see Domain model
    changes; wrong shape for an assign-once, strictly-validated, non-user-editable identity.
 3. **Thread a new `RegisterMap`/counter reference through every constructor** (`Module`,

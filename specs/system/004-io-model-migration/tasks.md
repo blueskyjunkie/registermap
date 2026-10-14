@@ -127,7 +127,7 @@ Surfaced by B7.5 review (architecture-reviewer, High). Not in the original plan;
 ### 5. Slice B10 — user params: cross-link only
 
 - [x] 5.1 No code. Add a `design.md` migration-status bullet: `Field` user-defined parameters
-      stay on the legacy `Parameter` dict; `specs/features/012-io-model-user-defined-parameters/`
+      stay on the legacy `Parameter` dict; `specs/features/completed/012-io-model-user-defined-parameters/`
       owns wiring them onto `FieldData` extras; this is an RM5 prerequisite. Commit (doc-only).
       (Done: "**Field slice B10**" bullet added — also covers the identical `Register`/`Module`
       deferral. Group F complete.)

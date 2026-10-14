@@ -9,6 +9,8 @@ Goal 2. See the `004` "## Remaining migration slices" Group UD bullets and its
 the record of the `extra="allow"` slice (`006` task 14 / commit `7e616a7`); do not implement
 against it.
 
+**Completed via 004 (2026-10-14):** Goal 1 shipped here (then reversed by UD0); Goal 2 was delivered by `specs/system/004-io-model-migration/` UD1–UD3 (`tasks.md` §26b–26d, all checked). Nothing remains open in this spec.
+
 Historical status: Partially implemented — minimal slice (extra="allow" on `ModuleData`/
 `RegisterData`/`FieldData`) landed via `006` task 14's revision.
 Author:
