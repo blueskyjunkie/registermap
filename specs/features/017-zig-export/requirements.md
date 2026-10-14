@@ -141,7 +141,7 @@ try std.testing.expect(regs.module1.ctrl.read().enable);
 - FR-6: Rendered addresses/sizes/bit-ranges exactly match values the domain model already
   resolved when the YAML was loaded — no independent computation in Zig templates
   (constitution.md §9; mirrors FR-2 of `specs/system/003-export-pipeline/requirements.md`
-  and FR-6 of `specs/features/009-rust-export/requirements.md`).
+  and FR-6 of `specs/features/completed/009-rust-export/requirements.md`).
 - FR-7: `zig` is registered as a peer language to `c`/`c++`/`rust` in
   `export/exporters.py`'s `exporters` dict and `export/arguments.py`'s `languages` list.
 - FR-8: The single confined volatile access per register operates on the register's raw

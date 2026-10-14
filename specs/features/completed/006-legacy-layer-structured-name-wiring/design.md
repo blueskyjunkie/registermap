@@ -1,6 +1,6 @@
 # Design: Legacy Layer `structured_name` Wiring
 
-Status: Reviewed
+Status: Complete
 Implements: `requirements.md` in this directory
 
 **Correction (post-implementation, spec-reviewer audit): this design predates
@@ -15,7 +15,7 @@ replaced.** `structured_name` *was* implemented per this spec's intent (see `_fi
    happened anyway, just later and for reasons independent of this spec.
 2. `core/bits/_bitmap.py` no longer has a `to_yaml_data` method or a `destinationId`/
    `canonical_id` string literal at all — bit-map YAML representation now goes through
-   `io_model.BitMapData` (see `specs/features/005-structured-name-vs-canonical-id/design.md`'s
+   `io_model.BitMapData` (see `specs/features/completed/005-structured-name-vs-canonical-id/design.md`'s
    `BitMapData.create`), not the one-line value swap the Affected components table describes.
 
 The "Affected components"/"Domain model changes"/"Alternatives considered" sections below are
@@ -24,7 +24,7 @@ than rewritten to match the mechanism that actually shipped, which would need it
 pass to describe accurately. Treat every `to_yaml_data`/`from_yaml_data`/`__decode_module`
 reference below as describing the pre-RM7 mechanism this spec was implemented against, not
 current code. Likewise, every `addRegister`/`addField`/`addModule` (camelCase) method name below
-predates `specs/features/013-structure-to-core-elements-migration/`'s PEP-8 cleanup — current
+predates `specs/features/completed/013-structure-to-core-elements-migration/`'s PEP-8 cleanup — current
 names are `add_register`/`add_field`/`add_module`.
 
 ## Summary

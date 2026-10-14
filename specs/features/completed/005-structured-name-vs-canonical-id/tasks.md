@@ -319,7 +319,7 @@ Implements: `design.md` in this directory
        which point the "doesn't yet appear" caveat is the one line that would need updating.
 - [x] 16. Decided: defer legacy `core/elements/` layer wiring to a follow-up spec rather
        than pulling it into this one. Recorded as an actual spec reference, not just a
-       sentence — created `specs/features/006-legacy-layer-structured-name-wiring/` (next
+       sentence — created `specs/features/completed/006-legacy-layer-structured-name-wiring/` (next
        unused number per `specs/features/README.md`'s single-sequence rule across
        `system/`+`features/`) with a `requirements.md` stub: a filled-in Problem statement
        (grounded in task 14's finding that the legacy layer and `core/io_model/` aren't

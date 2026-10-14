@@ -463,7 +463,7 @@ dependency on the three-class chain and can land first as an independent, low-ri
 
       Verified: `grep -rn "structure/elements\|structure\.elements"` across all three files —
       zero remaining matches.
-- [x] 25. Corrected `specs/features/006-legacy-layer-structured-name-wiring/{design,tasks}.md`
+- [x] 25. Corrected `specs/features/completed/006-legacy-layer-structured-name-wiring/{design,tasks}.md`
       — the concrete unblock for resuming that paused work. Needed substantially more than the
       mechanical path swap `001`/`004` did: `006` cites specific old filenames
       (`module.py`/`register.py`/`field.py`/`instance.py`), specific old line numbers, and
@@ -589,12 +589,12 @@ dependency on the three-class chain and can land first as an independent, low-ri
       - `pre-commit run --all-files` — all 6 hooks passed: virtual environment/`uv.lock` check,
         Ruff formatting, Ruff lint, mypy, unit tests, coverage.
 
-      This is the closing checkpoint for `specs/features/013-structure-to-core-elements-
+      This is the closing checkpoint for `specs/features/completed/013-structure-to-core-elements-
       migration/` — every task (1–29) is now checked off. `structure/elements/` no longer
       exists anywhere in `registermap/` or `tests/`; `Field`/`Register`/`RegisterInstance`/
       `Module` all live under `core/elements/{field,register,module}/` as private,
       underscore-prefixed, snake_case, fully type-annotated modules matching every other
       `core/` subpackage, with `addRegister`/`addField` as the one deliberate, documented
       exception. Every spec and CLAUDE.md reference to the old location has been corrected.
-      `specs/features/006-legacy-layer-structured-name-wiring/` is unblocked and ready to
+      `specs/features/completed/006-legacy-layer-structured-name-wiring/` is unblocked and ready to
       resume against the new paths whenever picked back up.

@@ -214,7 +214,7 @@ A field with no `dataType` key loads and behaves exactly as it does today.
   model changes" section builds on that directly rather than the two-independent-representations
   precedent this bullet originally described).
 - §6 (YAML compatibility): covered above — additive, optional keys only.
-- §7 (match surrounding convention) — **updated per `specs/features/013-structure-to-core-
+- §7 (match surrounding convention) — **updated per `specs/features/completed/013-structure-to-core-
   elements-migration/`**, which landed after this requirements doc was first written and
   changed what "surrounding convention" means here: `core/elements/field/`'s *internal* Python
   style (locals, private methods, class/attribute naming) is no longer legacy camelCase — `013`

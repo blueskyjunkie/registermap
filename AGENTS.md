@@ -234,7 +234,7 @@ When adding or changing fields to a pydantic model in `core/io_model/`, ensure e
 
 ### Mixed naming/style conventions
 
-As of `specs/features/013-structure-to-core-elements-migration/`, the `structure/` package no
+As of `specs/features/completed/013-structure-to-core-elements-migration/`, the `structure/` package no
 longer exists — `Module`/`Register`/`RegisterInstance`/`Field` now live under
 `core/elements/{module,register,field}/`, each as a private, underscore-prefixed module
 (`_module.py`, `_register.py`, `_instance.py`, `_field.py`, `_parameters.py`, `_interface.py`,

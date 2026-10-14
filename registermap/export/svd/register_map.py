@@ -47,7 +47,7 @@ class _Instance(typing.NamedTuple):
 # Register mode -> CMSIS-SVD <access>. w1c/w0c are write-to-clear, which SVD
 # only expresses via modifiedWriteValues; write-only is a conservative
 # approximation until that is supported. See the "Export impact"
-# section of specs/features/014-cmsis-svd-export/design.md.
+# section of specs/features/completed/014-cmsis-svd-export/design.md.
 _SVD_ACCESS_BY_MODE: typing.Dict[str, str] = {
     "ro": "read-only",
     "rw": "read-write",

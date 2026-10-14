@@ -3,7 +3,7 @@
 Status: Approved
 Author:
 Date: 2026-08-13
-Related spec(s): `specs/features/013-structure-to-core-elements-migration/` (this spec resolves
+Related spec(s): `specs/features/completed/013-structure-to-core-elements-migration/` (this spec resolves
 that spec's own deferred "public API naming" open question — see its `design.md`'s "Decision:
 public method naming" section and `requirements.md`'s first Open question), `specs/constitution.md`
 §7 (this spec is the explicit, acknowledged exception §7 anticipates — see Constitution

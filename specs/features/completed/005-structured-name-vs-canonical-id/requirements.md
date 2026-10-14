@@ -1,6 +1,6 @@
 # Requirements: Structured Name vs. Canonical Id
 
-Status: Draft
+Status: Complete
 Author: Russell Smiley
 Date: 2026-08-03
 Related spec(s): `specs/system/001-domain-model-and-propagation/` (canonical id, name scoping

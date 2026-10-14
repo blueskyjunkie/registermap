@@ -10,7 +10,7 @@ Implements: `requirements.md` Goal 1 in this directory (as shipped in commit `7e
 
 Only Goal 1: make `ModuleData`/`RegisterData`/`FieldData` preserve arbitrary extra YAML keys
 through `model_validate`/`model_dump`. This was pulled out of `012`'s full (still-draft) scope
-as a standalone prerequisite by `specs/features/006-legacy-layer-structured-name-wiring/`'s task
+as a standalone prerequisite by `specs/features/completed/006-legacy-layer-structured-name-wiring/`'s task
 14 revision, which needed it to safely attempt full `io_model` field aliasing without risking
 the data-loss regression `012`'s requirements.md's Problem statement describes. Goal 2
 (verifying a real full wrap of `Module`/`Register`/`Field` doesn't regress the guarantee) is

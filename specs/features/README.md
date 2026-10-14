@@ -16,6 +16,6 @@ See `specs/README.md` for the workflow (agree requirements → agree design → 
 tasks) and `specs/constitution.md` for the principles every design must respect or explicitly
 justify deviating from.
 
-Once a feature ships, leave its spec directory in place — completed `tasks.md` checklists and
+Once a feature ships, move its spec directory to `completed/` (keep it whole) — completed `tasks.md` checklists and
 the `design.md` they implement are the historical record of what was built and why, which is
 more durable and more precise than a commit message.

@@ -14,7 +14,7 @@ Historical status: Partially implemented — minimal slice (extra="allow" on `Mo
 Author:
 Date:
 Related spec(s): `specs/system/004-io-model-migration/` (the wrapping pattern this gap blocks
-the completion of), `specs/features/006-legacy-layer-structured-name-wiring/` (where this gap
+the completion of), `specs/features/completed/006-legacy-layer-structured-name-wiring/` (where this gap
 was found, in `design.md`'s Alternative 1 — the eventual full-`io_model`-wrap end state for
 `Module`/`Register`/`Field`), `docs/user-defined-parameters.rst` (the user-facing feature this
 gap affects)

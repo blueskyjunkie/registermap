@@ -3,7 +3,7 @@
 Status: Draft
 Author: Russell Smiley
 Date: 2026-08-10
-Related spec(s): `specs/features/014-cmsis-svd-export/` (split out of the same original
+Related spec(s): `specs/features/completed/014-cmsis-svd-export/` (split out of the same original
 combined spec, `specs/features/007-cmsis-svd-import-export/`, now retired; this spec inherits
 `014`'s target CMSIS-SVD schema version and XML-library decision rather than re-deciding them,
 and owns the cross-feature round-trip acceptance criterion, since it ships second and needs

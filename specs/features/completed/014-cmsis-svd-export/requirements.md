@@ -3,7 +3,7 @@
 Status: Approved
 Author: Russell Smiley
 Date: 2026-09-17
-Related spec(s): `specs/system/003-export-pipeline/` (fourth `export-map` language following `c`/`c++`/`rust` pattern), `specs/features/015-cmsis-svd-import/` (split out of the same original combined spec as import, import depends on export's XML approach here), `specs/features/009-rust-export/` (field bit-offset derivation precedent), `specs/constitution.md` §1, §6, §9
+Related spec(s): `specs/system/003-export-pipeline/` (fourth `export-map` language following `c`/`c++`/`rust` pattern), `specs/features/015-cmsis-svd-import/` (split out of the same original combined spec as import, import depends on export's XML approach here), `specs/features/completed/009-rust-export/` (field bit-offset derivation precedent), `specs/constitution.md` §1, §6, §9
 
 ## Problem statement
 

@@ -1,15 +1,15 @@
 # Requirements: Legacy Layer `structured_name` Wiring
 
-Status: Reviewed
+Status: Complete
 Author:
 Date:
-Related spec(s): `specs/features/005-structured-name-vs-canonical-id/` (introduces
+Related spec(s): `specs/features/completed/005-structured-name-vs-canonical-id/` (introduces
 `structured_name` in `core/io_model/`; this spec is its named follow-up, per that spec's
 `design.md` "Open questions / risks" and `tasks.md` task 16), `specs/system/004-io-model-migration/`
 (the incremental per-class wrapping pattern this spec's design should follow)
 
 **Correction (post-implementation, spec-reviewer audit, 2026-09-13):** this document predates
-both `specs/features/013-structure-to-core-elements-migration/` and RM7 of
+both `specs/features/completed/013-structure-to-core-elements-migration/` and RM7 of
 `specs/system/004-io-model-migration/`. Every `addModule`/`addRegister`/`addField` (camelCase)
 below is `013`'s later `add_module`/`add_register`/`add_field` in current code, and every
 `structure/elements/` reference already updated above was itself a `013`-era rename (from
@@ -20,7 +20,7 @@ old camelCase filenames could not be preserved and were removed rather than gues
 
 ## Problem statement
 
-`specs/features/005-structured-name-vs-canonical-id/` gives every module, register, and field
+`specs/features/completed/005-structured-name-vs-canonical-id/` gives every module, register, and field
 a permanent `structured_name` identity in `core/io_model/`, and wires internal references
 (`FieldData.parent`, `BitMapData.destination_id`) to use it instead of a renameable name. But
 that spec deliberately scoped its implementation to `core/io_model/` only (Non-goal 3) — the

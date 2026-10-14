@@ -717,7 +717,7 @@ import ...` in the 8 production files and 5 `__init__.py` re-export modules, the
 module strings in `tests/ci/{unit/export/**,integration}/` (imports and `mocker.patch`
 targets like `"registermap.export.c.registerMap.Output._Output__create_directories"`), and
 the live docs referencing the package path (`CLAUDE.md`, `specs/constitution.md`, and
-`specs/system/003-export-pipeline/{design,requirements}.md`). `specs/features/016-*/` itself
+`specs/system/003-export-pipeline/{design,requirements}.md`). `specs/features/completed/016-*/` itself
 left untouched as the historical record, matching `013`'s own precedent (its specs still say
 `structure/`). Deliberately NOT renamed: `self.registerMap` test-fixture attributes in
 `test_export_module_base.py`/`test_c_register_map_output.py`/`test_cpp_register_map_output.py`

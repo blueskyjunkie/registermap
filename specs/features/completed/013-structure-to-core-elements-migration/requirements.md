@@ -60,7 +60,7 @@ adds to what has to be corrected afterward.
 7. Correct every `structure/elements/` file:line reference in specs that haven't shipped
    against the old paths: `specs/system/001-domain-model-and-propagation/` and
    `specs/system/004-io-model-migration/` (retroactive architecture specs — correct to match
-   reality after this lands), `specs/features/006-legacy-layer-structured-name-wiring/`
+   reality after this lands), `specs/features/completed/006-legacy-layer-structured-name-wiring/`
    (paused specifically for this — its `design.md`/`tasks.md` file:line references need
    updating before that work resumes), `specs/features/007,008,010,011` (`Draft`,
    unimplemented — update so whoever implements them isn't handed stale paths), and
@@ -143,7 +143,7 @@ public API surface per `registermap/__init__.py`'s exports).
   run, then it is green with coverage at or above the 90% floor.
 - Given `make -C tests/ci/export/c all` and `make -C tests/ci/export/cpp all`, when run after
   migration, then both still pass unchanged.
-- Given `specs/features/006-legacy-layer-structured-name-wiring/design.md`'s Affected
+- Given `specs/features/completed/006-legacy-layer-structured-name-wiring/design.md`'s Affected
   components table, when re-read after this migration, then every file path it cites resolves
   to a real file at that path.
 

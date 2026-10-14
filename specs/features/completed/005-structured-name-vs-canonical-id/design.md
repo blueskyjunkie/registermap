@@ -1,6 +1,6 @@
 # Design: Structured Name vs. Canonical Id
 
-Status: Draft
+Status: Complete
 Implements: `requirements.md` in this directory
 
 ## Summary
@@ -161,7 +161,7 @@ change since exporters currently have no reason to touch `structured_name` at al
 ## Open questions / risks
 
 - **Resolved** (`tasks.md` task 16): legacy `core/elements/` layer wiring is deferred to
-  a follow-up spec, `specs/features/006-legacy-layer-structured-name-wiring/`, rather than
+  a follow-up spec, `specs/features/completed/006-legacy-layer-structured-name-wiring/`, rather than
   pulled into this spec's implementation. This confirms the leaning already stated above,
   reinforced by a concrete finding from this spec's own task 14: the legacy layer and
   `core/io_model/` are not connected for this purpose today at all (`registermap.load`/`save`

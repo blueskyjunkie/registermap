@@ -38,7 +38,7 @@ not just a source tree.
 
 None — per constitution.md §9, the exporter only reads resolved state; identical note to the
 existing C/C++/Rust designs (`specs/system/003-export-pipeline/design.md`,
-`specs/features/009-rust-export/design.md`).
+`specs/features/completed/009-rust-export/design.md`).
 
 ## Rendering pipeline
 
@@ -211,7 +211,7 @@ Rust settled on (`export/rust/arguments.py`) for the same collision-avoidance ro
 `--include-prefix` plays for C/C++: when non-empty, generated `.zig` files are written under
 `<output>/<module_prefix>/` and `root.zig` nests re-exports accordingly — same physical-
 subdirectory consequence Rust's `--module-prefix` has for its own file-backed `mod` system
-(`specs/features/009-rust-export/design.md`'s task-11 addendum), even though Zig's `@import`
+(`specs/features/completed/009-rust-export/design.md`'s task-11 addendum), even though Zig's `@import`
 is plain relative-path-based and doesn't need Rust's inline-module-block machinery to achieve
 it. Whether two register maps can coexist under one `build.zig`/`build.zig.zon` via two
 different `--module-prefix` values targeting the same `<output>` tree is now answered by
