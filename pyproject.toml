@@ -14,7 +14,8 @@ license = {file = "LICENSE"}
 
 # Only support active Python releases
 # https://devguide.python.org/versions/
-requires-python = ">=3.11"
+# 20261203: limiting older versions to avoid security warnings about certifi transitive dependency
+requires-python = ">=3.13"
 
 dependencies = [
     "jinja2>=3.1.6",
@@ -33,7 +34,7 @@ dev = [
     "types-pyyaml>=6.0.12.20260724",
 ]
 docs = [
-    "sphinx>=8.2.0",
+    "sphinx>=9.2.0",
 ]
 
 [project.urls]
