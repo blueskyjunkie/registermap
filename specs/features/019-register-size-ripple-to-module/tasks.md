@@ -24,12 +24,13 @@ pin behaviour, docs and the final gate.
       (identity guard, a duplicate-name rejection must not delete the existing element);
       observer-count unchanged after add-then-discard.
       (Divergence: signature takes `element` for the identity guard; see design.md.)
-- [ ] 3. `observe_last_address` flag on `ElementList`. Unit tests first: with the flag,
+- [x] 3. `observe_last_address` flag on `ElementList`. Unit tests first: with the flag,
       owner is notified when the last element's own `address_change_notifier` fires and not
       when a middle element's does; subscription moves to the new last element on append;
       `discard` of the last element re-points to the previous one; subscription is made only
       after `previous_element` assignment and the first address review; without the flag
       (RegisterMap's modules list) behaviour is unchanged.
+      `discard` of a non-last element raises and changes nothing (amended 2026-12-03).
 - [ ] 4. Enable the flag in `RegistersParameter` (`core/elements/module/_parameters.py`).
       Integration test first (`tests/ci/integration/test_register_size_ripple.py`, created
       here): the reproduced scenario, `r.add_field("wide", (8, 15))` on a register in `m0`
@@ -42,11 +43,15 @@ pin behaviour, docs and the final gate.
       design.md risk 1. If over, stop and surface to the user with the proposed mitigation
       (skip review while the owner is mid-review, or track last end address) before
       building further; tasks 6 onward do not start until this passes.
+      The 1.25 bound applies to every 500-register row of the baseline table, including the
+      growth build (amended 2026-12-03).
 - [ ] 6. `Module.__discard_added_register` uses `ElementList.discard`
       (`core/elements/module/_module.py`). Existing
       `tests/ci/integration/test_module_add_register_atomic.py` cases stay green; add a case
       where the failing add happens after the last-element subscription exists (the
       subscription is restored to the previous last register).
+      `discard` raises for a non-last entry; the rollback relies on the discarded register being
+      last, so that this never replaces the original exception.
 - [ ] 7. Guard flag on `Register.review_size_change` (returns early while set) and removal of
       `__size_change_made` (`core/elements/register/_register.py`). Pure refactor slice,
       existing tests stay green. Unit tests first: guard blocks a size review while set and

@@ -23,9 +23,14 @@ import pytest
 
 from registermap.core._observable import Observable
 from registermap.core.elements.base import ElementList
+from registermap.exceptions import ConfigurationError
 
 Entries = typing.List[typing.Tuple[str, int]]
-Observers = typing.Tuple[typing.List[typing.Any], typing.List[typing.Any]]
+Observers = typing.Tuple[
+    typing.List[typing.Any],
+    typing.List[typing.Any],
+    typing.List[typing.Any],
+]
 
 
 def entries(elements: ElementList) -> Entries:
@@ -33,12 +38,24 @@ def entries(elements: ElementList) -> Entries:
     return [(key, id(value)) for key, value in elements.items()]
 
 
+class RecordingObserver:
+    """Observer that records which observables notified it."""
+
+    def __init__(self) -> None:
+        self.notified_by: typing.List[Observable] = []
+
+    def update(
+        self, observable: Observable, arguments: typing.Any = None
+    ) -> None:
+        self.notified_by.append(observable)
+
+
 class FakeOwner:
     """Minimal owner of an ``ElementList``."""
 
     def __init__(self) -> None:
         self.first_element = None
-        self.size_observer = object()
+        self.size_observer = RecordingObserver()
 
 
 class FakeConstraints:
@@ -54,6 +71,7 @@ class FakeElement:
     def __init__(self) -> None:
         self.previous_element: typing.Any = None
         self.size_change_notifier = Observable()
+        self.address_change_notifier = Observable()
         self.constraints = FakeConstraints()
 
     def __getitem__(self, key: str) -> typing.Any:
@@ -66,6 +84,7 @@ class FakeElement:
         return (
             list(self.size_change_notifier.observers),
             list(self.constraints.address_change_notifier.observers),
+            list(self.address_change_notifier.observers),
         )
 
 
@@ -93,6 +112,25 @@ class UnlinkableElement(FakeElement):
     def previous_element(self, value: typing.Any) -> None:
         if value is not None:
             raise LinkError()
+
+
+class ReviewError(Exception):
+    """Failure raised while reviewing an ``UnreviewableElement``."""
+
+
+class UnreviewableElement(FakeElement):
+    """Element that records its state, then fails its address review."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.at_review: typing.Tuple[typing.Any, typing.List[typing.Any]]
+
+    def review_address_change(self) -> None:
+        self.at_review = (
+            self.previous_element,
+            list(self.address_change_notifier.observers),
+        )
+        raise ReviewError()
 
 
 class TestElementListDiscard:
@@ -208,3 +246,148 @@ class TestElementListDiscard:
         elements.discard("absent", stranger)
 
         assert state() == before_discard
+
+    @pytest.mark.parametrize("observe_last_address", [True, False])
+    def test_discard_of_element_that_is_not_last_raises_and_changes_nothing(
+        self, observe_last_address: bool
+    ) -> None:
+        elements = ElementList(
+            FakeOwner(), observe_last_address=observe_last_address
+        )
+        added = [FakeElement(), FakeElement(), FakeElement()]
+        for index, element in enumerate(added):
+            elements[str(index)] = element
+
+        def state() -> typing.Tuple[Entries, typing.List[Observers]]:
+            return (entries(elements), [x.observers() for x in added])
+
+        before_discard = state()
+
+        with pytest.raises(ConfigurationError):
+            elements.discard("1", added[1])
+
+        assert state() == before_discard
+
+
+class TestElementListObserveLastAddress:
+    def test_owner_is_notified_by_address_change_of_last_element_only(
+        self,
+    ) -> None:
+        owner = FakeOwner()
+        elements = ElementList(owner, observe_last_address=True)
+        added = [FakeElement(), FakeElement(), FakeElement()]
+        for index, element in enumerate(added):
+            elements[str(index)] = element
+
+        for element in added:
+            element.address_change_notifier.notify_observers()
+
+        assert owner.size_observer.notified_by == [
+            added[-1].address_change_notifier
+        ]
+
+    @pytest.mark.parametrize("count, subscribed", [(3, [1]), (1, [])])
+    def test_discard_of_last_element_moves_address_subscription_back(
+        self, count: int, subscribed: typing.List[int]
+    ) -> None:
+        owner = FakeOwner()
+        elements = ElementList(owner, observe_last_address=True)
+        added = [FakeElement() for _ in range(count)]
+        for index, element in enumerate(added):
+            elements[str(index)] = element
+
+        elements.discard(str(count - 1), added[-1])
+        for element in added:
+            element.address_change_notifier.notify_observers()
+
+        assert owner.size_observer.notified_by == [
+            added[index].address_change_notifier for index in subscribed
+        ]
+
+    def test_failed_add_and_its_discard_leave_address_on_previous_element(
+        self,
+    ) -> None:
+        owner = FakeOwner()
+        elements = ElementList(owner, observe_last_address=True)
+        first = FakeElement()
+        failed = UnreviewableElement()
+        elements["first"] = first
+
+        def subscribers() -> typing.Tuple[typing.List[typing.Any], ...]:
+            return (
+                list(first.address_change_notifier.observers),
+                list(failed.address_change_notifier.observers),
+            )
+
+        with pytest.raises(ReviewError):
+            elements["failed"] = failed
+        after_failure = subscribers()
+        elements.discard("failed", failed)
+
+        previous_only = ([owner.size_observer], [])
+        assert (failed.at_review, after_failure, subscribers()) == (
+            (first, []),
+            previous_only,
+            previous_only,
+        )
+
+    def test_overwrite_of_middle_key_keeps_address_subscription_on_last(
+        self,
+    ) -> None:
+        owner = FakeOwner()
+        elements = ElementList(owner, observe_last_address=True)
+        added = [FakeElement(), FakeElement(), FakeElement()]
+        for index, element in enumerate(added):
+            elements[str(index)] = element
+        replacement = FakeElement()
+
+        elements["1"] = replacement
+        for element in (*added, replacement):
+            element.address_change_notifier.notify_observers()
+
+        assert owner.size_observer.notified_by == [
+            added[-1].address_change_notifier
+        ]
+
+    def test_overwrite_of_last_key_moves_address_subscription_to_replacement(
+        self,
+    ) -> None:
+        owner = FakeOwner()
+        elements = ElementList(owner, observe_last_address=True)
+        added = [FakeElement(), FakeElement(), FakeElement()]
+        for index, element in enumerate(added):
+            elements[str(index)] = element
+        replacement = FakeElement()
+
+        elements["2"] = replacement
+        for element in (*added, replacement):
+            element.address_change_notifier.notify_observers()
+
+        assert owner.size_observer.notified_by == [
+            replacement.address_change_notifier
+        ]
+
+    def test_owner_never_subscribes_to_element_address_without_flag(
+        self,
+    ) -> None:
+        owner = FakeOwner()
+        elements = ElementList(owner)
+        first = FakeElement()
+        second = FakeElement()
+
+        def state() -> typing.Tuple[Observers, Observers]:
+            return (first.observers(), second.observers())
+
+        elements["first"] = first
+        after_first = state()
+        elements["second"] = second
+        after_second = state()
+        elements.discard("second", second)
+
+        linked: Observers = ([owner.size_observer], [owner.size_observer], [])
+        unlinked: Observers = ([], [], [])
+        assert (after_first, after_second, state()) == (
+            (linked, unlinked),
+            (linked, linked),
+            (linked, unlinked),
+        )

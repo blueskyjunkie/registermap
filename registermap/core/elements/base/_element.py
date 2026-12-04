@@ -20,6 +20,8 @@
 import collections
 import typing
 
+from ....exceptions import ConfigurationError
+
 _T = typing.TypeVar("_T", bound="ElementList")
 
 
@@ -32,13 +34,20 @@ class ElementList(collections.OrderedDict):
     address and size changes.
     """
 
-    def __init__(self: _T, owner: typing.Any) -> None:
+    def __init__(
+        self: _T, owner: typing.Any, observe_last_address: bool = False
+    ) -> None:
         """
         :param owner: RegisterMap or Module object who "owns" the list of sub
         elements.
+        :param observe_last_address: When True, the owner is also subscribed to
+        the address change notifier of the last element in the list, and that
+        subscription moves to each element that becomes the last entry (an
+        appended element, or a replacement of the last key).
         """
         super().__init__()
         self.__owner = owner
+        self.__observe_last_address = observe_last_address
 
     def __setitem__(self: _T, key: str, value: typing.Any) -> None:
         try:
@@ -47,6 +56,12 @@ class ElementList(collections.OrderedDict):
         except StopIteration:
             # This is the first register added.
             previous_element = self.__owner.first_element
+
+        # Only needed for the last-address subscription; None when the list was
+        # empty, so the owner's first element is never touched.
+        previous_last = (
+            previous_element if self and self.__observe_last_address else None
+        )
 
         super().__setitem__(key, value)
 
@@ -64,20 +79,58 @@ class ElementList(collections.OrderedDict):
         )
         value.review_address_change()
 
+        # Only a set that leaves ``key`` as the last entry (an append, or a
+        # replacement of the last key) moves the subscription. Overwriting an
+        # earlier key leaves the last entry, and so the subscription, unchanged.
+        if self.__observe_last_address and next(reversed(self)) == key:
+            self.__move_last_address_subscription(previous_last, value)
+
+    def __move_last_address_subscription(
+        self: _T,
+        previous_last: typing.Optional[typing.Any],
+        last: typing.Optional[typing.Any],
+    ) -> None:
+        """Subscribe the owner to the address of ``last`` only.
+
+        The owner's subscription to ``previous_last`` is removed first, so the
+        same element being re-added as last is left subscribed exactly once.
+        ``previous_last`` is None when the list was empty; the owner's first
+        element is not in the list and is not touched. ``last`` is None when the
+        list is left empty, in which case the owner holds no address
+        subscription.
+        """
+        observer = self.__owner.size_observer
+        if previous_last is not None:
+            notifier = previous_last.address_change_notifier
+            if observer in notifier.observers:
+                notifier.remove_observer(observer)
+        if last is not None:
+            last.address_change_notifier.add_observer(observer)
+
     def discard(self: _T, key: str, element: typing.Any) -> None:
-        """Remove an element and the owner subscriptions added for it.
+        """Undo the latest add of an element, removing its owner subscriptions.
 
-        Reverses the owner-side subscriptions made by ``__setitem__``, skipping
-        any that were never made (e.g. after a failed add). Intended to undo the
-        latest add; does not relink a successor's previous_element.
+        Only the latest add is undone. Owner-side subscriptions that were never
+        made (e.g. after a failed add) are skipped. When the list observes the
+        last address, the owner's address subscription moves back to the new
+        last entry, or is dropped if the list becomes empty. Does not notify
+        observers. Absent keys and entries that are not ``element`` are ignored
+        silently.
 
-        Args:
-            key: Name the element is stored under in the list.
-            element: Element that was added under ``key``. Ignored unless it is
-                the stored entry.
+        :param key: Name the element is stored under in the list.
+        :param element: Element that was added under ``key``. Ignored unless it
+            is the stored entry.
+        :raises ConfigurationError: If ``element`` is the stored entry under
+            ``key`` but not the last entry. Nothing changes, because the
+            successor's ``previous_element`` is never relinked.
         """
         if key not in self or self[key] is not element:
             return
+
+        if next(reversed(self)) != key:
+            raise ConfigurationError(
+                f"Cannot discard '{key}': it is not the last entry."
+            )
 
         observer = self.__owner.size_observer
         size_notifier = element.size_change_notifier
@@ -87,3 +140,8 @@ class ElementList(collections.OrderedDict):
         if observer in address_notifier.observers:
             address_notifier.remove_observer(observer)
         super().__delitem__(key)
+
+        if self.__observe_last_address:
+            remaining_key = next(reversed(self), None)
+            new_last = None if remaining_key is None else self[remaining_key]
+            self.__move_last_address_subscription(element, new_last)
