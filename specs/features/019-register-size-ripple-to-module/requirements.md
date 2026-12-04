@@ -137,7 +137,8 @@ module, so it already reads correct values; no change to exported output is expe
 - No whole-map recalculation pass. Extra module reviews triggered by register address
   moves are measured before and after on the largest existing fixture (and a synthetic
   map of 500 registers built incrementally); the change is accepted only if the
-  incremental build time grows by no more than a bound agreed in `design.md`.
+  incremental build time grows by no more than a bound agreed in `design.md`. (Sequencing
+  amended 2026-12-03: see `design.md` risk 1.)
 
 ## Acceptance criteria
 

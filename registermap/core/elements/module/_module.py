@@ -525,17 +525,20 @@ class Module(
     ) -> None:
         # A rejected add_register must leave no trace: the register, its name
         # and its structured-name index are removed and its observers
-        # detached. Only entries that are this register are removed, so a
-        # duplicate-name rejection cannot drop the existing register.
+        # detached. ElementList.discard removes only the entry that is this
+        # register (a duplicate-name rejection leaves the existing register
+        # alone) and, since the rejected register is always the most recent
+        # add, it is always the last entry, so discard does not raise here and
+        # cannot replace the original exception. It does not notify: when the
+        # ripple rejects the register, notify_or_restore re-notifies after
+        # this; add_register's earlier failure path does not re-notify.
         register._detach_observers()
         if self.__next_register_index != previous_next_register_index:
             self.__next_register_index = previous_next_register_index
             self.__mirror_next_register_index_to_base()
 
         self.__set_collection.register_set.discard(register)
-        registers = self.__core_data["registers"].value
-        if registers.get(register["name"]) is register:
-            del registers[register["name"]]
+        self.__core_data["registers"].value.discard(register["name"], register)
 
     def __validate_added_register(self: _T, register: RegisterInstance) -> None:
         def check_span() -> None:

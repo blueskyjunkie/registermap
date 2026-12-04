@@ -110,6 +110,20 @@ def test_rejected_register_leaves_no_observers():
     assert before == _observer_state(this_map, modules)
 
 
+def test_previous_last_register_moves_module_end_after_rejection():
+    _, modules = _build_map()
+    with pytest.raises(ConstraintError):
+        modules[0].add_register("r3")
+    modules[1]["constraints"]["fixedAddress"] = 8
+
+    # Growing the first register moves "r2", the last register again, to
+    # address 2; the module must follow it.
+    modules[0]["registers"]["r"].add_field("wide", (8, 15))
+
+    assert modules[0]["registers"]["r2"].start_address == 2
+    assert (modules[0].end_address, modules[0].span_memory_units) == (2, 3)
+
+
 def test_duplicate_name_rejection_keeps_existing_register_and_observers():
     this_map, modules = _build_map()
     existing = modules[0]["registers"]["r"]

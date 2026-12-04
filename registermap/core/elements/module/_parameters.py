@@ -52,7 +52,10 @@ class RegistersParameter(Parameter):
             self.address_change_notifier.notify_observers()
 
     def __init__(self: _T, owner: typing.Any) -> None:
-        super().__init__(self.__parameter_name, ElementList(self))
+        super().__init__(
+            self.__parameter_name,
+            ElementList(self, observe_last_address=True),
+        )
 
         self.__owner = owner
 

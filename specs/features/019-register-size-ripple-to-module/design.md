@@ -209,6 +209,10 @@ existing `test_*_atomic.py` files unchanged apart from dropping the stale-baseli
    count beyond the formula in the test plan. If over, mitigate (skip review
    while the owner is mid-review, or track the last end address) before landing.
 
+   Sequencing (amended 2026-12-03, user decision): tasks 4 and 6 are committed together
+   before the gate is measured, so the flag lands first; the gate (task 5) still blocks
+   task 7 onward, and the change is not accepted or released until it passes.
+
    **Baseline (task 1, 2026-12-03, `d905305`, Python 3.14.0, Apple M1 Pro, AC power).**
    Timings are the minimum of repeated runs; medians varied by about 20% between runs, so
    task 5 compares minima, run back to back with a re-measured baseline.

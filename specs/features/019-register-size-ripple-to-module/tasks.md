@@ -31,21 +31,23 @@ pin behaviour, docs and the final gate.
       after `previous_element` assignment and the first address review; without the flag
       (RegisterMap's modules list) behaviour is unchanged.
       `discard` of a non-last element raises and changes nothing (amended 2026-12-03).
-- [ ] 4. Enable the flag in `RegistersParameter` (`core/elements/module/_parameters.py`).
+- [x] 4. Enable the flag in `RegistersParameter` (`core/elements/module/_parameters.py`).
       Integration test first (`tests/ci/integration/test_register_size_ripple.py`, created
       here): the reproduced scenario, `r.add_field("wide", (8, 15))` on a register in `m0`
       followed by `r2` and module `m1`: span 3, end 2, `m1.base_address` 3, live equals
       reload. (FR-1, FR-2, FR-3, FR-9)
+      Built together with task 6 in one commit, so no commit has the flag on while rollback
+      still uses `del` (amended 2026-12-03, user decision).
 - [ ] 5. **Cost gate** (the only cost-bearing change has landed): repeat the task 1
       measurements on the changed code. Pass when the 500-register incremental build is at
       most 1.25 times baseline and module review count does not exceed the design formula
       (at most 1 + registers whose address changed). Record both sets of numbers in
       design.md risk 1. If over, stop and surface to the user with the proposed mitigation
       (skip review while the owner is mid-review, or track last end address) before
-      building further; tasks 6 onward do not start until this passes.
+      building further; tasks 7 onward do not start until this passes (task 6 lands with task 4, ahead of this gate).
       The 1.25 bound applies to every 500-register row of the baseline table, including the
       growth build (amended 2026-12-03).
-- [ ] 6. `Module.__discard_added_register` uses `ElementList.discard`
+- [x] 6. `Module.__discard_added_register` uses `ElementList.discard`
       (`core/elements/module/_module.py`). Existing
       `tests/ci/integration/test_module_add_register_atomic.py` cases stay green; add a case
       where the failing add happens after the last-element subscription exists (the
