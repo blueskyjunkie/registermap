@@ -63,3 +63,27 @@ class ElementList(collections.OrderedDict):
             self.__owner.size_observer
         )
         value.review_address_change()
+
+    def discard(self: _T, key: str, element: typing.Any) -> None:
+        """Remove an element and the owner subscriptions added for it.
+
+        Reverses the owner-side subscriptions made by ``__setitem__``, skipping
+        any that were never made (e.g. after a failed add). Intended to undo the
+        latest add; does not relink a successor's previous_element.
+
+        Args:
+            key: Name the element is stored under in the list.
+            element: Element that was added under ``key``. Ignored unless it is
+                the stored entry.
+        """
+        if key not in self or self[key] is not element:
+            return
+
+        observer = self.__owner.size_observer
+        size_notifier = element.size_change_notifier
+        address_notifier = element["constraints"].address_change_notifier
+        if observer in size_notifier.observers:
+            size_notifier.remove_observer(observer)
+        if observer in address_notifier.observers:
+            address_notifier.remove_observer(observer)
+        super().__delitem__(key)

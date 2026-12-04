@@ -17,12 +17,13 @@ pin behaviour, docs and the final gate.
       the module end following the last register. Record the numbers and result under
       design.md "Open questions / risks" 1 and 2. Keep the probe script in the scratchpad,
       not the repo.
-- [ ] 2. `ElementList.discard(key)` (`core/elements/base/_element.py`). Unit tests first in
+- [x] 2. `ElementList.discard(key, element)` (`core/elements/base/_element.py`). Unit tests first in
       `tests/ci/unit/core/elements/base/`: removes the element and the owner-side
       subscriptions the list added for it (size notifier, constraints address notifier);
       tolerant of an absent observer or key; removes only an entry that is the given element
       (identity guard, a duplicate-name rejection must not delete the existing element);
       observer-count unchanged after add-then-discard.
+      (Divergence: signature takes `element` for the identity guard; see design.md.)
 - [ ] 3. `observe_last_address` flag on `ElementList`. Unit tests first: with the flag,
       owner is notified when the last element's own `address_change_notifier` fires and not
       when a middle element's does; subscription moves to the new last element on append;
