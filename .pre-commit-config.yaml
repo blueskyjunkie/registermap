@@ -9,7 +9,7 @@ repos:
 
   - repo: local
     hooks:
-      - entry: .venv/bin/ruff format --check
+      - entry: uv run ruff format --check
         id: formatting
         language: system
         name: Ruff formatting passes
@@ -17,7 +17,7 @@ repos:
 
   - repo: local
     hooks:
-      - entry: .venv/bin/ruff check
+      - entry: uv run ruff check
         id: linting
         language: system
         name: Ruff lint analysis passes
@@ -25,7 +25,7 @@ repos:
 
   - repo: local
     hooks:
-      - entry: .venv/bin/mypy registermap
+      - entry: uv run mypy registermap
         id: mypy
         language: system
         name: Mypy analysis passes
@@ -33,7 +33,7 @@ repos:
 
   - repo: local
     hooks:
-      - entry: .venv/bin/pytest tests/ci/unit
+      - entry: uv run pytest tests/ci/unit
         id: unit-test
         language: system
         name: Unit tests run clean
@@ -41,7 +41,7 @@ repos:
 
   - repo: local
     hooks:
-      - entry: .venv/bin/pytest --cov=registermap --cov-report=term-missing tests/ci/unit
+      - entry: uv run pytest --cov=registermap --cov-report=term-missing tests/ci/unit
         id: unit-test-check
         language: system
         name: Coverage analysis passes
