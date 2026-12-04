@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The project is now licensed under the MIT License (previously GPLv3 or
+  later). Source headers carry `SPDX-License-Identifier: MIT`.
 - Split the `spec-driven-development` agent into separate `sdd-create-spec` and
   `sdd-implement-spec` skills, each with its own entry point.
 - Setting a module's `instances` to a bool or non-integer value now raises

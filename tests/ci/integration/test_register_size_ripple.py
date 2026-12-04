@@ -1,9 +1,5 @@
 # Copyright (c) 2026 Russell Smiley
-#
-# This file is part of registerMap.
-#
-# You should have received a copy of the GNU General Public License
-# along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
+# SPDX-License-Identifier: MIT
 
 from registermap.core._registermap import RegisterMap, load, save
 

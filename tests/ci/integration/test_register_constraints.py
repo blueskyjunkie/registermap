@@ -1,10 +1,6 @@
 #
 # Copyright 2018 Russell Smiley
-#
-# This file is part of register_map.
-#
-# You should have received a copy of the GNU General Public License
-# along with register_map.  If not, see <http://www.gnu.org/licenses/>.
+# SPDX-License-Identifier: MIT
 #
 
 import pytest

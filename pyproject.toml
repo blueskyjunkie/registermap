@@ -7,7 +7,7 @@ name = "registermap"
 version = "0.0.0"
 dynamic = ["description"]
 authors = [{name = "Russell Smiley", email = "russell@bytingchipmunk.com"}]
-classifiers = ["License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)"]
+classifiers = ["License :: OSI Approved :: MIT License"]
 keywords = ["registermap", "digital", "electronic", "design", "csr"]
 readme = "README.rst"
 license = {file = "LICENSE"}

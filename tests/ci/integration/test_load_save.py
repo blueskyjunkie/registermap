@@ -1,10 +1,6 @@
 #
 # Copyright (c) 2019 Russell Smiley
-#
-# This file is part of registerMap.
-#
-# You should have received a copy of the GNU General Public License
-# along with registerMap.  If not, see <http://www.gnu.org/licenses/>.
+# SPDX-License-Identifier: MIT
 #
 
 # import the top-level module to test that load, save are importable at this
