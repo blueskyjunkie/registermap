@@ -347,7 +347,8 @@ class Module(
         call it, matching the BitMap._remove_reciprocal_map precedent for a
         cross-class-but-restricted method. May only be called once per
         module -- structured_name is permanent for the module's lifetime
-        (specs/features/completed/006-legacy-layer-structured-name-wiring/ FR-5).
+        (specs/features/completed/006-legacy-layer-structured-name-wiring/
+        FR-5).
         """
         if self.__structured_name is not None:
             raise ConfigurationError(

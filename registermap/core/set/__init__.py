@@ -35,9 +35,9 @@ class SetCollection:
         self.register_set = ElementSet()
 
         # Shared module/global-field structured_name counter
-        # (specs/features/completed/006-legacy-layer-structured-name-wiring/). Modules and
-        # global fields draw from this one interleaved sequence -- see that
-        # spec's design.md for why SetCollection (already threaded everywhere
-        # this counter is needed) is its home, rather than passing a new
-        # counter reference through every constructor.
+        # (specs/features/completed/006-legacy-layer-structured-name-wiring/).
+        # Modules and global fields draw from this one interleaved sequence --
+        # see that spec's design.md for why SetCollection (already threaded
+        # everywhere this counter is needed) is its home, rather than passing
+        # a new counter reference through every constructor.
         self.next_module_global_field_index: int = 0
