@@ -9,7 +9,7 @@ Tasks 2 to 5 fix the stale module (design part 1) and gate its cost before anyth
 built on it; tasks 6 to 11 make `add_field` transactional (design part 2); tasks 12 to 16
 pin behaviour, docs and the final gate.
 
-- [ ] 1. **Spike: baseline cost and layout assumptions** (design risks 1, 2). No production
+- [x] 1. **Spike: baseline cost and layout assumptions** (design risks 1, 2). No production
       change. Time the largest existing integration fixture and a synthetic 500-register
       incremental build (add module, add registers, add fields) on the current code; count
       `Module.review_size_change` calls for that build. Also confirm with a probe that a

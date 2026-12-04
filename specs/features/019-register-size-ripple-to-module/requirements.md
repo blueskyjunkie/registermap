@@ -67,9 +67,7 @@ a saved-and-reloaded file.
 Before:
 
 ```python
-from registermap.core import (
-    RegisterMap,
-)  # as used in docs/getting-started-using-python.rst
+from registermap.core import RegisterMap
 
 reg_map = RegisterMap()
 reg_map.memory.memory_unit_bits = 8

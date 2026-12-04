@@ -107,6 +107,8 @@ State inventory for the restore: register `__element_size`, `__next_field_index`
 `size` (link path), and nothing else, because everything that is not in the snapshot is
 written after the ripple. `map_bits` validates fully before mutating (`core/bits/_bitmap.py`),
 so a `map_bits` failure leaves nothing to unmap; a unit test pins this assumption.
+`FieldSet.add` can also raise (duplicate global name) after `map_bits` has mutated; the
+no-unmap argument relies on `add_field`'s routing making that collision unreachable.
 
 ## Constraint interactions
 
@@ -205,12 +207,37 @@ existing `test_*_atomic.py` files unchanged apart from dropping the stale-baseli
    1.25 times baseline on the 500-register synthetic map, and no growth in module review
    count beyond the formula in the test plan. If over, mitigate (skip review
    while the owner is mid-review, or track the last end address) before landing.
+
+   **Baseline (task 1, 2026-12-03, `d905305`, Python 3.14.0, Apple M1 Pro, AC power).**
+   Timings are the minimum of repeated runs; medians varied by about 20% between runs, so
+   task 5 compares minima, run back to back with a re-measured baseline.
+
+   | Case | Min time | `Module.review_size_change` calls |
+   |---|---|---|
+   | load `tests/ci/export/yaml/test-export.yml` x50 (11 runs) | 0.311 s | 350 |
+   | build 500 registers, one module (11 runs) | 1.637 s | 502 |
+   | build 500 registers, with a following module (11 runs) | 1.662 s | 1005 |
+   | as above plus a second field that grows each register while last (7 runs) | 3.006 s | 2005 |
+   | grow every register after the build, 50 / 100 / 200 registers (3 runs) | 0.009 / 0.032 / 0.115 s | 99 / 199 / 399 |
+
+   The first three builds use one 8-bit field per register, which never grows a register;
+   the last two rows are the ones that exercise the new subscription on `add_field`.
+   Build order: `add_module("m0")`, then (where present) the following module `m1` with one
+   register, then for each register `add_register` on `m0` and its `add_field` calls.
 2. **Last-element rule and unplaced elements.** The rule assumes sequential placement. The
    spike must confirm with a register pinned by `fixedAddress` in the middle, and an
    alignment constraint on a middle register, that the module end still follows.
+
+   **Confirmed (task 1, 2026-12-03).** Three 1-unit registers `a`, `b`, `c` plus a following
+   module, live and reloaded values identical in every case: `b` with `fixedAddress = 8`
+   gives module end 9, span 10, next module 10; `b` with `alignmentMemoryUnits = 4` gives
+   end 5, span 6, next module 6; both still hold after `a` grows to 2 units (the pinned or
+   aligned register absorbs the growth). `b` with `fixedAddress = 2` and `a` grown to 3
+   units raises `ConstraintError`. In all non-raising cases the module end equals the last
+   register's end, which is also the maximum register end.
 3. **RegisterMap owner untouched.** The map keeps hearing module changes through the
-   existing size notification, so the `None`-guard question in
-   `RegisterMap.review_size_change` does not arise. An integration test for
+   existing size notification and needs no new subscription. `RegisterMap.review_size_change`
+   has no guard for a module without an end address. An integration test for
    `add_module` first placement and load stays in the plan to pin it.
 4. **Guard flag on a shared global field.** Other registers holding the same global field
    receive its size notification through their unguarded size observer and run
@@ -236,6 +263,15 @@ existing `test_*_atomic.py` files unchanged apart from dropping the stale-baseli
 8. **Pre-existing: gapped registers shrink on a later review.** `Register.review_size_change`
    sizes from the sum of mapped interval widths while `add_field` sizes from the highest
    mapped bit, so a register with bits mapped above a gap (first field at (8, 15)) drops
-   from 16 to 8 bits on any later size review. This change does not introduce or fix that
+   from 16 to 8 bits on any later `Register.review_size_change`, for example via a field
+   size notification (`RegisterInstance.review_size_change` is a no-op). This change does
+   not introduce or fix that
    (non-goal 1); it is why the transaction ends without a final review. Worth its own
    issue.
+9. **Pre-existing: ripple recursion depth (found in task 1).** Address propagation recurses
+   once per following register. On `d905305`, with the default recursion limit of 1000,
+   growing the first register of a module followed by another module works up to 332
+   registers and raises `RecursionError` above that (`add_field` on an already-placed
+   register). This change adds a module review at the end of the chain, so it can lower
+   that limit slightly; task 5 re-measures it. Removing the recursion is outside this
+   spec. State after a `RecursionError` was not examined.
