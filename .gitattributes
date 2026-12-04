@@ -1,0 +1,7 @@
+/specs export-ignore
+/.agents export-ignore
+/.claude export-ignore
+/.opencode export-ignore
+/AGENTS.md export-ignore
+/CLAUDE.md export-ignore
+/opencode.jsonc export-ignore
