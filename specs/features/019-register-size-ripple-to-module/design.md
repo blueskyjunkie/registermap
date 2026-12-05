@@ -1,7 +1,7 @@
 # Design: Register Size Ripple to Module
 
 Status: Approved
-Implements: `requirements.md` in this directory (amended 2026-10-13: FR-8 reworded, FR-10 added, cost NFR gated)
+Implements: `requirements.md` in this directory (amended 2026-10-13: FR-8 reworded, FR-10 added, cost NFR gated); later amendments are dated in the body
 
 ## Summary
 
@@ -112,6 +112,8 @@ no-unmap argument relies on `add_field`'s routing making that collision unreacha
 
 ## Constraint interactions
 
+"Today" below means before this spec's changes (`d905305`).
+
 - No constraint type changes; constraints re-validate on notifications they already
   observe (constitution §3).
 - Module `fixedSizeMemoryUnits`: today the add does not raise and a later read of
@@ -181,8 +183,8 @@ Unit (`tests/ci/unit/...`, mirroring package layout):
   restores size.
 - Gapped layouts keep their size: a first field at (8, 15) on a fresh register, and
   re-mapping an existing field from (0, 7) to (8, 15), leave `size_bits == 16`.
-- Register's own `fixedSizeMemoryUnits` rejection: `to_yaml_data()` equal before and after
-  for local and global fields.
+- Register's own `fixedSizeMemoryUnits` rejection: the owning `RegisterMap.to_yaml_data()`
+  equal before and after for local and global fields.
 
 Integration (`tests/ci/integration/test_register_size_ripple.py`): one test per acceptance
 criterion in `requirements.md`, including re-mapping an existing field (FR-10), the three
@@ -310,3 +312,23 @@ existing `test_*_atomic.py` files unchanged apart from dropping the stale-baseli
    that limit slightly; task 5 re-measures it. Removing the recursion is outside this
    spec. State after a `RecursionError` was not examined.
    Re-measured at task 5 (`b181fe6`): the limit is 325 registers.
+10. **Task 7 was not behaviour neutral (recorded at task 7).** `__size_change_made` did
+    not trigger a size review; it triggered a trailing size *notification*. `add_field`
+    now notifies once when the register size differs from its size on entry, and the body
+    moved to a private method so the guard's `try/finally` stays small. Observed
+    differences, compared against `29963c5`:
+    - A growing re-map of an existing field keeps the grown size ((0, 7) then (8, 15):
+      16 bits, was 8) and notifies once with it (was twice, both at 8). With `r2` and a
+      following module `m1`: `r2` start 2, span 3, `m1.base_address` 3 (was 1, 2, 2).
+    - Until tasks 10 and 11, the same re-map under a module `fixedSizeMemoryUnits` or a
+      following module `fixedAddress` now raises `ConstraintError` (was a silent success
+      that left the register at 8 bits) and leaves the map partly changed.
+    - The old flag stayed set after YAML load, so the next `add_field` sent one extra
+      notification. That notification is gone.
+    - **Interim regression, closed by tasks 8 to 10:** the old flag also stayed set when
+      `add_field` failed after growing the register, so the next successful add resynced
+      the module. It no longer does: after a rejected overlapping add followed by a
+      non-growing add, `r2` start, span and `m1.base_address` stay at 1, 2, 2 (were 2,
+      3, 3) although `r` is 16 bits. The state straight after the failure is the same as
+      before. Do not release between task 7 and task 10.
+

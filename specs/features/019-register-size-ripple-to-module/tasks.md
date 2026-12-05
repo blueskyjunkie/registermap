@@ -54,12 +54,16 @@ pin behaviour, docs and the final gate.
       subscription is restored to the previous last register).
       `discard` raises for a non-last entry; the rollback relies on the discarded register being
       last, so that this never replaces the original exception.
-- [ ] 7. Guard flag on `Register.review_size_change` (returns early while set) and removal of
-      `__size_change_made` (`core/elements/register/_register.py`). Pure refactor slice,
-      existing tests stay green. Unit tests first: guard blocks a size review while set and
+- [x] 7. Guard flag on `Register.review_size_change` (returns early while set) and removal of
+      `__size_change_made` (`core/elements/register/_register.py`). Existing tests stay
+      green (first planned as a pure refactor; see the divergence note). Unit tests first: guard blocks a size review while set and
       is cleared after success and after failure; a first field at (8, 15) on a fresh
       register, and an existing field re-mapped from (0, 7) to (8, 15), keep
       `size_bits == 16` (no final size review).
+      (Divergence: not behaviour neutral. A growing re-map now keeps 16 bits, so the
+      size part of the task 10 integration test already holds and its RED must come
+      from rollback; a failed growing add is no longer resynced by the next add until
+      tasks 8 to 10 land. See design.md risk 10.)
 - [ ] 8. `add_field` transaction for the **new local field** path. Unit tests first
       (`tests/ci/unit/core/elements/register/`): a raising size observer leaves `size_bits`,
       `next_field_index` and its `RegisterData` mirror, the global counter, field set, fields
@@ -70,11 +74,13 @@ pin behaviour, docs and the final gate.
       as task 8 plus `set_collection.next_module_global_field_index` restored.
 - [ ] 10. Transaction for the **link-to-existing field** path (re-map, FR-10), local and
       global. Unit tests first: existing field's `size` is in the snapshot and restored on
-      failure through `Field.__setitem__("size", old)` with the guard set; integration test
+      failure through `Field.__setitem__("size", old)` with the guard set (this is the
+      RED); integration test, characterization since task 7 (it already passes):
       `r.add_field("f", (8, 15), (8, 15))` grows the register to 16 bits, `r2` start 2, span
       3, end 2, `m1.base_address` 3, live equals reload.
 - [ ] 11. Rejection cases. Unit tests first: register's own `fixedSizeMemoryUnits` rejection
-      leaves `to_yaml_data()` equal before and after, for local and global fields (FR-8).
+      leaves the owning `RegisterMap.to_yaml_data()` equal before and after, for local and
+      global fields (FR-8).
       Integration (`test_register_size_ripple.py`): module `fixedSizeMemoryUnits` (FR-6),
       following module `fixedAddress` (FR-7) and register's own `fixedSizeMemoryUnits`
       (FR-8, local and global fields) reject with `ConstraintError`, whole-map state

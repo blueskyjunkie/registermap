@@ -119,14 +119,15 @@ class Register(
 
         self.__memory = memory_space
         self.__parent_module = parent
-        self.__size_change_made = False
+        self.__size_review_guard = False
         self.__size_observer = SizeChangeObserver(self)
 
         # structured_name (specs/features/
         # 006-legacy-layer-structured-name-wiring/) is assigned once, by the
         # owning Module, via _assign_structured_name -- never set here at
         # construction time. __next_field_index is this register's own
-        # local-field-scoped counter, consumed by Register.add_field.
+        # local-field-scoped counter, consumed by
+        # Register.__add_field_and_subscribe.
         self.__structured_name: typing.Optional[StructuredName] = None
         self.__next_field_index: int = 0
 
@@ -276,6 +277,11 @@ class Register(
 
         The Register notifies its own subscribers if there is a change.
         """
+        # add_field sizes the register itself while the guard is set; a review
+        # from a field or constraint in that window would undo the growth.
+        if self.__size_review_guard:
+            return
+
         new_size_memory_units = self.__calculate_extent_memory_units()
         if (new_size_memory_units is not None) and (
             (new_size_memory_units * self.__memory.memory_unit_bits)
@@ -508,6 +514,31 @@ class Register(
         Range of field bits allocated to the register. :param is_global: Is the
         new field referencing a global field definition? :return:
         """
+        size_before = self.size_bits
+        self.__size_review_guard = True
+        try:
+            field = self.__add_field_and_subscribe(
+                name, register_bit_interval, field_bit_interval, is_global
+            )
+
+            if self.size_bits != size_before:
+                self.size_change_notifier.notify_observers()
+        finally:
+            self.__size_review_guard = False
+
+        return field
+
+    def __add_field_and_subscribe(
+        self: _T,
+        name: str,
+        register_bit_interval: typing.Any,
+        field_bit_interval: typing.Optional[typing.Any],
+        is_global: bool,
+    ) -> Field:
+        """
+        Create or link the field, subscribe the register to its size changes and
+        return it. Size notification is left to add_field.
+        """
 
         def create_new_field() -> Field:
             nonlocal \
@@ -670,10 +701,6 @@ class Register(
         # Watch the field for size changes.
         field.size_change_notifier.add_observer(self.__size_observer)
 
-        if self.__size_change_made:
-            self.size_change_notifier.notify_observers()
-            self.__size_change_made = False
-
         return field
 
     def __create_field_to_register_mapping(
@@ -744,7 +771,6 @@ class Register(
             self.__element_size.size_bits = (
                 final_size * self.__memory.memory_unit_bits
             )
-            self.__size_change_made = True
 
     def __review_field_size(
         self: _T, existing_field: Field, field_interval: typing.Any
