@@ -229,6 +229,35 @@ existing `test_*_atomic.py` files unchanged apart from dropping the stale-baseli
    the last two rows are the ones that exercise the new subscription on `add_field`.
    Build order: `add_module("m0")`, then (where present) the following module `m1` with one
    register, then for each register `add_register` on `m0` and its `add_field` calls.
+
+   **Gate result (task 5, 2026-12-03): passed.** Old code (`d905305`) and new code
+   (`b181fe6`) measured on the same machine in 6 alternating rounds, best of 3 runs per
+   case per round; values are the minimum over all rounds. This re-measured old column
+   supersedes the task 1 table as the gate baseline. The 300 row was measured separately
+   (4 alternating rounds).
+
+   | Case | Old | New | Ratio | Module reviews old / new |
+   |---|---|---|---|---|
+   | load `test-export.yml` x50 | 0.305 s | 0.317 s | 1.04 | 350 / 450 |
+   | build 500, one module | 1.544 s | 1.547 s | 1.00 | 502 / 502 |
+   | build 500, following module | 1.565 s | 1.536 s | 0.98 | 1005 / 1505 |
+   | build 500, with growth | 2.820 s | 2.808 s | 1.00 | 2005 / 3005 |
+   | grow every register after build, 50 | 0.008 s | 0.011 s | 1.36 | 99 / 199 |
+   | grow every register after build, 100 | 0.027 s | 0.038 s | 1.40 | 199 / 399 |
+   | grow every register after build, 200 | 0.098 s | 0.135 s | 1.38 | 399 / 799 |
+   | grow every register after build, 300 | 0.198 s | 0.259 s | 1.31 | 599 / 1199 |
+
+   Every 500-register build is within the 1.25 bound. The review formula (per operation, at
+   most 1 + registers whose address changed, per module) held with no excess in 100-register
+   probes of the one-module, following-module, growth and grow-after builds. The grow-after
+   rows exceed 1.25 but are not 500-register builds, so the bound does not cover them (a
+   500-register grow-after run is not possible, see risk 9).
+
+   **Known cost.** Passing the gate does not mean no slowdown. Growing registers after the
+   build is about 1.3 to 1.4 times slower with roughly twice the module reviews. Review
+   totals also rose by about half in the following-module and growth builds, and from 350
+   to 450 on fixture load, with build time inside the bound.
+
 2. **Last-element rule and unplaced elements.** The rule assumes sequential placement. The
    spike must confirm with a register pinned by `fixedAddress` in the middle, and an
    alignment constraint on a middle register, that the module end still follows.
@@ -280,3 +309,4 @@ existing `test_*_atomic.py` files unchanged apart from dropping the stale-baseli
    register). This change adds a module review at the end of the chain, so it can lower
    that limit slightly; task 5 re-measures it. Removing the recursion is outside this
    spec. State after a `RecursionError` was not examined.
+   Re-measured at task 5 (`b181fe6`): the limit is 325 registers.

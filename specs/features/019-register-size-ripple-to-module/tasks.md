@@ -38,10 +38,10 @@ pin behaviour, docs and the final gate.
       reload. (FR-1, FR-2, FR-3, FR-9)
       Built together with task 6 in one commit, so no commit has the flag on while rollback
       still uses `del` (amended 2026-12-03, user decision).
-- [ ] 5. **Cost gate** (the only cost-bearing change has landed): repeat the task 1
+- [x] 5. **Cost gate** (the only cost-bearing change has landed): repeat the task 1
       measurements on the changed code. Pass when the 500-register incremental build is at
       most 1.25 times baseline and module review count does not exceed the design formula
-      (at most 1 + registers whose address changed). Record both sets of numbers in
+      (at most 1 + registers whose address changed, per operation, per module). Record both sets of numbers in
       design.md risk 1. If over, stop and surface to the user with the proposed mitigation
       (skip review while the owner is mid-review, or track last end address) before
       building further; tasks 7 onward do not start until this passes (task 6 lands with task 4, ahead of this gate).
