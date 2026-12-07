@@ -313,8 +313,8 @@ class Field(IdentityElement, BitStoreInterface):
         called once per field -- structured_name is permanent for the
         field's lifetime (specs/features/
         006-legacy-layer-structured-name-wiring/ FR-5). In particular,
-        `link_to_existing_global_field`/`link_to_existing_local_field`
-        (`_register.py`) reuse an existing Field and must NOT call this.
+        `Register.__link_to_existing_field` (`_register.py`) reuses an
+        existing Field and must NOT call this.
         """
         if self.__structured_name is not None:
             raise ConfigurationError(

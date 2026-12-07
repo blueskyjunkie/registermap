@@ -26,7 +26,7 @@ from ....core.io_model import ConstraintCollection, RegisterData, StructuredName
 from ....core.io_model._bitmap import BitMapData
 from ....core.io_model._field import FieldEncapsulation
 from ....core.io_model._register import Modes
-from ....core.memory import BitsMemoryElement
+from ....core.memory import BitsMemoryElement, OptionalBitSize
 from ....core.observer import ConstraintsChangeObserver, SizeChangeObserver
 from ....exceptions import ConfigurationError, ParseError
 from ._parameters import (
@@ -127,7 +127,7 @@ class Register(
         # owning Module, via _assign_structured_name -- never set here at
         # construction time. __next_field_index is this register's own
         # local-field-scoped counter, consumed by
-        # Register.__add_field_and_subscribe.
+        # Register.__build_new_field.
         self.__structured_name: typing.Optional[StructuredName] = None
         self.__next_field_index: int = 0
 
@@ -514,19 +514,13 @@ class Register(
         Range of field bits allocated to the register. :param is_global: Is the
         new field referencing a global field definition? :return:
         """
-        size_before = self.size_bits
         self.__size_review_guard = True
         try:
-            field = self.__add_field_and_subscribe(
+            return self.__add_field_and_subscribe(
                 name, register_bit_interval, field_bit_interval, is_global
             )
-
-            if self.size_bits != size_before:
-                self.size_change_notifier.notify_observers()
         finally:
             self.__size_review_guard = False
-
-        return field
 
     def __add_field_and_subscribe(
         self: _T,
@@ -536,131 +530,13 @@ class Register(
         is_global: bool,
     ) -> Field:
         """
-        Create or link the field, subscribe the register to its size changes and
-        return it. Size notification is left to add_field.
+        Create a new field or link an existing one. Must be called with the size
+        review guard set.
+
+        A new field is added by __create_new_field, which notifies the size
+        observers itself. Linking to an existing field is handled by
+        __link_to_existing_field.
         """
-
-        def create_new_field() -> Field:
-            nonlocal \
-                field_bit_interval, \
-                is_global, \
-                name, \
-                register_bit_interval, \
-                self
-
-            log.debug(
-                "Creating new bit field, {0}.{1}, {2}<=>{3}".format(
-                    self["name"],
-                    name,
-                    register_bit_interval,
-                    field_bit_interval,
-                )
-            )
-            if field_bit_interval is None:
-                field_bit_interval = (
-                    (max(register_bit_interval) - min(register_bit_interval)),
-                    0,
-                )
-
-            if not is_global:
-                new_field = Field(parent=self)
-            else:
-                new_field = Field()
-
-            new_field["name"] = name
-            new_field["size"] = max(field_bit_interval) + 1
-
-            # Local fields are only assigned a structured_name if this
-            # register itself has one (i.e. it was created via
-            # Module.add_register on a module that has one) -- mirrors
-            # Module.add_register's own guard for bare Module()/Register()
-            # construction. Global fields are scoped to the shared
-            # module/global-field counter instead, the same one
-            # RegisterMap.add_module uses, since they interleave one
-            # sequence with modules regardless of which register created
-            # them.
-            if not is_global:
-                if self.structured_name is not None:
-                    structured_name, next_field_index = (
-                        StructuredName.next_field(
-                            self.structured_name, self.__next_field_index
-                        )
-                    )
-                    new_field._assign_structured_name(structured_name)
-                    self.__next_field_index = next_field_index
-                    # specs/system/004-io-model-migration/ RN13
-                    self.__mirror_next_field_index_to_base()
-            else:
-                structured_name, next_global_index = (
-                    StructuredName.next_module_global_field(
-                        self.__set_collection.next_module_global_field_index
-                    )
-                )
-                new_field._assign_structured_name(structured_name)
-                self.__set_collection.next_module_global_field_index = (
-                    next_global_index
-                )
-
-            # Need to consider the impact of the new field on register size now,
-            # otherwise mapping bits can raise.
-            self.__review_register_size(register_bit_interval)
-
-            self.__bit_map.map_bits(
-                BitRange(register_bit_interval),
-                BitRange(field_bit_interval),
-                new_field,
-            )
-
-            self.__set_collection.field_set.add(new_field)
-            self.__core_data["fields"].value[new_field["name"]] = new_field
-            # specs/system/004-io-model-migration/ RN6
-            self.__mirror_bit_fields_to_base()
-            # specs/system/004-io-model-migration/ RN7
-            self.__mirror_bit_map_to_base()
-
-            return new_field
-
-        def link_to_existing_global_field() -> Field:
-            """
-            Link existing global Field to Register.
-
-            :return:
-            """
-            # mypy can't see `existing_fields`'s assignment further down this
-            # same enclosing scope once the enclosing method is annotated.
-            nonlocal existing_fields  # type: ignore[misc]
-            nonlocal field_bit_interval, name, register_bit_interval, self
-
-            log.debug("Modifying the existing global field, {0}".format(name))
-            global_field = [x for x in existing_fields if x["global"]]
-
-            # If there's 0, or >1 then something has gone wrong in the function
-            # above.
-            assert len(global_field) == 1
-
-            revised_field = self.__create_field_to_register_mapping(
-                global_field[0], register_bit_interval, field_bit_interval
-            )
-
-            return revised_field
-
-        def link_to_existing_local_field(local_field: Field) -> Field:
-            """
-            Link local (non-global) Field to Register.
-
-            :param local_field:
-            :return:
-            """
-            nonlocal name, self
-
-            log.debug("Modifying the existing local field, {0}".format(name))
-
-            revised_field = self.__create_field_to_register_mapping(
-                local_field, register_bit_interval, field_bit_interval
-            )
-
-            return revised_field
-
         existing_fields = self.__set_collection.field_set.find(name)
         existing_fields_this_register = [
             x
@@ -673,35 +549,243 @@ class Register(
             and (not is_global)
             and any(existing_fields_this_register)
         ):
-            # User has requested a local field
+            # User has requested a local field.
 
             # If there's 0, or >1 then something has gone wrong; there can be
             # only one local field with a given name in a register.
             assert len(existing_fields_this_register) == 1
 
-            field = link_to_existing_local_field(
-                existing_fields_this_register[0]
+            return self.__link_to_existing_field(
+                existing_fields_this_register[0],
+                register_bit_interval,
+                field_bit_interval,
             )
-        elif (
+
+        if (
             existing_fields
             and is_global
             and any([x["global"] for x in existing_fields])
         ):
             # User has requested a global field and one already exists.
-            field = link_to_existing_global_field()
-        else:
-            # Create a new field.
-            field = create_new_field()
+            global_fields = [x for x in existing_fields if x["global"]]
 
+            # If there's 0, or >1 then something has gone wrong in the field
+            # set.
+            assert len(global_fields) == 1
+
+            return self.__link_to_existing_field(
+                global_fields[0], register_bit_interval, field_bit_interval
+            )
+
+        return self.__create_new_field(
+            name, register_bit_interval, field_bit_interval, is_global
+        )
+
+    def __link_to_existing_field(
+        self: _T,
+        existing_field: Field,
+        register_bit_interval: typing.Any,
+        field_bit_interval: typing.Optional[typing.Any],
+    ) -> Field:
+        """
+        Map an existing global or local field onto this register, subscribe the
+        register to it, then notify the size observers once if the register
+        grew.
+
+        This path is not a transaction: a rejected mapping is not rolled back.
+        """
+        size_before = self.size_bits
+
+        log.debug(
+            "Modifying the existing field, {0}".format(existing_field["name"])
+        )
+        field = self.__create_field_to_register_mapping(
+            existing_field, register_bit_interval, field_bit_interval
+        )
+        self.__subscribe_to_field(field)
+
+        if self.size_bits != size_before:
+            self.size_change_notifier.notify_observers()
+
+        return field
+
+    def __create_new_field(
+        self: _T,
+        name: str,
+        register_bit_interval: typing.Any,
+        field_bit_interval: typing.Optional[typing.Any],
+        is_global: bool,
+    ) -> Field:
+        """
+        Create a new field and add it to this register as one transaction.
+
+        Order: build the field, which advances the local or global field counter
+        and assigns its name; grow the register size; notify the size observers
+        (the ripple), once and only if the size grew; map the bits; commit the
+        field to the field set and this register; then subscribe the register to
+        the field's size changes.
+
+        If anything raises, the register size and the local field counter are
+        restored, and the original exception is re-raised. If the growth was
+        notified, all size observers are re-notified best-effort, including ones
+        that never heard the grown size; a failure there is logged and
+        swallowed. Nothing is rolled back past that point: mapped bits are not
+        unmapped, and a failure part-way through __commit_new_field, after
+        field_set.add, leaves the field partly committed. The commit steps are
+        assumed not to raise. The map-wide global field counter is advanced by
+        the naming step and is not restored.
+        """
+        log.debug(
+            "Creating new bit field, {0}.{1}, {2}<=>{3}".format(
+                self["name"],
+                name,
+                register_bit_interval,
+                field_bit_interval,
+            )
+        )
+        if field_bit_interval is None:
+            field_bit_interval = (
+                (max(register_bit_interval) - min(register_bit_interval)),
+                0,
+            )
+
+        previous_size_bits = self.__element_size.size_bits
+        previous_next_field_index = self.__next_field_index
+        notified = False
+        try:
+            new_field = self.__build_new_field(
+                name, field_bit_interval, is_global
+            )
+
+            # Need to consider the impact of the new field on register size now,
+            # otherwise mapping bits can raise.
+            self.__review_register_size(register_bit_interval)
+
+            if self.size_bits != previous_size_bits:
+                # Observers see the grown size before anything is mapped. The
+                # flag is set first: an observer may fail part way through.
+                notified = True
+                self.size_change_notifier.notify_observers()
+
+            self.__bit_map.map_bits(
+                BitRange(register_bit_interval),
+                BitRange(field_bit_interval),
+                new_field,
+            )
+            self.__commit_new_field(new_field)
+        except Exception:
+            self.__restore_after_failed_add(
+                previous_size_bits, previous_next_field_index, notified, name
+            )
+            raise
+
+        self.__subscribe_to_field(new_field)
+
+        return new_field
+
+    def __build_new_field(
+        self: _T,
+        name: str,
+        field_bit_interval: typing.Any,
+        is_global: bool,
+    ) -> Field:
+        """
+        Create the Field object and assign its structured name. Advances the
+        counter of the scope the field belongs to: this register's local counter
+        for a local field, or the map-wide global field counter for a global
+        one.
+        """
+        if not is_global:
+            new_field = Field(parent=self)
+        else:
+            new_field = Field()
+
+        new_field["name"] = name
+        new_field["size"] = max(field_bit_interval) + 1
+
+        # Local fields are only assigned a structured_name if this register
+        # itself has one (i.e. it was created via Module.add_register on a
+        # module that has one) -- mirrors Module.add_register's own guard for
+        # bare Module()/Register() construction. Global fields are scoped to the
+        # shared module/global-field counter instead, the same one
+        # RegisterMap.add_module uses, since they interleave one sequence with
+        # modules regardless of which register created them.
+        if not is_global:
+            if self.structured_name is not None:
+                structured_name, next_field_index = StructuredName.next_field(
+                    self.structured_name, self.__next_field_index
+                )
+                new_field._assign_structured_name(structured_name)
+                self.__next_field_index = next_field_index
+                # specs/system/004-io-model-migration/ RN13
+                self.__mirror_next_field_index_to_base()
+        else:
+            structured_name, next_global_index = (
+                StructuredName.next_module_global_field(
+                    self.__set_collection.next_module_global_field_index
+                )
+            )
+            new_field._assign_structured_name(structured_name)
+            self.__set_collection.next_module_global_field_index = (
+                next_global_index
+            )
+
+        return new_field
+
+    def __commit_new_field(self: _T, new_field: Field) -> None:
+        """
+        Make a field, whose bits are already mapped, visible on this register.
+        """
+        self.__set_collection.field_set.add(new_field)
+        self.__core_data["fields"].value[new_field["name"]] = new_field
+        # specs/system/004-io-model-migration/ RN6
+        self.__mirror_bit_fields_to_base()
+        # specs/system/004-io-model-migration/ RN7
+        self.__mirror_bit_map_to_base()
+
+    def __restore_after_failed_add(
+        self: _T,
+        previous_size_bits: OptionalBitSize,
+        previous_next_field_index: int,
+        notified: bool,
+        name: str,
+    ) -> None:
+        """
+        Put back the register size and local field counter after a failed add of
+        the new field ``name``, then re-notify the size observers if they were
+        notified of the grown size.
+
+        The size is restored through the notifying setter, which recomputes the
+        end address of the register's instances. A failure during the
+        re-notification is logged and swallowed, so the original exception is
+        the one that propagates.
+        """
+        if self.size_bits != previous_size_bits:
+            self.__element_size.size_bits = previous_size_bits
+        self.__next_field_index = previous_next_field_index
+        self.__mirror_next_field_index_to_base()
+
+        if not notified:
+            return
+
+        # Best effort, not notify_or_restore: the owning module is the first
+        # observer and rejects the restored size against the next register,
+        # which has not been moved back yet. That must not stop the loop
+        # reaching the next register, or it is left at the grown-size address.
+        self.size_change_notifier.notify_observers_best_effort(
+            f"size of register {self['name']} adding field {name}"
+        )
+
+    def __subscribe_to_field(self: _T, field: Field) -> None:
+        """
+        Watch the field for size changes.
+        """
         log.debug(
             "Subscribing to field changes, {0}, for {1}".format(
                 field["name"], self.__core_data["name"]
             )
         )
-        # Watch the field for size changes.
         field.size_change_notifier.add_observer(self.__size_observer)
-
-        return field
 
     def __create_field_to_register_mapping(
         self: _T,

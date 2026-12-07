@@ -81,6 +81,27 @@ class Observable:
         for this_observer in self.observers:
             this_observer.update(self, arguments)
 
+    def notify_observers_best_effort(self: T, description: str) -> None:
+        """Notify every observer, logging rather than propagating failures.
+
+        Each observer is updated in order even if an earlier one raises. Each
+        exception is logged as a warning, naming ``description``, and swallowed.
+        Use where the caller is already handling a failure and must not have
+        its own exception replaced by a later observer's.
+
+        Args:
+            description: Identifies the changed state in the log message.
+        """
+        for this_observer in self.observers:
+            try:
+                this_observer.update(self, None)
+            except Exception:
+                log.warning(
+                    "Observer failed while notifying best effort about %s.",
+                    description,
+                    exc_info=True,
+                )
+
     def remove_observer(self: T, this_observer: typing.Any) -> None:
         """Unregister an observer.
 

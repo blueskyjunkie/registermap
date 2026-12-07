@@ -64,12 +64,17 @@ pin behaviour, docs and the final gate.
       size part of the task 10 integration test already holds and its RED must come
       from rollback; a failed growing add is no longer resynced by the next add until
       tasks 8 to 10 land. See design.md risk 10.)
-- [ ] 8. `add_field` transaction for the **new local field** path. Unit tests first
+- [x] 8. `add_field` transaction for the **new local field** path. Unit tests first
       (`tests/ci/unit/core/elements/register/`): a raising size observer leaves `size_bits`,
       `next_field_index` and its `RegisterData` mirror, the global counter, field set, fields
       dict, bit map and field subscription unchanged with the original exception
       propagating; retry of the same name works; `map_bits` forced to raise after the
       ripple restores size.
+      (Divergence: one `try/except` instead of `notify_or_restore`, and a best-effort
+      re-notify, needed so a module-constraint rejection moves the next register back. The
+      new global path shares the code, so only its global counter is left for task 9. For a
+      new local field the task 11 rejections (FR-6, FR-7, FR-8) already hold, so those
+      tests will be characterization; FR-6 has its regression test now. See design.md.)
 - [ ] 9. Transaction for the **new global field** path. Unit tests first: same assertions
       as task 8 plus `set_collection.next_module_global_field_index` restored.
 - [ ] 10. Transaction for the **link-to-existing field** path (re-map, FR-10), local and
@@ -77,7 +82,9 @@ pin behaviour, docs and the final gate.
       failure through `Field.__setitem__("size", old)` with the guard set (this is the
       RED); integration test, characterization since task 7 (it already passes):
       `r.add_field("f", (8, 15), (8, 15))` grows the register to 16 bits, `r2` start 2, span
-      3, end 2, `m1.base_address` 3, live equals reload.
+      3, end 2, `m1.base_address` 3, live equals reload. A link rejected by a module
+      `fixedSizeMemoryUnits` or following-module `fixedAddress` leaves `to_yaml_data()`
+      equal before and after.
 - [ ] 11. Rejection cases. Unit tests first: register's own `fixedSizeMemoryUnits` rejection
       leaves the owning `RegisterMap.to_yaml_data()` equal before and after, for local and
       global fields (FR-8).

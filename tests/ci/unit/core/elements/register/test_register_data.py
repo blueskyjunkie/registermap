@@ -296,8 +296,8 @@ class TestRegisterDelegatesToRegisterData:
 class TestNextFieldIndexMirroredToRegisterData:
     """RN13 (specs/system/004-io-model-migration/): the register's real
     local-field-index counter `self.__next_field_index` -- bumped by
-    `StructuredName.next_field` in `add_field`/`create_new_field` and, on
-    decode, by `backfill_field_structured_names` /
+    `StructuredName.next_field` in `add_field` (via `__build_new_field`) and,
+    on decode, by `backfill_field_structured_names` /
     `acquire_next_field_index` -- must be mirrored (write-through) onto the
     pydantic `RegisterData.next_field_index` (`register.data.next_field_index`,
     alias `nextFieldIndex`, default 0), which is never updated today. RM6

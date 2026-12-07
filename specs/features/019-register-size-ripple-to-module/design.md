@@ -23,7 +23,7 @@ Two independent defects sit behind the stale module, and both are fixed here.
    counters and the register size, maps bits and notifies, in that order with no undo, and
    on the existing-field path the field's size notification makes the register shrink back
    to the old size before the new range is mapped. `add_field` becomes one transaction:
-   snapshot, grow, notify (inside `notify_or_restore`), then map bits and commit, with a
+   snapshot, grow, notify, then map bits and commit (restore on any failure), with a
    guard that stops the register re-deriving its size mid-transaction.
 
 ## Affected components
@@ -33,7 +33,7 @@ Two independent defects sit behind the stale module, and both are fixed here.
 | `registermap/core/elements/base/_element.py` | `ElementList` gains an opt-in `observe_last_address` flag, set only by the module's registers list. When set, the owner is additionally subscribed to the **last** element's own `address_change_notifier`, moved when an element is appended or the last key is replaced. Existing owner subscriptions are unchanged. New `discard(key, element)` removes an element (task 2); task 3 extends it to re-point the last-element subscription (divergence recorded 2026-12-03, task 2: first drafted as `discard(key)`; the identity guard needs the element the caller means; `__discard_added_register` has the register and takes the key from its name). It undoes the latest add only: from task 3, discarding the given element when it is not the last entry raises and changes nothing, because a successor's `previous_element` is never relinked (amended 2026-12-03, user decision). Contract: tolerant (an absent observer is skipped, never a `ValueError` that would mask the original exception); removes only the entry that is the given element, so a duplicate-name rejection cannot delete the existing register; ownership is split without overlap: `discard` removes the owner-side subscriptions the list added for that element (size notifier, constraints address notifier, and from task 3 the last-element address notifier), while `RegisterInstance._detach_observers` removes the register's own upstream subscriptions (memory, constraints, previous register); from task 3 the order is remove the discarded element's owner-side observers, then re-point to the previous last element; `discard` itself does not notify, the caller re-notifies afterwards. The last-element subscription is made after `previous_element` is assigned and the first `review_address_change` has run, so a failing first placement leaves nothing to undo in the subscription; `discard` covers the element already being in the dict. |
 | `registermap/core/elements/module/_parameters.py` | `RegistersParameter` constructs its `ElementList` with `observe_last_address=True`. |
 | `registermap/core/elements/module/_module.py` | `__discard_added_register` removes through `ElementList.discard`. |
-| `registermap/core/elements/register/_register.py` | `add_field`: transaction (snapshot, guard flag, grow, notify via `notify_or_restore`, map, commit). `review_size_change` returns early while the guard is set. Link-to-existing paths use the same sequence; the existing field's size is part of the snapshot. `__size_change_made` is removed. |
+| `registermap/core/elements/register/_register.py` | `add_field`: transaction (snapshot, guard flag, grow, notify, map, commit; restore differs from the first draft, see the task 8 divergences). `review_size_change` returns early while the guard is set. Link-to-existing paths use the same sequence; the existing field's size is part of the snapshot. `__size_change_made` is removed. |
 | `tests/ci/unit/core/elements/base/` | New `ElementList` tests (last-element subscription, move on append, `discard`). |
 | `tests/ci/unit/core/elements/register/` | New `add_field` transaction tests. |
 | `tests/ci/integration/test_register_size_ripple.py` | New: every acceptance criterion in `requirements.md`. |
@@ -89,7 +89,7 @@ snapshot: register size_bits, next_field_index, set_collection.next_module_globa
 guard on (Register.review_size_change returns early)
 grow register size                     # may raise: register's own fixedSizeMemoryUnits
 (link path) grow existing field size   # field notifies; guarded register ignores it
-notify register size observers         # inside notify_or_restore; ripple may raise (FR-6, FR-7)
+notify register size observers         # ripple may raise (FR-6, FR-7); see divergences below
 map_bits + field_set + fields dict     # validated before mutating; commit last
 subscribe register to the field's size notifier   # after commit
 guard off (`try/finally`, after any restore and re-notify, so the restored size is not
@@ -107,8 +107,25 @@ State inventory for the restore: register `__element_size`, `__next_field_index`
 `size` (link path), and nothing else, because everything that is not in the snapshot is
 written after the ripple. `map_bits` validates fully before mutating (`core/bits/_bitmap.py`),
 so a `map_bits` failure leaves nothing to unmap; a unit test pins this assumption.
-`FieldSet.add` can also raise (duplicate global name) after `map_bits` has mutated; the
-no-unmap argument relies on `add_field`'s routing making that collision unreachable.
+`set_collection.field_set` is a plain `ElementSet`, so adding to it cannot reject a
+duplicate name (the unused `FieldSet` class would; corrected at task 8). The no-unmap
+argument therefore assumes the commit steps after `map_bits` do not raise.
+
+Divergences recorded at task 8 (2026-12-07):
+
+- The ripple does not run inside `notify_or_restore`. That helper only restores when the
+  notification itself raises, and re-runs the same callable; `map_bits` and the commit need
+  the same restore. One `try/except` covers everything from counter advance to commit.
+- The rollback re-notifies with `Observable.notify_observers_best_effort`, which carries on
+  past a failing observer. With a plain notify, the owning module (first observer) rejects
+  against the not-yet-moved next register, the loop stops, and that register stays at the
+  grown-size address, also after the constraint is loosened. The state inventory above is
+  therefore not the whole story: neighbours' addresses move during the ripple and are put
+  back only by the re-notification.
+- The subscription to the field is made just after the `try` block; it cannot raise in
+  practice.
+- A failure part way through the commit (after `field_set.add`) is not undone. Only
+  reachable by fault injection; accepted.
 
 ## Constraint interactions
 
@@ -330,5 +347,29 @@ existing `test_*_atomic.py` files unchanged apart from dropping the stale-baseli
       the module. It no longer does: after a rejected overlapping add followed by a
       non-growing add, `r2` start, span and `m1.base_address` stay at 1, 2, 2 (were 2,
       3, 3) although `r` is 16 bits. The state straight after the failure is the same as
-      before. Do not release between task 7 and task 10.
+      before task 7. Do not release between task 7 and task 10.
+    - **Status after task 8:** closed for a rejected *new* local field. For a new global
+      field size and module are restored too, but see the counter below. Still open for both link-to-existing paths: after a
+      rejected overlapping re-map and a non-growing add, `r` is 16 bits with `r2` start 1,
+      span 2, `m1.base_address` 2. A link rejected by a module constraint also leaves the
+      map partly changed, and `to_yaml_data()` raises `ConstraintError` (same before task
+      8). Task 10 closes both. A rejected new global field still leaves the global field
+      counter advanced (task 9; numbering gap only).
+11. **`add_field` is not re-entrant (task 8).** A user size observer that calls `add_field`
+    on the same register now runs before the outer add has mapped its bits. The inner call
+    clears the guard, and if the outer add then fails, its rollback restores the size and
+    field counter underneath the inner field (duplicate structured names possible). The
+    inner field stays committed and mapped above the restored size: when the outer add
+    was rejected by a module `fixedSizeMemoryUnits`, `to_yaml_data()` then raises, so the
+    map cannot be saved. No library observer calls `add_field`. Not handled.
+12. **Exposed by this spec: a rejected register constraint change strands the next
+    register (found at task 8).** Setup: module `m0` has `fixedSizeMemoryUnits = 2` and
+    holds `r`, `r2`. Setting register `r["constraints"]["fixedSizeMemoryUnits"] = 2`
+    raises `ConstraintError`, `r` returns to 8 bits, `r2` stays at address 2 and
+    `m0.span_memory_units` raises; loosening the module limit to 3 does not move `r2`
+    back. Before this spec (`d905305`) the setter succeeded and the module went stale
+    instead; the raise-and-strand behaviour starts with this spec's ripple. Same cause as
+    the best-effort divergence above, but in the `ConstraintTable` rollback, which no FR
+    or task here covers. Goal 3 of `requirements.md` is not met for this path. Open: user
+    to decide between a new task here and a separate fix.
 

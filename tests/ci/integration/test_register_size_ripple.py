@@ -1,7 +1,10 @@
 # Copyright (c) 2026 Russell Smiley
 # SPDX-License-Identifier: MIT
 
+import pytest
+
 from registermap.core._registermap import RegisterMap, load, save
+from registermap.exceptions import ConstraintError
 
 # Growing a register that already belongs to a module must ripple to the
 # module's span and end address, to the registers that follow it and to the
@@ -62,3 +65,29 @@ def test_register_growth_live_layout_equals_reloaded_layout(tmp_path):
     save(str(path), this_map)
 
     assert _layout(this_map) == _layout(load(str(path)))
+
+
+@pytest.mark.parametrize("register_count", [2, 3])
+def test_module_size_rejection_of_register_growth_leaves_map_unchanged(
+    register_count,
+):
+    this_map = RegisterMap()
+    m0 = this_map.add_module("m0")
+    names = ["r", "r2", "r3"][:register_count]
+    for name in names:
+        m0.add_register(name).add_field(f"{name}_field", (0, 7))
+    m1 = this_map.add_module("m1")
+    m1.add_register("q").add_field("h", (0, 7))
+    m0["constraints"]["fixedSizeMemoryUnits"] = register_count
+    before = this_map.to_yaml_data()
+
+    with pytest.raises(ConstraintError):
+        m0["registers"]["r"].add_field("f", (8, 15), (8, 15))
+
+    assert m0["registers"]["r"].size_bits == 8
+    assert [m0["registers"][x].start_address for x in names] == list(
+        range(register_count)
+    )
+    assert m0.span_memory_units == register_count
+    assert m1.base_address == register_count
+    assert this_map.to_yaml_data() == before
