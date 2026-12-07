@@ -75,8 +75,16 @@ pin behaviour, docs and the final gate.
       new global path shares the code, so only its global counter is left for task 9. For a
       new local field the task 11 rejections (FR-6, FR-7, FR-8) already hold, so those
       tests will be characterization; FR-6 has its regression test now. See design.md.)
+- [x] 8a. Reject nested `add_field` (added 2026-12-07, user decision; design.md risk 11).
+      Unit tests first: `add_field` on a register whose `add_field` is still running (called
+      from a size observer) raises `ConfigurationError` and changes nothing; the outer add
+      rolls back when the observer lets it propagate; the register accepts `add_field`
+      afterwards. (Done. Rollback asserted for the new local path only; global counter is
+      task 9, link paths task 10. Nested adds on other registers: see design.md risk 11,
+      which constrains how task 9 restores the global counter.)
 - [ ] 9. Transaction for the **new global field** path. Unit tests first: same assertions
-      as task 8 plus `set_collection.next_module_global_field_index` restored.
+      as task 8 plus `set_collection.next_module_global_field_index` restored, but only if it
+      still holds the value this add's allocation left (design.md risk 11).
 - [ ] 10. Transaction for the **link-to-existing field** path (re-map, FR-10), local and
       global. Unit tests first: existing field's `size` is in the snapshot and restored on
       failure through `Field.__setitem__("size", old)` with the guard set (this is the
@@ -93,6 +101,11 @@ pin behaviour, docs and the final gate.
       (FR-8, local and global fields) reject with `ConstraintError`, whole-map state
       unchanged (snapshot, `to_yaml_data()`, save/load round-trip), and the same `add_field`
       succeeds afterwards on a valid configuration.
+- [ ] 11a. Constraint setter rollback moves neighbours back (added 2026-12-07, user
+      decision; design.md risk 12). Integration test first: module `fixedSizeMemoryUnits = 2`
+      holding `r`, `r2`; setting `r["constraints"]["fixedSizeMemoryUnits"] = 2` raises
+      `ConstraintError`, `r2` returns to address 1, `to_yaml_data()` is equal before and
+      after. The fix is in the `ConstraintTable` rollback.
 - [ ] 12. Remaining acceptance criteria, layout side (`test_register_size_ripple.py`):
       `instances = 2` (span 6, end 5, `m1.base_address` 6), no following module (span 3,
       end 2), last register of the module (regression guard, FR-5 d), global field in a

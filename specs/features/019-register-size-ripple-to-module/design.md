@@ -361,7 +361,30 @@ existing `test_*_atomic.py` files unchanged apart from dropping the stale-baseli
     field counter underneath the inner field (duplicate structured names possible). The
     inner field stays committed and mapped above the restored size: when the outer add
     was rejected by a module `fixedSizeMemoryUnits`, `to_yaml_data()` then raises, so the
-    map cannot be saved. No library observer calls `add_field`. Not handled.
+    map cannot be saved. No library observer calls `add_field`.
+    Decided 2026-12-07 (user): nested `add_field` on the same register raises
+    `ConfigurationError` (task 8a).
+    **Done (task 8a).** `add_field` raises before setting the guard, so a rejected inner
+    call cannot clear the outer call's flag. It applies on every outer path and through
+    `RegisterInstance.add_field`. Rollback of a propagated rejection is only as complete
+    as the outer path's: the global field counter waits for task 9, link paths for task
+    10.
+    **Nested adds on other registers (not rejected; probed at task 8a):**
+    - An outer rollback leaves the inner field, its register's size and its local field
+      counter intact. In a two-module map the result equals the map with the inner add
+      alone.
+    - The global field counter is not restored today, so a nested global add is safe for
+      the counter, though not for names (next bullet).
+      **Task 9 must not rewind it blindly:** with an inner global add the counter has
+      moved past the outer field's index, and restoring the pre-outer value would hand
+      out the inner field's structured name again (on the second add after the rollback). Restore only if the counter still
+      holds the value the outer allocation left.
+    - **Open, exposed by task 8:** an observer adding a global field with the *same
+      name* on another register during an outer new global add leaves two global fields
+      of that name (the outer one is not in the field set yet, and `SetCollection` uses
+      a plain `ElementSet`, so nothing rejects the second). Save and load succeed; the
+      next `add_field` of that global name raises `AssertionError`. Not covered by any
+      task.
 12. **Exposed by this spec: a rejected register constraint change strands the next
     register (found at task 8).** Setup: module `m0` has `fixedSizeMemoryUnits = 2` and
     holds `r`, `r2`. Setting register `r["constraints"]["fixedSizeMemoryUnits"] = 2`
@@ -370,6 +393,6 @@ existing `test_*_atomic.py` files unchanged apart from dropping the stale-baseli
     back. Before this spec (`d905305`) the setter succeeded and the module went stale
     instead; the raise-and-strand behaviour starts with this spec's ripple. Same cause as
     the best-effort divergence above, but in the `ConstraintTable` rollback, which no FR
-    or task here covers. Goal 3 of `requirements.md` is not met for this path. Open: user
-    to decide between a new task here and a separate fix.
+    or task here covers. Goal 3 of `requirements.md` is not met for this path. Decided
+    2026-12-07 (user): fixed here, task 11a.
 

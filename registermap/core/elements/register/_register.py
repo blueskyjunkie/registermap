@@ -278,7 +278,8 @@ class Register(
         The Register notifies its own subscribers if there is a change.
         """
         # add_field sizes the register itself while the guard is set; a review
-        # from a field or constraint in that window would undo the growth.
+        # from a field or constraint in that window would undo the growth. The
+        # guard also makes add_field non-re-entrant (see add_field).
         if self.__size_review_guard:
             return
 
@@ -513,7 +514,20 @@ class Register(
         register bits allocated to the new field. :param field_bit_interval:
         Range of field bits allocated to the register. :param is_global: Is the
         new field referencing a global field definition? :return:
+
+        Not re-entrant on this register: a call made while an add_field on this
+        register is still running (e.g. from a size observer) raises
+        ConfigurationError and changes nothing. Nested adds on other registers
+        are not affected.
         """
+        if self.__size_review_guard:
+            # Checked before the try/finally: the rejected inner call must not
+            # clear the flag that the running outer call still depends on.
+            raise ConfigurationError(
+                "Register {0}: cannot add_field while add_field is already "
+                "running on it".format(self["name"])
+            )
+
         self.__size_review_guard = True
         try:
             return self.__add_field_and_subscribe(
