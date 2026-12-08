@@ -82,9 +82,13 @@ pin behaviour, docs and the final gate.
       afterwards. (Done. Rollback asserted for the new local path only; global counter is
       task 9, link paths task 10. Nested adds on other registers: see design.md risk 11,
       which constrains how task 9 restores the global counter.)
-- [ ] 9. Transaction for the **new global field** path. Unit tests first: same assertions
+- [x] 9. Transaction for the **new global field** path. Unit tests first: same assertions
       as task 8 plus `set_collection.next_module_global_field_index` restored, but only if it
-      still holds the value this add's allocation left (design.md risk 11).
+      still holds the value this add's allocation left (design.md risk 11). Also (added
+      2026-12-07, user decision): re-check the global name after the ripple and before `map_bits`; if a global
+      field of that name now exists, raise `ConfigurationError` and roll back.
+      (Done. The rest of the transaction was already shared with task 8, so the repeated
+      task 8 assertions are characterization. See design.md task 9 divergences.)
 - [ ] 10. Transaction for the **link-to-existing field** path (re-map, FR-10), local and
       global. Unit tests first: existing field's `size` is in the snapshot and restored on
       failure through `Field.__setitem__("size", old)` with the guard set (this is the

@@ -518,7 +518,9 @@ class Register(
         Not re-entrant on this register: a call made while an add_field on this
         register is still running (e.g. from a size observer) raises
         ConfigurationError and changes nothing. Nested adds on other registers
-        are not affected.
+        are not affected, except that a nested global add of the name of a new
+        global field this call is creating makes this call raise
+        ConfigurationError.
         """
         if self.__size_review_guard:
             # Checked before the try/finally: the rejected inner call must not
@@ -635,19 +637,22 @@ class Register(
 
         Order: build the field, which advances the local or global field counter
         and assigns its name; grow the register size; notify the size observers
-        (the ripple), once and only if the size grew; map the bits; commit the
-        field to the field set and this register; then subscribe the register to
-        the field's size changes.
+        (the ripple), once and only if the size grew; reject a global add whose
+        name a size observer has since taken; map the bits; commit the field to
+        the field set and this register; then subscribe the register to the
+        field's size changes.
 
         If anything raises, the register size and the local field counter are
-        restored, and the original exception is re-raised. If the growth was
-        notified, all size observers are re-notified best-effort, including ones
-        that never heard the grown size; a failure there is logged and
-        swallowed. Nothing is rolled back past that point: mapped bits are not
-        unmapped, and a failure part-way through __commit_new_field, after
-        field_set.add, leaves the field partly committed. The commit steps are
-        assumed not to raise. The map-wide global field counter is advanced by
-        the naming step and is not restored.
+        restored, and the original exception is re-raised. A global add also
+        restores the map-wide global field counter, but only if it still holds
+        the value this add's own naming step left: a nested global add that
+        succeeded in the meantime keeps its name and the counter is not rewound
+        over it. If the growth was notified, all size observers are re-notified
+        best-effort, including ones that never heard the grown size; a failure
+        there is logged and swallowed. Nothing is rolled back past that point:
+        mapped bits are not unmapped, and a failure part-way through
+        __commit_new_field, after field_set.add, leaves the field partly
+        committed. The commit steps are assumed not to raise.
         """
         log.debug(
             "Creating new bit field, {0}.{1}, {2}<=>{3}".format(
@@ -665,10 +670,17 @@ class Register(
 
         previous_size_bits = self.__element_size.size_bits
         previous_next_field_index = self.__next_field_index
+        previous_next_global_index = (
+            self.__set_collection.next_module_global_field_index
+        )
+        allocated_next_global_index = previous_next_global_index
         notified = False
         try:
             new_field = self.__build_new_field(
                 name, field_bit_interval, is_global
+            )
+            allocated_next_global_index = (
+                self.__set_collection.next_module_global_field_index
             )
 
             # Need to consider the impact of the new field on register size now,
@@ -681,6 +693,9 @@ class Register(
                 notified = True
                 self.size_change_notifier.notify_observers()
 
+            if is_global:
+                self.__reject_if_global_name_taken(name)
+
             self.__bit_map.map_bits(
                 BitRange(register_bit_interval),
                 BitRange(field_bit_interval),
@@ -688,6 +703,10 @@ class Register(
             )
             self.__commit_new_field(new_field)
         except Exception:
+            if is_global:
+                self.__restore_global_index_after_failed_add(
+                    previous_next_global_index, allocated_next_global_index
+                )
             self.__restore_after_failed_add(
                 previous_size_bits, previous_next_field_index, notified, name
             )
@@ -696,6 +715,20 @@ class Register(
         self.__subscribe_to_field(new_field)
 
         return new_field
+
+    def __reject_if_global_name_taken(self: _T, name: str) -> None:
+        """
+        Raise ConfigurationError if a global field called name is already in the
+        field set. Only a size observer run during the ripple can add one after
+        __add_field_and_subscribe found none. Called before the bits are mapped,
+        because a rollback does not unmap them.
+        """
+        if any(x["global"] for x in self.__set_collection.field_set.find(name)):
+            raise ConfigurationError(
+                "Register {0}: global field {1} already exists".format(
+                    self["name"], name
+                )
+            )
 
     def __build_new_field(
         self: _T,
@@ -757,6 +790,25 @@ class Register(
         # specs/system/004-io-model-migration/ RN7
         self.__mirror_bit_map_to_base()
 
+    def __restore_global_index_after_failed_add(
+        self: _T,
+        previous_next_global_index: int,
+        allocated_next_global_index: int,
+    ) -> None:
+        """
+        Rewind the map-wide global field counter to its value before a failed
+        global add of the new field, but only if it still holds the value that
+        add's naming step left. Any other value means a nested global add has
+        since taken a name, and that name must not be reissued.
+        """
+        if (
+            self.__set_collection.next_module_global_field_index
+            == allocated_next_global_index
+        ):
+            self.__set_collection.next_module_global_field_index = (
+                previous_next_global_index
+            )
+
     def __restore_after_failed_add(
         self: _T,
         previous_size_bits: OptionalBitSize,
@@ -767,7 +819,8 @@ class Register(
         """
         Put back the register size and local field counter after a failed add of
         the new field ``name``, then re-notify the size observers if they were
-        notified of the grown size.
+        notified of the grown size. The map-wide global field counter is not
+        touched here; __restore_global_index_after_failed_add handles it.
 
         The size is restored through the notifying setter, which recomputes the
         end address of the register's instances. A failure during the

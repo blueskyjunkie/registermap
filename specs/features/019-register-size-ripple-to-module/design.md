@@ -127,6 +127,16 @@ Divergences recorded at task 8 (2026-12-07):
 - A failure part way through the commit (after `field_set.add`) is not undone. Only
   reachable by fault injection; accepted.
 
+Divergences recorded at task 9 (2026-12-08):
+
+- The global field counter restore is conditional (risk 11), not a plain snapshot restore.
+  It runs before the size restore and re-notification.
+- New step for a new global field, after the ripple and before `map_bits`: if a global
+  field of that name now exists, raise `ConfigurationError` and roll back. It must precede
+  `map_bits` because the rollback does not unmap. The check lives in `Register`: switching
+  `field_set` to `FieldSet` would reject only after `map_bits`, and could reject files
+  that load today.
+
 ## Constraint interactions
 
 "Today" below means before this spec's changes (`d905305`).
@@ -194,7 +204,7 @@ Unit (`tests/ci/unit/...`, mirroring package layout):
 - `Register.add_field`: observer that raises leaves size, `next_field_index` (and mirror),
   global counter, field set, fields dict, bit map and field subscription unchanged and the
   original exception propagating; a retry of the same name works. Covered for the new
-  local, new global, existing local and existing global paths.
+  local and new global paths; existing local and global paths are task 10.
 - `Register.review_size_change` ignores notifications while the guard is set, and the guard
   is cleared after both success and failure; `map_bits` forced to raise after the ripple
   restores size.
@@ -355,6 +365,9 @@ existing `test_*_atomic.py` files unchanged apart from dropping the stale-baseli
       map partly changed, and `to_yaml_data()` raises `ConstraintError` (same before task
       8). Task 10 closes both. A rejected new global field still leaves the global field
       counter advanced (task 9; numbering gap only).
+    - **Status after task 9:** closed for both new field paths; the global field counter is
+      restored too (conditionally, risk 11). Only the two link-to-existing paths remain
+      (task 10).
 11. **`add_field` is not re-entrant (task 8).** A user size observer that calls `add_field`
     on the same register now runs before the outer add has mapped its bits. The inner call
     clears the guard, and if the outer add then fails, its rollback restores the size and
@@ -367,24 +380,24 @@ existing `test_*_atomic.py` files unchanged apart from dropping the stale-baseli
     **Done (task 8a).** `add_field` raises before setting the guard, so a rejected inner
     call cannot clear the outer call's flag. It applies on every outer path and through
     `RegisterInstance.add_field`. Rollback of a propagated rejection is only as complete
-    as the outer path's: the global field counter waits for task 9, link paths for task
-    10.
+    as the outer path's: new field paths are complete since task 9 (global field counter
+    included), link paths wait for task 10.
     **Nested adds on other registers (not rejected; probed at task 8a):**
     - An outer rollback leaves the inner field, its register's size and its local field
       counter intact. In a two-module map the result equals the map with the inner add
       alone.
-    - The global field counter is not restored today, so a nested global add is safe for
-      the counter, though not for names (next bullet).
-      **Task 9 must not rewind it blindly:** with an inner global add the counter has
-      moved past the outer field's index, and restoring the pre-outer value would hand
-      out the inner field's structured name again (on the second add after the rollback). Restore only if the counter still
-      holds the value the outer allocation left.
-    - **Open, exposed by task 8:** an observer adding a global field with the *same
-      name* on another register during an outer new global add leaves two global fields
-      of that name (the outer one is not in the field set yet, and `SetCollection` uses
-      a plain `ElementSet`, so nothing rejects the second). Save and load succeed; the
-      next `add_field` of that global name raises `AssertionError`. Not covered by any
-      task.
+    - **Global field counter (task 9, done).** It is restored only if it still holds the
+      value the outer allocation left. With a surviving inner global add (or `add_module`,
+      which draws from the same counter) it has moved on, and rewinding would hand out the
+      inner name again; the outer field's index then stays unused (numbering gap only). A
+      nested add that is itself rolled back restores its own index first, so the outer one
+      is still restored.
+    - **Same global name (exposed by task 8, closed by task 9).** An observer adding a
+      global field with the same name on another register during an outer new global add
+      used to leave two global fields of that name, and the next `add_field` of the name
+      raised `AssertionError`. Decided 2026-12-07 (user): the outer add re-checks the name
+      after the ripple and before `map_bits`, raises `ConfigurationError` and rolls back. The inner field survives
+      and later global adds of the name link to it.
 12. **Exposed by this spec: a rejected register constraint change strands the next
     register (found at task 8).** Setup: module `m0` has `fixedSizeMemoryUnits = 2` and
     holds `r`, `r2`. Setting register `r["constraints"]["fixedSizeMemoryUnits"] = 2`

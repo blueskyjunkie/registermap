@@ -118,7 +118,7 @@ module, so it already reads correct values; no change to exported output is expe
 - FR-8: When growth would break the register's own `fixedSizeMemoryUnits`, the field is
   not added, `ConstraintError` propagates, and the map is left as it was, including the
   register's next-field index and, for a global field, the map-wide global-field counter
-  (both leak today: `to_yaml_data()` differs after a rejected add).
+  (both leaked before this spec: `to_yaml_data()` differs after a rejected add).
 - FR-9: For each map in the acceptance criteria below, `to_yaml_data()` followed by load
   yields module, register and field addresses and sizes equal to the live map's.
 - FR-10: Adding a further bit range to an existing field (local, or global shared with
